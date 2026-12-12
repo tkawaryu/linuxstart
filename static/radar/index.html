@@ -1907,7 +1907,10 @@ function updateBadges() {
 }
 
 /* ================= 保存・読込・CSV・比較 ================= */
+let _dl = null;
+try { if (window.claude && window.claude.use) window.claude.use("downloads").then(d => { _dl = d; }, () => {}); } catch (e) {}
 function download(name, text, mime) {
+  if (_dl) { _dl.save({ filename: name, data: "\ufeff" + text }).then(() => { $("ioMsg").textContent = "保存しました。"; }, () => { $("ioText").value = text; $("dText").open = true; $("ioMsg").textContent = "保存できなかったため、上の文字列をコピーしてください。"; }); return; }
   try {
     const blob = new Blob(["﻿" + text], { type: mime }), a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
