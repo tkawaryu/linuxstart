@@ -239,8 +239,16 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <div data-th="manual">
       <div class="row"><label>必要SNR（積分後）</label><div class="pair"><input id="thManual" type="number" step="any" value="13"><select disabled><option>dB</option></select></div></div>
     </div>
-    <div class="row"><label>レーダーアンテナ高</label><div class="pair"><input id="hr" type="number" step="any" value="20"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>目標高度<span class="hint">電波水平線（見通し距離）の計算用</span></label><div class="pair"><input id="ht" type="number" step="any" value="1000"><select disabled><option>m</option></select></div></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">6</span>電波の見通し距離（電波水平線）</h2>
+    <div class="row"><label>レーダーアンテナ高 h<sub>r</sub><span class="hint">地表・海面からの高さ</span></label><div class="pair"><input id="hr" type="number" step="any" value="20"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>目標高度 h<sub>t</sub><span class="hint">地表・海面からの高さ</span></label><div class="pair"><input id="ht" type="number" step="any" value="1000"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>大気の状態（屈折）<span class="hint">電波は大気でわずかに曲がり、地球が大きく見える</span></label><select id="kPreset"><option value="1.3333">標準大気（k = 4/3）</option><option value="1">屈折なし・幾何学的（k = 1）</option><option value="0.6667">屈折が弱い（k = 2/3）</option><option value="2">屈折が強い（k = 2）</option><option value="4">ダクトに近い（k = 4）</option><option value="custom">数値を入力</option></select></div>
+    <div class="row"><label>等価地球半径係数 k<span class="hint">実効地球半径 = k × 6371 km</span></label><input id="kFactor" type="number" step="any" value="1.3333"></div>
+    <div class="row"><label>見通し距離を探知距離の制約にする</label><select id="horUse"><option value="1">する</option><option value="0">しない（参考表示のみ）</option></select></div>
+    <div class="derived" id="horDerived"></div>
   </div>
 </div>
 
@@ -270,6 +278,12 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
       <table id="budget"></table>
       <div class="small" style="margin-top:6px">R=1 m での値から 40·log<sub>10</sub>R を引くと各距離のSNRになります。</div>
     </div>
+  </div>
+  <div class="panel">
+    <h2>電波の見通し距離（側面図）</h2>
+    <div class="legend"><span style="--c:var(--series-1)">見通し線（電波の届く限界）</span><span style="--c:var(--series-3)">目標高度</span><span class="dash" style="--c:var(--text-primary)">探知距離</span></div>
+    <div class="chartbox"><canvas id="cHor" height="280"></canvas><div class="tooltip" id="ttHor"></div></div>
+    <div class="small">高さ方向は大きく拡大しています。網掛けは地球の丸みで電波が届かない「陰」の領域。等価地球半径 k×6371 km の地球に対して電波を直線として描いています。</div>
   </div>
   <div class="grid2">
     <div class="panel">
@@ -407,7 +421,56 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
   </table>
   <p>計算ツールでは、入力したPRFと探知距離・目標速度を比べて、どの区分に当たるかを自動判定します。</p>
 
-  <h2>5. 方式ごとのしくみ</h2>
+  <h2>5. 電波の見通し距離（電波水平線）</h2>
+  <p>レーダーの電波は基本的にまっすぐ進むため、地球の丸みの向こう側（水平線の下）にいる目標には届きません。どれだけ強力なレーダーでも、<b>見通し距離より遠くの低い目標は見えない</b>のです。船のマストの上にレーダーを置いたり、早期警戒機が空からレーダーを使ったりするのはこのためです。</p>
+  <figure>
+    <svg viewBox="0 0 900 330" role="img" aria-label="電波の見通し距離の図">
+      <defs><linearGradient id="gEarth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00b894" stop-opacity=".35"/><stop offset="1" stop-color="#00b894" stop-opacity=".08"/></linearGradient></defs>
+      <path d="M0 245 Q450 45 900 245 L900 330 L0 330 Z" fill="url(#gEarth)" stroke="#00a888" stroke-width="2"/>
+      <path d="M436 145 L900 138.7 L900 245.0 L875 234.2 L850 224.0 L825 214.4 L800 205.5 L775 197.2 L750 189.4 L725 182.3 L700 175.9 L675 170.0 L650 164.8 L625 160.1 L600 156.1 L575 152.7 L550 149.9 L525 147.8 L500 146.2 L475 145.3 L450 145.0 Z" fill="#5c636e" opacity=".25"/>
+      <text x="893" y="224" text-anchor="end" font-size="12" class="svgs">地球の陰（見えない）</text>
+      <line x1="80" y1="213" x2="80" y2="152" stroke="currentColor" stroke-width="3"/>
+      <rect x="66" y="141" width="28" height="12" rx="3" fill="#257de0"/>
+      <text x="80" y="132" text-anchor="middle" font-size="13" class="svgt">レーダー</text>
+      <text x="88" y="190" font-size="13" class="svgt">h<tspan baseline-shift="sub" font-size="10">r</tspan></text>
+      <line x1="80" y1="150" x2="900" y2="138.7" stroke="#257de0" stroke-width="2.5"/>
+      <path d="M80 150 Q520 128 900 158" fill="none" stroke="#f47230" stroke-width="2" stroke-dasharray="7 4"/>
+      <text x="250" y="132" font-size="13" fill="#257de0">見通し線（直線）</text>
+      <text x="470" y="192" text-anchor="middle" font-size="13" fill="#f47230">実際の電波：大気で少し下へ曲がり、もう少し先まで届く</text>
+      <circle cx="436" cy="145" r="5" fill="#257de0"/>
+      <text x="436" y="166" text-anchor="middle" font-size="13" class="svgt">水平線（接点）</text>
+      <g transform="translate(780,133)"><path d="M-28 0 L20 -4 L28 0 L20 4 Z" fill="#5c636e"/><path d="M-3 -1 L-13 -20 L-5 -20 L10 -1 Z" fill="#5c636e"/><path d="M-3 1 L-13 20 L-5 20 L10 1 Z" fill="#5c636e"/></g>
+      <text x="780" y="100" text-anchor="middle" font-size="13" class="svgt">ぎりぎり見える目標</text>
+      <line x1="780" y1="156" x2="780" y2="198" stroke="currentColor" stroke-dasharray="3 3"/>
+      <text x="788" y="180" font-size="13" class="svgt">h<tspan baseline-shift="sub" font-size="10">t</tspan></text>
+      <path d="M80 262 L436 262" stroke="currentColor" marker-end="url(#ar)"/><path d="M436 262 L780 262" stroke="currentColor" marker-end="url(#ar)"/>
+      <line x1="80" y1="254" x2="80" y2="270" stroke="currentColor"/><line x1="780" y1="254" x2="780" y2="270" stroke="currentColor"/>
+      <text x="258" y="284" text-anchor="middle" font-size="13" class="svgt">√(2·kR<tspan baseline-shift="sub" font-size="10">e</tspan>·h<tspan baseline-shift="sub" font-size="10">r</tspan>)</text>
+      <text x="608" y="284" text-anchor="middle" font-size="13" class="svgt">√(2·kR<tspan baseline-shift="sub" font-size="10">e</tspan>·h<tspan baseline-shift="sub" font-size="10">t</tspan>)</text>
+      <text x="430" y="314" text-anchor="middle" font-size="14" class="svgt">見通し距離 ＝ レーダー側の水平線距離 ＋ 目標側の水平線距離</text>
+    </svg>
+    <figcaption>図5 電波の見通し距離。レーダーと目標のそれぞれから水平線までの距離を足したもの。大気による屈折で電波は少し下に曲がるため、実際は幾何学的な見通しより少し遠くまで届く（高さ方向は誇張）。</figcaption>
+  </figure>
+  <div class="eq">R<sub>LOS</sub> = √(2 k R<sub>e</sub> h<sub>r</sub>) + √(2 k R<sub>e</sub> h<sub>t</sub>)　≈　4.12 × (√h<sub>r</sub> + √h<sub>t</sub>) [km]（k = 4/3、h は m）</div>
+  <p>R<sub>e</sub> = 6371 km は地球の半径、<b>k は等価地球半径係数</b>です。空気は上空ほど薄く、電波はわずかに下向きに曲がります。この曲がりを「地球が k 倍大きい（丸みがゆるい）」と置き換えて、電波を直線として扱うのがこの方法です。普通の大気では k = 4/3 が標準値として使われます（ITU-R P.453 など）。</p>
+  <table>
+    <tr><th>大気の状態</th><th class="n">k</th><th>起こりやすい状況</th><th>見通し距離</th></tr>
+    <tr><td>標準大気</td><td class="n">4/3</td><td>通常の設計値</td><td>基準</td></tr>
+    <tr><td>屈折なし（幾何学的）</td><td class="n">1</td><td>光学的な見通し（目で見える水平線に近い）</td><td>約13%短い</td></tr>
+    <tr><td>屈折が弱い（サブ屈折）</td><td class="n">2/3 前後</td><td>冷たく湿った空気が暖かい地表の上にあるとき</td><td>短くなる</td></tr>
+    <tr><td>屈折が強い（スーパー屈折）</td><td class="n">2〜4</td><td>暖かく乾いた空気が冷たい海面の上にあるとき</td><td>長くなる</td></tr>
+    <tr><td>ダクト</td><td class="n">∞（負の曲率）</td><td>海上の逆転層など。電波が地表に沿って閉じこめられる</td><td>水平線のはるか先まで届くことがある</td></tr>
+  </table>
+  <table style="margin-top:10px">
+    <tr><th>例（k = 4/3）</th><th class="n">レーダー高</th><th class="n">目標高度</th><th class="n">見通し距離</th></tr>
+    <tr><td>船舶レーダーと小型ボート</td><td class="n">15 m</td><td class="n">2 m</td><td class="n">約 22 km</td></tr>
+    <tr><td>地上レーダーと低空の巡航ミサイル</td><td class="n">20 m</td><td class="n">30 m</td><td class="n">約 41 km</td></tr>
+    <tr><td>地上レーダーと旅客機</td><td class="n">20 m</td><td class="n">10,000 m</td><td class="n">約 430 km</td></tr>
+    <tr><td>早期警戒機と低空目標</td><td class="n">9,000 m</td><td class="n">30 m</td><td class="n">約 410 km</td></tr>
+  </table>
+  <p>計算ツールの⑥で、アンテナ高・目標高度・k を入力できます。結果には見通し距離と側面図が表示され、グラフでは見通し外の範囲が網掛けになります。</p>
+
+  <h2>6. 方式ごとのしくみ</h2>
   <figure>
     <svg viewBox="0 0 900 330" role="img" aria-label="各方式の送信波形">
       <g font-size="14">
@@ -431,7 +494,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
       <path id="cwwave" d="" fill="none" stroke="#257de0" stroke-width="1.6"/>
       </g>
     </svg>
-    <figcaption>図5 各方式の送信波形。FMCWでは送信と受信の周波数差（ビート周波数）が距離に比例する。</figcaption>
+    <figcaption>図6 各方式の送信波形。FMCWでは送信と受信の周波数差（ビート周波数）が距離に比例する。</figcaption>
   </figure>
   <h3>パルス圧縮</h3>
   <p>探知距離はパルスの<b>エネルギー（電力×時間）</b>で決まり、距離分解能はパルスの<b>帯域幅</b>で決まります。パルス圧縮は、長いパルス（エネルギー大）に周波数変化をつけて帯域幅も広くすることで、両方を同時に満たします。固体素子（半導体）の送信機は尖頭電力が小さいため、ほぼ必ず使われます。ただしパルスを送信している間は受信できないため、<b>c·τ/2 より近い距離は見えません</b>（ブラインドレンジ）。</p>
@@ -442,19 +505,19 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
   <div class="eq">R = <span class="frac"><span>c · f<sub>b</sub> · T<sub>c</sub></span><span>2B</span></span>　　　距離分解能 ΔR = <span class="frac"><span>c</span><span>2B</span></span></div>
   <p>連続して送信するので尖頭電力が小さくて済み、車載レーダー（76〜81 GHz）などに広く使われています。最大距離は受信できるビート周波数の上限（IF帯域）でも制限されます。</p>
 
-  <h2>6. 「見える・見えない」は確率で決まる</h2>
+  <h2>7. 「見える・見えない」は確率で決まる</h2>
   <p>雑音はランダムなので、しきい値を低くすると雑音を目標と間違え（誤警報）、高くすると目標を見落とします。<b>探知確率 P<sub>d</sub></b> と <b>誤警報確率 P<sub>fa</sub></b> を決めると、必要なSNRが決まります。さらに目標のRCSは向きによってゆらぐため、ゆらぐ目標ほど高いSNRが必要です（スワーリングモデル）。</p>
   <figure>
     <div class="legend"><span style="--c:var(--series-1)">スワーリング0（ゆらぎなし）</span><span style="--c:var(--series-2)">スワーリング1（ゆらぐ）</span></div>
     <div class="chartbox"><canvas id="cPdSnr" height="280"></canvas><div class="tooltip" id="ttPdSnr"></div></div>
-    <figcaption>図6 単一パルスでの SNR と探知確率（P<sub>fa</sub> = 10<sup>−6</sup>）。P<sub>d</sub> = 0.9 を得るには、ゆらぎなしで約13 dB、ゆらぐ目標では約21 dB が必要。</figcaption>
+    <figcaption>図7 単一パルスでの SNR と探知確率（P<sub>fa</sub> = 10<sup>−6</sup>）。P<sub>d</sub> = 0.9 を得るには、ゆらぎなしで約13 dB、ゆらぐ目標では約21 dB が必要。</figcaption>
   </figure>
 
-  <h2>7. RCS（レーダー反射断面積）の目安</h2>
+  <h2>8. RCS（レーダー反射断面積）の目安</h2>
   <p>RCSは「同じだけ電波を返す、全方向に均等に反射する仮想的な球の断面積」です。物理的な大きさとは一致せず、形・材質・向き・周波数で何桁も変わります。</p>
   <table id="rcsDocTable"></table>
 
-  <h2>8. この計算でわからないこと（限界）</h2>
+  <h2>9. この計算でわからないこと（限界）</h2>
   <ul>
     <li><b>クラッタ</b>（地面・海面・雨からの反射）や<b>妨害電波（ジャミング）</b>による制約は含みません。雑音だけが相手の「雑音制限」の計算です。</li>
     <li><b>多経路（マルチパス）</b>による強め合い・弱め合い（ローブ状の探知範囲）は含みません。</li>
@@ -496,7 +559,8 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <tr><td>ドップラー周波数</td><td>f<sub>d</sub> = 2v/λ</td></tr>
     <tr><td>FMCWのIF帯域による最大距離</td><td>R<sub>IF</sub> = f<sub>IF,max</sub>·c·T<sub>c</sub>/(2B)</td></tr>
     <tr><td>回転アンテナのヒット数</td><td>N = θ<sub>az</sub>[°]·PRF / (6·rpm)</td></tr>
-    <tr><td>電波水平線（4/3等価地球）</td><td>R<sub>h</sub> [km] ≈ 4.12(√h<sub>r</sub> + √h<sub>t</sub>)（h は m）</td></tr>
+    <tr><td>電波の見通し距離（等価地球半径 kR<sub>e</sub>）</td><td>R<sub>LOS</sub> = √(2kR<sub>e</sub>h<sub>r</sub> + h<sub>r</sub>²) + √(2kR<sub>e</sub>h<sub>t</sub> + h<sub>t</sub>²)、R<sub>e</sub> = 6371 km（k = 4/3 なら ≈ 4.12(√h<sub>r</sub> + √h<sub>t</sub>) km）</td></tr>
+    <tr><td>距離 R で見える最低目標高度</td><td>h<sub>min</sub> = (R − √(2kR<sub>e</sub>h<sub>r</sub>))² / (2kR<sub>e</sub>)</td></tr>
   </table>
   <h3>5. アンテナ</h3>
   <table>
@@ -523,7 +587,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <tr><td>パルス積分</td><td>コヒーレント（N倍）／非コヒーレント（Shnidman式で積分損失込み）</td><td>N=100で最大 +20 dB</td></tr>
     <tr><td>システム雑音温度</td><td>T<sub>a</sub> と NF から算出</td><td>空向けアンテナで T<sub>a</sub> が低いと有利</td></tr>
     <tr><td>大気・降雨減衰</td><td>ITU-R P.676 近似、P.838-3</td><td>ミリ波・強雨で支配的</td></tr>
-    <tr><td>電波水平線</td><td>4/3等価地球半径</td><td>低空目標の探知距離を制限</td></tr>
+    <tr><td>電波の見通し距離</td><td>等価地球半径係数 k（標準 4/3、入力可）</td><td>低空目標の探知距離を制限</td></tr>
     <tr><td>距離の曖昧さ</td><td>R<sub>ua</sub> = c/2PRF と比較し判定</td><td>単一PRFのパルスレーダーでは実効距離を制限</td></tr>
     <tr><td>ブラインドレンジ</td><td>c·τ/2</td><td>パルス圧縮の長パルスで数km〜十数km</td></tr>
     <tr><td>アレイの走査損失</td><td>cos<sup>1.5</sup>θ<sub>s</sub>（Gに適用、方程式では2乗）</td><td>60°走査で −4.5 dB（片道）</td></tr>
@@ -827,9 +891,14 @@ function computeRadar(p) {
 
   // 制約距離
   out.limits.push({ key: "eq", name: "レーダー方程式", R: out.Req });
-  const hor = 4.12e3 * (Math.sqrt(Math.max(p.hr, 0)) + Math.sqrt(Math.max(p.ht, 0)));
-  out.Rhor = hor;
-  out.limits.push({ key: "hor", name: "電波水平線", R: hor });
+  const kf = p.kFactor > 0 ? p.kFactor : 4 / 3, ka = kf * 6371e3;
+  const hrr = Math.max(p.hr, 0), htt = Math.max(p.ht, 0);
+  const Rh_r = Math.sqrt(2 * ka * hrr + hrr * hrr), Rh_t = Math.sqrt(2 * ka * htt + htt * htt);
+  const hor = Rh_r + Rh_t;
+  out.Rhor = hor; out.Rh_r = Rh_r; out.Rh_t = Rh_t; out.ka = ka; out.kf = kf;
+  // 探知距離で見通せる最低高度
+  out.hminAt = R => R <= Rh_r ? 0 : Math.pow(R - Rh_r, 2) / (2 * ka);
+  if (p.horUse !== "0") out.limits.push({ key: "hor", name: "見通し距離", R: hor });
   if (isPulse) {
     out.Rua = C0 / (2 * prf);
     out.Rmin = C0 * tau / 2;
@@ -871,7 +940,7 @@ function computeRadar(p) {
     if (out.Req > out.RIF) out.msgs.push(["warn", `レーダー方程式上は ${fmtR(out.Req)} まで届きますが、ビート周波数がIF帯域を超えるため ${fmtR(out.RIF)} より遠くは測れません。チャープを長く（傾きを緩く）するかIF帯域を広げます。`]);
   }
   if (p.type === "cw") out.msgs.push(["info", "CWドップラーは距離を測定できません。表示の距離は「この距離までなら検出できる」という値です。"]);
-  if (out.Req > hor) out.msgs.push(["warn", `電波水平線 ${fmtR(hor)} より遠い目標は地球の丸みに隠れます（レーダー高 ${p.hr} m、目標高 ${p.ht} m）。`]);
+  if (out.Req > hor) out.msgs.push(["warn", `電波の見通し距離 ${fmtR(hor)} より遠い目標は地球の丸みに隠れます（レーダー高 ${p.hr} m、目標高 ${p.ht} m、k = ${fmtNum(kf)}）。探知距離 ${fmtR(out.Req)} で見えるには目標高度 ${fmtNum(out.hminAt(out.Req))} m 以上が必要です。` + (p.horUse === "0" ? "（制約にしない設定のため、実効探知距離には反映していません）" : "")]);
   if (out.attLossDb > 3) out.msgs.push(["info", `大気・降雨による往復の減衰が探知距離で ${fmtNum(out.attLossDb)} dB あります（片道 ${fmtNum(gamma, 3)} dB/km）。`]);
   if (p.f > 50 && p.f < 70 && p.atmMode === "auto") out.msgs.push(["warn", "60 GHz 付近は酸素の吸収帯で、減衰が非常に大きい周波数です（近距離用途向け）。"]);
   return out;
@@ -882,7 +951,7 @@ const BASE = { f: 9.4, pt: 25, ptUnit: "kW", tau: 1, prf: 1000, pcB: 0, nMode: "
   fmB: 300, fmTc: 50, fmN: 128, fmIF: 10, cwT: 10,
   antType: "parabola", antD: 1.2, circTaper: 1, antA: 2.4, antB: 0.12, rectTaper: 1, antEta: 0.55, arrNx: 32, arrNy: 32, arrD: 0.5, arrScan: 0, arrEta: 0.85,
   lowG: 12, lowBW: "", dirG: 33, dirAz: 1.5, dirEl: 5, dirShape: 1, dirEst: 0,
-  sigma: 1, sw: 1, vt: 250, nf: 4, ta: 290, lsys: 8, atmMode: "auto", atmVal: 0.01, rain: 0, thMode: "pdpfa", pd: 0.9, pfa: "1e-6", thManual: 13, hr: 20, ht: 1000 };
+  sigma: 1, sw: 1, vt: 250, nf: 4, ta: 290, lsys: 8, atmMode: "auto", atmVal: 0.01, rain: 0, thMode: "pdpfa", pd: 0.9, pfa: "1e-6", thManual: 13, hr: 20, ht: 1000, kFactor: 1.3333, horUse: "1" };
 const PRESETS = [
   { name: "空港監視レーダー（Sバンド・パルス圧縮、ASR級）", p: { type: "pc", f: 2.8, pt: 25, ptUnit: "kW", tau: 80, prf: 1000, pcB: 1, nMode: "scan", rpm: 12.5, integ: "noncoh", antType: "direct", dirG: 34, dirAz: 1.4, dirEl: 5, dirShape: 1, sigma: 1, sw: 1, vt: 120, nf: 3, ta: 290, lsys: 8, hr: 20, ht: 3000 } },
   { name: "船舶レーダー（Xバンド・パルス、マグネトロン）", p: { type: "pulse", f: 9.41, pt: 25, ptUnit: "kW", tau: 0.8, prf: 1000, nMode: "scan", rpm: 24, integ: "noncoh", antType: "rect", antA: 2.4, antB: 0.12, rectTaper: 1, antEta: 0.6, sigma: 100, sw: 1, vt: 10, nf: 6, lsys: 10, hr: 15, ht: 10 } },
@@ -902,8 +971,8 @@ const RCS_LIST = [
 ];
 
 /* ================= 入力の読み書き ================= */
-const NUM_IDS = ["f","pt","tau","prf","pcB","nDirect","rpm","cpi","fmB","fmTc","fmN","fmIF","cwT","antD","antA","antB","antEta","arrNx","arrNy","arrD","arrScan","arrEta","lowG","lowBW","dirG","dirAz","dirEl","sigma","vt","nf","ta","lsys","atmVal","rain","pd","thManual","hr","ht"];
-const SEL_IDS = ["ptUnit","nMode","integ","antType","circTaper","rectTaper","dirShape","dirEst","sw","atmMode","thMode"];
+const NUM_IDS = ["f","pt","tau","prf","pcB","nDirect","rpm","cpi","fmB","fmTc","fmN","fmIF","cwT","antD","antA","antB","antEta","arrNx","arrNy","arrD","arrScan","arrEta","lowG","lowBW","dirG","dirAz","dirEl","sigma","vt","nf","ta","lsys","atmVal","rain","pd","thManual","hr","ht","kFactor"];
+const SEL_IDS = ["horUse","ptUnit","nMode","integ","antType","circTaper","rectTaper","dirShape","dirEst","sw","atmMode","thMode"];
 const INT_SEL = ["circTaper","rectTaper","dirShape","dirEst","sw"];
 let curType = "pulse";
 
@@ -919,7 +988,12 @@ function writeParams(p) {
   for (const id of NUM_IDS) if (q[id] !== undefined) $(id).value = q[id];
   for (const id of SEL_IDS) if (q[id] !== undefined) $(id).value = String(q[id]);
   $("pfa").value = q.pfa;
+  syncKPreset();
   setType(q.type || "pulse", false);
+}
+function syncKPreset() {
+  const k = parseFloat($("kFactor").value), opt = [...$("kPreset").options].find(o => o.value !== "custom" && Math.abs(parseFloat(o.value) - k) < 1e-3);
+  $("kPreset").value = opt ? opt.value : "custom";
 }
 function setType(t, recalc = true) {
   curType = t;
@@ -980,11 +1054,24 @@ function attachHover(cv, tt, fn) {
   cv.onmouseleave = () => { tt.style.display = "none"; if (cv._redraw) cv._redraw(); };
 }
 
+/* ---- 見通し外の網掛け（共通） ---- */
+function plotRmax(res) { return Math.max(res.Req * 1.6, Math.min(res.Rhor * 1.15, res.Req * 4), 1); }
+function shadeHorizon(ctx, box, X, ku, res, Rmax) {
+  if (res.Rhor >= Rmax) return;
+  const x = X(res.Rhor / ku);
+  ctx.save(); ctx.fillStyle = css("--text-secondary"); ctx.globalAlpha = 0.12; ctx.fillRect(x, box.t, box.r - x, box.b - box.t); ctx.globalAlpha = 1;
+  ctx.strokeStyle = css("--warn"); ctx.lineWidth = 2; ctx.setLineDash([6, 3]); ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = css("--text-primary"); ctx.font = "12px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+  const lab = "見通し外（地球の陰）";
+  if (box.r - x > ctx.measureText(lab).width + 8) ctx.fillText(lab, x + 4, box.b - 4);
+  ctx.restore();
+}
+
 /* ---- SNR vs 距離 ---- */
 function drawSnr(res, p) {
   const cv = $("cSnr"), { ctx, w, h } = setupCanvas(cv);
   const box = { l: 56, t: 12, r: w - 14, b: h - 40 };
-  const Rmax = Math.max(res.Req * 1.6, 1);
+  const Rmax = plotRmax(res);
   const unitKm = Rmax > 3000; const ku = unitKm ? 1000 : 1;
   const intAt = R => res.snrPerAt(R) + res.Gi;
   const ymax = Math.ceil((intAt(Rmax * 0.05) + 5) / 10) * 10, ymin = Math.floor((res.reqInt - 25) / 10) * 10;
@@ -993,14 +1080,17 @@ function drawSnr(res, p) {
   const { X, Y } = axes(ctx, box, xr, yr, niceTicks(0, Rmax / ku), niceTicks(yr[0], yr[1]), v => fmtNum(v), v => v + "", unitKm ? "距離 [km]" : "距離 [m]", "SNR [dB]");
   const draw = hx => {
     ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+    shadeHorizon(ctx, box, X, ku, res, Rmax);
     const pts = []; for (let i = 1; i <= 400; i++) { const R = Rmax * i / 400; pts.push([X(R / ku), Y(intAt(R))]); }
     line(ctx, pts, css("--series-1"), 2);
     line(ctx, [[box.l, Y(res.reqInt)], [box.r, Y(res.reqInt)]], css("--series-2"), 2, [6, 4]);
     // 制約線
     ctx.font = "11.5px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "top";
     let k = 0;
-    for (const lim of res.limits) {
+    const marks = res.limits.some(l => l.key === "hor") ? res.limits : res.limits.concat([{ key: "hor", name: "見通し距離（参考）", R: res.Rhor }]);
+    for (const lim of marks) {
       if (lim.R > Rmax) continue; const x = X(lim.R / ku);
+      if (lim.key === "hor") { ctx.fillStyle = css("--text-primary"); ctx.fillText(lim.name + " " + fmtR(lim.R), x + 4, box.t + 4 + 15 * k++); continue; }
       line(ctx, [[x, box.t], [x, box.b]], lim.key === "eq" ? css("--text-primary") : css("--text-secondary"), 1, lim.key === "eq" ? [] : [2, 3]);
       ctx.fillStyle = css("--text-primary"); ctx.fillText(lim.name + " " + fmtR(lim.R), x + 4, box.t + 4 + 15 * k++);
     }
@@ -1016,7 +1106,7 @@ function drawSnr(res, p) {
     const R = (x - box.l) / (box.r - box.l) * Rmax; if (R <= 0) return null;
     drawSnr._skip = true; setupCanvas(cv); axes(ctx, box, xr, yr, niceTicks(0, Rmax / ku), niceTicks(yr[0], yr[1]), v => fmtNum(v), v => v + "", unitKm ? "距離 [km]" : "距離 [m]", "SNR [dB]"); draw(x);
     const s = intAt(R);
-    return { html: `距離 <b>${fmtR(R)}</b><br>SNR（積分後） <b>${s.toFixed(1)} dB</b><br>必要SNR ${res.reqInt.toFixed(1)} dB<br>余裕 ${(s - res.reqInt).toFixed(1)} dB` };
+    return { html: `距離 <b>${fmtR(R)}</b><br>SNR（積分後） <b>${s.toFixed(1)} dB</b><br>必要SNR ${res.reqInt.toFixed(1)} dB<br>余裕 ${(s - res.reqInt).toFixed(1)} dB` + (R > res.Rhor ? `<br><b>見通し外</b>（必要高度 ${fmtNum(res.hminAt(R))} m）` : "") };
   });
 }
 
@@ -1024,7 +1114,7 @@ function drawSnr(res, p) {
 function drawPd(res, p) {
   const cv = $("cPd"), { ctx, w, h } = setupCanvas(cv);
   const box = { l: 56, t: 12, r: w - 14, b: h - 40 };
-  const Rmax = Math.max(res.Req * 1.6, 1), unitKm = Rmax > 3000, ku = unitKm ? 1000 : 1;
+  const Rmax = plotRmax(res), unitKm = Rmax > 3000, ku = unitKm ? 1000 : 1;
   const xr = [0, Rmax / ku], yr = [0, 1];
   const Pfa = res.Pfa || 1e-6, sw = p.sw;
   const pts = [];
@@ -1040,6 +1130,7 @@ function drawPd(res, p) {
   const drawAll = hx => {
     setupCanvas(cv);
     const { X, Y } = axes(ctx, box, xr, yr, niceTicks(0, Rmax / ku), [0, 0.2, 0.4, 0.6, 0.8, 1], v => fmtNum(v), v => v.toFixed(1), unitKm ? "距離 [km]" : "距離 [m]", "探知確率 Pd");
+    shadeHorizon(ctx, box, X, ku, res, Rmax);
     const solid = [], dashed = [];
     pts.forEach(q => { const xy = [X(q.R / ku), Y(q.pd)]; (q.clip ? dashed : solid).push(xy); if (q.clip) solid.push([NaN, NaN]); else dashed.push([NaN, NaN]); });
     line(ctx, solid, css("--series-1"), 2); line(ctx, dashed, css("--series-1"), 1.5, [3, 3]);
@@ -1055,7 +1146,59 @@ function drawPd(res, p) {
     const R = (x - box.l) / (box.r - box.l) * Rmax; drawAll(x);
     const q = pts[clamp(Math.round(R / Rmax * 240) - 1, 0, 239)];
     const txt = q.clip > 0 ? "> 0.99" : q.clip < 0 ? "< 0.1" : q.pd.toFixed(3);
-    return { html: `距離 <b>${fmtR(R)}</b><br>探知確率 <b>${txt}</b>` };
+    return { html: `距離 <b>${fmtR(R)}</b><br>探知確率 <b>${txt}</b>` + (R > res.Rhor ? `<br><b>見通し外</b>：実際には探知不可` : "") };
+  });
+}
+
+/* ---- 見通し距離 側面図 ---- */
+function drawHorizon(res, p) {
+  const cv = $("cHor"); if (!cv.clientWidth) return;
+  const { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 64, t: 14, r: w - 16, b: h - 40 };
+  const ka = res.ka, hr = Math.max(p.hr, 0), ht = Math.max(p.ht, 0), Rh_r = res.Rh_r;
+  const Xmax = Math.max(res.Rhor, res.Req) * 1.15, unitKm = Xmax > 3000, ku = unitKm ? 1000 : 1;
+  const drop = x => x * x / (2 * ka);               // 接平面からの地表の落ち込み
+  const ymax = Math.max(hr, ht) * 1.35 + 1, ymin = -drop(Xmax);
+  const yr = [ymin, ymax];
+  const slope = Rh_r > 0 ? -Rh_r / ka : 0;           // 接線の傾き
+  const ray = x => hr + slope * x;
+  const draw = hx => {
+    setupCanvas(cv);
+    const { X, Y } = axes(ctx, box, [0, Xmax / ku], yr, niceTicks(0, Xmax / ku), niceTicks(yr[0], yr[1], 5), v => fmtNum(v), v => fmtNum(v), unitKm ? "地表に沿った距離 [km]" : "地表に沿った距離 [m]", "高さ [m]（接平面基準）");
+    ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+    const N = 300, xs = Array.from({ length: N + 1 }, (_, i) => Xmax * i / N);
+    // 地球
+    ctx.beginPath(); ctx.moveTo(X(0), Y(0)); xs.forEach(x => ctx.lineTo(X(x / ku), Y(-drop(x)))); ctx.lineTo(X(Xmax / ku), box.b); ctx.lineTo(X(0), box.b); ctx.closePath();
+    ctx.fillStyle = css("--series-3"); ctx.globalAlpha = 0.18; ctx.fill(); ctx.globalAlpha = 1;
+    // 陰（見通し線より下、地表より上）
+    ctx.beginPath(); let first = true;
+    xs.filter(x => x >= Rh_r).forEach(x => { const yy = Y(ray(x)); first ? ctx.moveTo(X(x / ku), yy) : ctx.lineTo(X(x / ku), yy); first = false; });
+    xs.filter(x => x >= Rh_r).reverse().forEach(x => ctx.lineTo(X(x / ku), Y(-drop(x))));
+    ctx.closePath(); ctx.fillStyle = css("--text-secondary"); ctx.globalAlpha = 0.22; ctx.fill(); ctx.globalAlpha = 1;
+    line(ctx, xs.map(x => [X(x / ku), Y(-drop(x))]), css("--text-secondary"), 1.5);
+    // 目標高度
+    line(ctx, xs.map(x => [X(x / ku), Y(ht - drop(x))]), css("--series-3"), 2);
+    // 見通し線
+    line(ctx, [[X(0), Y(hr)], [X(Xmax / ku), Y(ray(Xmax))]], css("--series-1"), 2);
+    // 探知距離
+    const xe = X(res.Req / ku); line(ctx, [[xe, box.t], [xe, box.b]], css("--text-primary"), 1, [5, 4]);
+    // 点
+    const dot = (x, y, col) => { ctx.fillStyle = col; ctx.strokeStyle = css("--surface-1"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.stroke(); };
+    dot(X(0), Y(hr), css("--series-1"));
+    dot(X(res.Rhor / ku), Y(ht - drop(res.Rhor)), css("--series-3"));
+    ctx.font = "12px system-ui"; ctx.fillStyle = css("--text-primary"); ctx.textBaseline = "bottom";
+    ctx.textAlign = "left"; ctx.fillText(`レーダー（${fmtNum(hr)} m）`, X(0) + 8, Y(hr) - 4);
+    const xh = X(res.Rhor / ku); ctx.textAlign = xh > (box.l + box.r) / 2 ? "right" : "left";
+    ctx.fillText(`見通し距離 ${fmtR(res.Rhor)}`, xh + (ctx.textAlign === "right" ? -8 : 8), Y(ht - drop(res.Rhor)) - 6);
+    if (Rh_r > 0 && Rh_r < Xmax) { ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = css("--text-secondary"); ctx.fillText(`水平線 ${fmtR(Rh_r)}`, X(Rh_r / ku), Y(-drop(Rh_r)) + 6); }
+    if (hx != null) line(ctx, [[hx, box.t], [hx, box.b]], css("--text-secondary"), 1);
+    ctx.restore();
+  };
+  draw(null); cv._redraw = () => draw(null);
+  attachHover(cv, $("ttHor"), x => {
+    if (x < box.l || x > box.r) return null; draw(x);
+    const R = (x - box.l) / (box.r - box.l) * Xmax, hm = res.hminAt(R);
+    return { html: `距離 <b>${fmtR(R)}</b><br>見える最低高度 <b>${fmtNum(hm)} m</b><br>目標（${fmtNum(ht)} m）は ${ht >= hm ? "見通し内" : "<b>見通し外</b>"}` };
   });
 }
 
@@ -1172,7 +1315,7 @@ function perfTable(res, p) {
     r.push(["距離測定", "不可（CW）"]);
   }
   r.push(["目標のドップラー周波数 2v/λ", fmtHz(Math.abs(res.fd))]);
-  r.push(["電波水平線", fmtR(res.Rhor)]);
+  r.push(["電波の見通し距離（k = " + fmtNum(res.kf) + "）", fmtR(res.Rhor)]);
   $("perf").innerHTML = r.map(x => `<tr><td>${x[0]}</td><td class="n">${x[1]}</td></tr>`).join("");
 }
 function rcsTable(p) {
@@ -1189,6 +1332,8 @@ function validate(p) {
   if (!(p.f > 0)) bad.push("周波数");
   if (!(p.pt > 0) && p.ptUnit !== "dBm") bad.push("送信電力");
   if (!(p.sigma > 0)) bad.push("RCS");
+  if (!(p.kFactor > 0)) bad.push("等価地球半径係数 k");
+  if (!(p.hr >= 0) || !(p.ht >= 0)) bad.push("アンテナ高・目標高度");
   if (["pulse", "pc", "pd"].includes(p.type) && (!(p.tau > 0) || !(p.prf > 0))) bad.push("パルス幅・PRF");
   if (p.type === "fmcw" && (!(p.fmB > 0) || !(p.fmTc > 0) || !(p.fmN >= 1) || !(p.fmIF > 0))) bad.push("FMCWパラメータ");
   if (p.type === "cw" && !(p.cwT > 0)) bad.push("観測時間");
@@ -1230,11 +1375,13 @@ function update() {
   if (isPulse) tiles.push({ lab: "最大非曖昧距離 c/2PRF", val: fmtR(res.Rua), sub: `距離分解能 ${fmtR(res.dR)}` });
   else if (p.type === "fmcw") tiles.push({ lab: "IF帯域による最大距離", val: fmtR(res.RIF), sub: `距離分解能 ${fmtR(res.dR)}` });
   else tiles.push({ lab: "速度分解能", val: fmtNum(res.dv) + " m/s", sub: "距離は測定不可" });
+  tiles.push({ lab: `電波の見通し距離（k = ${fmtNum(res.kf)}）`, val: fmtR(res.Rhor), sub: `レーダー側 ${fmtR(res.Rh_r)} ＋ 目標側 ${fmtR(res.Rh_t)}` + (p.horUse === "0" ? "（参考）" : "") });
+  $("horDerived").innerHTML = `レーダーから海面・地表の水平線まで ${fmtR(res.Rh_r)}<br>目標（${fmtNum(p.ht)} m）の見通し距離 <b>${fmtR(res.Rhor)}</b><br>探知距離 ${fmtR(res.Req)} で見える最低高度 ${fmtNum(res.hminAt(res.Req))} m<br>実効地球半径 ${fmtNum(res.ka / 1000, 5)} km`;
   $("hero").innerHTML = tiles.map(t => `<div class="tile ${t.cls || ""}"><div class="lab">${t.lab}</div><div class="val">${t.val}</div><div class="sub">${t.sub}</div></div>`).join("");
   const ic = { info: "ℹ", warn: "⚠", bad: "✖" };
   $("msgs").innerHTML = res.msgs.map(([k, m]) => `<li class="${k}"><span class="ic">${ic[k]}</span>${m}</li>`).join("");
 
-  drawSnr(res, p); drawPd(res, p); drawPattern(res); budgetTable(res, p); perfTable(res, p); rcsTable(p);
+  drawSnr(res, p); drawPd(res, p); drawHorizon(res, p); drawPattern(res); budgetTable(res, p); perfTable(res, p); rcsTable(p);
   saveState(p);
 }
 
@@ -1338,11 +1485,13 @@ function init() {
   $("preset").innerHTML = `<option value="">（選択してください）</option>` + PRESETS.map((p, i) => `<option value="${i}">${p.name}</option>`).join("");
   $("rcsPick").innerHTML = `<option value="">（選択）</option>` + RCS_LIST.map(([n, s]) => `<option value="${s}">${n}（${fmtNum(s)} m²）</option>`).join("");
   $("preset").onchange = e => { if (e.target.value !== "") loadPreset(+e.target.value); };
+  $("kPreset").onchange = e => { if (e.target.value !== "custom") $("kFactor").value = e.target.value; update(); };
+  $("kFactor").addEventListener("input", syncKPreset);
   $("rcsPick").onchange = e => { if (e.target.value) { $("sigma").value = e.target.value; update(); } };
   document.querySelectorAll("#typebtns button").forEach(b => b.onclick = () => setType(b.dataset.type));
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
   document.querySelectorAll("#patMode button").forEach(b => b.onclick = () => { patMode = b.dataset.m; document.querySelectorAll("#patMode button").forEach(x => x.classList.toggle("active", x === b)); if (lastRes) drawPattern(lastRes); });
-  document.querySelectorAll("#inputs input, #inputs select").forEach(e => { if (e.id === "preset" || e.id === "rcsPick") return; e.addEventListener("input", update); e.addEventListener("change", update); });
+  document.querySelectorAll("#inputs input, #inputs select").forEach(e => { if (e.id === "preset" || e.id === "rcsPick" || e.id === "kPreset") return; e.addEventListener("input", update); e.addEventListener("change", update); });
   $("cmpSigma").addEventListener("input", compareAll);
   window.addEventListener("resize", () => { if (lastRes) update(); if ($("tab-compare").classList.contains("active")) compareAll(); drawPdSnr(); });
   drawDocFigures();
