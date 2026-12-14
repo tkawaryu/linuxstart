@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UEP（水中電界）探知計算ツール（腐食電流・ELFE・電界機雷）</title>
+<meta name="claude:search" content="艦船の水中電界シグネチャ（UEP：水中電位、腐食関連静的電界、ELFE 極低周波電界）と海底電極センサーによる探知距離を計算する日本語のインタラクティブ計算ツール。船体寸法・塗装の傷み・電気防食方式（流電陽極・ICCP）からプロペラと船体の電流を見積もり、海面・海底の多重鏡像法で電界を計算。海水の導電率（水温・塩分）、海底の導電率（アーチーの式）、電極雑音・地磁気誘導雑音・波浪雑音を合成し、探知確率から探知距離と有効捜索幅を求める。電界機雷の危険幅、ICCP陽極位置・軸接地などの低減対策も計算。初心者向け図解と計算式・参考文献付き。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+<style>
+.cbar{height:10px;border-radius:4px;margin:4px 0 0}
+.cbarlab{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-secondary)}
+td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
+#mHero .val{font-size:22px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚡ UEP（水中電界）探知計算ツール <a class="crosslink" href="../radar/index.html">📡 レーダー版</a><a class="crosslink" href="../sonar/index.html">🔊 ソーナー版</a><a class="crosslink" href="../magnetic/index.html">🧲 磁気版</a></h1>
+  <p>海水は電気を通します。鉄の船体と青銅のプロペラは海の中で「電池」になり、さらに防食装置（電気防食）も海水に電流を流します。この電流がつくる小さな電界（UEP：水中電位／電界シグネチャ）を、海底の電極センサーがどこまで捉えられるか、電界に反応する機雷に対してどこが危ないかを計算します。サーバー不要、このファイル1つで動作します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="calc" class="active">① UEP 探知計算</button>
+    <button data-tab="compare">② 船・海・海底の比較</button>
+    <button data-tab="mine">③ 電界機雷・低減対策</button>
+    <button data-tab="learn">④ やさしい解説（図解）</button>
+    <button data-tab="ref">⑤ 計算式・補正・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ===================== 計算ツール ===================== -->
+<section class="tab active" id="tab-calc">
+<div class="layout">
+<div id="inputs">
+
+  <div class="panel">
+    <h2><span class="num">0</span>代表例（プリセット）から始める</h2>
+    <div class="full"><select id="preset"></select></div>
+    <div class="small" style="margin-top:4px">数値は教科書・公開論文をもとにした代表的な値や仮定値です。実在する艦船・装備の性能を示すものではありません。</div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">1</span>船（電流の源）</h2>
+    <div class="row"><label>船の種類</label><select id="shipPick"></select></div>
+    <div class="row"><label>全長 L</label><div class="pair"><input id="L" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>幅 B<span class="hint">潜水艦は船体の直径</span></label><div class="pair"><input id="B" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>喫水 T<span class="hint">水面から船底までの深さ</span></label><div class="pair"><input id="T" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>潜航深度<span class="hint">0 なら水上船。潜水艦は船体中心の深さ</span></label><div class="pair"><input id="zSub" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>防食（さび止め）の方式</label><select id="cp">
+      <option value="none">なし（船体とプロペラの電池だけ）</option>
+      <option value="sac">流電陽極（亜鉛・アルミの犠牲陽極）</option>
+      <option value="iccp">外部電源方式（ICCP）</option></select></div>
+    <div class="row"><label>塗装の傷み（鋼がむき出しの割合）<span class="hint">新造 1%、数年で 5〜20%</span></label><div class="pair"><input id="fBare" type="number" step="any"><select disabled><option>%</option></select></div></div>
+    <div class="row"><label>速力</label><div class="pair"><input id="v" type="number" step="any"><select disabled><option>kn</option></select></div></div>
+    <details class="advanced"><summary>上級者向け：船体の細かい形・電流・プロペラ軸</summary>
+      <div class="row"><label>方形係数 C<sub>b</sub><span class="hint">船の太り具合（0.4〜0.8）</span></label><input id="Cb" type="number" step="any"></div>
+      <div class="row"><label>プロペラ数</label><input id="nProp" type="number" step="1"></div>
+      <div class="row"><label>プロペラ直径</label><div class="pair"><input id="Dp" type="number" step="any"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>鋼の防食電流密度<span class="hint">海水中の裸鋼で 0.1〜0.2</span></label><div class="pair"><input id="jS" type="number" step="any"><select disabled><option>A/m²</option></select></div></div>
+      <div class="row"><label>プロペラの電流密度<span class="hint">青銅。流れが速いほど大</span></label><div class="pair"><input id="jP" type="number" step="any"><select disabled><option>A/m²</option></select></div></div>
+      <div class="row" data-cp="iccp"><label>ICCP 陽極の位置<span class="hint">船尾から全長の何割前か</span></label><div class="pair"><input id="xA" type="number" step="any"><select disabled><option>×L</option></select></div></div>
+      <div class="row"><label>電流を直接入力（0＝自動）</label><div class="pair"><input id="Iov" type="number" step="any"><select disabled><option>A</option></select></div></div>
+      <div class="row"><label>プロペラ軸の接地</label><select id="sg">
+        <option value="30">なし（軸受の接触で電流が大きく揺れる）</option>
+        <option value="10">スリップリング（受動的な接地）</option>
+        <option value="1">能動的な軸接地（ASG）</option></select></div>
+      <div class="row"><label>軸の回転数</label><div class="pair"><input id="rpm" type="number" step="any"><select disabled><option>rpm</option></select></div></div>
+    </details>
+    <div class="derived" id="shipDerived"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">2</span>海と海底</h2>
+    <div class="row"><label>水深</label><div class="pair"><input id="h" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>海域（塩分・水温の目安）</label><select id="seaPick"></select></div>
+    <div class="row"><label>塩分<span class="hint">外洋 35、バルト海 7、河口 1〜10</span></label><div class="pair"><input id="S" type="number" step="any"><select disabled><option>‰</option></select></div></div>
+    <div class="row"><label>水温</label><div class="pair"><input id="Tw" type="number" step="any"><select disabled><option>℃</option></select></div></div>
+    <div class="row"><label>海底の種類</label><select id="bed">
+      <option value="mud">泥（すき間 70%）</option>
+      <option value="sand">砂（すき間 40%）</option>
+      <option value="gravel">礫・砂利（すき間 30%）</option>
+      <option value="rock">岩盤（電気をほとんど通さない）</option>
+      <option value="same">海水と同じ（海底の影響なし）</option></select></div>
+    <div class="row"><label>海の状態（シーステート）</label><select id="ss">
+      <option value="1">1：さざ波</option><option value="2">2：小さな波</option><option value="3">3：やや波がある</option><option value="4">4：白波が多い</option><option value="5">5：波が高い</option><option value="6">6：しける</option></select></div>
+    <details class="advanced"><summary>上級者向け：地磁気（自然の電界雑音の元）</summary>
+      <div class="row"><label>場所（地磁気）</label><select id="locPick"></select></div>
+      <div class="row"><label>全磁力 F</label><div class="pair"><input id="F" type="number" step="any"><select disabled><option>nT</option></select></div></div>
+      <div class="row"><label>伏角 I</label><div class="pair"><input id="Inc" type="number" step="any"><select disabled><option>°</option></select></div></div>
+      <div class="row"><label>地磁気の活動</label><select id="geo">
+        <option value="0.3">静穏</option><option value="1">普通</option><option value="3">やや活発</option><option value="10">磁気嵐</option></select></div>
+    </details>
+    <div class="derived" id="seaDerived"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">3</span>センサー（電極）</h2>
+    <div class="row"><label>センサーの深さ<span class="hint">海底設置なら水深 − 0.5 m</span></label><div class="pair"><input id="zs" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>電極の間隔（基線長）<span class="hint">長いほど小さな電界を測れる</span></label><div class="pair"><input id="Lb" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>電極の種類</label><select id="elPick"></select></div>
+    <div class="row"><label>電極・増幅器の雑音（1 Hz）</label><div class="pair"><input id="en" type="number" step="any"><select disabled><option>nV/√Hz</option></select></div></div>
+    <details class="advanced"><summary>上級者向け：信号処理</summary>
+      <div class="row"><label>1/f 雑音の折れ点<span class="hint">これより低い周波数で電極雑音が増える</span></label><div class="pair"><input id="fc" type="number" step="any"><select disabled><option>Hz</option></select></div></div>
+      <div class="row"><label>静的チャンネル 低域カット f<sub>L</sub><span class="hint">電極のゆっくりした漂動を除く</span></label><div class="pair"><input id="fL" type="number" step="any"><select disabled><option>Hz</option></select></div></div>
+      <div class="row"><label>静的チャンネル 高域カット f<sub>H</sub></label><div class="pair"><input id="fH" type="number" step="any"><select disabled><option>Hz</option></select></div></div>
+      <div class="row"><label>ELFE の積分時間<span class="hint">周波数分析の窓。長いほど雑音帯域が狭い</span></label><div class="pair"><input id="Ti" type="number" step="any"><select disabled><option>s</option></select></div></div>
+      <div class="row"><label>その他の雑音（港・他船・陸の設備）</label><div class="pair"><input id="eo" type="number" step="any"><select disabled><option>nV/m/√Hz</option></select></div></div>
+    </details>
+    <div class="derived" id="senDerived"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">4</span>探知の条件</h2>
+    <div class="row"><label>目標の探知確率 P<sub>d</sub></label><input id="pd" type="number" step="any" min="0.01" max="0.999"></div>
+    <div class="row"><label>誤警報確率 P<sub>fa</sub><span class="hint">1回の判定で雑音を船と間違える確率</span></label><select id="pfa">
+      <option value="0.01">10⁻²</option><option value="0.001">10⁻³</option><option value="0.0001">10⁻⁴</option><option value="0.000001">10⁻⁶</option></select></div>
+  </div>
+  <div class="small"><button class="btn ghost" id="btnReset">初期値に戻す</button>
+    <span style="margin-left:8px">入力は自動で保存されます（このブラウザ内のみ）。</span>
+  </div>
+</div>
+
+<div id="results">
+  <div class="hero" id="hero"></div>
+  <ul class="msgs" id="msgs"></ul>
+  <div class="grid2">
+    <div class="panel"><h2>横のずれと電界の大きさ（ここが交わる所が探知距離）</h2>
+      <div class="legend" id="lvLegend"></div>
+      <div class="chartbox"><canvas id="cLv" height="300"></canvas><div class="tooltip" id="ttLv"></div></div>
+      <div class="small">横軸は船がセンサーの真上から横にどれだけずれて通るか。電流の「出口と入口」の組（電流双極子）がつくる電界は、遠くでは距離の<b>3乗</b>で弱まります。</div></div>
+    <div class="panel"><h2>船が通過するときの電極の記録（波形）</h2>
+      <div class="legend" id="sgLegend"></div>
+      <div class="chartbox"><canvas id="cSg" height="300"></canvas><div class="tooltip" id="ttSg"></div></div>
+      <div class="small" id="sgNote"></div></div>
+    <div class="panel"><h2>真上から見た電界の広がり（センサーの深さ）</h2>
+      <div style="margin-bottom:4px"><span class="seg" id="mapComp"><button data-c="0" class="active">E<sub>x</sub>（船の前後）</button><button data-c="1">E<sub>y</sub>（左右）</button><button data-c="2">E<sub>z</sub>（上下）</button></span></div>
+      <div class="chartbox"><canvas id="cMap" height="340"></canvas><div class="tooltip" id="ttMap"></div></div>
+      <div class="cbar" id="mapBar"></div><div class="cbarlab" id="mapBarLab"></div>
+      <div class="small">赤と青は電界の向きが逆。太い線は静的チャンネルの「必要な信号」（これより外は雑音に埋もれる）。中央の灰色が船、黒い点線が探知できる幅。</div></div>
+    <div class="panel"><h2>横から見た断面：海の中の電位（船の中心線）</h2>
+      <div class="chartbox"><canvas id="cSec" height="300"></canvas><div class="tooltip" id="ttSec"></div></div>
+      <div class="cbar" id="secBar"></div><div class="cbarlab" id="secBarLab"></div>
+      <div class="small">赤＝電流が海へ出ていく所（陽極・腐食している鋼）、青＝電流が入る所（プロペラなど）。海面は電気を通さないので電流は海の中だけを流れ、海底が岩なら電流が押し込められます。</div></div>
+    <div class="panel"><h2>横にずれて通ったときの探知確率</h2>
+      <div class="legend" id="pdLegend"></div>
+      <div class="chartbox"><canvas id="cPd" height="280"></canvas><div class="tooltip" id="ttPd"></div></div>
+      <div class="small" id="pdNote"></div></div>
+    <div class="panel"><h2>雑音の内訳（どの雑音が探知を邪魔しているか）</h2>
+      <div class="chartbox"><canvas id="cNz" height="300"></canvas></div>
+      <div class="small">雑音は互いに無関係なので「2乗して足して平方根」で合成します。ELFE（軸の回転の周波数）は狭い帯域だけを見るので、雑音がずっと小さくなります。</div></div>
+    <div class="panel"><h2>水深を変えたら探知距離は？（センサーは海底）</h2>
+      <div class="chartbox"><canvas id="cDp" height="280"></canvas><div class="tooltip" id="ttDp"></div></div>
+      <div class="small">浅い海ほど船と海底が近く、さらに海底で電流がはね返るため電界が強くなります。</div></div>
+    <div class="panel"><h2>計算の内訳</h2>
+      <div id="budget"></div></div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== 比較 ===================== -->
+<section class="tab" id="tab-compare">
+  <div class="panel">
+    <h2>船の種類 × 防食の方式（海・海底・センサーは①の設定）</h2>
+    <div class="small">行をクリックすると①にその船と方式を読み込みます。静的＝ゆっくり変わる電界、ELFE＝軸の回転で揺れる電界。</div>
+    <div id="cmpTable" style="overflow-x:auto"></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h2>塩分（海水の電気の通しやすさ）と探知距離</h2>
+      <div class="chartbox"><canvas id="cSal" height="280"></canvas><div class="tooltip" id="ttSal"></div></div>
+      <div class="small">同じ電流なら、電気を通しにくい（塩分が低い）海ほど電界は強くなります（E ∝ 1/σ）。バルト海のような汽水域では UEP が目立ちます。ただし実際には、塩分が低いと腐食電流そのものも減ります（このグラフでは電流を固定）。</div></div>
+    <div class="panel"><h2>海底の種類と探知距離</h2>
+      <div class="chartbox"><canvas id="cBed" height="280"></canvas></div>
+      <div class="small">海底が電気を通しにくいほど、電流が海水の層に閉じ込められ、遠くまで電界が届きます。</div></div>
+  </div>
+  <div class="panel">
+    <h2>水中電界センサーの種類と特徴</h2>
+    <table>
+      <tr><th>種類</th><th class="n">雑音の目安（1 Hz）</th><th>特徴</th></tr>
+      <tr><td>銀・塩化銀（Ag/AgCl）電極</td><td class="n">約 0.5〜2 nV/√Hz</td><td>海洋電磁探査の標準。安定だが低い周波数でゆっくり漂動（ドリフト）する。</td></tr>
+      <tr><td>炭素繊維電極</td><td class="n">約 1〜3 nV/√Hz</td><td>丈夫で大きな表面積。艦船の電界計測にも使われる。</td></tr>
+      <tr><td>容量結合（非接触）電極</td><td class="n">約 10 nV/√Hz 以上</td><td>金属が海水に触れないので腐食しない。低い周波数は苦手。</td></tr>
+      <tr><td>電界チョッパー付き電極</td><td class="n">約 1 nV/√Hz（直流まで）</td><td>電極を機械的に入れ替えて漂動を消し、静的な電界まで測れる。</td></tr>
+    </table>
+    <p class="small">電界 [V/m] の雑音 ＝ 電極の電圧雑音 [V] ÷ 電極の間隔 [m]。電極の間隔を 10 倍にすると、雑音は 1/10 になります。値は公開文献にもとづく代表値です。</p>
+  </div>
+</section>
+
+<!-- ===================== 機雷・低減 ===================== -->
+<section class="tab" id="tab-mine">
+<div class="layout">
+<div id="mineInputs">
+  <div class="panel">
+    <h2><span class="num">1</span>船・海は①の設定を使います</h2>
+    <div class="derived" id="mShip"></div>
+    <div class="small" style="margin-top:4px">船の種類・水深・塩分・海底は①で変更してください。ここでは低減対策と機雷のしきい値だけを変えられます。</div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>低減対策</h2>
+    <div class="row"><label>防食の方式</label><select id="mCp">
+      <option value="none">なし</option><option value="sac">流電陽極</option><option value="iccp">外部電源方式（ICCP）</option></select></div>
+    <div class="row"><label>塗装の傷み</label><div class="pair"><input id="mBare" type="number" step="any"><select disabled><option>%</option></select></div></div>
+    <div class="row" data-mcp="iccp"><label>ICCP 陽極の位置<span class="hint">船尾から全長の何割前か</span></label><div class="pair"><input id="mXA" type="number" step="any"><select disabled><option>×L</option></select></div></div>
+    <div class="row"><label>プロペラ軸の接地</label><select id="mSg">
+      <option value="30">なし</option><option value="10">スリップリング</option><option value="1">能動的な軸接地（ASG）</option></select></div>
+    <div class="row"><label>プロペラの絶縁塗装<span class="hint">プロペラに流れ込む電流を減らす</span></label><select id="mPc">
+      <option value="1">なし</option><option value="0.3">あり（電流 30% に）</option></select></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>機雷（しきい値は仮定）</h2>
+    <div class="row"><label>機雷の深さ<span class="hint">海底に置くなら水深と同じ</span></label><div class="pair"><input id="mDep" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>静的電界のしきい値（仮定）</label><div class="pair"><input id="mThS" type="number" step="any"><select disabled><option>µV/m</option></select></div></div>
+    <div class="row"><label>ELFE のしきい値（仮定）</label><div class="pair"><input id="mThE" type="number" step="any"><select disabled><option>µV/m</option></select></div></div>
+    <div class="small">機雷の本当の感度は公開されていません。ここの値は計算のしくみを示すための仮の値です。</div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="mHero"></div>
+  <div class="grid2">
+    <div class="panel"><h2>船が機雷の真上を通るときの電界（海底での記録）</h2>
+      <div class="legend" id="m1Legend"></div>
+      <div class="chartbox"><canvas id="cM1" height="300"></canvas><div class="tooltip" id="ttM1"></div></div>
+      <div class="small">横軸は船の中心が機雷の真上から前後にどれだけ離れているか。</div></div>
+    <div class="panel"><h2>ICCP 陽極をどこに置くと電界が小さい？</h2>
+      <div class="chartbox"><canvas id="cM2" height="300"></canvas><div class="tooltip" id="ttM2"></div></div>
+      <div class="small">陽極（電流の出口）をプロペラ（入口）に近づけると「出口と入口の距離」が縮み電界は小さくなりますが、船首側の塗装の傷にも電流を届ける必要があります。その兼ね合いで一番小さくなる位置があります（▼）。</div></div>
+    <div class="panel"><h2>水深と危険幅（電界がしきい値を超える横幅）</h2>
+      <div class="legend" id="m3Legend"></div>
+      <div class="chartbox"><canvas id="cM3" height="300"></canvas><div class="tooltip" id="ttM3"></div></div>
+      <div class="small">危険幅＝機雷のしきい値を超える電界が届く、船の通り道の横幅（左右合計）。</div></div>
+    <div class="panel"><h2>計算の内訳（対策なしとの比較）</h2><div id="mBudget"></div></div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== 解説 ===================== -->
+<section class="tab" id="tab-learn"><div class="doc">
+  <h2>1. 海水は「電気を通す水」</h2>
+  <p>真水はほとんど電気を通しませんが、海水には塩（ナトリウムイオンや塩化物イオン）が溶けているため、電気をよく通します。電気の通しやすさを<b>導電率 σ</b>（シーメンス毎メートル、S/m）で表すと、外洋の海水は約 3〜6 S/m。これは真水の数万倍、乾いた砂の数百万倍です。</p>
+  <figure><svg viewBox="0 0 760 170" role="img" aria-label="導電率の比較">
+    <g font-size="13">
+      <text x="10" y="22" class="svgt" font-weight="700">電気の通しやすさ（導電率、対数目盛）</text>
+      <line x1="40" y1="110" x2="740" y2="110" stroke="currentColor"/>
+      <g class="svgs" text-anchor="middle" font-size="11">
+        <text x="40" y="128">0.0001</text><text x="180" y="128">0.001</text><text x="320" y="128">0.01</text><text x="460" y="128">0.1</text><text x="600" y="128">1</text><text x="740" y="128">10 S/m</text></g>
+      <g fill="#8a8f98"><rect x="60" y="80" width="90" height="30" rx="4"/><text x="105" y="70" text-anchor="middle" class="svgt">真水・雨水</text></g>
+      <g fill="#a26a3a"><rect x="250" y="80" width="120" height="30" rx="4"/><text x="310" y="70" text-anchor="middle" class="svgt">岩盤</text></g>
+      <g fill="#c49a4a"><rect x="520" y="80" width="90" height="30" rx="4"/><text x="565" y="70" text-anchor="middle" class="svgt">海底の泥・砂</text></g>
+      <g fill="#00a3a3"><rect x="560" y="40" width="40" height="22" rx="4"/><text x="580" y="36" text-anchor="middle" class="svgt">汽水（バルト海）</text></g>
+      <g fill="#257de0"><rect x="665" y="80" width="60" height="30" rx="4"/><text x="695" y="70" text-anchor="middle" class="svgt">海水</text></g>
+      <text x="390" y="155" text-anchor="middle" class="svgs">海水は 4 S/m 前後。水温が高いほど・塩分が多いほど通しやすい（20℃で約 4.8、0℃で約 2.9）。</text>
+    </g></svg>
+    <figcaption>図1　いろいろな物の導電率。海底の泥や砂は「すき間の海水」を通して電気を通すので、海水より少し通しにくいくらい。岩盤はほとんど通しません。</figcaption></figure>
+
+  <h2>2. 鉄の船とプロペラは「海の電池」になる</h2>
+  <p>違う種類の金属を塩水につけて電線でつなぐと電池になります（理科の「果物電池」と同じしくみ）。船では<b>鋼（鉄）の船体</b>と<b>青銅（銅の合金）のプロペラ</b>が、プロペラ軸を通して電気的につながっています。鉄のほうが溶けやすいので、鉄が溶けながら（さびながら）電流が海水を通ってプロペラへ流れます。これが<b>腐食電流</b>です。</p>
+  <figure><svg viewBox="0 0 760 230" role="img" aria-label="船の腐食電流">
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker></defs>
+    <rect x="0" y="40" width="760" height="190" fill="#257de0" opacity="0.10"/>
+    <line x1="0" y1="40" x2="760" y2="40" stroke="#257de0" stroke-width="2"/>
+    <text x="752" y="34" text-anchor="end" class="svgs" font-size="12">海面</text><text x="752" y="56" text-anchor="end" class="svgs" font-size="11">空気は電気を通さない</text>
+    <path d="M120,20 L640,20 L610,95 L170,95 Z" fill="#8a8f98"/>
+    <text x="380" y="62" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">鋼の船体（陽極側：溶ける）</text>
+    <line x1="170" y1="80" x2="110" y2="80" stroke="#555" stroke-width="4"/>
+    <ellipse cx="100" cy="80" rx="9" ry="24" fill="#d4a017"/>
+    <text x="12" y="125" font-size="13" class="svgt">青銅のプロペラ</text>
+    <text x="12" y="142" font-size="12" class="svgs">（陰極側：電流が入る）</text>
+    <path d="M300,100 C 260,190 160,180 112,104" fill="none" stroke="#c62828" stroke-width="2.5" marker-end="url(#ah)"/>
+    <path d="M470,100 C 420,225 170,215 108,106" fill="none" stroke="#c62828" stroke-width="2" marker-end="url(#ah)" opacity=".8"/>
+    <path d="M580,98 C 560,240 140,240 104,108" fill="none" stroke="#c62828" stroke-width="1.6" marker-end="url(#ah)" opacity=".6"/>
+    <text x="520" y="160" font-size="13" fill="#c62828">海水を通る電流（数〜数十 A）</text>
+    <text x="520" y="178" font-size="12" class="svgs">船の中では軸を通って戻り、一周する</text>
+  </svg><figcaption>図2　船体（鋼）とプロペラ（青銅）が海水の中で電池になる。電流は船体の塗装の傷から海へ出て、プロペラへ入る。</figcaption></figure>
+
+  <h2>3. さび止め（電気防食）も電流を流す</h2>
+  <p>船体が溶けないよう、船には<b>電気防食</b>がついています。方法は2つあります。</p>
+  <ul>
+    <li><b>流電陽極（犠牲陽極）</b>：鉄より溶けやすい亜鉛やアルミの板を船体に貼り、こちらを先に溶かす。電流は陽極から出て、船体とプロペラに入ります。</li>
+    <li><b>外部電源方式（ICCP）</b>：船の電源で、溶けにくい陽極（白金めっきチタンなど）から海水に電流を押し出し、船体を守る。電流の量を自動で調整できます。</li>
+  </ul>
+  <p>どちらも船を守るための正しい装置ですが、<b>海水に数十アンペアの電流が流れる</b>ことに変わりはありません。この電流がつくる電界が、船の<b>UEP（水中電位）シグネチャ</b>、別名「腐食関連の静的電界（CRE）」です。</p>
+  <figure><svg viewBox="0 0 760 230" role="img" aria-label="ICCP">
+    <rect x="0" y="40" width="760" height="190" fill="#257de0" opacity="0.10"/>
+    <line x1="0" y1="40" x2="760" y2="40" stroke="#257de0" stroke-width="2"/>
+    <path d="M120,20 L640,20 L610,95 L170,95 Z" fill="#8a8f98"/>
+    <line x1="170" y1="80" x2="110" y2="80" stroke="#555" stroke-width="4"/><ellipse cx="100" cy="80" rx="9" ry="24" fill="#d4a017"/>
+    <rect x="270" y="93" width="40" height="8" fill="#c62828"/><text x="290" y="120" text-anchor="middle" font-size="13" fill="#c62828">ICCP 陽極（＋）</text>
+    <rect x="455" y="12" width="70" height="22" rx="3" fill="#191919"/><text x="490" y="28" text-anchor="middle" fill="#fff" font-size="12">電源装置</text>
+    <path d="M290,100 C 260,160 150,150 106,104" fill="none" stroke="#c62828" stroke-width="2.5" marker-end="url(#ah)"/>
+    <path d="M300,100 C 350,160 470,150 520,98" fill="none" stroke="#c62828" stroke-width="2" marker-end="url(#ah)"/>
+    <text x="380" y="190" text-anchor="middle" font-size="13" class="svgt">電流は陽極 → 海水 → 船体の傷・プロペラ</text>
+    <text x="380" y="210" text-anchor="middle" font-size="12" class="svgs">陽極とプロペラが離れているほど電界は大きい</text>
+  </svg><figcaption>図3　外部電源方式（ICCP）。陽極から出た電流が、プロペラと船体の塗装の傷に入る。</figcaption></figure>
+
+  <h2>4. 電流の「出口と入口」が電界をつくる</h2>
+  <p>海水の中で電流が流れると、その道すじに沿って電位（電気の高さ）の差ができます。この電位の傾きが<b>電界 E</b>（単位 V/m）です。電流の出口（＋）と入口（−）が対になったもの（<b>電流双極子</b>）の電界は、磁石の磁場とそっくりな形をしています。</p>
+  <div class="eq">E ≈ <span class="frac"><span>2 · P</span><span>4π σ r³</span></span>　（P ＝ 電流 I × 出口と入口の距離 d）</div>
+  <ul>
+    <li><b>電流 I が2倍</b> → 電界も2倍。</li>
+    <li><b>出口と入口の距離 d が2倍</b> → 電界も2倍（だから陽極の置き場所が大事）。</li>
+    <li><b>海水が電気を通しにくい（σ が小さい）</b> → 電界は大きい。</li>
+    <li><b>距離 r が2倍</b> → 電界は 1/8（3乗で弱まる）。</li>
+  </ul>
+  <figure><svg viewBox="0 0 760 260" role="img" aria-label="電流双極子と海面の鏡像">
+    <rect x="0" y="120" width="760" height="140" fill="#257de0" opacity="0.10"/>
+    <line x1="0" y1="120" x2="760" y2="120" stroke="#257de0" stroke-width="2"/>
+    <text x="8" y="114" class="svgs" font-size="12">海面（ここで電流ははね返る＝鏡）</text>
+    <g opacity="0.35"><circle cx="280" cy="70" r="12" fill="#c62828"/><circle cx="480" cy="70" r="12" fill="#257de0"/><text x="280" y="40" text-anchor="middle" class="svgs" font-size="12">鏡に映った ＋</text><text x="480" y="40" text-anchor="middle" class="svgs" font-size="12">鏡に映った −</text></g>
+    <g fill="none" stroke="#c62828" stroke-width="1.6" opacity=".85">
+      <path d="M292,170 C 340,140 420,140 468,170"/><path d="M290,176 C 340,195 420,195 470,176"/>
+      <path d="M288,180 C 320,240 440,240 472,180"/><path d="M292,164 C 330,128 430,128 468,164"/></g>
+    <circle cx="280" cy="170" r="12" fill="#c62828"/><text x="280" y="175" text-anchor="middle" fill="#fff" font-weight="700">＋</text>
+    <circle cx="480" cy="170" r="12" fill="#257de0"/><text x="480" y="175" text-anchor="middle" fill="#fff" font-weight="700">−</text>
+    <text x="280" y="205" text-anchor="middle" font-size="12" class="svgt">出口（陽極）</text><text x="480" y="205" text-anchor="middle" font-size="12" class="svgt">入口（プロペラ）</text>
+    <text x="600" y="160" font-size="13" class="svgt">電流の道すじ</text>
+    <text x="600" y="180" font-size="12" class="svgs">海面より上には出られない</text>
+    <text x="600" y="198" font-size="12" class="svgs">→ 鏡に映った電流が重なり、</text>
+    <text x="600" y="216" font-size="12" class="svgs">　海の中の電界はほぼ2倍に</text>
+  </svg><figcaption>図4　電流の出口と入口。海面は電気を通さないので、「海面に鏡があって、もう1組の電流が映っている」と考えると計算できる（鏡像法）。</figcaption></figure>
+
+  <h2>5. 海底も「鏡」になる（浅い海の補正）</h2>
+  <p>海底が岩盤のように電気を通しにくいと、電流は海底でもはね返されます。すると海面と海底の2枚の鏡の間で何度もはね返り、鏡に映った電流が無限に並びます。このツールではその鏡像を数十〜数百個足し合わせて計算しています。海底が泥のように電気を通す場合は、はね返りは弱く（反射係数 k ＝ (σ<sub>海水</sub> − σ<sub>海底</sub>)/(σ<sub>海水</sub> + σ<sub>海底</sub>)）、一部の電流は海底に逃げます。</p>
+  <figure><svg viewBox="0 0 760 210" role="img" aria-label="多重鏡像">
+    <rect x="0" y="80" width="760" height="70" fill="#257de0" opacity="0.12"/>
+    <rect x="0" y="150" width="760" height="60" fill="#a26a3a" opacity="0.25"/>
+    <line x1="0" y1="80" x2="760" y2="80" stroke="#257de0" stroke-width="2"/><line x1="0" y1="150" x2="760" y2="150" stroke="#a26a3a" stroke-width="2"/>
+    <text x="8" y="74" font-size="12" class="svgs">海面（k ＝ 1：完全にはね返す）</text><text x="8" y="168" font-size="12" class="svgs">海底（岩盤なら k ≈ 1、泥なら k ≈ 0.3）</text>
+    <circle cx="380" cy="100" r="9" fill="#c62828"/><text x="398" y="104" font-size="12" class="svgt">本物の電流源</text>
+    <g fill="#c62828"><circle cx="380" cy="60" r="7" opacity=".6"/><circle cx="380" cy="200" r="7" opacity=".5"/><circle cx="380" cy="20" r="6" opacity=".35"/></g>
+    <text x="398" y="64" font-size="12" class="svgs">海面に映った像</text><text x="398" y="204" font-size="12" class="svgs">海底に映った像（強さ×k）</text><text x="398" y="24" font-size="12" class="svgs">像の像…（×k、×k²…と続く）</text>
+    <line x1="380" y1="125" x2="560" y2="125" stroke="currentColor" stroke-dasharray="3 3"/><circle cx="560" cy="145" r="5" fill="currentColor"/><text x="572" y="141" font-size="12" class="svgt">海底のセンサー</text>
+  </svg><figcaption>図5　浅い海では海面と海底が2枚の鏡になり、電流の像が上下に並ぶ。遠くでは、電流が薄い層に閉じ込められて電界が弱まりにくくなる。</figcaption></figure>
+
+  <h2>6. 軸が回ると電流が揺れる（ELFE）</h2>
+  <p>プロペラから船体へ戻る電流は、回転する<b>プロペラ軸</b>と軸受の接触を通ります。軸が回ると接触の抵抗が周期的に変わり、電流が軸の回転数（数 Hz）で揺れます。これが<b>ELFE（極低周波電界）</b>です。たとえば毎分 120 回転なら 2 Hz で揺れます。</p>
+  <ul>
+    <li>揺れの大きさは静的な電流の数%〜数十%。決まった周波数なので、雑音の中から<b>その周波数だけを取り出して</b>探せます（ラジオの選局と同じ）。</li>
+    <li>そのため、静的な電界より小さくても、<b>遠くから見つかる</b>ことがあります。</li>
+    <li>対策は「軸接地」：スリップリング（ブラシ）や能動的な軸接地装置（ASG）で、軸の抵抗を小さく一定に保ちます。</li>
+  </ul>
+  <figure><svg viewBox="0 0 760 170" role="img" aria-label="ELFE の波形">
+    <line x1="40" y1="90" x2="740" y2="90" stroke="currentColor" opacity=".4"/>
+    <polyline fill="none" stroke="#257de0" stroke-width="2" points="40,90 60,88 80,84 100,78 120,70 140,60 160,52 180,48 200,46"/>
+    <g fill="none" stroke="#f47230" stroke-width="2">
+      <path d="M200,46 q10,-14 20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0 t20,0"/></g>
+    <text x="210" y="24" font-size="13" fill="#f47230">軸の回転で細かく揺れる（ELFE）</text>
+    <text x="50" y="120" font-size="13" fill="#257de0">ゆっくり変わる部分（静的電界）</text>
+    <text x="400" y="150" text-anchor="middle" font-size="12" class="svgs">時間 →</text>
+  </svg><figcaption>図6　電極の記録のイメージ。ゆっくりした大きな変化（静的）に、軸の回転周期の小さな揺れ（ELFE）が乗っている。</figcaption></figure>
+
+  <h2>7. 電界の測り方：電極を2つ並べる</h2>
+  <p>水中の電界は、離して置いた2つの電極の<b>電圧の差</b>を測り、間隔で割って求めます（電圧 ÷ 距離 ＝ 電界）。電極には海洋観測で使われる銀・塩化銀（Ag/AgCl）電極や炭素繊維電極を使います。間隔を広げるほど同じ電界でも電圧が大きくなるので、小さな電界を測れます。3方向（前後・左右・上下）に電極を並べると、電界の向きもわかります。</p>
+  <figure><svg viewBox="0 0 760 150" role="img" aria-label="電極対">
+    <rect x="0" y="0" width="760" height="110" fill="#257de0" opacity="0.10"/>
+    <rect x="0" y="110" width="760" height="40" fill="#c49a4a" opacity="0.35"/>
+    <circle cx="220" cy="100" r="10" fill="#8a8f98"/><circle cx="540" cy="100" r="10" fill="#8a8f98"/>
+    <line x1="230" y1="100" x2="530" y2="100" stroke="currentColor" stroke-dasharray="4 3"/>
+    <rect x="350" y="70" width="60" height="22" rx="4" fill="#191919"/><text x="380" y="86" text-anchor="middle" fill="#fff" font-size="12">電圧計</text>
+    <line x1="220" y1="90" x2="350" y2="80" stroke="#555"/><line x1="540" y1="90" x2="410" y2="80" stroke="#555"/>
+    <text x="380" y="128" text-anchor="middle" font-size="13" class="svgt">電極の間隔（基線長）L</text>
+    <text x="380" y="40" text-anchor="middle" font-size="13" class="svgt">電界 E ＝ 電圧の差 ΔV ÷ L　　例：1 µV/m × 10 m ＝ 10 µV</text>
+  </svg><figcaption>図7　電極を2つ並べて電圧の差を測る。</figcaption></figure>
+
+  <h2>8. どれくらい小さな電界を測るのか</h2>
+  <table>
+    <tr><th>もの</th><th class="n">電界の大きさの目安</th></tr>
+    <tr><td>乾電池の両端（1.5 V を 5 cm）</td><td class="n">30 V/m</td></tr>
+    <tr><td>大きな船の真下・浅い海（防食の管理が悪い場合）</td><td class="n">数 mV/m 〜 数十 mV/m</td></tr>
+    <tr><td>よく管理された船の真下</td><td class="n">0.1 〜 1 mV/m 程度</td></tr>
+    <tr><td>波でゆれる海水が地磁気を横切ってできる電界（海面付近）</td><td class="n">数 µV/m</td></tr>
+    <tr><td>地磁気の変化が海に起こす電界（1 Hz・1秒あたり）</td><td class="n">約 0.01〜0.1 µV/m</td></tr>
+    <tr><td>良い電極の雑音（10 m 間隔、1 Hz）</td><td class="n">約 0.1 nV/m</td></tr>
+  </table>
+  <p class="small">1 mV/m ＝ 1000 µV/m ＝ 100万 nV/m。船の電界は自然の雑音よりはるかに大きいので、近くを通ればはっきり記録されます。値は文献にもとづく目安です。</p>
+
+  <h2>9. 雑音：何が探知の邪魔をするか</h2>
+  <ul>
+    <li><b>電極・増幅器の雑音</b>：電極の化学反応のゆらぎ。周波数が低いほど大きくなる（1/f 雑音）。ゆっくり漂動（ドリフト）もするので、低い周波数はカットします。</li>
+    <li><b>地磁気の変化（磁気地電流）</b>：太陽の影響で地磁気がゆれると、電気を通す海水の中に電流が誘導されます。海が深いと奥に行くほど弱まります（表皮効果）。磁気嵐のときは何倍にもなります。</li>
+    <li><b>波</b>：波で海水が動くと、地磁気の中を導体が動くことになり電界ができます（発電機と同じ）。深くなると急に弱まります。</li>
+    <li><b>その他</b>：港の電気防食設備、他の船、海底ケーブルなど。</li>
+  </ul>
+
+  <h2>10. 減らすための対策（シグネチャ低減）</h2>
+  <table>
+    <tr><th>対策</th><th>効くもの</th><th>しくみ</th></tr>
+    <tr><td>塗装をきれいに保つ</td><td>静的</td><td>鋼のむき出し部分が減り、必要な防食電流が減る。</td></tr>
+    <tr><td>ICCP 陽極の位置と電流の最適化</td><td>静的</td><td>電流の出口と入口を近づけ、外に漏れる電界を打ち消す。複数の陽極を別々に制御する方式もある。</td></tr>
+    <tr><td>プロペラの絶縁塗装</td><td>静的・ELFE</td><td>プロペラに入る電流を減らす。</td></tr>
+    <tr><td>能動的な軸接地（ASG）</td><td>ELFE</td><td>軸の抵抗を小さく一定に保ち、電流の揺れを止める。</td></tr>
+    <tr><td>電界の測定場（レンジ）での確認</td><td>全部</td><td>海底のセンサーの上を通って実測し、調整する。</td></tr>
+  </table>
+
+  <h2>11. この計算でわからないこと（限界）</h2>
+  <ul>
+    <li>船の電流を数個の「点の電流」で表した簡易モデルです。実際の船体は面全体から電流が出入りし、境界要素法（BEM）などで詳しく計算します。</li>
+    <li>電流の量は「電流密度 × 面積」で見積もった目安です。実際は塗装、流速、水温、陽極の制御で大きく変わります。</li>
+    <li>海は「海水の層＋一様な海底」の2層で、海底の起伏・地層の重なり・水温や塩分の層は考えていません。</li>
+    <li>地磁気による雑音は海水の表皮効果だけで見積もり、浅い海での海底の影響は省いています。</li>
+    <li>船体の磁場（磁気シグネチャ）や、腐食電流がつくる磁場（CRM）は、このツールでは扱いません（🧲 磁気版を参照）。</li>
+    <li>機雷のしきい値・プリセットの値は仮定です。実際の装備の性能を示すものではありません。</li>
+  </ul>
+</div></section>
+
+<!-- ===================== 計算式・文献 ===================== -->
+<section class="tab" id="tab-ref"><div class="doc">
+  <h2>計算に用いた式</h2>
+  <h3>(1) 海水の導電率</h3>
+  <div class="eq">σ<sub>w</sub> ≈ (2.9 + 0.088 T + 0.0004 T²) × S / 35　[S/m]</div>
+  <p>T：水温 [℃]、S：塩分 [‰]。UNESCO の実用塩分（PSS-78）の関係を、塩分 35 の値に合わせて簡略化した近似（外洋の範囲で誤差おおむね数%。低塩分では大まかな目安）。</p>
+  <h3>(2) 海底の導電率（アーチーの式）</h3>
+  <div class="eq">σ<sub>b</sub> ＝ σ<sub>w</sub> · φ<sup>m</sup>　（m ≈ 2）</div>
+  <p>φ：堆積物のすき間の割合（間隙率）。泥 0.7、砂 0.4、礫 0.3。岩盤は 0.01 S/m とした。</p>
+  <h3>(3) 船の電流の見積もり（電気防食の設計の考え方）</h3>
+  <div class="eq">I<sub>p</sub> ＝ j<sub>p</sub> · A<sub>prop</sub>，　I<sub>h</sub> ＝ j<sub>s</sub> · A<sub>wet</sub> · f<sub>bare</sub></div>
+  <p>A<sub>wet</sub>：没水表面積（水上船は Denny–Mumford の式 S ＝ 1.7 L T ＋ C<sub>b</sub> L B、潜水艦は 0.85 π B L）。A<sub>prop</sub> ＝ プロペラ数 × 2面 × 展開面積比 0.6 × πD²/4。防食なしの場合はプロペラの電流 I<sub>p</sub> だけが船体から流れ、防食ありでは陽極から I<sub>p</sub> ＋ I<sub>h</sub> を流す。電流密度は DNV-RP-B401 などの防食設計の代表値を目安とした仮定値。</p>
+  <h3>(4) 点電流と鏡像法（海面・海底の2層）</h3>
+  <div class="eq">V(r) ＝ <span class="frac"><span>I</span><span>4π σ<sub>w</sub></span></span> Σ<sub>n=−∞</sub><sup>∞</sup> k<sup>|n|</sup> [ <span class="frac"><span>1</span><span>|r − r<sub>n</sub><sup>+</sup>|</span></span> + <span class="frac"><span>1</span><span>|r − r<sub>n</sub><sup>−</sup>|</span></span> ]，　z<sub>n</sub><sup>±</sup> ＝ 2nh ± z<sub>0</sub></div>
+  <p>k ＝ (σ<sub>w</sub> − σ<sub>b</sub>)/(σ<sub>w</sub> + σ<sub>b</sub>)。海面（空気）は電流を通さないので反射係数 1。電界は E ＝ −∇V を解析的に計算（各像について E ＝ I k<sup>|n|</sup> (r − r′)/(4πσ<sub>w</sub>|r − r′|³)）。船の電流はプロペラ（入口）、船体の6点（塗装の傷）、陽極を点電流で表し、合計がゼロ（電流の保存）になるように置く。像は k<sup>|n|</sup> が 10⁻³ になるまで（最大 ±150 組）足す。</p>
+  <h3>(5) 静的チャンネル：通過波形とフィルタ</h3>
+  <p>船が速さ v で直進し、センサーの真上から横に y ずれて通る。3成分 E<sub>x</sub>, E<sub>y</sub>, E<sub>z</sub> の時間波形に1次の高域通過（f<sub>L</sub>）・低域通過（f<sub>H</sub>）フィルタをかけ、3成分のうち最大の振れ幅を信号 A とする。</p>
+  <h3>(6) 雑音</h3>
+  <div class="eq">σ² ＝ ∫ [ S<sub>el</sub>(f) + S<sub>MT</sub>(f) + S<sub>o</sub> ] |H(f)|² df ＋ E<sub>wave</sub>² |H(f<sub>w</sub>)|²</div>
+  <ul>
+    <li>電極：S<sub>el</sub> ＝ (e<sub>n</sub>/L<sub>b</sub>)² (1 + f<sub>c</sub>/f)</li>
+    <li>地磁気誘導（磁気地電流）：B(f) ＝ 0.1 nT/√Hz × 活動度 × (1 Hz/f)、海面の電界 E ＝ B √(2πf/(μ₀σ<sub>w</sub>))、深さ z で exp(−z/δ)、δ ＝ √(2/(2πf μ₀ σ<sub>w</sub>))</li>
+    <li>波浪：E<sub>wave</sub> ＝ κ · (π H<sub>s</sub>/T<sub>w</sub>) · F<sub>z</sub> · e<sup>−kz</sup>/√2、k ＝ (2π/T<sub>w</sub>)²/g、κ ＝ 0.5（電荷の再配置による打ち消しを考えた仮定）</li>
+  </ul>
+  <h3>(7) ELFE チャンネル</h3>
+  <p>プロペラの電流 I<sub>p</sub> の m（軸接地なし 30%、スリップリング 10%、ASG 1%：仮定）が回転数 f<sub>0</sub> ＝ rpm/60 で揺れるとし、その揺れの電流（プロペラ → 戻りの陽極・船体）がつくる電界の振幅を求める。雑音は f<sub>0</sub> での雑音密度 × √(1/T<sub>i</sub>)。実効値 A/√2 を信号とする。</p>
+  <h3>(8) 探知確率と探知距離</h3>
+  <div class="eq">P<sub>d</sub> ＝ Q( Q<sup>−1</sup>(P<sub>fa</sub>) − A/σ )，　必要な信号 A<sub>req</sub> ＝ σ [Q<sup>−1</sup>(P<sub>fa</sub>) − Q<sup>−1</sup>(P<sub>d</sub>)]</div>
+  <p>P<sub>d</sub> が目標値になる最大の横ずれを探知距離、P<sub>d</sub> を横ずれで積分した値を有効捜索幅 W とした（ガウス雑音中の既知信号の検出。ELFE は包絡線検波の簡略化）。</p>
+
+  <h2>単純なモデルに加えた補正（まとめ）</h2>
+  <table>
+    <tr><th>項目</th><th>単純なモデル</th><th>このツールの補正</th></tr>
+    <tr><td>船の電流</td><td>電流双極子 P を固定値で与える</td><td>船体寸法・塗装の傷み・防食方式・陽極位置から電流と配置を見積もり、点電流の組で表す</td></tr>
+    <tr><td>海面・海底</td><td>無限の海水中の双極子</td><td>海面（絶縁）と海底（導電率を間隙率から推定）の多重鏡像</td></tr>
+    <tr><td>海水</td><td>σ ＝ 4 S/m 固定</td><td>水温・塩分から導電率を計算（汽水域も）</td></tr>
+    <tr><td>信号の時間変化</td><td>考慮なし</td><td>通過波形の3成分にフィルタをかけて最大値を取る</td></tr>
+    <tr><td>交流成分</td><td>考慮なし</td><td>プロペラ軸の回転による ELFE を別チャンネルで計算（軸接地の効果）</td></tr>
+    <tr><td>雑音</td><td>電極の雑音だけ</td><td>電極（1/f）・地磁気誘導（表皮効果）・波浪（深さ依存）・その他を合成</td></tr>
+    <tr><td>探知の判定</td><td>しきい値を超えたら探知</td><td>P<sub>d</sub>・P<sub>fa</sub> による確率的判定、有効捜索幅</td></tr>
+  </table>
+
+  <h2>参考文献・資料</h2>
+  <ol>
+    <li>J. J. Holmes, <i>Reduction of a Ship's Magnetic Field Signatures</i>, Morgan &amp; Claypool, 2008（腐食関連の電磁界・ELFE と軸接地の章）；<i>Exploitation of a Ship's Magnetic Field Signatures</i>, 2006.</li>
+    <li>M. Thiel, C. Rohde, D. Schaefer, "A Simple Superposition Formulation to Predict the Underwater Electric Potential Signature of Naval Vessels," <i>J. Mar. Sci. Eng.</i> 8(2), 105, 2020；M. Thiel et al., <i>J. Mar. Sci. Eng.</i>, 2019.（UEP の重ね合わせモデル）</li>
+    <li>D. Schaefer, J. Doose, A. Rennings, D. Erni, "Numerical analysis of propeller-induced low-frequency modulations in underwater electric potential signatures of naval vessels in a seawater tank experiment," <i>IEEE J. Oceanic Eng.</i>, 2015.（ELFE）</li>
+    <li>J. R. Wait, <i>Geo-Electromagnetism</i>, Academic Press, 1982；A. Banos, <i>Dipole Radiation in the Presence of a Conducting Half-Space</i>, Pergamon, 1966.（層状媒質中の電流源と鏡像）</li>
+    <li>DNV, <i>DNV-RP-B401 Cathodic Protection Design</i>, 2021；NACE SP0176／ISO 12473.（防食電流密度の目安）</li>
+    <li>P. Denny and A. Mumford による没水表面積の近似式（ITTC で用いられる S ＝ 1.7LT ＋ ∇/T）.</li>
+    <li>G. E. Archie, "The electrical resistivity log as an aid in determining some reservoir characteristics," <i>Trans. AIME</i> 146, 54–62, 1942.（間隙率と導電率）</li>
+    <li>UNESCO, "The Practical Salinity Scale 1978 and the International Equation of State of Seawater 1980," <i>Tech. Pap. Mar. Sci.</i> 36, 1981.（海水の導電率）</li>
+    <li>S. Constable, "Review paper: Instrumentation for marine magnetotelluric and controlled source electromagnetic sounding," <i>Geophys. Prospect.</i> 61, 505–532, 2013.（Ag/AgCl 電極の雑音・海底の電界雑音）</li>
+    <li>A. D. Chave, "On the electromagnetic fields produced by marine frequency domain controlled sources," <i>Geophys. J. Int.</i> 179, 1429–1457, 2009；A. D. Chave &amp; A. G. Jones (eds.), <i>The Magnetotelluric Method</i>, Cambridge, 2012.（磁気地電流）</li>
+    <li>W. Podney, "Electromagnetic fields generated by ocean waves," <i>J. Geophys. Res.</i> 80(21), 2977–2990, 1975；J. T. Weaver, "Magnetic variations associated with ocean waves and swell," <i>J. Geophys. Res.</i> 70, 1965.（波浪による電磁界）</li>
+    <li>B. O. Koopman, <i>Search and Screening</i>, 1946；D. H. Wagner et al., <i>Naval Operations Analysis</i>, 3rd ed., 1999.（有効捜索幅）</li>
+  </ol>
+  <p class="small">電流密度・軸接地の変調率・機雷のしきい値・プリセットは上記文献にもとづく代表値・仮定値で、特定の装備の性能を示すものではありません。</p>
+  <p><a class="crosslink" style="margin-left:0" href="../radar/index.html">📡 レーダー探知距離計算ツール</a> <a class="crosslink" href="../sonar/index.html">🔊 ソーナー探知距離計算ツール</a> <a class="crosslink" href="../magnetic/index.html">🧲 磁気探知計算ツール</a></p>
+</div></section>
+
+</main>
+<footer>UEP（水中電界）探知計算ツール — 教育用の簡易モデルです。結果は目安としてご利用ください。</footer>
+<script>
+"use strict";
+/* ================= 基本定数 ================= */
+const DEG = Math.PI / 180, KN = 0.514444, MU0 = 4e-7 * Math.PI, G = 9.81;
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const log10 = Math.log10;
+function fmtE(x) { // V/m
+  if (!isFinite(x)) return "—"; const a = Math.abs(x);
+  if (a === 0) return "0";
+  if (a >= 1) return fmtNum(x) + " V/m";
+  if (a >= 1e-3) return fmtNum(x * 1e3) + " mV/m";
+  if (a >= 1e-6) return fmtNum(x * 1e6) + " µV/m";
+  if (a >= 1e-9) return fmtNum(x * 1e9) + " nV/m";
+  return fmtNum(x * 1e12) + " pV/m";
+}
+const eAxis = v => { const a = Math.abs(v); if (a === 0) return "0"; if (a >= 1e-3) return fmtNum(v * 1e3) + "m"; if (a >= 1e-6) return fmtNum(v * 1e6) + "µ"; if (a >= 1e-9) return fmtNum(v * 1e9) + "n"; return fmtNum(v * 1e12) + "p"; };
+const rFmtAxis = v => Math.abs(v) >= 1000 ? fmtNum(v / 1000) + " km" : fmtNum(v) + " m";
+const dB = x => 20 * log10(x);
+
+/* ================= 海 ================= */
+function sigmaW(S, T) { return Math.max(0.005, (2.9 + 0.088 * T + 0.0004 * T * T) * S / 35); }
+const BEDS = { mud: ["泥", 0.7], sand: ["砂", 0.4], gravel: ["礫・砂利", 0.3], rock: ["岩盤", null], same: ["海水と同じ", 1] };
+function sigmaB(bed, sw) { if (bed === "rock") return 0.01; return sw * Math.pow(BEDS[bed][1], 2); }
+const WAVES = { 1: [0.1, 2], 2: [0.5, 3], 3: [1.0, 5], 4: [1.9, 7], 5: [3.2, 9], 6: [5.0, 12] }; // Hs [m], 周期 [s]
+
+/* ================= 船の電流モデル ================= */
+function wetArea(p) { return p.zSub > 0 ? 0.85 * Math.PI * p.B * p.L : 1.7 * p.L * p.T + p.Cb * p.L * p.B; }
+function propArea(p) { return p.nProp * 2 * 0.6 * Math.PI * p.Dp * p.Dp / 4; }
+// 点電流の組を返す。[{x, z, I, kind}] x:船の中心から前方 +, z:深さ。I>0 で海へ出る電流
+function shipSources(p, opt = {}) {
+  const cp = opt.cp || p.cp, fBare = (opt.fBare !== undefined ? opt.fBare : p.fBare) / 100, xA = opt.xA !== undefined ? opt.xA : p.xA;
+  const pc = opt.pc || 1;
+  const sub = p.zSub > 0, L = p.L;
+  const zHull = sub ? p.zSub + 0.35 * p.B : 0.85 * p.T, zProp = sub ? p.zSub : 0.6 * p.T, zAn = sub ? p.zSub + 0.4 * p.B : 0.8 * p.T;
+  const Aw = wetArea(p), Ap = propArea(p);
+  let Ip = p.jP * Ap * pc, Ih = p.jS * Aw * fBare;
+  const xs = k => -L / 2 + k * L;
+  const hullX = [0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map(xs);
+  const src = [];
+  src.push({ x: xs(0.03), z: zProp, I: -Ip, kind: "prop" });
+  if (cp === "none") {
+    hullX.forEach(x => src.push({ x, z: zHull, I: Ip / 6, kind: "hull" }));
+  } else {
+    const It = Ip + Ih;
+    if (cp === "iccp") src.push({ x: xs(clamp(xA, 0.02, 0.98)), z: zAn, I: It, kind: "anode" });
+    else { src.push({ x: xs(0.1), z: zAn, I: 0.6 * It, kind: "anode" }); hullX.forEach(x => src.push({ x, z: zAn, I: 0.4 * It / 6, kind: "anode" })); }
+    hullX.forEach(x => src.push({ x, z: zHull, I: -Ih / 6, kind: "hull" }));
+  }
+  let Itot = src.filter(s => s.I > 0).reduce((a, s) => a + s.I, 0);
+  if (p.Iov > 0 && Itot > 0) { const f = p.Iov / Itot; src.forEach(s => s.I *= f); Ip *= f; Ih *= f; Itot = p.Iov; }
+  // ELFE：プロペラ電流の m が揺れる。戻りは正の電流源に比例配分
+  const m = (opt.sg !== undefined ? opt.sg : p.sg) / 100, pos = src.filter(s => s.I > 0), ps = pos.reduce((a, s) => a + s.I, 0);
+  const elfe = [{ x: src[0].x, z: src[0].z, I: -Ip * m }].concat(pos.map(s => ({ x: s.x, z: s.z, I: Ip * m * s.I / ps })));
+  const Px = src.reduce((a, s) => a + s.I * s.x, 0), Pz = src.reduce((a, s) => a + s.I * s.z, 0);
+  return { src, elfe, Ip, Ih, Itot, Aw, Ap, Px, Pz, m };
+}
+// 鏡像を展開して平坦な配列に [x, z, c] c = I k^|n| / (4πσ)
+function images(src, h, k, sw) {
+  const ak = Math.abs(k), N = ak < 1e-6 ? 0 : Math.min(150, Math.ceil(Math.log(1e-3) / Math.log(ak)));
+  const out = [];
+  for (const s of src) {
+    if (s.I === 0) continue;
+    const c0 = s.I / (4 * Math.PI * sw);
+    for (let n = -N; n <= N; n++) {
+      const c = c0 * Math.pow(k, Math.abs(n));
+      out.push(s.x, 2 * n * h + s.z, c, s.x, 2 * n * h - s.z, c);
+    }
+  }
+  return new Float64Array(out);
+}
+function fieldAt(img, X, Y, Z, out) { // 船の中心からの相対位置 (X 前方, Y 右舷, Z 深さ)
+  let ex = 0, ey = 0, ez = 0;
+  const y2 = Y * Y;
+  for (let i = 0; i < img.length; i += 3) {
+    const dx = X - img[i], dz = Z - img[i + 1], r2 = dx * dx + y2 + dz * dz + 1e-6, f = img[i + 2] / (r2 * Math.sqrt(r2));
+    ex += f * dx; ey += f * Y; ez += f * dz;
+  }
+  out[0] = ex; out[1] = ey; out[2] = ez; return out;
+}
+function potAt(img, X, Y, Z) { let v = 0; const y2 = Y * Y; for (let i = 0; i < img.length; i += 3) { const dx = X - img[i], dz = Z - img[i + 1]; v += img[i + 2] / Math.sqrt(dx * dx + y2 + dz * dz + 1e-4); } return v; }
+
+/* ================= 雑音 ================= */
+function geoB(f, act) { return 0.1e-9 * act / Math.max(f, 1e-3); } // T/√Hz
+function mtE(f, p, sw) { const w = 2 * Math.PI * f, d = Math.sqrt(2 / (w * MU0 * sw)); return geoB(f, p.geo) * Math.sqrt(w / (MU0 * sw)) * Math.exp(-p.zs / d); }
+function elPSD(f, p) { const e = p.en * 1e-9 / p.Lb; return e * e * (1 + p.fc / Math.max(f, 1e-4)); }
+function H2(f, fL, fH) { const a = fL > 0 ? (f / fL) ** 2 / (1 + (f / fL) ** 2) : 1; return a / (1 + (f / fH) ** 2); }
+function waveE(p) { const [Hs, Tw] = WAVES[p.ss], k = (2 * Math.PI / Tw) ** 2 / G, Fz = p.F * 1e-9 * Math.abs(Math.sin(p.Inc * DEG)); return { E: 0.5 * (Math.PI * Hs / Tw) * Fz * Math.exp(-k * p.zs) / Math.SQRT2, f: 1 / Tw }; }
+function noiseOf(p, sw) {
+  // 静的チャンネル：帯域で積分
+  const lo = Math.max(1e-4, (p.fL > 0 ? p.fL : 1e-3) / 20), hi = p.fH * 20, n = 300;
+  let sEl = 0, sMT = 0, sO = 0;
+  const eo2 = (p.eo * 1e-9) ** 2;
+  for (let i = 0; i < n; i++) {
+    const f0 = lo * Math.pow(hi / lo, i / n), f1 = lo * Math.pow(hi / lo, (i + 1) / n), f = Math.sqrt(f0 * f1), df = f1 - f0, g = H2(f, p.fL, p.fH) * df;
+    sEl += elPSD(f, p) * g; sMT += mtE(f, p, sw) ** 2 * g; sO += eo2 * g;
+  }
+  const wv = waveE(p), sW = wv.E ** 2 * H2(wv.f, p.fL, p.fH);
+  const st = { items: [["電極・増幅器", Math.sqrt(sEl)], ["地磁気の変化", Math.sqrt(sMT)], ["波浪", Math.sqrt(sW)], ["その他", Math.sqrt(sO)]] };
+  st.tot = Math.sqrt(sEl + sMT + sW + sO);
+  // ELFE：f0 の狭帯域
+  const f0 = Math.max(p.rpm, 1) / 60, B = 1 / Math.max(p.Ti, 0.1);
+  const eEl = elPSD(f0, p) * B, eMT = mtE(f0, p, sw) ** 2 * B, eO = eo2 * B;
+  const el = { items: [["電極・増幅器", Math.sqrt(eEl)], ["地磁気の変化", Math.sqrt(eMT)], ["その他", Math.sqrt(eO)]], f0, B };
+  el.tot = Math.sqrt(eEl + eMT + eO);
+  return { st, el, wave: wv };
+}
+
+/* ================= 通過シミュレーション ================= */
+// 船が +x 方向に v で進み、センサーは横 y、深さ zs。3成分の最大振れ（フィルタ後）
+function passSim(img, p, y, opt = {}) {
+  const v = Math.max(p.v, 0.5) * KN, d = Math.max(Math.abs(p.zs - opt.zSrc), 1);
+  const span = Math.max(6 * Math.hypot(d, y), 1.5 * p.L), N = opt.N || 320, dt = 2 * span / v / (N - 1);
+  const fL = opt.raw ? 0 : p.fL, fH = opt.raw ? 0 : p.fH;
+  const out = [0, 0, 0], S = [new Float64Array(N), new Float64Array(N), new Float64Array(N)], T = new Float64Array(N);
+  for (let i = 0; i < N; i++) { const t = -span / v + i * dt; T[i] = t; fieldAt(img, -v * t, y, p.zs, out); S[0][i] = out[0]; S[1][i] = out[1]; S[2][i] = out[2]; }
+  const F = S.map(s => {
+    let r = s;
+    if (fL > 0) { const RC = 1 / (2 * Math.PI * fL), a = RC / (RC + dt), o = new Float64Array(N); o[0] = 0; for (let i = 1; i < N; i++) o[i] = a * (o[i - 1] + r[i] - r[i - 1]); r = o; }
+    if (fH > 0) { const RC = 1 / (2 * Math.PI * fH); if (dt < 4 * RC) { const b = dt / (RC + dt), o = new Float64Array(N); o[0] = r[0]; for (let i = 1; i < N; i++) o[i] = o[i - 1] + b * (r[i] - o[i - 1]); r = o; } }
+    return r;
+  });
+  const pk = F.map(s => { let m = 0; for (let i = 0; i < N; i++) m = Math.max(m, Math.abs(s[i])); return m; });
+  const res = { peak: Math.max(...pk), pk };
+  if (opt.keep) { res.T = T; res.S = S; res.F = F; }
+  return res;
+}
+function pdOf(A, sig, pfa) { return Qf(Qinv(pfa) - A / sig); }
+
+/* ================= 全体の計算 ================= */
+function envOf(p) { const sw = sigmaW(p.S, p.Tw), sb = sigmaB(p.bed, sw); return { sw, sb, k: (sw - sb) / (sw + sb) }; }
+function rangeCalc(p, opt = {}) {
+  const env = opt.env || envOf(p), sh = opt.sh || shipSources(p);
+  const img = images(sh.src, p.h, env.k, env.sw), imgE = images(sh.elfe, p.h, env.k, env.sw);
+  const zSrc = sh.src[0].z, nz = opt.noise || noiseOf(p, env.sw), N = opt.N || 320;
+  const Areq = nz.st.tot * (Qinv(p.pfa) - Qinv(p.pd)), AreqE = nz.el.tot * (Qinv(p.pfa) - Qinv(p.pd));
+  const sigS = y => passSim(img, p, y, { zSrc, N }).peak;
+  const sigE = y => passSim(imgE, p, y, { zSrc, N: Math.min(N, 240), raw: true }).peak / Math.SQRT2;
+  // 横ずれのグリッド（対数）
+  const d = Math.max(Math.abs(p.zs - zSrc), 1), ny = opt.ny || 36, ymax = opt.ymax || 30000;
+  const ys = [0]; for (let i = 0; i < ny; i++) ys.push(d * 0.05 * Math.pow(ymax / (d * 0.05), i / (ny - 1)));
+  const A = [], AE = [];
+  for (const y of ys) { A.push(sigS(y)); AE.push(sigE(y)); }
+  const cross = (arr, fn, req) => {
+    if (!(arr[0] >= req)) return 0;
+    let i = 1; while (i < ys.length && arr[i] >= req) i++;
+    if (i >= ys.length) return ys[ys.length - 1];
+    let a = ys[i - 1], b = ys[i];
+    for (let k = 0; k < (opt.bis || 7); k++) { const m = Math.sqrt(Math.max(a, 1e-3) * b); if (fn(m) >= req) a = m; else b = m; }
+    return (a + b) / 2;
+  };
+  const yS = cross(A, sigS, Areq), yE = cross(AE, sigE, AreqE);
+  const pd = A.map(a => pdOf(a, nz.st.tot, p.pfa)), pdE = AE.map(a => pdOf(a, nz.el.tot, p.pfa));
+  const integ = arr => { let w = 0; for (let i = 1; i < ys.length; i++) w += (arr[i] + arr[i - 1]) / 2 * (ys[i] - ys[i - 1]); return 2 * w; };
+  return { p, env, sh, img, imgE, zSrc, nz, Areq, AreqE, ys, A, AE, yS, yE, pd, pdE, W: integ(pd), WE: integ(pdE), d, sigS, sigE };
+}
+
+/* ================= データ ================= */
+const SHIPS = [
+  { name: "護衛艦（全長約150 m級・2軸）", L: 150, B: 18, T: 5.3, Cb: 0.48, nProp: 2, Dp: 4.5, zSub: 0, v: 15, rpm: 150 },
+  { name: "フリゲート（全長約130 m・2軸）", L: 130, B: 16, T: 4.8, Cb: 0.47, nProp: 2, Dp: 4.0, zSub: 0, v: 15, rpm: 160 },
+  { name: "小型艦艇（全長約60 m・2軸）", L: 60, B: 10, T: 3, Cb: 0.45, nProp: 2, Dp: 2.0, zSub: 0, v: 12, rpm: 300 },
+  { name: "大型コンテナ船（全長約300 m・1軸）", L: 300, B: 48, T: 14, Cb: 0.65, nProp: 1, Dp: 9.5, zSub: 0, v: 18, rpm: 80 },
+  { name: "中型貨物船（全長約120 m・1軸）", L: 120, B: 20, T: 7, Cb: 0.7, nProp: 1, Dp: 4.5, zSub: 0, v: 12, rpm: 120 },
+  { name: "鋼製の漁船（全長約40 m）", L: 40, B: 8, T: 3, Cb: 0.55, nProp: 1, Dp: 2.0, zSub: 0, v: 10, rpm: 350 },
+  { name: "中型潜水艦（全長約80 m・潜航深度 40 m）", L: 80, B: 8, T: 8, Cb: 0.8, nProp: 1, Dp: 4.5, zSub: 40, v: 6, rpm: 90 }
+];
+const SEAS = [["外洋（太平洋・平均）", 34.5, 18], ["日本近海（夏）", 34, 25], ["日本近海（冬）", 34, 12], ["熱帯の海", 35, 29], ["北の海（冬）", 33, 2], ["バルト海（汽水）", 7, 10], ["河口・湾奥", 15, 18], ["地中海", 38, 20]];
+const LOCS = [["東京付近", 46400, 49.5], ["札幌付近", 50400, 57.5], ["那覇付近", 44500, 37.5], ["バルト海", 51000, 71], ["北大西洋", 51500, 72], ["赤道付近", 41500, -16]];
+const ELS = [["銀・塩化銀（Ag/AgCl）", 1, 0.5], ["炭素繊維", 2, 0.3], ["容量結合（非接触）", 10, 1], ["電界チョッパー付き", 1, 0.01]];
+const BASE = { L: 150, B: 18, T: 5.3, Cb: 0.48, nProp: 2, Dp: 4.5, zSub: 0, v: 15, rpm: 150, cp: "iccp", fBare: 5, jS: 0.15, jP: 0.5, xA: 0.3, Iov: 0, sg: 10,
+  h: 30, S: 34, Tw: 18, bed: "sand", ss: 3, F: 46400, Inc: 49.5, geo: 1, zs: 29.5, Lb: 5, en: 1, fc: 0.5, fL: 0.005, fH: 0.5, Ti: 20, eo: 0, pd: 0.9, pfa: 1e-4 };
+function mk(si, extra = {}) { const s = Object.assign({}, SHIPS[si]); delete s.name; return Object.assign({}, BASE, s, extra); }
+const PRESETS = [
+  { name: "護衛艦（ICCP）× 水深 30 m の海底センサー", p: mk(0) },
+  { name: "護衛艦（防食なし・塗装劣化）× 水深 30 m", p: mk(0, { cp: "none", fBare: 15, sg: 30 }) },
+  { name: "大型コンテナ船（流電陽極）× 水深 50 m の海峡", p: mk(3, { cp: "sac", h: 50, zs: 49.5, fBare: 10, sg: 30 }) },
+  { name: "フリゲート × バルト海（汽水・浅い）", p: mk(1, { h: 25, zs: 24.5, S: 7, Tw: 10, bed: "mud", F: 51000, Inc: 71 }) },
+  { name: "中型潜水艦（潜航）× 水深 100 m・岩盤", p: mk(6, { h: 100, zs: 99.5, bed: "rock", fBare: 3 }) },
+  { name: "小型艦艇（ASG 付き）× 水深 20 m", p: mk(2, { h: 20, zs: 19.5, sg: 1 }) },
+  { name: "鋼製の漁船（防食なし）× 水深 15 m・時化", p: mk(5, { cp: "none", h: 15, zs: 14.5, ss: 5, fBare: 20, sg: 30 }) }
+];
+const NUM_IDS = ["L", "B", "T", "Cb", "nProp", "Dp", "zSub", "v", "rpm", "fBare", "jS", "jP", "xA", "Iov", "h", "S", "Tw", "F", "Inc", "zs", "Lb", "en", "fc", "fL", "fH", "Ti", "eo", "pd"];
+const SEL_IDS = ["cp", "bed", "ss", "geo", "sg", "pfa"];
+const NUM_SEL = ["ss", "geo", "sg", "pfa"];
+function readParams() {
+  const p = {};
+  NUM_IDS.forEach(id => { const v = parseFloat($(id).value); p[id] = isFinite(v) ? v : BASE[id]; });
+  SEL_IDS.forEach(id => { p[id] = NUM_SEL.includes(id) ? parseFloat($(id).value) : $(id).value; });
+  p.L = Math.max(p.L, 5); p.B = Math.max(p.B, 1); p.T = Math.max(p.T, 0.5); p.h = Math.max(p.h, 2); p.Lb = Math.max(p.Lb, 0.05);
+  p.zSub = clamp(p.zSub, 0, p.h - 1); p.zs = clamp(p.zs, 0.1, p.h); p.fH = Math.max(p.fH, 0.002); p.fL = clamp(p.fL, 0, p.fH * 0.5);
+  p.pd = clamp(p.pd, 0.01, 0.999); p.fBare = clamp(p.fBare, 0, 100); p.nProp = Math.max(1, Math.round(p.nProp)); p.S = Math.max(p.S, 0.2);
+  p.en = Math.max(p.en, 1e-3); p.Ti = Math.max(p.Ti, 0.5);
+  return p;
+}
+function writeParams(p) {
+  NUM_IDS.forEach(id => { if (p[id] !== undefined) $(id).value = p[id]; });
+  SEL_IDS.forEach(id => { if (p[id] !== undefined) $(id).value = String(p[id]); });
+  updateVisibility();
+}
+function updateVisibility() {
+  const cp = $("cp").value; document.querySelectorAll("[data-cp]").forEach(e => e.classList.toggle("hidden", e.dataset.cp !== cp));
+  const mc = $("mCp").value; document.querySelectorAll("[data-mcp]").forEach(e => e.classList.toggle("hidden", e.dataset.mcp !== mc));
+}
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x);
+  if (a === 0) return "0";
+  if (a >= 1e6 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtR(m) {
+  if (!isFinite(m)) return "—";
+  if (m >= 1000) return fmtNum(m / 1000, 3) + " km";
+  return fmtNum(m, 3) + " m";
+}
+function fmtLen(m) { if (m < 0.01) return fmtNum(m * 1000) + " mm"; if (m < 1) return fmtNum(m * 100) + " cm"; return fmtR(m); }
+function erfc(x) { // Numerical Recipes erfcc
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+const Qf = x => 0.5 * erfc(x / Math.SQRT2);
+function normInv(p) { // Acklam
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425;
+  let q, r;
+  if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - pl) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  q = p - 0.5; r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+const Qinv = p => -normInv(p); // Q(x)=p となる x
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function logTicks(lo, hi) { const t = []; for (let e = Math.ceil(log10(lo) - 1e-9); e <= log10(hi) + 1e-9; e++) t.push(Math.pow(10, e)); return t; }
+function axes(ctx, box, xr, yr, xt, yt, xfmt, yfmt, xlabel, ylabel, logx, logy) {
+  const { l, t, r, b } = box;
+  const X = logx ? v => l + (log10(v) - log10(xr[0])) / (log10(xr[1]) - log10(xr[0])) * (r - l) : v => l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l);
+  const Y = logy ? v => b - (log10(v) - log10(yr[0])) / (log10(yr[1]) - log10(yr[0])) * (b - t) : v => b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t);
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1; ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yt) { const y = Y(v); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); ctx.fillText(yfmt(v), l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, b); ctx.stroke(); ctx.fillText(xfmt(v), x, b + 5); }
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillText(xlabel, (l + r) / 2, b + 22);
+  ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { X, Y };
+}
+function line(ctx, pts, color, width = 2, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) { if (!isFinite(x) || !isFinite(y)) { started = false; continue; } if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function clipY(box) { return y => clamp(y, box.t - 2, box.b + 2); }
+function vline(ctx, x, box, color, dash = [5, 4], label) {
+  ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.setLineDash([]);
+  if (label) { ctx.fillStyle = color; ctx.textAlign = x > (box.l + box.r) / 2 ? "right" : "left"; ctx.textBaseline = "top"; ctx.fillText(label, x + (x > (box.l + box.r) / 2 ? -4 : 4), box.t + 2); }
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const res = fn(e.clientX - r.left, e.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = e.clientX - r.left + 14; if (x + tw > r.width) x = e.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, e.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+
+/* ================= 基本定数 ================= */
+function divColor(t) { // t∈[-1,1] → 青-白-赤
+  t = clamp(t, -1, 1);
+  const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+  const mid = dark ? [36, 36, 36] : [250, 250, 250], hi = [214, 60, 40], lo = [37, 110, 214];
+  const a = Math.abs(t), c = t >= 0 ? hi : lo;
+  return [0, 1, 2].map(i => Math.round(mid[i] + (c[i] - mid[i]) * a));
+}
+function symlog(v, ref, vmax) { const s = Math.log10(1 + Math.abs(v) / ref) / Math.log10(1 + vmax / ref); return Math.sign(v) * Math.min(1, s); }
+function cbar(id, labId, ref, vmax, unit) {
+  const stops = []; for (let i = 0; i <= 10; i++) { const t = -1 + i / 5; const c = divColor(t); stops.push(`rgb(${c.join(",")}) ${i * 10}%`); }
+  $(id).style.background = `linear-gradient(90deg, ${stops.join(",")})`;
+  const inv = s => ref * (Math.pow(1 + vmax / ref, Math.abs(s)) - 1) * Math.sign(s);
+  $(labId).innerHTML = [-1, -0.5, 0, 0.5, 1].map(s => `<span>${s === 0 ? "0" : fmtNum(inv(s), 2)}${s === 1 ? " " + unit : ""}</span>`).join("");
+}
+function heatmap(ctx, box, nx, ny, valFn, ref, vmax, th) {
+  const w = box.r - box.l, h = box.b - box.t;
+  const vals = new Float64Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) vals[j * nx + i] = valFn((i + 0.5) / nx, (j + 0.5) / ny);
+  const img = ctx.createImageData(nx, ny);
+  for (let k = 0; k < nx * ny; k++) { const c = divColor(symlog(vals[k], ref, vmax)); img.data[4 * k] = c[0]; img.data[4 * k + 1] = c[1]; img.data[4 * k + 2] = c[2]; img.data[4 * k + 3] = 255; }
+  const off = document.createElement("canvas"); off.width = nx; off.height = ny; off.getContext("2d").putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(off, box.l, box.t, w, h);
+  if (th > 0) { // しきい値の等値線
+    ctx.fillStyle = css("--text-primary");
+    const cw = w / nx, ch = h / ny;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const a = Math.abs(vals[j * nx + i]) >= th;
+      const r = i + 1 < nx && (Math.abs(vals[j * nx + i + 1]) >= th) !== a, d = j + 1 < ny && (Math.abs(vals[(j + 1) * nx + i]) >= th) !== a;
+      if (r || d) ctx.fillRect(box.l + (i + 0.5) * cw - 1, box.t + (j + 0.5) * ch - 1, Math.max(2, cw), Math.max(2, ch));
+    }
+  }
+  ctx.strokeStyle = css("--border"); ctx.lineWidth = 1; ctx.strokeRect(box.l, box.t, w, h);
+  return vals;
+}
+function arrow(ctx, x0, y0, x1, y1, color, w = 2) {
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  const a = Math.atan2(y1 - y0, x1 - x0), L = 9; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - L * Math.cos(a - 0.4), y1 - L * Math.sin(a - 0.4)); ctx.lineTo(x1 - L * Math.cos(a + 0.4), y1 - L * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill();
+}
+
+/* ================= ① 表示 ================= */
+let lastRes = null, lastP = null, mapComp = 0;
+function hero(r) {
+  const p = r.p, a0 = r.A[0];
+  const t = (lab, val, sub, main) => `<div class="tile${main ? " main" : ""}"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`;
+  $("hero").innerHTML =
+    t("静的電界の探知距離（横ずれ）", r.yS > 0 ? fmtR(r.yS) : "探知できず", `P<sub>d</sub> ${p.pd}・有効捜索幅 ${fmtR(r.W)}`, true) +
+    t("ELFE の探知距離（横ずれ）", r.yE > 0 ? fmtR(r.yE) : "探知できず", `${fmtNum(r.nz.el.f0)} Hz・有効捜索幅 ${fmtR(r.WE)}`, true) +
+    t("真上を通るときの静的電界", fmtE(r.A0raw), `フィルタ後 ${fmtE(a0)}・雑音 ${fmtE(r.nz.st.tot)}`) +
+    t("海へ流れる電流", fmtNum(r.sh.Itot) + " A", `電流双極子 ≈ ${fmtNum(Math.abs(r.sh.Px))} A·m`);
+}
+function messages(r) {
+  const p = r.p, m = [];
+  if (p.zSub === 0 && p.zs <= p.T + 1) m.push(["bad", "センサーが船底より浅い位置にあります。船と衝突しない深さにしてください。"]);
+  if (p.S < 10) m.push(["info", `汽水域（塩分 ${p.S}）：海水が電気を通しにくいため、同じ電流でも電界が大きくなります（導電率 ${fmtNum(r.env.sw)} S/m）。`]);
+  if (p.bed === "rock") m.push(["info", "岩盤の海底：電流が海水の層に閉じ込められ、遠くまで電界が届きやすくなります。"]);
+  if (r.yE > r.yS * 1.5 && r.yE > 0) m.push(["info", "ELFE（軸の回転の周波数の電界）のほうが遠くから探知できます。軸接地で揺れを小さくすると効果的です。"]);
+  const big = r.nz.st.items.reduce((a, b) => b[1] > a[1] ? b : a);
+  m.push(["info", `静的チャンネルで一番大きい雑音は「${big[0]}」です（${fmtE(big[1])}）。`]);
+  if (r.yS >= r.ys[r.ys.length - 1] * 0.99) m.push(["warn", "計算範囲（30 km）の端まで探知できる結果です。実際には他の雑音や海の不均一さで短くなります。"]);
+  if (p.cp === "none") m.push(["warn", "防食なしの船は船体が溶け続けます（実際の船は必ず防食をしています）。比較用の設定です。"]);
+  $("msgs").innerHTML = m.map(([c, s]) => `<li class="${c}"><span class="ic">${c === "bad" ? "✖" : c === "warn" ? "⚠" : "ℹ"}</span>${s}</li>`).join("");
+}
+function derivedText(r) {
+  const sh = r.sh, p = r.p;
+  $("shipDerived").innerHTML = `没水表面積 ${fmtNum(sh.Aw)} m²、プロペラ面積 ${fmtNum(sh.Ap)} m²<br>プロペラの電流 ${fmtNum(sh.Ip)} A、船体の傷の電流 ${fmtNum(sh.Ih)} A<br>電流双極子 P<sub>x</sub> ${fmtNum(sh.Px)} A·m、ELFE 変調 ${fmtNum(sh.m * 100)}%`;
+  $("seaDerived").innerHTML = `海水の導電率 ${fmtNum(r.env.sw)} S/m、海底 ${fmtNum(r.env.sb)} S/m<br>海底の反射係数 k ＝ ${r.env.k.toFixed(3)}`;
+  $("senDerived").innerHTML = `電極雑音（電界）${fmtNum(p.en / p.Lb)} nV/m/√Hz（1 Hz）<br>静的の雑音 σ ${fmtE(r.nz.st.tot)}、ELFE の雑音 σ ${fmtE(r.nz.el.tot)}<br>船の電流源とセンサーの上下の距離 ${fmtR(r.d)}`;
+}
+function budget(r) {
+  const p = r.p, row = (a, b) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`;
+  $("budget").innerHTML = `<table>` +
+    row("海へ流れる電流（合計）", fmtNum(r.sh.Itot) + " A") + row("電流双極子 P（前後・上下）", `${fmtNum(r.sh.Px)} / ${fmtNum(r.sh.Pz)} A·m`) +
+    row("海水・海底の導電率", `${fmtNum(r.env.sw)} / ${fmtNum(r.env.sb)} S/m`) +
+    row("真上の静的電界（生／フィルタ後）", `${fmtE(r.A0raw)} / ${fmtE(r.A[0])}`) + row("真上の ELFE 振幅（実効値）", fmtE(r.AE[0])) +
+    row("静的チャンネルの帯域", `${fmtNum(p.fL)}〜${fmtNum(p.fH)} Hz`) + row("静的の雑音 σ", fmtE(r.nz.st.tot)) +
+    row("ELFE の周波数・帯域", `${fmtNum(r.nz.el.f0)} Hz・${fmtNum(r.nz.el.B)} Hz`) + row("ELFE の雑音 σ", fmtE(r.nz.el.tot)) +
+    row("必要な S/N（P<sub>d</sub>, P<sub>fa</sub>）", `${fmtNum(dB(Qinv(p.pfa) - Qinv(p.pd)))} dB`) +
+    row("必要な信号（静的／ELFE）", `${fmtE(r.Areq)} / ${fmtE(r.AreqE)}`) +
+    row("探知距離（静的／ELFE）", `${fmtR(r.yS)} / ${fmtR(r.yE)}`) + row("有効捜索幅（静的／ELFE）", `${fmtR(r.W)} / ${fmtR(r.WE)}`) + `</table>`;
+}
+function drawLevels(r) {
+  const cv = $("cLv"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+  const ys = r.ys.slice(1), A = r.A.slice(1), AE = r.AE.slice(1);
+  const all = A.concat(AE, [r.Areq, r.AreqE, r.nz.st.tot, r.nz.el.tot]).filter(v => v > 0);
+  const ylo = Math.pow(10, Math.floor(log10(Math.min(r.nz.el.tot, r.nz.st.tot) * 0.3))), yhi = Math.pow(10, Math.ceil(log10(Math.max(...all) * 1.5)));
+  const xlo = ys[0], xhi = ys[ys.length - 1];
+  const { X, Y } = axes(ctx, box, [xlo, xhi], [ylo, yhi], logTicks(xlo, xhi), logTicks(ylo, yhi), rFmtAxis, eAxis, "横ずれ（対数）", "電界 [V/m]", true, true);
+  const cy = clipY(box), c1 = css("--series-1"), c2 = css("--series-2"), c3 = css("--series-3");
+  const hl = (v, c) => { ctx.strokeStyle = c; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(box.l, cy(Y(v))); ctx.lineTo(box.r, cy(Y(v))); ctx.stroke(); ctx.setLineDash([]); };
+  hl(r.Areq, c1); hl(r.AreqE, c2);
+  line(ctx, ys.map((y, i) => [X(y), cy(Y(Math.max(A[i], ylo)))]), c1, 2.5);
+  line(ctx, ys.map((y, i) => [X(y), cy(Y(Math.max(AE[i], ylo)))]), c2, 2.5);
+  if (r.yS > xlo) vline(ctx, X(r.yS), box, c1, [5, 4], "静的 " + fmtR(r.yS));
+  if (r.yE > xlo) { ctx.save(); ctx.translate(0, 16); vline(ctx, X(r.yE), { l: box.l, r: box.r, t: box.t, b: box.b - 16 }, c2, [5, 4], "ELFE " + fmtR(r.yE)); ctx.restore(); }
+  $("lvLegend").innerHTML = `<span style="--c:${c1}">静的電界（フィルタ後の最大）</span><span style="--c:${c2}">ELFE 振幅（実効値）</span><span class="dash" style="--c:${c1}">静的の必要な信号</span><span class="dash" style="--c:${c2}">ELFE の必要な信号</span>`;
+  attachHover(cv, $("ttLv"), mx => {
+    if (mx < box.l || mx > box.r) return null;
+    const y = Math.pow(10, log10(xlo) + (mx - box.l) / (box.r - box.l) * (log10(xhi) - log10(xlo)));
+    let bi = 0, bd = Infinity; ys.forEach((yy, i) => { const dd = Math.abs(log10(yy / y)); if (dd < bd) { bd = dd; bi = i; } });
+    return `横ずれ ${fmtR(ys[bi])}<br>静的 ${fmtE(A[bi])}（必要 ${fmtE(r.Areq)}）<br>ELFE ${fmtE(AE[bi])}（必要 ${fmtE(r.AreqE)}）`;
+  });
+}
+function drawSignal(r) {
+  const cv = $("cSg"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+  const p = r.p, y = r.yS > 0 ? r.yS / 2 : r.d;
+  const s = passSim(r.img, p, y, { zSrc: r.zSrc, N: 400, keep: true });
+  const tmax = s.T[s.T.length - 1];
+  const amax = Math.max(...s.S.map(a => Math.max(...a.map(Math.abs))), ...s.F.map(a => Math.max(...a.map(Math.abs))), r.Areq) * 1.1;
+  const { X, Y } = axes(ctx, box, [-tmax, tmax], [-amax, amax], niceTicks(-tmax, tmax), niceTicks(-amax, amax), v => fmtNum(v) + "s", eAxis, "真横を通る時刻からの時間 [秒]", "電界 [V/m]");
+  const cols = [css("--series-1"), css("--series-3"), css("--series-2")], nm = ["E<sub>x</sub>（前後）", "E<sub>y</sub>（左右）", "E<sub>z</sub>（上下）"];
+  s.S.forEach((a, k) => line(ctx, Array.from(s.T, (t, i) => [X(t), Y(a[i])]), cols[k], 1.2, [3, 3]));
+  s.F.forEach((a, k) => line(ctx, Array.from(s.T, (t, i) => [X(t), Y(a[i])]), cols[k], 2.2));
+  ctx.strokeStyle = css("--text-secondary"); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.2;
+  [r.Areq, -r.Areq].forEach(a => { ctx.beginPath(); ctx.moveTo(box.l, Y(a)); ctx.lineTo(box.r, Y(a)); ctx.stroke(); }); ctx.setLineDash([]);
+  $("sgLegend").innerHTML = nm.map((n, k) => `<span style="--c:${cols[k]}">${n}</span>`).join("") + `<span class="dash" style="--c:var(--text-secondary)">必要な信号 ±${fmtE(r.Areq)}</span>`;
+  $("sgNote").innerHTML = `横ずれ ${fmtR(y)} で通過したとき。細い点線はフィルタ前、太線はフィルタ後（${fmtNum(p.fL)}〜${fmtNum(p.fH)} Hz）。船が近づくと前後の電界が「＋→−」と大きく振れます。`;
+  attachHover(cv, $("ttSg"), mx => {
+    if (mx < box.l || mx > box.r) return null;
+    const t = -tmax + (mx - box.l) / (box.r - box.l) * 2 * tmax; const i = clamp(Math.round((t - s.T[0]) / (s.T[1] - s.T[0])), 0, s.T.length - 1);
+    return `時間 ${fmtNum(s.T[i])} 秒<br>` + nm.map((n, k) => `${n}: ${fmtE(s.F[k][i])}`).join("<br>");
+  });
+}
+function drawShip(ctx, PX, p, color) {
+  const a = PX(-p.L / 2, -p.B / 2), b = PX(p.L / 2, p.B / 2);
+  ctx.fillStyle = color; ctx.globalAlpha = 0.55; ctx.beginPath();
+  const bow = PX(p.L / 2 + p.B * 0.8, 0);
+  ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], a[1]); ctx.lineTo(bow[0], bow[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(a[0], b[1]); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+}
+function drawMap(r) {
+  const cv = $("cMap"), { ctx, w, h } = setupCanvas(cv);
+  const S = Math.min(w - 20, h - 20), box = { l: (w - S) / 2, t: 10, r: (w + S) / 2, b: 10 + S };
+  const p = r.p, E = Math.max(p.L * 0.9, r.yS > 0 ? Math.min(r.yS * 1.3, 5000) : r.d * 4, r.d * 3);
+  const out = [0, 0, 0], c = mapComp;
+  const fn = (u, v) => fieldAt(r.img, E * (2 * u - 1), E * (1 - 2 * v), p.zs, out)[c];
+  let vmax = 0; for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) vmax = Math.max(vmax, Math.abs(fn(i / 20, j / 20)));
+  vmax = Math.max(vmax, r.Areq * 3);
+  heatmap(ctx, box, 120, 120, fn, r.Areq, vmax, r.Areq);
+  const PX = (x, y) => [box.l + (x / E + 1) / 2 * S, box.t + (1 - y / E) / 2 * S];
+  drawShip(ctx, PX, p, "#555");
+  if (r.yS > 0) { ctx.setLineDash([6, 5]); ctx.strokeStyle = css("--text-primary"); ctx.lineWidth = 1.3; [r.yS, -r.yS].forEach(o => { const a = PX(-E, o), b = PX(E, o); if (a[1] > box.t && a[1] < box.b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } }); ctx.setLineDash([]); }
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.font = "12px system-ui, sans-serif";
+  ctx.fillText("船首 → 右　一辺 " + fmtR(2 * E), box.l + 4, box.t + 4);
+  cbar("mapBar", "mapBarLab", r.Areq, vmax, "V/m");
+  $("mapBarLab").innerHTML = $("mapBarLab").innerHTML.replace(/>([^<]+)</g, (m0, s) => { const v = parseFloat(s.replace(/,/g, "")); return isFinite(v) && !/V\/m/.test(s) ? ">" + eAxis(v) + "<" : m0; });
+  attachHover(cv, $("ttMap"), (mx, my) => {
+    if (mx < box.l || mx > box.r || my < box.t || my > box.b) return null;
+    const x = ((mx - box.l) / S * 2 - 1) * E, y = (1 - (my - box.t) / S * 2) * E; const e = fieldAt(r.img, x, y, p.zs, [0, 0, 0]);
+    return `船の中心から 前 ${fmtR(x)}・横 ${fmtR(y)}<br>E<sub>x</sub> ${fmtE(e[0])}<br>E<sub>y</sub> ${fmtE(e[1])}<br>E<sub>z</sub> ${fmtE(e[2])}`;
+  });
+}
+function drawSection(r) {
+  const cv = $("cSec"), { ctx, w, h } = setupCanvas(cv), p = r.p;
+  const X0 = Math.max(p.L * 1.2, p.h * 1.5), Z1 = p.h * 1.25;
+  const box = { l: 50, t: 10, r: w - 10, b: h - 30 };
+  const W = box.r - box.l, H = box.b - box.t;
+  const yoff = Math.max(p.B / 2, 1);
+  const fn = (u, v) => { const z = v * Z1; if (z > p.h) return NaN; return potAt(r.img, X0 * (2 * u - 1), yoff, z); };
+  let vmax = 0; for (let i = 0; i <= 30; i++) for (let j = 0; j <= 30; j++) { const v = fn(i / 30, j / 30); if (isFinite(v)) vmax = Math.max(vmax, Math.abs(v)); }
+  heatmap(ctx, box, 160, 100, (u, v) => { const x = fn(u, v); return isFinite(x) ? x : 0; }, vmax / 100, vmax, 0);
+  const ZY = z => box.t + z / Z1 * H, XX = x => box.l + (x / X0 + 1) / 2 * W;
+  ctx.fillStyle = "#a26a3a"; ctx.globalAlpha = 0.55; ctx.fillRect(box.l, ZY(p.h), W, box.b - ZY(p.h)); ctx.globalAlpha = 1;
+  ctx.fillStyle = css("--text-primary"); ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText(`海底（${BEDS[p.bed][0]}）`, box.l + 4, box.b - 2);
+  // 船体
+  ctx.fillStyle = "#555"; ctx.globalAlpha = 0.7;
+  if (p.zSub > 0) { ctx.beginPath(); ctx.ellipse(XX(0), ZY(p.zSub), W * p.L / (4 * X0), Math.max(2, H * p.B / (2 * Z1)), 0, 0, 2 * Math.PI); ctx.fill(); }
+  else ctx.fillRect(XX(-p.L / 2), box.t, XX(p.L / 2) - XX(-p.L / 2), Math.max(3, ZY(p.T) - box.t));
+  ctx.globalAlpha = 1;
+  r.sh.src.forEach(s => { ctx.fillStyle = s.I > 0 ? "#c62828" : "#1f5fbf"; ctx.beginPath(); ctx.arc(XX(s.x), ZY(s.z), 3 + 3 * Math.min(1, Math.abs(s.I) / r.sh.Itot * 2), 0, 2 * Math.PI); ctx.fill(); });
+  ctx.fillStyle = css("--text-primary"); ctx.beginPath(); ctx.arc(XX(0), ZY(p.zs), 4, 0, 2 * Math.PI); ctx.fill(); ctx.textBaseline = "bottom"; ctx.fillText("センサー", XX(0) + 6, ZY(p.zs) - 2);
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const t of niceTicks(-X0, X0, 6)) ctx.fillText(rFmtAxis(t), XX(t), box.b + 4);
+  ctx.textAlign = "right"; ctx.textBaseline = "middle"; for (const t of niceTicks(0, Z1, 4)) ctx.fillText(fmtNum(t) + " m", box.l - 4, ZY(t));
+  ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("← 船尾　　船首 →", box.l + 4, box.t + 4);
+  cbar("secBar", "secBarLab", vmax / 100, vmax, "V");
+  $("secBarLab").innerHTML = $("secBarLab").innerHTML.replace(/>([^<]+)</g, (m0, s) => { const v = parseFloat(s.replace(/,/g, "")); return isFinite(v) && !/V/.test(s) ? ">" + eAxis(v) + "<" : m0; });
+  attachHover(cv, $("ttSec"), (mx, my) => {
+    if (mx < box.l || mx > box.r || my < box.t || my > box.b) return null;
+    const x = ((mx - box.l) / W * 2 - 1) * X0, z = (my - box.t) / H * Z1; if (z > p.h) return `海底（深さ ${fmtR(z)}）`;
+    return `前 ${fmtR(x)}・深さ ${fmtR(z)}<br>電位 ${eAxis(potAt(r.img, x, yoff, z))}V`;
+  });
+}
+function drawPd(r) {
+  const cv = $("cPd"), { ctx, w, h } = setupCanvas(cv), box = { l: 52, t: 12, r: w - 12, b: h - 40 };
+  const ymax = Math.min(r.ys[r.ys.length - 1], Math.max(r.yS, r.yE, r.d * 3) * 1.6);
+  const { X, Y } = axes(ctx, box, [-ymax, ymax], [0, 1], niceTicks(-ymax, ymax), [0, 0.2, 0.4, 0.6, 0.8, 1], rFmtAxis, v => v.toFixed(1), "横ずれ（左 − ／ 右 ＋）", "探知確率 Pd");
+  const c1 = css("--series-1"), c2 = css("--series-2");
+  const mirror = arr => { const pts = []; for (let i = r.ys.length - 1; i >= 0; i--) pts.push([-r.ys[i], arr[i]]); for (let i = 1; i < r.ys.length; i++) pts.push([r.ys[i], arr[i]]); return pts.filter(([y]) => Math.abs(y) <= ymax); };
+  line(ctx, mirror(r.pd).map(([y, v]) => [X(y), Y(v)]), c1, 2.5);
+  line(ctx, mirror(r.pdE).map(([y, v]) => [X(y), Y(v)]), c2, 2.5);
+  ctx.strokeStyle = css("--text-secondary"); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(box.l, Y(r.p.pd)); ctx.lineTo(box.r, Y(r.p.pd)); ctx.stroke(); ctx.setLineDash([]);
+  $("pdLegend").innerHTML = `<span style="--c:${c1}">静的</span><span style="--c:${c2}">ELFE</span><span class="dash" style="--c:var(--text-secondary)">目標の P<sub>d</sub></span>`;
+  $("pdNote").innerHTML = `曲線の下の面積が有効捜索幅：静的 <b>${fmtR(r.W)}</b>、ELFE <b>${fmtR(r.WE)}</b>。`;
+  attachHover(cv, $("ttPd"), mx => { if (mx < box.l || mx > box.r) return null; const y = Math.abs(-ymax + (mx - box.l) / (box.r - box.l) * 2 * ymax); let bi = 0, bd = Infinity; r.ys.forEach((yy, i) => { const d = Math.abs(yy - y); if (d < bd) { bd = d; bi = i; } }); return `横ずれ ${fmtR(r.ys[bi])}<br>静的 Pd ${r.pd[bi].toFixed(3)}<br>ELFE Pd ${r.pdE[bi].toFixed(3)}`; });
+}
+function barChart(cv, items, colorFn, fmt) {
+  const { ctx, w, h } = setupCanvas(cv), box = { l: 170, t: 8, r: w - 90, b: h - 8 };
+  const vals = items.map(a => a[1]).filter(v => v > 0), vmax = Math.max(...vals);
+  const lo = Math.pow(10, Math.floor(log10(Math.max(Math.min(...vals), vmax * 1e-6)))), hi = Math.pow(10, Math.ceil(log10(vmax)));
+  const bh = (box.b - box.t) / items.length, X = v => box.l + (log10(Math.max(v, lo)) - log10(lo)) / (log10(hi) - log10(lo)) * (box.r - box.l);
+  ctx.strokeStyle = css("--grid"); for (const t of logTicks(lo, hi)) { ctx.beginPath(); ctx.moveTo(X(t), box.t); ctx.lineTo(X(t), box.b); ctx.stroke(); }
+  items.forEach(([n, v], k) => {
+    const y = box.t + k * bh; ctx.fillStyle = colorFn(k, n);
+    if (v > 0) ctx.fillRect(box.l, y + 3, X(v) - box.l, bh - 6);
+    ctx.fillStyle = css("--text-primary"); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(n, box.l - 6, y + bh / 2);
+    ctx.textAlign = "left"; ctx.fillStyle = css("--text-secondary"); ctx.fillText(v > 0 ? fmt(v) : "0", (v > 0 ? X(v) : box.l) + 4, y + bh / 2);
+  });
+}
+function drawNoise(r) {
+  const it = r.nz.st.items.map(([n, v]) => ["静的：" + n, v]).concat([["静的：合計 σ", r.nz.st.tot], ["静的：必要な信号", r.Areq]],
+    r.nz.el.items.map(([n, v]) => ["ELFE：" + n, v]), [["ELFE：合計 σ", r.nz.el.tot], ["ELFE：必要な信号", r.AreqE]]);
+  barChart($("cNz"), it, (k, n) => /必要/.test(n) ? css("--series-2") : /合計/.test(n) ? css("--series-3") : css("--series-1"), fmtE);
+}
+function drawDepth(p) {
+  const cv = $("cDp"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+  const hmin = Math.max(p.zSub > 0 ? p.zSub + p.B + 3 : p.T + 3, 5), hmax = Math.max(hmin * 4, 200);
+  const hs = [], yS = [], yE = [];
+  for (let k = 0; k <= 14; k++) {
+    const hh = hmin * Math.pow(hmax / hmin, k / 14), q = Object.assign({}, p, { h: hh, zs: Math.max(hh - 0.5, 0.2) });
+    const r = rangeCalc(q, { N: 140, ny: 18, bis: 5 }); hs.push(hh); yS.push(r.yS); yE.push(r.yE);
+  }
+  const ymax = Math.max(...yS, ...yE, 10) * 1.1;
+  const { X, Y } = axes(ctx, box, [hmin, hmax], [0, ymax], logTicks(hmin, hmax).filter(v => v >= hmin && v <= hmax), niceTicks(0, ymax), v => fmtNum(v) + " m", rFmtAxis, "水深（対数）", "探知距離（横ずれ）", true, false);
+  line(ctx, hs.map((x, i) => [X(x), Y(yS[i])]), css("--series-1"), 2.5);
+  line(ctx, hs.map((x, i) => [X(x), Y(yE[i])]), css("--series-2"), 2.5);
+  if (p.h >= hmin && p.h <= hmax) vline(ctx, X(p.h), box, css("--text-primary"), [5, 4], "今の水深");
+  ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillStyle = css("--series-1"); ctx.fillText("━ 静的", box.r - 4, box.t + 2); ctx.fillStyle = css("--series-2"); ctx.fillText("━ ELFE", box.r - 4, box.t + 18);
+  attachHover(cv, $("ttDp"), mx => { if (mx < box.l || mx > box.r) return null; const x = Math.pow(10, log10(hmin) + (mx - box.l) / (box.r - box.l) * log10(hmax / hmin)); let bi = 0, bd = Infinity; hs.forEach((v, i) => { const d = Math.abs(log10(v / x)); if (d < bd) { bd = d; bi = i; } }); return `水深 ${fmtR(hs[bi])}<br>静的 ${fmtR(yS[bi])}<br>ELFE ${fmtR(yE[bi])}`; });
+}
+function compute(p) {
+  const r = rangeCalc(p);
+  r.A0raw = passSim(r.img, p, 0, { zSrc: r.zSrc, raw: true }).peak;
+  return r;
+}
+function update() {
+  updateVisibility();
+  const p = readParams(); lastP = p;
+  const r = compute(p); lastRes = r;
+  hero(r); messages(r); derivedText(r); budget(r);
+  drawLevels(r); drawSignal(r); drawMap(r); drawSection(r); drawPd(r); drawNoise(r);
+  drawDepth(p);
+  saveState();
+}
+let updT = 0; function schedule() { clearTimeout(updT); updT = setTimeout(update, 120); }
+
+/* ================= ② 比較 ================= */
+function compareAll() {
+  const p = lastP || readParams(), modes = [["none", "防食なし"], ["sac", "流電陽極"], ["iccp", "ICCP"]];
+  let html = `<table><tr><th>船</th><th>防食</th><th class="n">電流</th><th class="n">真上の静的電界</th><th class="n">静的の探知距離</th><th class="n">ELFE の探知距離</th></tr>`;
+  const rows = [];
+  SHIPS.forEach((s, si) => modes.forEach(([m, mn]) => {
+    const q = Object.assign({}, p, mk(si), { cp: m, fBare: p.fBare, sg: p.sg, h: p.h, zs: p.zs, S: p.S, Tw: p.Tw, bed: p.bed });
+    const tooShallow = q.zSub > 0 ? q.h < q.zSub + q.B / 2 + 3 : q.zs <= q.T + 1; if (tooShallow) { rows.push(`<tr><td>${s.name}</td><td>${mn}</td><td colspan="4" class="small">水深が浅すぎて計算できません</td></tr>`); return; }
+    const r = rangeCalc(q, { N: 160, ny: 20, bis: 5 }), a0 = passSim(r.img, q, 0, { zSrc: r.zSrc, raw: true }).peak;
+    rows.push(`<tr class="click" data-s="${si}" data-m="${m}"><td>${s.name}</td><td>${mn}</td><td class="n">${fmtNum(r.sh.Itot)} A</td><td class="n">${fmtE(a0)}</td><td class="n">${fmtR(r.yS)}</td><td class="n">${fmtR(r.yE)}</td></tr>`);
+  }));
+  $("cmpTable").innerHTML = html + rows.join("") + `</table>`;
+  document.querySelectorAll("#cmpTable tr.click").forEach(tr => tr.onclick = () => { const s = Object.assign({}, SHIPS[+tr.dataset.s]); delete s.name; s.cp = tr.dataset.m; s.zSub = clamp(s.zSub, 0, p.h - 1); writeParams(s); $("shipPick").value = tr.dataset.s; $("preset").value = ""; showTab("calc"); });
+  // 塩分
+  {
+    const cv = $("cSal"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+    const Ss = [], yS = [], yE = [];
+    for (let k = 0; k <= 12; k++) { const S = 1 * Math.pow(40, k / 12); const r = rangeCalc(Object.assign({}, p, { S }), { N: 140, ny: 18, bis: 5 }); Ss.push(S); yS.push(r.yS); yE.push(r.yE); }
+    const ymax = Math.max(...yS, ...yE, 10) * 1.1;
+    const { X, Y } = axes(ctx, box, [1, 40], [0, ymax], [1, 2, 5, 10, 20, 35], niceTicks(0, ymax), v => fmtNum(v), rFmtAxis, "塩分 [‰]（対数）", "探知距離（横ずれ）", true, false);
+    line(ctx, Ss.map((s, i) => [X(s), Y(yS[i])]), css("--series-1"), 2.5); line(ctx, Ss.map((s, i) => [X(s), Y(yE[i])]), css("--series-2"), 2.5);
+    vline(ctx, X(clamp(p.S, 1, 40)), box, css("--text-primary"), [5, 4], "今の塩分");
+    ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillStyle = css("--series-1"); ctx.fillText("━ 静的", box.l + 8, box.t + 2); ctx.fillStyle = css("--series-2"); ctx.fillText("━ ELFE", box.l + 8, box.t + 18);
+    attachHover(cv, $("ttSal"), mx => { if (mx < box.l || mx > box.r) return null; const s = Math.pow(10, (mx - box.l) / (box.r - box.l) * log10(40)); let bi = 0, bd = Infinity; Ss.forEach((v, i) => { const d = Math.abs(log10(v / s)); if (d < bd) { bd = d; bi = i; } }); return `塩分 ${fmtNum(Ss[bi])}（σ ${fmtNum(sigmaW(Ss[bi], p.Tw))} S/m）<br>静的 ${fmtR(yS[bi])}<br>ELFE ${fmtR(yE[bi])}`; });
+  }
+  // 海底
+  {
+    const items = [];
+    Object.keys(BEDS).forEach(b => { const r = rangeCalc(Object.assign({}, p, { bed: b }), { N: 140, ny: 18, bis: 5 }); items.push([BEDS[b][0] + "：静的", Math.max(r.yS, 0.1)], [BEDS[b][0] + "：ELFE", Math.max(r.yE, 0.1)]); });
+    barChart($("cBed"), items, k => k % 2 ? css("--series-2") : css("--series-1"), fmtR);
+  }
+}
+
+/* ================= ③ 機雷・低減 ================= */
+const MINE_IDS = ["mBare", "mXA", "mDep", "mThS", "mThE"], MINE_SEL = ["mCp", "mSg", "mPc"];
+const MINE_DEF = { mCp: "iccp", mBare: 5, mXA: 0.3, mSg: "10", mPc: "1", mDep: 30, mThS: 50, mThE: 1 };
+function readMine() { const o = {}; MINE_IDS.forEach(id => o[id] = parseFloat($(id).value)); MINE_SEL.forEach(id => o[id] = $(id).value); return o; }
+function writeMine(o) { MINE_IDS.concat(MINE_SEL).forEach(id => { if (o[id] !== undefined) $(id).value = o[id]; }); }
+function mineSetup(p, m, measures) {
+  const q = Object.assign({}, p, { zs: clamp(isFinite(m.mDep) ? m.mDep : p.h, 0.2, p.h) });
+  const env = envOf(q);
+  const opt = measures ? { cp: m.mCp, fBare: clamp(m.mBare, 0, 100), xA: m.mXA, sg: +m.mSg, pc: +m.mPc } : { cp: "none", fBare: Math.max(p.fBare, 5), sg: 30, pc: 1 };
+  const sh = shipSources(q, opt);
+  return { q, env, sh, img: images(sh.src, q.h, env.k, env.sw), imgE: images(sh.elfe, q.h, env.k, env.sw) };
+}
+function peakAt(img, q, y, zSrc) { return passSim(img, q, y, { zSrc, raw: true, N: 200 }).peak; }
+function dangerHalf(img, q, zSrc, th) {
+  if (!(peakAt(img, q, 0, zSrc) >= th)) return 0;
+  let a = 0, b = 10; while (peakAt(img, q, b, zSrc) >= th && b < 20000) { a = b; b *= 2; }
+  for (let k = 0; k < 14; k++) { const mid = (a + b) / 2; if (peakAt(img, q, mid, zSrc) >= th) a = mid; else b = mid; }
+  return (a + b) / 2;
+}
+function updateMine() {
+  updateVisibility();
+  const p = lastP || readParams(), m = readMine(), thS = m.mThS * 1e-6, thE = m.mThE * 1e-6;
+  const A = mineSetup(p, m, true), B = mineSetup(p, m, false), zA = A.sh.src[0].z;
+  $("mShip").innerHTML = `船：全長 ${fmtNum(p.L)} m・喫水 ${fmtNum(p.T)} m${p.zSub > 0 ? "・潜航 " + fmtNum(p.zSub) + " m" : ""}<br>水深 ${fmtNum(p.h)} m・塩分 ${fmtNum(p.S)}・海底 ${BEDS[p.bed][0]}・速力 ${fmtNum(p.v)} kn`;
+  const sA = peakAt(A.img, A.q, 0, zA), eA = peakAt(A.imgE, A.q, 0, zA) / Math.SQRT2, sB = peakAt(B.img, B.q, 0, zA), eB = peakAt(B.imgE, B.q, 0, zA) / Math.SQRT2;
+  const dSA = dangerHalf(A.img, A.q, zA, thS), dEA = dangerHalf(A.imgE, A.q, zA, thE * Math.SQRT2), dSB = dangerHalf(B.img, B.q, zA, thS), dEB = dangerHalf(B.imgE, B.q, zA, thE * Math.SQRT2);
+  const t = (lab, val, sub, main) => `<div class="tile${main ? " main" : ""}"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`;
+  $("mHero").innerHTML = t("静的電界の危険幅", fmtR(2 * dSA), `真上 ${fmtE(sA)}／しきい値 ${fmtE(thS)}`, true) + t("ELFE の危険幅", fmtR(2 * dEA), `真上 ${fmtE(eA)}／しきい値 ${fmtE(thE)}`, true) +
+    t("対策による低減（静的）", fmtNum(dB(sB / Math.max(sA, 1e-30))) + " dB", `対策なし ${fmtE(sB)}`) + t("対策による低減（ELFE）", fmtNum(dB(eB / Math.max(eA, 1e-30))) + " dB", `対策なし ${fmtE(eB)}`);
+  // m1 海底での記録
+  {
+    const cv = $("cM1"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+    const X0 = Math.max(p.L * 1.5, p.h * 5), N = 300, xs = [], ex = [], ez = [], ee = [], o = [0, 0, 0];
+    for (let i = 0; i < N; i++) { const x = -X0 + 2 * X0 * i / (N - 1); xs.push(x); fieldAt(A.img, -x, 0, A.q.zs, o); ex.push(o[0]); ez.push(o[2]); fieldAt(A.imgE, -x, 0, A.q.zs, o); ee.push(Math.hypot(o[0], o[2]) / Math.SQRT2); }
+    const amax = Math.max(...ex.map(Math.abs), ...ez.map(Math.abs), thS) * 1.15;
+    const { X, Y } = axes(ctx, box, [-X0, X0], [-amax, amax], niceTicks(-X0, X0), niceTicks(-amax, amax), rFmtAxis, eAxis, "船の中心の位置（機雷の真上 ＝ 0、＋は通り過ぎた後）", "電界 [V/m]");
+    ctx.strokeStyle = css("--bad"); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.4; [thS, -thS].forEach(a => { ctx.beginPath(); ctx.moveTo(box.l, Y(a)); ctx.lineTo(box.r, Y(a)); ctx.stroke(); }); ctx.setLineDash([]);
+    line(ctx, xs.map((x, i) => [X(x), Y(ex[i])]), css("--series-1"), 2.4); line(ctx, xs.map((x, i) => [X(x), Y(ez[i])]), css("--series-3"), 2.4);
+    line(ctx, xs.map((x, i) => [X(x), Y(ee[i])]), css("--series-2"), 1.8, [3, 3]);
+    $("m1Legend").innerHTML = `<span style="--c:var(--series-1)">静的 E<sub>x</sub>（前後）</span><span style="--c:var(--series-3)">静的 E<sub>z</sub>（上下）</span><span class="dash" style="--c:var(--series-2)">ELFE 振幅</span><span class="dash" style="--c:var(--bad)">静的のしきい値</span>`;
+    attachHover(cv, $("ttM1"), mx => { if (mx < box.l || mx > box.r) return null; const i = clamp(Math.round((mx - box.l) / (box.r - box.l) * (N - 1)), 0, N - 1); return `位置 ${fmtR(xs[i])}<br>E<sub>x</sub> ${fmtE(ex[i])}<br>E<sub>z</sub> ${fmtE(ez[i])}<br>ELFE ${fmtE(ee[i])}`; });
+  }
+  // m2 陽極の位置
+  {
+    const cv = $("cM2"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+    const xa = [], vs = [], o = [0, 0, 0];
+    for (let k = 0; k <= 30; k++) { const x = 0.03 + 0.94 * k / 30; const sh = shipSources(A.q, { cp: "iccp", fBare: clamp(m.mBare, 0, 100), xA: x, sg: +m.mSg, pc: +m.mPc }); const img = images(sh.src, A.q.h, A.env.k, A.env.sw); xa.push(x); vs.push(peakAt(img, A.q, 0, zA)); }
+    let bi = 0; vs.forEach((v, i) => { if (v < vs[bi]) bi = i; });
+    const ymax = Math.max(...vs) * 1.1;
+    const { X, Y } = axes(ctx, box, [0, 1], [0, ymax], [0, 0.2, 0.4, 0.6, 0.8, 1], niceTicks(0, ymax), v => v.toFixed(1), eAxis, "ICCP 陽極の位置（船尾 0 → 船首 1）", "真上の静的電界の最大");
+    line(ctx, xa.map((x, i) => [X(x), Y(vs[i])]), css("--series-1"), 2.5);
+    ctx.fillStyle = css("--series-2"); ctx.beginPath(); ctx.moveTo(X(xa[bi]), Y(vs[bi]) - 4); ctx.lineTo(X(xa[bi]) - 7, Y(vs[bi]) - 16); ctx.lineTo(X(xa[bi]) + 7, Y(vs[bi]) - 16); ctx.fill();
+    ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(`最小 ${xa[bi].toFixed(2)}L`, X(xa[bi]), Y(vs[bi]) - 18);
+    if (m.mCp === "iccp") vline(ctx, X(clamp(m.mXA, 0, 1)), box, css("--text-primary"), [5, 4], "今の位置");
+    attachHover(cv, $("ttM2"), mx => { if (mx < box.l || mx > box.r) return null; const i = clamp(Math.round((mx - box.l) / (box.r - box.l) * 30 - 0.03 * 30 / 0.94), 0, 30); return `陽極の位置 ${xa[i].toFixed(2)}L<br>真上の電界 ${fmtE(vs[i])}`; });
+  }
+  // m3 水深と危険幅
+  {
+    const cv = $("cM3"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+    const hmin = Math.max(p.zSub > 0 ? p.zSub + p.B + 3 : p.T + 3, 5), hmax = Math.max(hmin * 4, 150), hs = [], sets = [[], [], [], []];
+    for (let k = 0; k <= 14; k++) {
+      const hh = hmin * Math.pow(hmax / hmin, k / 14), pp = Object.assign({}, p, { h: hh }), mm = Object.assign({}, m, { mDep: hh });
+      const a = mineSetup(pp, mm, true), b = mineSetup(pp, mm, false), z = a.sh.src[0].z; hs.push(hh);
+      sets[0].push(2 * dangerHalf(b.img, b.q, z, thS)); sets[1].push(2 * dangerHalf(a.img, a.q, z, thS)); sets[2].push(2 * dangerHalf(b.imgE, b.q, z, thE * Math.SQRT2)); sets[3].push(2 * dangerHalf(a.imgE, a.q, z, thE * Math.SQRT2));
+    }
+    const ymax = Math.max(10, ...sets.flat()) * 1.1;
+    const { X, Y } = axes(ctx, box, [hmin, hmax], [0, ymax], logTicks(hmin, hmax).filter(v => v >= hmin && v <= hmax), niceTicks(0, ymax), v => fmtNum(v) + " m", rFmtAxis, "水深（機雷は海底・対数）", "危険幅（左右合計）", true, false);
+    const cols = [css("--series-1"), css("--series-1"), css("--series-2"), css("--series-2")], dsh = [[6, 4], [], [6, 4], []], nm = ["静的・対策なし", "静的・今の対策", "ELFE・対策なし", "ELFE・今の対策"];
+    sets.forEach((s, k) => line(ctx, hs.map((x, i) => [X(x), Y(s[i])]), cols[k], 2.3, dsh[k]));
+    if (p.h >= hmin && p.h <= hmax) vline(ctx, X(p.h), box, css("--text-primary"), [2, 3], "今の水深");
+    $("m3Legend").innerHTML = nm.map((n, k) => `<span class="${dsh[k].length ? "dash" : ""}" style="--c:${cols[k]}">${n}</span>`).join("");
+    attachHover(cv, $("ttM3"), mx => { if (mx < box.l || mx > box.r) return null; const x = Math.pow(10, log10(hmin) + (mx - box.l) / (box.r - box.l) * log10(hmax / hmin)); let bi = 0, bd = Infinity; hs.forEach((v, i) => { const d = Math.abs(log10(v / x)); if (d < bd) { bd = d; bi = i; } }); return `水深 ${fmtR(hs[bi])}<br>` + nm.map((n, k) => `${n}: ${fmtR(sets[k][bi])}`).join("<br>"); });
+  }
+  const row = (a, b, c) => `<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td></tr>`;
+  $("mBudget").innerHTML = `<table><tr><th>項目</th><th class="n">対策なし</th><th class="n">今の対策</th></tr>` +
+    row("海へ流れる電流", fmtNum(B.sh.Itot) + " A", fmtNum(A.sh.Itot) + " A") + row("プロペラの電流", fmtNum(B.sh.Ip) + " A", fmtNum(A.sh.Ip) + " A") +
+    row("電流双極子 P<sub>x</sub>", fmtNum(B.sh.Px) + " A·m", fmtNum(A.sh.Px) + " A·m") + row("ELFE の変調", fmtNum(B.sh.m * 100) + "%", fmtNum(A.sh.m * 100) + "%") +
+    row("真上の静的電界", fmtE(sB), fmtE(sA)) + row("真上の ELFE（実効値）", fmtE(eB), fmtE(eA)) +
+    row("静的の危険幅", fmtR(2 * dSB), fmtR(2 * dSA)) + row("ELFE の危険幅", fmtR(2 * dEB), fmtR(2 * dEA)) + `</table><p class="small">「対策なし」＝防食なし・塗装の傷み ${fmtNum(Math.max(p.fBare, 5))}%・軸接地なし。</p>`;
+  saveState();
+}
+let mT = 0; function scheduleMine() { clearTimeout(mT); mT = setTimeout(updateMine, 150); }
+
+/* ================= 状態・初期化 ================= */
+const KEY = "uepTool.v1";
+function saveState() { try { localStorage.setItem(KEY, JSON.stringify({ p: lastP || readParams(), mine: readMine() })); } catch (e) {} }
+function loadState() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function loadPreset(i) { writeParams(PRESETS[i].p); $("preset").value = String(i); syncPicks(); update(); }
+function syncPicks() {
+  const p = readParams();
+  const si = SHIPS.findIndex(s => s.L === p.L && s.B === p.B && s.T === p.T); $("shipPick").value = si >= 0 ? String(si) : "";
+  const ei = SEAS.findIndex(s => s[1] === p.S && s[2] === p.Tw); $("seaPick").value = ei >= 0 ? String(ei) : "";
+  const li = LOCS.findIndex(l => l[1] === p.F && l[2] === p.Inc); $("locPick").value = li >= 0 ? String(li) : "";
+  const ki = ELS.findIndex(l => l[1] === p.en && l[2] === p.fc); $("elPick").value = ki >= 0 ? String(ki) : "";
+}
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "calc") update();
+  if (name === "compare") { if (!lastP) lastP = readParams(); $("cmpTable").innerHTML = "<p class='small'>計算中…</p>"; setTimeout(compareAll, 30); }
+  if (name === "mine") updateMine();
+}
+function init() {
+  const opt = (arr, f) => `<option value="">（選択してください）</option>` + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
+  $("preset").innerHTML = opt(PRESETS, x => x.name);
+  $("shipPick").innerHTML = opt(SHIPS, x => x.name);
+  $("seaPick").innerHTML = opt(SEAS, x => `${x[0]}（塩分 ${x[1]}・${x[2]}℃）`);
+  $("locPick").innerHTML = opt(LOCS, x => `${x[0]}（${fmtNum(x[1])} nT・${x[2]}°）`);
+  $("elPick").innerHTML = opt(ELS, x => `${x[0]}（${x[1]} nV/√Hz）`);
+  $("preset").onchange = e => { if (e.target.value !== "") loadPreset(+e.target.value); };
+  $("shipPick").onchange = e => { if (e.target.value === "") return; const s = Object.assign({}, SHIPS[+e.target.value]); delete s.name; const hh = parseFloat($("h").value) || 30; s.zSub = clamp(s.zSub, 0, hh - 1); writeParams(s); $("preset").value = ""; update(); };
+  $("seaPick").onchange = e => { if (e.target.value === "") return; const s = SEAS[+e.target.value]; $("S").value = s[1]; $("Tw").value = s[2]; $("preset").value = ""; update(); };
+  $("locPick").onchange = e => { if (e.target.value === "") return; const l = LOCS[+e.target.value]; $("F").value = l[1]; $("Inc").value = l[2]; update(); };
+  $("elPick").onchange = e => { if (e.target.value === "") return; const l = ELS[+e.target.value]; $("en").value = l[1]; $("fc").value = l[2]; update(); };
+  $("h").addEventListener("change", () => { const hh = parseFloat($("h").value); if (hh > 0) { $("zs").value = Math.max(hh - 0.5, 0.2); } });
+  $("btnReset").onclick = () => loadPreset(0);
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll("#mapComp button").forEach(b => b.onclick = () => { mapComp = +b.dataset.c; document.querySelectorAll("#mapComp button").forEach(x => x.classList.toggle("active", x === b)); if (lastRes) drawMap(lastRes); });
+  const skip = ["preset", "shipPick", "seaPick", "locPick", "elPick"];
+  document.querySelectorAll("#inputs input, #inputs select").forEach(e => { if (skip.includes(e.id)) return; e.addEventListener("input", schedule); e.addEventListener("change", schedule); });
+  document.querySelectorAll("#mineInputs input, #mineInputs select").forEach(e => { e.addEventListener("input", scheduleMine); e.addEventListener("change", scheduleMine); });
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => showTab(document.querySelector(".tab.active").id.slice(4)), 200); });
+  const st = loadState();
+  writeMine(st && st.mine ? st.mine : MINE_DEF);
+  if (st && st.p && st.p.L) { writeParams(st.p); syncPicks(); update(); } else loadPreset(0);
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
