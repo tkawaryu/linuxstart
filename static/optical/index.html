@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>光学探知計算ツール（目視・双眼鏡・電子光学カメラ）</title>
+<meta name="claude:search" content="船舶・航空機・小型ボートなどの目標を、肉眼・双眼鏡・電子光学カメラでどこまで見つけられるか（光学探知距離）を計算する日本語のインタラクティブ計算ツール。地球の丸みと大気差による水平線の制限、視程（気象光学距離）からの大気減衰（クーシュミーダー・ダントレーの式）、目の閾値コントラスト（ブラックウェル曲線の近似）、背景輝度（昼・薄明・月夜・星明り）、双眼鏡の倍率と射出瞳、灯火の視認距離（アラードの法則・IALA）、ジョンソン基準による探知・認識・識別距離、大気ゆらぎ、見張りの捜索幅（クープマン）を扱う。初心者向けの図解解説と計算式・参考文献付き。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+<style>
+#hero .val{font-size:24px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
+.limtag{display:inline-block;padding:0 8px;border-radius:10px;font-size:12px;background:var(--accent-weak);color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔭 光学探知計算ツール <a class="crosslink" href="../radar/index.html">📡 レーダー版</a><a class="crosslink" href="../sonar/index.html">🔊 ソーナー版</a><a class="crosslink" href="../magnetic/index.html">🧲 磁気版</a></h1>
+  <p>船や航空機を「目で見て」見つけられる距離は、①地球の丸み（水平線）、②目標の見かけの大きさ、③大気のかすみで薄れるコントラスト、④明るさ（昼・夜）で決まります。肉眼・双眼鏡・電子光学カメラについて、それぞれどこまで見えるかを計算します。サーバー不要、このファイル1つで動作します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="calc" class="active">① 目視・双眼鏡の探知距離</button>
+    <button data-tab="eo">② カメラ（電子光学）：探知・認識・識別</button>
+    <button data-tab="compare">③ 比較・感度</button>
+    <button data-tab="learn">④ やさしい解説（図解）</button>
+    <button data-tab="ref">⑤ 計算式・補正・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ===================== ① 計算ツール ===================== -->
+<section class="tab active" id="tab-calc">
+<div class="layout">
+<div id="inputs">
+
+  <div class="panel">
+    <h2><span class="num">0</span>代表例（プリセット）から始める</h2>
+    <div class="full"><select id="preset"></select></div>
+    <div class="small" style="margin-top:4px">数値は教科書・公開資料をもとにした代表的な値や仮定値です。実在する装備の性能を示すものではありません。</div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">1</span>見る人（観測者）</h2>
+    <div class="row"><label>見る場所</label><select id="obsPick"></select></div>
+    <div class="row"><label>目の高さ（海面から）<span class="hint">航空機なら飛行高度</span></label><div class="pair"><input id="hObs" type="number" step="any" value="20"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>使う道具</label><select id="aidPick"></select></div>
+    <div class="row" data-aid="bino"><label>倍率<span class="hint">双眼鏡の「7×50」の 7</span></label><div class="pair"><input id="mag" type="number" step="any" value="7"><select disabled><option>倍</option></select></div></div>
+    <div class="row" data-aid="bino"><label>対物レンズ径<span class="hint">「7×50」の 50</span></label><div class="pair"><input id="dObj" type="number" step="any" value="50"><select disabled><option>mm</option></select></div></div>
+    <div class="row" data-aid="bino"><label>光の透過率<span class="hint">レンズで失われない割合</span></label><input id="tauB" type="number" step="any" value="0.85"></div>
+    <div class="row"><label>見え方の条件<span class="hint">実験室より実際の見張りは見落としやすい</span></label><select id="ff">
+      <option value="1">実験室の条件（場所が分かっている・長く注視）</option>
+      <option value="2">場所がほぼ分かっている（指示された方向を見る）</option>
+      <option value="3" selected>見張り（だいたいの方向を探す）</option>
+      <option value="5">疲れ・揺れ・悪条件の見張り</option>
+    </select></div>
+    <div class="derived" id="obsDerived"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">2</span>見つけたいもの（目標）</h2>
+    <div class="row"><label>目標の種類</label><select id="tgtPick"></select></div>
+    <div class="row"><label>横から見た長さ（幅）</label><div class="pair"><input id="tW" type="number" step="any" value="150"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>シルエットの高さ<span class="hint">海面（下端）から最上部まで</span></label><div class="pair"><input id="tH" type="number" step="any" value="35"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>下端の高さ（高度）<span class="hint">船は 0、飛行機は飛行高度</span></label><div class="pair"><input id="tZ" type="number" step="any" value="0"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>シルエットの詰まり具合<span class="hint">長方形を1とした面積の割合</span></label><input id="fill" type="number" step="any" value="0.45"></div>
+    <div class="row"><label>目標の色・明るさ<span class="hint">背景との明暗の差（固有コントラスト）</span></label><select id="c0Pick">
+      <option value="-0.9">黒っぽい（−0.9）</option>
+      <option value="-0.6">濃い灰色（−0.6）</option>
+      <option value="-0.4" selected>灰色の船体（−0.4）</option>
+      <option value="-0.15">背景に似た色・迷彩（−0.15）</option>
+      <option value="0.5">明るい色（+0.5）</option>
+      <option value="1.5">白・日光が当たる面（+1.5）</option>
+      <option value="custom">数値で指定</option>
+    </select></div>
+    <div class="row" id="c0Row"><label>固有コントラスト C₀<span class="hint">(目標の輝度−背景の輝度)÷背景の輝度</span></label><input id="C0" type="number" step="any" value="-0.4"></div>
+    <div class="row"><label>背景</label><select id="bgPick">
+      <option value="1">空（水平線より上に見える）</option>
+      <option value="2" selected>海面（水平線付近）</option>
+      <option value="6">海面（上空から見下ろす）</option>
+      <option value="4">陸地・森（晴天）</option>
+      <option value="custom">数値で指定</option>
+    </select></div>
+    <div class="row" id="kRow"><label>空と背景の明るさの比 K<span class="hint">水平線の空の輝度 ÷ 背景の輝度</span></label><input id="K" type="number" step="any" value="2"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">3</span>天気と明るさ</h2>
+    <div class="row"><label>視程（見通し）<span class="hint">気象情報の「視程」。黒い大きな物が見える限界</span></label><select id="visPick"></select></div>
+    <div class="row"><label>視程（数値）</label><div class="pair"><input id="vis" type="number" step="any" value="20"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>明るさ（時間帯）</label><select id="lumPick"></select></div>
+    <div class="row"><label>背景の輝度<span class="hint">見ている方向の空・海の明るさ</span></label><div class="pair"><input id="Lb" type="number" step="any" value="3000"><select disabled><option>cd/m²</option></select></div></div>
+    <details class="advanced"><summary>上級者向け：大気差・かすみの高さ分布</summary>
+      <div class="row"><label>大気差係数 k<span class="hint">光が曲がる効果。可視光で約 1.16</span></label><input id="kRef" type="number" step="any" value="1.16"></div>
+      <div class="row"><label>かすみ（エアロゾル）のスケールハイト<span class="hint">かすみが 1/e に薄くなる高さ</span></label><div class="pair"><input id="Ha" type="number" step="any" value="1200"><select disabled><option>m</option></select></div></div>
+    </details>
+  </div>
+
+  <details class="panel advanced" id="lightPanel"><summary>上級者向け：夜の灯火（ライト）の見える距離</summary>
+    <div class="row"><label>灯火の光度<span class="hint">航海灯は数〜数十 cd、灯台は数万 cd 以上</span></label><select id="lightPick"></select></div>
+    <div class="row"><label>光度（数値）</label><div class="pair"><input id="Icd" type="number" step="any" value="12"><select disabled><option>cd</option></select></div></div>
+    <div class="row"><label>灯火の高さ</label><div class="pair"><input id="hL" type="number" step="any" value="10"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>見えるのに必要な照度<span class="hint">空欄なら背景輝度から自動（夜 2×10⁻⁷ lx）</span></label><div class="pair"><input id="Et" type="number" step="any" placeholder="自動"><select disabled><option>lx</option></select></div></div>
+  </details>
+
+  <details class="panel advanced" id="searchPanel"><summary>上級者向け：見張り・捜索（捜索幅）</summary>
+    <div class="row"><label>観測者の速さ（目標との相対速度）</label><div class="pair"><input id="vS" type="number" step="any" value="15"><select disabled><option>kn</option></select></div></div>
+    <div class="row"><label>1秒あたりの視線の止まり回数<span class="hint">目の「注視」。おおむね 2〜4 回</span></label><input id="glR" type="number" step="any" value="3"></div>
+    <div class="row"><label>見張る範囲（方位の幅）</label><div class="pair"><input id="sect" type="number" step="any" value="90"><select disabled><option>°</option></select></div></div>
+    <div class="row"><label>1回の注視で有効な視野<span class="hint">肉眼で約 5°。双眼鏡は実視界（7×50で約7°）</span></label><div class="pair"><input id="fovG" type="number" step="any" value="5"><select disabled><option>°</option></select></div></div>
+  </details>
+
+  <div class="panel" style="text-align:right"><button class="btn ghost" id="btnReset">最初の状態に戻す</button></div>
+</div>
+
+<div id="outputs">
+  <div class="hero" id="hero"></div>
+  <ul class="msgs" id="msgs"></ul>
+  <div class="grid2">
+    <div class="panel"><h2>見える確率と距離</h2>
+      <div class="legend"><span style="--c:var(--series-1)">見える確率（1回の注視）</span><span class="dash" style="--c:var(--bad)">水平線の限界</span></div>
+      <div class="chartbox"><canvas id="cvPd" height="270"></canvas><div class="tooltip" id="ttPd"></div></div>
+      <div class="small">確率が50%になる距離を「探知距離」としています。</div>
+    </div>
+    <div class="panel"><h2>コントラスト：見かけ vs 必要な値</h2>
+      <div class="legend"><span style="--c:var(--series-1)">見かけのコントラスト（かすみで薄れる）</span><span style="--c:var(--series-2)">見えるのに必要なコントラスト</span></div>
+      <div class="chartbox"><canvas id="cvC" height="270"></canvas><div class="tooltip" id="ttC"></div></div>
+      <div class="small">青が橙より上にある範囲で見えます。目標が遠く小さくなると必要な値（橙）が急に上がります。</div>
+    </div>
+  </div>
+  <div class="panel"><h2>横から見た図（地球の丸みと視線）</h2>
+    <div class="chartbox"><canvas id="cvGeo" height="230"></canvas></div>
+    <div class="small">縦方向は大きく引き伸ばしています。水平線より先にある目標は、下の方から海に隠れていきます。</div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h2>探知距離の内訳（50%距離での値）</h2><div id="budget"></div></div>
+    <div class="panel"><h2>天気（視程）による違い</h2>
+      <div class="legend"><span style="--c:var(--series-1)">現在の道具</span><span style="--c:var(--series-3)">肉眼</span><span class="dash" style="--c:var(--bad)">水平線の限界</span></div>
+      <div class="chartbox"><canvas id="cvVis" height="250"></canvas><div class="tooltip" id="ttVis"></div></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h2>明るさ（昼〜夜）による違い</h2>
+      <div class="legend"><span style="--c:var(--series-1)">現在の道具</span><span style="--c:var(--series-3)">肉眼</span></div>
+      <div class="chartbox"><canvas id="cvLum" height="250"></canvas><div class="tooltip" id="ttLum"></div></div>
+    </div>
+    <div class="panel" id="lightOut"><h2>灯火の見える距離</h2><div id="lightRes"></div>
+      <div class="chartbox"><canvas id="cvLight" height="200"></canvas></div>
+    </div>
+  </div>
+  <div class="panel" id="searchOut"><h2>見張りの横距離曲線と捜索幅</h2>
+    <div class="legend"><span style="--c:var(--series-1)">真横を通り過ぎるまでに見つける確率</span></div>
+    <div class="chartbox"><canvas id="cvLat" height="230"></canvas><div class="tooltip" id="ttLat"></div></div>
+    <div id="searchRes" class="small"></div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ② カメラ ===================== -->
+<section class="tab" id="tab-eo">
+<div class="layout">
+<div id="eoInputs">
+  <div class="panel">
+    <h2><span class="num">1</span>カメラ（電子光学センサー）</h2>
+    <div class="small" style="margin-bottom:6px">目標・天気・明るさ・観測高度は ① の設定をそのまま使います。</div>
+    <div class="row"><label>カメラの種類</label><select id="camPick"></select></div>
+    <div class="row"><label>焦点距離<span class="hint">長いほど望遠（ズームの最大値）</span></label><div class="pair"><input id="fL" type="number" step="any" value="300"><select disabled><option>mm</option></select></div></div>
+    <div class="row"><label>画素ピッチ<span class="hint">撮像素子の1画素の大きさ</span></label><div class="pair"><input id="pix" type="number" step="any" value="3.45"><select disabled><option>µm</option></select></div></div>
+    <div class="row"><label>レンズの口径<span class="hint">焦点距離÷F値</span></label><div class="pair"><input id="dAp" type="number" step="any" value="75"><select disabled><option>mm</option></select></div></div>
+    <div class="row"><label>撮像素子の横画素数</label><input id="nPx" type="number" step="1" value="1920"></div>
+    <div class="row"><label>必要なコントラスト（明るい時）<span class="hint">画像で模様が見分けられる最小の明暗差</span></label><input id="cCam" type="number" step="any" value="0.02"></div>
+    <details class="advanced"><summary>上級者向け：揺れ・大気のゆらぎ・波長</summary>
+      <div class="row"><label>見る光の波長<span class="hint">可視光の中心は約 0.55 µm</span></label><div class="pair"><input id="lam" type="number" step="any" value="0.55"><select disabled><option>µm</option></select></div></div>
+      <div class="row"><label>揺れ（ぶれ）の大きさ<span class="hint">安定化後の残り。1 µrad＝1 km 先で 1 mm</span></label><div class="pair"><input id="jit" type="number" step="any" value="5"><select disabled><option>µrad</option></select></div></div>
+      <div class="row"><label>大気のゆらぎ（かげろう）<span class="hint">地表付近の屈折率構造定数 Cn²</span></label><select id="cn2">
+        <option value="0">考えない</option>
+        <option value="1e-16">弱い（夜・洋上・曇り）1×10⁻¹⁶</option>
+        <option value="1e-15" selected>やや弱い（洋上の昼）1×10⁻¹⁵</option>
+        <option value="1e-14">中程度 1×10⁻¹⁴</option>
+        <option value="1e-13">強い（晴れた日の陸上・かげろう）1×10⁻¹³</option>
+      </select></div>
+      <div class="row"><label>判定の基準（N50）</label><select id="n50set">
+        <option value="johnson" selected>ジョンソン（1958）：探知1.0・認識4.0・識別6.4</option>
+        <option value="modern">改訂値：探知0.75・認識3.0・識別6.0</option>
+      </select></div>
+    </details>
+    <div class="derived" id="eoDerived"></div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="eoHero"></div>
+  <ul class="msgs" id="eoMsgs"></ul>
+  <div class="panel"><h2>距離と見分けられる確率</h2>
+    <div class="legend"><span style="--c:var(--series-1)">探知（何かある）</span><span style="--c:var(--series-2)">認識（船か飛行機か等）</span><span style="--c:var(--series-3)">識別（艦種・機種）</span><span class="dash" style="--c:var(--text-secondary)">肉眼/双眼鏡の50%距離（①）</span><span class="dash" style="--c:var(--bad)">水平線の限界</span></div>
+    <div class="chartbox"><canvas id="cvEo" height="280"></canvas><div class="tooltip" id="ttEo"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h2>目標にかかる「縞の数」（分解能）</h2>
+      <div class="chartbox"><canvas id="cvN" height="240"></canvas><div class="tooltip" id="ttN"></div></div>
+      <div class="small">目標の大きさの中に白黒の縞が何組おさまるか（サイクル数）。ジョンソン基準ではこの数で探知・認識・識別を判定します。</div>
+    </div>
+    <div class="panel"><h2>距離ごとの画像の見え方（模式）</h2>
+      <div class="row"><label>この距離で表示</label><div class="pair"><input id="simR" type="number" step="any" value="10"><select disabled><option>km</option></select></div></div>
+      <div class="chartbox"><canvas id="cvSim" height="200"></canvas></div>
+      <div class="small" id="simTxt"></div>
+    </div>
+  </div>
+  <div class="panel"><h2>分解能の内訳（各要素のぼけの大きさ）</h2><div id="eoBudget"></div></div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ③ 比較・感度 ===================== -->
+<section class="tab" id="tab-compare">
+  <div class="panel">
+    <h2>観測者 × 目標 の探知距離（50%）</h2>
+    <div class="small" style="margin-bottom:6px">天気・明るさ・見え方の条件は ① の設定を使います。カメラ列は ② の設定です。行をクリックすると ① に読み込みます。</div>
+    <div class="row" style="max-width:520px"><label>表示する観測者の道具</label><select id="cmpAid"><option value="naked">肉眼</option><option value="b7">双眼鏡 7×50</option><option value="b15">大型双眼鏡 15×80</option><option value="cam">カメラ（②の設定・探知）</option></select></div>
+    <div id="cmpTable" style="overflow-x:auto"></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h2>観測高度による違い</h2>
+      <div class="legend"><span style="--c:var(--series-1)">現在の道具</span><span style="--c:var(--series-2)">カメラ（探知）</span><span class="dash" style="--c:var(--bad)">水平線の限界</span></div>
+      <div class="chartbox"><canvas id="cvAlt" height="260"></canvas><div class="tooltip" id="ttAlt"></div></div>
+      <div class="small">高く上がるほど水平線は遠くなりますが、目標は小さく、かすみの中を通る距離は長くなります。</div>
+    </div>
+    <div class="panel"><h2>目標の大きさによる違い</h2>
+      <div class="legend"><span style="--c:var(--series-1)">現在の道具</span><span style="--c:var(--series-2)">カメラ（探知）</span></div>
+      <div class="chartbox"><canvas id="cvSize" height="260"></canvas><div class="tooltip" id="ttSize"></div></div>
+      <div class="small">シルエットの縦横比はそのままで、大きさだけを変えています。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ④ やさしい解説 ===================== -->
+<section class="tab" id="tab-learn"><div class="doc">
+<h2>1. 「見える」ために必要な4つの条件</h2>
+<p>遠くの船や飛行機が見えるかどうかは、次の4つで決まります。どれか1つでも足りなければ見えません。このツールはこの4つを順番に計算しています。</p>
+<figure>
+<svg viewBox="0 0 760 230" role="img" aria-label="見えるための4条件の図">
+  <defs><linearGradient id="hz" x1="0" x2="1"><stop offset="0" stop-color="#9ab8d8" stop-opacity="0"/><stop offset="1" stop-color="#9ab8d8" stop-opacity=".8"/></linearGradient></defs>
+  <path d="M0 190 Q380 160 760 190 L760 230 L0 230Z" fill="#257de0" opacity=".18"/>
+  <circle cx="60" cy="120" r="16" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="64" cy="120" r="6" fill="currentColor"/>
+  <text x="60" y="160" text-anchor="middle" class="svgt" font-size="13">目（観測者）</text>
+  <rect x="200" y="40" width="360" height="140" fill="url(#hz)" opacity=".7"/>
+  <text x="380" y="62" text-anchor="middle" class="svgt" font-size="13">③ かすみ（大気）がコントラストを薄める</text>
+  <path d="M640 176 L720 176 L714 190 L646 190Z M670 150 h20 v26 h-20Z M678 128 h3 v22 h-3Z" fill="#555"/>
+  <text x="680" y="118" text-anchor="middle" class="svgt" font-size="13">目標</text>
+  <line x1="78" y1="120" x2="680" y2="150" stroke="#f47230" stroke-width="2" stroke-dasharray="6 4"/>
+  <g font-size="12.5" class="svgt">
+    <rect x="96" y="196" width="150" height="28" rx="6" fill="#257de0" opacity=".12"/><text x="171" y="215" text-anchor="middle">① 水平線の手前か</text>
+    <rect x="256" y="196" width="150" height="28" rx="6" fill="#257de0" opacity=".12"/><text x="331" y="215" text-anchor="middle">② 見かけの大きさ</text>
+    <rect x="416" y="196" width="150" height="28" rx="6" fill="#257de0" opacity=".12"/><text x="491" y="215" text-anchor="middle">③ 残ったコントラスト</text>
+    <rect x="576" y="196" width="150" height="28" rx="6" fill="#257de0" opacity=".12"/><text x="651" y="215" text-anchor="middle">④ 明るさ（昼・夜）</text>
+  </g>
+</svg>
+<figcaption>①水平線より手前にある　②目に映る大きさ（角度）が十分　③大気で薄まった後も背景との明暗差（コントラスト）が残る　④その明るさで目が差を感じ取れる。</figcaption>
+</figure>
+
+<h2>2. 水平線：地球は丸い</h2>
+<p>海の上では、地球の丸みのせいで遠くの物は下から順に海に隠れます。目の高さ h [m] から見える水平線までの距離はおよそ次のとおりです（光が大気でわずかに曲がる「大気差」を含む）。</p>
+<div class="eq">d ≈ 3.85 × √h　[km]　（≈ 2.08 × √h 海里）</div>
+<figure>
+<svg viewBox="0 0 760 320" role="img" aria-label="水平線と隠れる高さの図">
+  <path d="M0 112 Q380 112 760 312 L760 320 L0 320Z" fill="#257de0" opacity=".18"/>
+  <path d="M0 112 Q380 112 760 312" fill="none" stroke="#257de0" stroke-width="2"/>
+  <line x1="40" y1="42" x2="40" y2="112" stroke="currentColor" stroke-width="2"/><circle cx="40" cy="38" r="6" fill="currentColor"/>
+  <text x="52" y="34" class="svgt" font-size="13">目の高さ h</text>
+  <line x1="40" y1="40" x2="760" y2="288" stroke="#c62828" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="230" y="92" class="svgt" font-size="12.5" fill="#c62828">視線の限界（水平線に接する線）</text>
+  <circle cx="498" cy="198" r="4" fill="#c62828"/><text x="498" y="222" text-anchor="middle" class="svgt" font-size="12.5">水平線</text>
+  <path d="M690 274 L750 274 L744 291 L696 291Z" fill="#888" opacity=".55"/>
+  <rect x="708" y="225" width="24" height="49" fill="#f47230"/><rect x="718" y="200" width="4" height="25" fill="#f47230"/>
+  <text x="700" y="230" text-anchor="end" class="svgt" font-size="12.5">見える部分</text>
+  <text x="680" y="300" text-anchor="end" class="svgt" font-size="12.5">隠れて見えない部分（灰色）</text>
+</svg>
+<figcaption>水平線より遠い目標は、マストや上部構造など高い部分だけが見えます。目標側にも「目標の水平線」があり、両方の和までが見える限界です。</figcaption>
+</figure>
+<table><tr><th>目の高さ</th><th class="n">水平線まで</th><th>例</th></tr>
+<tr><td>1.7 m</td><td class="n">約 5.0 km（2.7 海里）</td><td>海岸に立つ人</td></tr>
+<tr><td>20 m</td><td class="n">約 17 km（9.3 海里）</td><td>艦船の艦橋</td></tr>
+<tr><td>100 m</td><td class="n">約 39 km（21 海里）</td><td>海岸の高台・灯台</td></tr>
+<tr><td>3,000 m</td><td class="n">約 211 km（114 海里）</td><td>航空機</td></tr></table>
+
+<h2>3. かすみ：遠くの山が白っぽく見える理由</h2>
+<p>空気中のちり・水滴（エアロゾル）は光を散らします。遠くの物ほど、①目標からの光が弱まり、②途中の空気が散らした光（空の明るさ）が重なるため、白っぽくぼやけて背景との明暗差が消えていきます。黒くて大きな物と空の明暗差が 2% まで下がる距離を<b>視程（気象光学距離）V</b> と呼び、天気予報の「視程」はこれです。</p>
+<figure>
+<svg viewBox="0 0 760 170" role="img" aria-label="距離とともに薄れる山の図">
+  <rect width="760" height="170" fill="#dfe9f3"/>
+  <path d="M0 150 L80 70 L160 150Z" fill="#2b3a4a"/>
+  <path d="M150 150 L250 80 L350 150Z" fill="#2b3a4a" opacity=".62"/>
+  <path d="M330 150 L450 90 L570 150Z" fill="#2b3a4a" opacity=".36"/>
+  <path d="M540 150 L660 100 L760 150Z" fill="#2b3a4a" opacity=".16"/>
+  <rect y="150" width="760" height="20" fill="#9ab8d8"/>
+  <g font-size="12.5" class="svgt" text-anchor="middle"><text x="80" y="64">近い：コントラスト大</text><text x="250" y="74">中くらい</text><text x="450" y="84">遠い</text><text x="660" y="94">視程付近：ほぼ消える</text></g>
+</svg>
+<figcaption>黒い山の見かけのコントラストは距離とともに指数関数的に小さくなります：C = C₀ × e<sup>−3.912×距離/V</sup>（空を背景とした場合のクーシュミーダーの法則）。視程 20 km なら 10 km 先で元の 14%、20 km 先で 2%。</figcaption>
+</figure>
+<p>背景が空でなく海面や陸地のときは、背景そのものが空より暗いため、かすみの光の影響がさらに大きくなります（このツールの「空と背景の明るさの比 K」）。</p>
+<table><tr><th>天気</th><th class="n">視程の目安</th></tr><tr><td>非常に澄んだ日</td><td class="n">30〜50 km 以上</td></tr><tr><td>普通に晴れた日</td><td class="n">10〜20 km</td></tr><tr><td>かすみ・もや</td><td class="n">2〜5 km</td></tr><tr><td>霧</td><td class="n">1 km 未満</td></tr></table>
+
+<h2>4. 目の性能：小さい物ほど大きな明暗差が必要</h2>
+<p>目は「大きくて明暗差のある物」はすぐ見つけますが、小さな物は明暗差が大きくないと見落とします。目標が見える角度が数分（1分は1度の60分の1）より小さくなると、必要なコントラストは大きさの2乗に反比例して増えます（リッコーの法則）。また暗くなると目の感度が下がり、必要なコントラストはさらに上がります。</p>
+<figure><canvas id="cvDocCt" height="280"></canvas>
+<figcaption>目が50%の確率で見つけられる最小のコントラスト（Blackwell 1946 の実験を近似した曲線）。横軸は目標の見かけの大きさ。実際の見張りでは、これより数倍大きなコントラストが必要です（このツールの「見え方の条件」）。</figcaption></figure>
+<p>目安として、1分角は 1 km 先で約 29 cm、10 km 先で約 2.9 m の大きさです。</p>
+
+<h2>5. 明るさ：昼と夜</h2>
+<table><tr><th>状況</th><th class="n">背景の輝度の目安</th><th>目のはたらき</th></tr>
+<tr><td>晴れた昼の空</td><td class="n">数千 cd/m²</td><td>錐体（色が分かる）・最も鋭い</td></tr>
+<tr><td>日の出・日の入り</td><td class="n">約 100 cd/m²</td><td>錐体</td></tr>
+<tr><td>市民薄明</td><td class="n">約 1〜10 cd/m²</td><td>錐体と桿体の切り替わり</td></tr>
+<tr><td>満月の夜</td><td class="n">約 0.01 cd/m²</td><td>桿体（色が分からない・ぼやける）</td></tr>
+<tr><td>星明り</td><td class="n">約 0.0003 cd/m²</td><td>桿体・見つけられるのは大きな物だけ</td></tr></table>
+<p>暗い所では瞳が開き（昼 約2 mm → 夜 約6〜7 mm）、光を集めようとします。目が暗さに完全に慣れるには20〜30分かかります。</p>
+
+<h2>6. 双眼鏡は何をしてくれるか</h2>
+<figure>
+<svg viewBox="0 0 840 180" role="img" aria-label="双眼鏡の倍率と射出瞳の図">
+  <rect x="200" y="60" width="240" height="60" rx="10" fill="#257de0" opacity=".15" stroke="#257de0"/>
+  <ellipse cx="200" cy="90" rx="10" ry="40" fill="#257de0" opacity=".3"/><ellipse cx="440" cy="90" rx="5" ry="10" fill="#257de0" opacity=".5"/>
+  <text x="200" y="40" text-anchor="middle" class="svgt" font-size="13">対物レンズ（口径 D）</text>
+  <text x="440" y="150" text-anchor="middle" class="svgt" font-size="13">射出瞳 = D ÷ 倍率</text>
+  <path d="M20 50 L200 50 M20 130 L200 130" stroke="#f47230" stroke-width="1.5"/>
+  <path d="M440 82 L520 70 M440 98 L520 110" stroke="#f47230" stroke-width="1.5"/>
+  <circle cx="545" cy="90" r="16" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="551" cy="90" r="6" fill="currentColor"/>
+  <text x="560" y="60" class="svgt" font-size="13">目の瞳</text>
+  <text x="600" y="100" class="svgt" font-size="12.5">・物が「倍率」倍に大きく見える</text>
+  <text x="600" y="120" class="svgt" font-size="12.5">・光を集めて点光源が明るく見える</text>
+  <text x="600" y="140" class="svgt" font-size="12.5">・視野は狭くなる</text>
+</svg>
+<figcaption>7×50 は「倍率7倍・対物レンズ50 mm」。射出瞳は 50÷7 ≈ 7 mm で夜の目の瞳とほぼ同じなので、夜でも像が暗くなりません。8×30（射出瞳 3.75 mm）は昼は十分ですが夜は暗く見えます。</figcaption>
+</figure>
+<p>双眼鏡は目標の見かけの大きさを倍率倍にするので、小さな目標ほど効果が大きくなります。一方、かすみで失われたコントラストは取り戻せません。霧の日に双眼鏡があまり役に立たないのはこのためです。</p>
+
+<h2>7. 夜の灯火（ライト）</h2>
+<p>点のような光は大きさではなく「目に届く光の量（照度）」で見えるかどうかが決まります。照度は距離の2乗で弱まり、さらに大気で減衰します（アラードの法則）。国際的には暗夜で 2×10<sup>−7</sup> ルクス届けば灯火が見えるとして、灯台や航海灯の到達距離（光達距離）を決めています。</p>
+<div class="eq">E = I × e<sup>−σR</sup> ÷ R²　（I：光度 [cd]、σ：大気の減衰係数、R：距離）</div>
+<p>国際海上衝突予防規則では、例えば 3海里で見える航海灯は 12 cd 以上、6海里なら 94 cd 以上と決められています。このツールで同じ条件（大気の透過率 0.8/海里）を入れると、この値が再現されます。</p>
+
+<h2>8. カメラ（電子光学センサー）の場合</h2>
+<p>カメラの画像は小さな点（画素）の集まりです。1画素が見る角度（IFOV）＝画素の大きさ÷焦点距離。望遠ほど1画素の角度が小さくなり、遠くを細かく写せます。ただしレンズの口径による回折、揺れ、かげろう（大気のゆらぎ）でぼやけ、かすみでコントラストが下がると細かい模様は写らなくなります。</p>
+<figure>
+<svg viewBox="0 0 760 200" role="img" aria-label="ジョンソン基準の図">
+  <g transform="translate(40,30)">
+    <rect width="120" height="120" fill="#9ab8d8"/><rect x="0" y="60" width="60" height="60" fill="#2b3a4a"/><rect x="60" y="0" width="60" height="60" fill="#2b3a4a"/>
+    <text x="60" y="145" text-anchor="middle" class="svgt" font-size="13">探知：約1サイクル</text><text x="60" y="162" text-anchor="middle" class="svgs" font-size="12">「何かある」</text>
+  </g>
+  <g transform="translate(290,30)" id="jcR"></g>
+  <g transform="translate(540,30)" id="jcI"></g>
+  <g transform="translate(290,30)"><text x="60" y="145" text-anchor="middle" class="svgt" font-size="13">認識：約4サイクル</text><text x="60" y="162" text-anchor="middle" class="svgs" font-size="12">「船だ・飛行機だ」</text></g>
+  <g transform="translate(540,30)"><text x="60" y="145" text-anchor="middle" class="svgt" font-size="13">識別：約6.4サイクル</text><text x="60" y="162" text-anchor="middle" class="svgs" font-size="12">「貨物船だ・○○型だ」</text></g>
+</svg>
+<figcaption>ジョンソン基準（1958）：目標の大きさの中に白黒の縞が何組（サイクル）分解できるかで、何が分かるかが決まります。1サイクル＝白黒1組＝最低2画素。</figcaption>
+</figure>
+
+<h2>9. 見張り（捜索）では「捜索幅」で考える</h2>
+<p>実際の見張りでは、目標がどの方向にいるか分からないため、視線をあちこちに動かして探します。1回の注視で見つかる確率が小さくても、目標が近づく間に何度も見るので、最終的に見つかる確率は上がります。航路から横にどれだけ離れた目標まで見つけられるかを表した「横距離曲線」の面積を<b>捜索幅 W</b> といい、「幅 W の帯の中は全部見つけ、外は全部見逃す」のと同じ効率になります（クープマンの捜索理論）。</p>
+<div class="callout">赤外線（熱）による探知と、衛星からの探知は、物理が異なるため別のツールで扱います。このツールは可視光（人の目に見える光）が対象です。</div>
+</div></section>
+
+<!-- ===================== ⑤ 計算式・参考文献 ===================== -->
+<section class="tab" id="tab-ref"><div class="doc">
+<h2>計算の流れ</h2>
+<ol>
+<li>幾何：観測者の水平線 d<sub>o</sub>=√(2kR<sub>E</sub>h<sub>o</sub>)、距離 R で隠れる高さ h<sub>hid</sub>=(R−d<sub>o</sub>)²/(2kR<sub>E</sub>)（R&gt;d<sub>o</sub>）。見えている高さ H<sub>v</sub> から見かけの面積 A=f·W·H·(H<sub>v</sub>/H)<sup>1.5</sup>（上ほど細い形を仮定）。</li>
+<li>見かけの大きさ：面積が等しい円の直径の角度 α=2√(A/π)/R<sub>s</sub>（R<sub>s</sub>：斜距離）。双眼鏡では α×M。</li>
+<li>大気：視程 V から σ<sub>0</sub>=3.912/V。分子散乱 σ<sub>R</sub>=0.0116 km⁻¹（550 nm）を除いた残りをエアロゾルとし、高さ方向にスケールハイト H<sub>a</sub>（既定 1.2 km）と 8.4 km で指数減少。視線に沿って地球の丸みを含めて積分し光学的厚さ τ を得る。</li>
+<li>見かけのコントラスト（ダントレー）：C<sub>R</sub> = C<sub>0</sub> / [1 + K(e<sup>τ</sup> − 1)]。K は空と背景の輝度比（空背景で 1 → クーシュミーダーの法則 C<sub>R</sub>=C<sub>0</sub>e<sup>−τ</sup>）。</li>
+<li>目の閾値：C<sub>t</sub>(α,L) = C<sub>∞</sub>(L)·[1 + α<sub>c</sub>(L)/α]²、C<sub>∞</sub>=0.006[1+√(0.15/L)]、α<sub>c</sub>=3′[1+(0.1/L)<sup>1/4</sup>]（L：cd/m²）。小さい目標で C<sub>t</sub>∝1/α²（リッコー）、大きい目標で一定（ウェーバー）、暗いと上昇（ド・フリース－ローズ）。Blackwell (1946) の曲線形に合わせた本ツール独自の近似式です。これに見え方の条件（フィールドファクター F＝1〜5）を掛けます。</li>
+<li>双眼鏡：網膜照度の比 τ<sub>b</sub>·min(1,(D/M ÷ 瞳孔径)²) で背景輝度を下げてから C<sub>t</sub> を求める。瞳孔径は de Groot & Gebhard (1952)：d=7.175·exp[−0.00092(7.597+log<sub>10</sub>L)³] mm。</li>
+<li>確率：P = 1 − 2<sup>−(|C<sub>R</sub>|/(F·C<sub>t</sub>))<sup>3.5</sup></sup>（比が1で50%となるワイブル型の心理測定関数）。</li>
+<li>灯火：E = I·e<sup>−τ</sup>/R<sub>s</sub>² × G（双眼鏡の集光 G=τ<sub>b</sub>·min(M²,(D/瞳孔径)²)）。必要照度は暗夜 2×10<sup>−7</sup> lx（IALA）、背景が明るいと 2×10<sup>−7</sup>·√(L/10<sup>−3</sup>) で増加（簡易）。</li>
+<li>捜索：1回の注視で見つける確率 P(r) と、目標方向への注視率 g·min(1, 視野/見張り範囲) から、直線で通過するときの累積確率 1−exp(−∫λ dt) を横距離ごとに求め、捜索幅 W=∫P(x)dx。</li>
+</ol>
+<h3>カメラ（②）</h3>
+<ol>
+<li>IFOV = 画素ピッチ/焦点距離、ナイキスト周波数 f<sub>N</sub>=1/(2·IFOV)。</li>
+<li>系の MTF = |sinc(f·IFOV)| × 円形開口の回折 MTF(fλ/D) × exp(−2π²σ<sub>j</sub>²f²)（揺れ）× exp[−3.44(λf/r<sub>0</sub>)<sup>5/3</sup>]（長時間露光の大気ゆらぎ）。</li>
+<li>大気ゆらぎ：平面波のフリード長 r<sub>0</sub>=[0.423k²∫C<sub>n</sub>²ds]<sup>−3/5</sup>。C<sub>n</sub>² は高さ 5 m 以上で h<sup>−4/3</sup> で弱まると仮定。</li>
+<li>解像限界周波数 f<sub>lim</sub>：|C<sub>R</sub>|·MTF(f) ≥ C<sub>cam</sub> となる最大の f（f<sub>N</sub> 以下）。C<sub>cam</sub> は暗いほど 1+√(1/L) 倍に増加（簡易な雑音モデル）。</li>
+<li>サイクル数（TTP型の補正）：N = √A / R<sub>s</sub> × ∫<sub>0</sub><sup>f<sub>lim</sub></sup>√(|C<sub>R</sub>|·MTF(f)/C<sub>cam</sub>) df ÷ 2.7。コントラストに余裕があるほど N が増え、限界付近ではなめらかに 0 へ近づきます（Vollmerhausen らの TTP 基準の考え方を、ジョンソンの N50 で使えるよう係数 2.7 で換算した簡易版）。確率は目標変換確率関数 P = (N/N50)<sup>E</sup>/[1+(N/N50)<sup>E</sup>]、E = 2.7 + 0.7(N/N50)。</li>
+</ol>
+
+<h2>検証</h2>
+<table><tr><th>確認項目</th><th>基準値</th><th>本ツール</th></tr>
+<tr><td>航海灯の光達距離（透過率 0.8/海里 ≒ 視程 32.5 km、2×10<sup>−7</sup> lx）</td><td>0.9 cd→1海里、4.3→2、12→3、27→4（COLREG 附属書I）</td><td>1.02・2.00・2.99・4.01 海里</td></tr>
+<tr><td>クーシュミーダー：視程 V で τ</td><td>3.912</td><td>3.912</td></tr>
+<tr><td>水平線距離（h=20 m、k=1.16）</td><td>2.08√h ≒ 9.3 海里（Bowditch の地理的光達距離表）</td><td>17.2 km（9.3 海里）</td></tr>
+<tr><td>目の閾値（昼・大きな目標）</td><td>約 0.5〜1%（Blackwell）</td><td>0.6%</td></tr>
+<tr><td>目の閾値（昼・高コントラストの点が見える限界）</td><td>黒点は約 0.3〜0.5 分角で C≈1</td><td>0.3 分角で C<sub>t</sub>≈0.8</td></tr></table>
+
+<h2>主な補正・仮定と限界</h2>
+<table><tr><th>項目</th><th>扱い</th></tr>
+<tr><td>大気差（光の屈折）</td><td>等価地球半径係数 k=1.16（可視光・標準大気）。逆転層・蜃気楼で大きく変わります。</td></tr>
+<tr><td>かすみの高さ分布</td><td>スケールハイト 1.2 km の指数分布。逆転層の上に出ると急に澄むことがありますが表現していません。</td></tr>
+<tr><td>背景（空・海）</td><td>空と背景の輝度比 K で代表。太陽の照り返し（グリント）や逆光、白波は含みません。</td></tr>
+<tr><td>目標の形・色</td><td>シルエット面積と1つの固有コントラストで代表。航跡（白い引き波）や排煙は目標より見つけやすいことが多いですが含みません。</td></tr>
+<tr><td>目の閾値</td><td>Blackwell の 50% 閾値を本ツールで近似。個人差・年齢・疲労は「見え方の条件」で一括して扱います。</td></tr>
+<tr><td>カメラ</td><td>ジョンソン基準による古典的な見積もり。最新の性能モデル（TTP基準・NVIPM）とは数値が異なります。画像処理・自動検出は含みません。</td></tr>
+<tr><td>対象外</td><td>赤外線（熱）・衛星からの探知は別ツール。数値は教科書レベルの概算で、実在装備の性能を示すものではありません。</td></tr></table>
+
+<h2>参考文献</h2>
+<ul>
+<li>H. Koschmieder, "Theorie der horizontalen Sichtweite", Beiträge zur Physik der freien Atmosphäre 12 (1924).</li>
+<li>S. Q. Duntley, "The reduction of apparent contrast by the atmosphere", J. Opt. Soc. Am. 38, 179–191 (1948).</li>
+<li>W. E. K. Middleton, <i>Vision through the Atmosphere</i>, University of Toronto Press (1952).</li>
+<li>H. R. Blackwell, "Contrast thresholds of the human eye", J. Opt. Soc. Am. 36, 624–643 (1946).</li>
+<li>S. G. de Groot & J. W. Gebhard, "Pupil size as determined by adapting luminance", J. Opt. Soc. Am. 42, 492–495 (1952)；A. B. Watson & J. I. Yellott, "A unified formula for light-adapted pupil size", J. Vision 12(10):12 (2012).</li>
+<li>IALA Recommendation E-200-2 "Marine Signal Lights — Calculation, definition and notation of luminous range"（Allard の法則、2×10<sup>−7</sup> lx）。</li>
+<li>国際海上衝突予防規則（COLREGs）附属書 I 第8項（航海灯の光度）。</li>
+<li>N. Bowditch, <i>The American Practical Navigator</i> (Pub. No. 9), 地理的光達距離表。</li>
+<li>J. Johnson, "Analysis of image forming systems", Image Intensifier Symposium, Fort Belvoir (1958).</li>
+<li>R. H. Vollmerhausen & R. G. Driggers, <i>Analysis of Sampled Imaging Systems</i>, SPIE Press (2000)；G. C. Holst, <i>Electro-Optical Imaging System Performance</i>, SPIE Press.</li>
+<li>D. L. Fried, "Optical resolution through a randomly inhomogeneous medium for very long and very short exposures", J. Opt. Soc. Am. 56, 1372 (1966)；L. C. Andrews & R. L. Phillips, <i>Laser Beam Propagation through Random Media</i>, SPIE Press.</li>
+<li>B. O. Koopman, <i>Search and Screening</i>, OEG Report 56 (1946)／Pergamon (1980)；A. R. Washburn, <i>Search and Detection</i>, INFORMS.</li>
+</ul>
+<div class="callout">このツールは教育・概算用です。航海・捜索救難などの実務では、各機関の公式な手順・表を使用してください。</div>
+</div></section>
+
+</main>
+<footer>光学探知計算ツール — 教育・概算用。単一HTMLファイル、外部通信なし。</footer>
+<script>
+"use strict";
+/* ================= 汎用ヘルパー ================= */
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x);
+  if (a === 0) return "0";
+  if (a >= 1e6 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtR(m) {
+  if (!isFinite(m)) return "—";
+  if (m >= 1000) return fmtNum(m / 1000, 3) + " km";
+  return fmtNum(m, 3) + " m";
+}
+function fmtNM(m) { return isFinite(m) ? fmtNum(m / 1852, 3) + " 海里" : "—"; }
+function fmtLen(m) { if (m < 0.01) return fmtNum(m * 1000) + " mm"; if (m < 1) return fmtNum(m * 100) + " cm"; return fmtR(m); }
+function fmtAng(rad) { const am = rad / ARCMIN; if (am >= 60) return fmtNum(am / 60) + "°"; if (am >= 1) return fmtNum(am) + " 分"; return fmtNum(am * 60) + " 秒"; }
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function logTicks(lo, hi) { const t = []; for (let e = Math.ceil(log10(lo) - 1e-9); e <= log10(hi) + 1e-9; e++) t.push(Math.pow(10, e)); return t; }
+function axes(ctx, box, xr, yr, xt, yt, xfmt, yfmt, xlabel, ylabel, logx, logy) {
+  const { l, t, r, b } = box;
+  const X = logx ? v => l + (log10(v) - log10(xr[0])) / (log10(xr[1]) - log10(xr[0])) * (r - l) : v => l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l);
+  const Y = logy ? v => b - (log10(v) - log10(yr[0])) / (log10(yr[1]) - log10(yr[0])) * (b - t) : v => b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t);
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1; ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yt) { const y = Y(v); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); ctx.fillText(yfmt(v), l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, b); ctx.stroke(); ctx.fillText(xfmt(v), x, b + 5); }
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillText(xlabel, (l + r) / 2, b + 22);
+  ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { X, Y };
+}
+function line(ctx, pts, color, width = 2, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) { if (!isFinite(x) || !isFinite(y)) { started = false; continue; } if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function vline(ctx, x, box, color, dash = [5, 4], label) {
+  if (!isFinite(x) || x < box.l - 1 || x > box.r + 1) return;
+  ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.setLineDash([]);
+  if (label) { ctx.fillStyle = color; const right = x > (box.l + box.r) / 2; ctx.textAlign = right ? "right" : "left"; ctx.textBaseline = "top"; ctx.fillText(label, x + (right ? -4 : 4), box.t + 2); }
+}
+function hline(ctx, y, box, color, dash = [5, 4], label) {
+  if (!isFinite(y) || y < box.t - 1 || y > box.b + 1) return;
+  ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(box.l, y); ctx.lineTo(box.r, y); ctx.stroke(); ctx.setLineDash([]);
+  if (label) { ctx.fillStyle = color; ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText(label, box.r - 4, y - 2); }
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const res = fn(e.clientX - r.left, e.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = e.clientX - r.left + 14; if (x + tw > r.width) x = e.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, e.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const log10 = Math.log10;
+const kmAxis = v => v >= 1000 ? fmtNum(v / 1000) + " km" : fmtNum(v) + " m";
+const logspace = (a, b, n) => Array.from({ length: n }, (_, i) => Math.pow(10, log10(a) + (log10(b) - log10(a)) * i / (n - 1)));
+
+/* ================= 物理定数 ================= */
+const RE = 6371000, KN = 0.514444, DEG = Math.PI / 180, ARCMIN = Math.PI / 180 / 60;
+const SIG_R = 1.16e-5;      // 波長550 nm・海面のレイリー散乱による減衰係数 [1/m]（0.0116 /km）
+const H_R = 8400;           // 大気（分子）のスケールハイト [m]
+const KOSCH = 3.912;        // −ln(0.02)：コントラスト閾値2%で定義した視程
+
+/* ================= 大気 ================= */
+// 視程 V [km] から海面のエアロゾル減衰係数 [1/m]（分子散乱分を差し引く）
+function sigAer0(Vkm) { return Math.max(KOSCH / (Vkm * 1000) - SIG_R, 0); }
+// 地上距離 R・斜距離 Rs、高さ h1→h2 の視線に沿った光学的厚さ τ（地球の丸みと大気差を考慮）
+function opticalDepth(R, Rs, h1, h2, p) {
+  const sa = sigAer0(p.vis), kR = p.kRef * RE, N = 48;
+  let t = 0;
+  for (let i = 0; i < N; i++) {
+    const s = (i + 0.5) / N * R;
+    const h = Math.max(0, h1 + (h2 - h1) * s / R - s * (R - s) / (2 * kR));
+    t += sa * Math.exp(-h / p.Ha) + SIG_R * Math.exp(-h / H_R);
+  }
+  return t * Rs / N;
+}
+// ダントレーの式：見かけのコントラスト（背景が目標と同じ距離にある場合）
+const apparentC = (C0, K, tau) => C0 / (1 + K * (Math.exp(tau) - 1));
+const horizonDist = (h, p) => Math.sqrt(2 * p.kRef * RE * Math.max(h, 0));
+
+/* ================= 目 ================= */
+// 瞳孔径 [mm]（de Groot & Gebhard 1952）
+function pupil(L) { return 7.175 * Math.exp(-0.00092 * Math.pow(7.597 + log10(Math.max(L, 1e-6)), 3)); }
+// 目の閾値コントラスト（50%）：Blackwell (1946) の曲線を近似した簡易式
+//   C∞(L)：大きな目標での閾値（Weber域→暗いほど上昇）
+//   αc(L)：リッコーの法則（面積×コントラスト一定）に切り替わる大きさ [分角]
+function cInf(L) { return 0.006 * (1 + Math.sqrt(0.15 / Math.max(L, 1e-7))); }
+function alphaC(L) { return 3 * (1 + Math.pow(0.1 / Math.max(L, 1e-7), 0.25)); }
+function ctEye(aArcmin, L) { return cInf(L) * Math.pow(1 + alphaC(L) / Math.max(aArcmin, 1e-6), 2); }
+const pdFromRatio = x => 1 - Math.pow(2, -Math.pow(Math.max(x, 0), 3.5)); // x=1で50%
+
+/* ================= 道具（肉眼・双眼鏡） ================= */
+const AIDS = [
+  { id: "naked", name: "肉眼", M: 1, D: 0, tau: 1 },
+  { id: "b7", name: "双眼鏡 7×50（船の見張りの定番）", M: 7, D: 50, tau: 0.85 },
+  { id: "b8", name: "双眼鏡 8×30（小型）", M: 8, D: 30, tau: 0.85 },
+  { id: "b10", name: "双眼鏡 10×42", M: 10, D: 42, tau: 0.85 },
+  { id: "b15", name: "大型双眼鏡 15×80", M: 15, D: 80, tau: 0.8 },
+  { id: "b20", name: "大型双眼鏡 20×120（艦載・据え置き）", M: 20, D: 120, tau: 0.8 },
+  { id: "custom", name: "双眼鏡（数値で指定）" }
+];
+function aidOf(p, override) {
+  const L = p.Lb, pe = pupil(L);
+  const a = override || (p.aid === "naked" ? AIDS[0] : { M: p.mag, D: p.dObj, tau: p.tauB });
+  if (a.M <= 1 || !a.D) return { M: 1, lumF: 1, gainPt: 1, exitP: pe, pe, naked: true };
+  const exitP = a.D / a.M;
+  const lumF = a.tau * Math.min(1, Math.pow(exitP / pe, 2));          // 広がった目標（網膜照度）
+  const gainPt = a.tau * Math.min(a.M * a.M, Math.pow(a.D / pe, 2));  // 点光源（集光力）
+  return { M: a.M, lumF, gainPt, exitP, pe, naked: false };
+}
+
+/* ================= 幾何：ある地上距離 R での見え方 ================= */
+function geomAt(R, p) {
+  const kR = p.kRef * RE, dO = horizonDist(p.hObs, p);
+  const hid = R > dO ? (R - dO) * (R - dO) / (2 * kR) : 0;   // 水平線の向こうで隠れる高さ
+  const top = p.tZ + p.tH;
+  const Hv = clamp(top - Math.max(hid, p.tZ), 0, p.tH);      // 見えている高さ
+  const area = Hv > 0 ? p.fill * p.tW * p.tH * Math.pow(Hv / p.tH, 1.5) : 0; // 上ほど細い形を仮定
+  const hc = top - Hv / 2;
+  const Rs = Math.hypot(R, hc - p.hObs); // 斜距離（高低差を含む）
+  return { R, Rs, hid, Hv, area, hc, dO };
+}
+function eyeAt(R, p, aid) {
+  const g = geomAt(R, p);
+  if (g.Hv <= 0) return Object.assign(g, { tau: NaN, C: 0, ct: Infinity, pd: 0, alpha: 0 });
+  const alpha = 2 * Math.sqrt(g.area / Math.PI) / g.Rs;   // 面積が等しい円の直径の角度 [rad]
+  const tau = opticalDepth(R, g.Rs, p.hObs, g.hc, p);
+  const C = apparentC(p.C0, p.K, tau);
+  const Leff = p.Lb * aid.lumF;
+  const ct = ctEye(alpha * aid.M / ARCMIN, Leff) * p.ff;
+  return Object.assign(g, { alpha, tau, C, Leff, ct, pd: pdFromRatio(Math.abs(C) / ct) });
+}
+function geoLimit(p) { return horizonDist(p.hObs, p) + horizonDist(p.tZ + p.tH, p); }
+// 確率 thr となる最大距離（遠い側から探す）
+function rangeFor(fn, thr, Rmax) {
+  const Rs = logspace(5, Math.max(Rmax, 10), 260);
+  let prev = null;
+  for (let i = Rs.length - 1; i >= 0; i--) {
+    const v = fn(Rs[i]);
+    if (v >= thr) {
+      if (i === Rs.length - 1) return Rs[i];
+      let a = Rs[i], b = Rs[i + 1];
+      for (let k = 0; k < 40; k++) { const m = Math.sqrt(a * b); if (fn(m) >= thr) a = m; else b = m; }
+      return a;
+    }
+    prev = v;
+  }
+  return 0;
+}
+function eyeRange(p, aid, thr = 0.5) { return rangeFor(R => eyeAt(R, p, aid).pd, thr, geoLimit(p)); }
+
+/* ================= 灯火（アラードの法則） ================= */
+function etAuto(L) { return 2e-7 * Math.sqrt(Math.max(1, L / 1e-3)); }
+function lightAt(R, p, aid) {
+  const kR = p.kRef * RE, dO = horizonDist(p.hObs, p);
+  if (R > dO + horizonDist(p.hL, p)) return { E: 0, hidden: true };
+  const Rs = Math.hypot(R, p.hL - p.hObs);
+  const tau = opticalDepth(R, Rs, p.hObs, p.hL, p);
+  return { E: p.Icd * Math.exp(-tau) / (Rs * Rs) * aid.gainPt, tau, Rs, hidden: false };
+}
+function lightRange(p, aid, Et) { const Rmax = horizonDist(p.hObs, p) + horizonDist(p.hL, p); return rangeFor(R => lightAt(R, p, aid).E / Et, 1, Rmax); }
+
+/* ================= 捜索（クープマン型の横距離曲線） ================= */
+function searchCalc(p, aid) {
+  const Rgeo = geoLimit(p), v = Math.max(p.vS, 0.1) * KN;
+  const rate = p.glR * Math.min(1, p.fovG / Math.max(p.sect, p.fovG)); // 目標の方向に視線が向く回数 [1/s]
+  const rg = logspace(10, Rgeo, 200), pg = rg.map(r => eyeAt(r, p, aid).pd);
+  const pdOf = r => { if (r <= rg[0]) return pg[0]; if (r >= Rgeo) return 0; const u = (log10(r) - log10(rg[0])) / (log10(Rgeo) - log10(rg[0])) * 199; const i = Math.floor(u), f = u - i; return pg[i] * (1 - f) + pg[Math.min(i + 1, 199)] * f; };
+  const xs = [], P = []; const nx = 120, xmax = Rgeo;
+  for (let i = 0; i <= nx; i++) {
+    const x = xmax * i / nx; let s = 0; const ny = 300, ymax = Math.sqrt(Math.max(Rgeo * Rgeo - x * x, 0));
+    for (let j = 0; j < ny; j++) { const y = -ymax + 2 * ymax * (j + 0.5) / ny; s += rate * pdOf(Math.hypot(x, y)) * (2 * ymax / ny) / v; }
+    xs.push(x); P.push(1 - Math.exp(-s));
+  }
+  let W = 0; for (let i = 1; i <= nx; i++) W += (P[i] + P[i - 1]) / 2 * (xs[i] - xs[i - 1]); W *= 2;
+  return { xs, P, W, rate, v };
+}
+</script>
+<script>
+"use strict";
+/* ================= 電子光学カメラ（ジョンソン基準） ================= */
+const N50SETS = { johnson: [1.0, 4.0, 6.4], modern: [0.75, 3.0, 6.0] };
+const TTP_K = 2.7;
+const LEVELS = ["探知", "認識", "識別"];
+function sinc(x) { if (Math.abs(x) < 1e-9) return 1; const a = Math.PI * x; return Math.sin(a) / a; }
+function mtfDiff(nu) { if (nu >= 1) return 0; return 2 / Math.PI * (Math.acos(nu) - nu * Math.sqrt(1 - nu * nu)); }
+// 経路に沿った Cn² の積分（地表付近の値が高さとともに h^(-4/3) で弱まると仮定）
+function cn2Int(R, Rs, h1, h2, p, cn2) {
+  if (!cn2) return 0;
+  const kR = p.kRef * RE, N = 32; let s2 = 0;
+  for (let i = 0; i < N; i++) {
+    const s = (i + 0.5) / N * R;
+    const h = Math.max(0, h1 + (h2 - h1) * s / R - s * (R - s) / (2 * kR));
+    s2 += cn2 * Math.min(1, Math.pow(Math.max(h, 0.1) / 5, -4 / 3));
+  }
+  return s2 * Rs / N;
+}
+function camOf(p) {
+  const lam = p.lam * 1e-6, ifov = p.pix * 1e-6 / (p.fL * 1e-3), D = p.dAp * 1e-3;
+  return { lam, ifov, D, fnyq: 1 / (2 * ifov), fcut: D / lam, sigJ: p.jit * 1e-6, fovH: p.nPx * ifov };
+}
+// カメラが必要とするコントラスト（暗いと雑音で上がる：簡易）
+function cCamEff(p) { return p.cCam * (1 + Math.sqrt(1 / Math.max(p.Lb, 1e-7))); }
+function mtfSys(f, cam, r0) {
+  let m = Math.abs(sinc(f * cam.ifov)) * mtfDiff(f / cam.fcut) * Math.exp(-2 * Math.PI * Math.PI * cam.sigJ * cam.sigJ * f * f);
+  if (r0 > 0 && isFinite(r0)) m *= Math.exp(-3.44 * Math.pow(cam.lam * f / r0, 5 / 3));
+  return m;
+}
+function eoAt(R, p, cam) {
+  const g = geomAt(R, p);
+  if (g.Hv <= 0) return Object.assign(g, { N: 0, P: [0, 0, 0], C: 0, flim: 0 });
+  const tau = opticalDepth(R, g.Rs, p.hObs, g.hc, p);
+  const C = apparentC(p.C0, p.K, tau), Ac = Math.abs(C), cth = cCamEff(p);
+  const k = 2 * Math.PI / cam.lam, I = cn2Int(R, g.Rs, p.hObs, g.hc, p, p.cn2);
+  const r0 = I > 0 ? Math.pow(0.423 * k * k * I, -3 / 5) : Infinity;
+  const fmax = Math.min(cam.fnyq, cam.fcut);
+  let flim = 0;
+  if (Ac * mtfSys(1e-6, cam, r0) > cth) {
+    if (Ac * mtfSys(fmax, cam, r0) >= cth) flim = fmax;
+    else { let a = 0, b = fmax; for (let i = 0; i < 50; i++) { const m = (a + b) / 2; if (Ac * mtfSys(m, cam, r0) >= cth) a = m; else b = m; } flim = a; }
+  }
+  const Dc = Math.sqrt(g.area);                 // 臨界寸法（見えている面積の平方根）
+  // TTP型の補正：コントラストの余裕 √(C·MTF/Cth) で重み付けして積分し、ジョンソン等価に換算（÷2.7）
+  let ttp = 0; if (flim > 0) { const n = 60, df = flim / n; for (let i = 0; i < n; i++) { const f = (i + 0.5) * df; ttp += Math.sqrt(Math.max(Ac * mtfSys(f, cam, r0) / cth, 0)) * df; } }
+  const N = Dc / g.Rs * ttp / TTP_K;            // 目標にかかるサイクル数（ジョンソン等価）
+  const n50 = N50SETS[p.n50set] || N50SETS.johnson;
+  const P = n50.map(n => { const x = N / n, E = 2.7 + 0.7 * x; return x <= 0 ? 0 : 1 / (1 + Math.pow(x, -E)); });
+  return Object.assign(g, { tau, C, flim, N, P, r0, Dc, pxOn: Math.sqrt(g.area) / (g.Rs * cam.ifov), pxW: p.tW / (g.Rs * cam.ifov) });
+}
+function eoRange(p, cam, lv, thr = 0.5) { return rangeFor(R => eoAt(R, p, cam).P[lv], thr, geoLimit(p)); }
+
+/* ================= データ ================= */
+const OBS = [
+  { name: "地上・岸に立つ人（1.7 m）", h: 1.7 }, { name: "小型艇（3 m）", h: 3 }, { name: "中型艦の艦橋（15 m）", h: 15 },
+  { name: "大型艦の艦橋（25 m）", h: 25 }, { name: "マスト上の見張り台（35 m）", h: 35 }, { name: "海岸の高台・灯台（100 m）", h: 100 },
+  { name: "ヘリコプター（150 m）", h: 150 }, { name: "哨戒機・低空（500 m）", h: 500 }, { name: "航空機・中高度（3,000 m）", h: 3000 }, { name: "航空機・高高度（10,000 m）", h: 10000 }
+];
+const TGTS = [
+  { name: "大型艦・大型船（全長 150 m）", tW: 150, tH: 35, tZ: 0, fill: 0.45, C0: -0.4, bg: "2" },
+  { name: "護衛艦クラス（全長 120 m）", tW: 120, tH: 30, tZ: 0, fill: 0.4, C0: -0.4, bg: "2" },
+  { name: "大型タンカー（全長 300 m）", tW: 300, tH: 45, tZ: 0, fill: 0.35, C0: -0.4, bg: "2" },
+  { name: "漁船（全長 20 m）", tW: 20, tH: 8, tZ: 0, fill: 0.45, C0: 0.5, bg: "2" },
+  { name: "小型ボート（全長 8 m）", tW: 8, tH: 2.5, tZ: 0, fill: 0.5, C0: -0.4, bg: "2" },
+  { name: "ゴムボート（全長 5 m）", tW: 5, tH: 1, tZ: 0, fill: 0.6, C0: -0.6, bg: "2" },
+  { name: "浮上した潜水艦（セイル付近）", tW: 70, tH: 10, tZ: 0, fill: 0.3, C0: -0.7, bg: "2" },
+  { name: "潜望鏡（水面上 1 m）", tW: 0.2, tH: 1, tZ: 0, fill: 0.9, C0: -0.5, bg: "2" },
+  { name: "海上の漂流者（救命胴衣）", tW: 0.5, tH: 0.4, tZ: 0, fill: 0.7, C0: 1.5, bg: "6" },
+  { name: "戦闘機（側面・高度 3,000 m）", tW: 18, tH: 5, tZ: 3000, fill: 0.35, C0: -0.6, bg: "1" },
+  { name: "大型機（側面・高度 6,000 m）", tW: 45, tH: 12, tZ: 6000, fill: 0.3, C0: -0.6, bg: "1" },
+  { name: "ヘリコプター（高度 150 m）", tW: 15, tH: 4, tZ: 150, fill: 0.4, C0: -0.6, bg: "1" },
+  { name: "小型ドローン（高度 100 m）", tW: 0.4, tH: 0.2, tZ: 100, fill: 0.5, C0: -0.7, bg: "1" }
+];
+const VISES = [["極めて良い（50 km）", 50], ["非常に良い（30 km）", 30], ["良い（20 km）", 20], ["やや良い（10 km）", 10], ["かすみ（5 km）", 5], ["もや（2 km）", 2], ["霧（1 km）", 1], ["濃い霧（300 m）", 0.3], ["非常に濃い霧（100 m）", 0.1]];
+const LUMS = [["快晴の昼（水平線の空）", 6000], ["曇りの昼", 2000], ["雨・暗い曇り", 300], ["日の出・日の入り", 100], ["市民薄明（日没後 約30分）", 3], ["航海薄明（日没後 約1時間）", 0.03], ["満月の夜", 0.01], ["半月の夜", 0.003], ["星明りの夜", 0.0003], ["曇った暗夜", 0.00003]];
+const LIGHTS = [["航海灯（1海里灯）0.9 cd", 0.9, 5], ["航海灯（2海里灯）4.3 cd", 4.3, 6], ["航海灯（3海里灯）12 cd", 12, 10], ["航海灯（4海里灯）27 cd", 27, 12], ["航海灯（5海里灯）52 cd", 52, 15], ["航海灯（6海里灯）94 cd", 94, 15], ["強力な懐中電灯 1,000 cd", 1000, 3], ["中型の灯台 10万 cd", 1e5, 40], ["大型の灯台 100万 cd", 1e6, 60]];
+const CAMS = [
+  { name: "艦載・長距離監視カメラ（望遠）", fL: 750, pix: 5, dAp: 150, nPx: 1920, cCam: 0.02, jit: 5 },
+  { name: "航空機用ジンバルカメラ（望遠）", fL: 600, pix: 3.45, dAp: 120, nPx: 1920, cCam: 0.02, jit: 3 },
+  { name: "一眼カメラ＋300 mm 望遠レンズ", fL: 300, pix: 4, dAp: 75, nPx: 6000, cCam: 0.02, jit: 10 },
+  { name: "監視カメラ（光学ズーム）", fL: 100, pix: 2.9, dAp: 30, nPx: 1920, cCam: 0.03, jit: 10 },
+  { name: "小型ドローンのカメラ", fL: 8, pix: 1.55, dAp: 4, nPx: 4000, cCam: 0.03, jit: 30 },
+  { name: "スマートフォン（望遠側）", fL: 15, pix: 1.0, dAp: 4, nPx: 4000, cCam: 0.04, jit: 40 }
+];
+const BASE = { hObs: 20, aid: "b7", mag: 7, dObj: 50, tauB: 0.85, ff: 3, tW: 150, tH: 35, tZ: 0, fill: 0.45, c0p: "-0.4", C0: -0.4, bgp: "2", K: 2, vis: 20, Lb: 6000, kRef: 1.16, Ha: 1200, Icd: 12, hL: 10, Et: "", vS: 15, glR: 3, sect: 90, fovG: 5 };
+function mk(name, o) { return { name, p: Object.assign({}, BASE, o) }; }
+const PRESETS = [
+  mk("艦橋の見張り：双眼鏡で大型船（晴れた昼）", {}),
+  mk("艦橋の見張り：かすみの中の小型ボート", { tW: 8, tH: 2.5, fill: 0.5, vis: 5, Lb: 2000 }),
+  mk("月夜に大型船を双眼鏡で（灯火なし）", { Lb: 0.01, vis: 20 }),
+  mk("穏やかな海で潜望鏡を肉眼で探す", { aid: "naked", tW: 0.2, tH: 1, fill: 0.9, c0p: "-0.6", C0: -0.6, vis: 20, Lb: 2000, ff: 2 }),
+  mk("哨戒機（500 m）から漁船を見下ろす", { hObs: 500, aid: "naked", tW: 20, tH: 8, fill: 0.45, c0p: "0.5", C0: 0.5, bgp: "6", K: 6, vis: 20, fovG: 5 }),
+  mk("ヘリ（150 m）から漂流者を捜索", { hObs: 150, aid: "naked", tW: 0.5, tH: 0.4, fill: 0.7, c0p: "1.5", C0: 1.5, bgp: "6", K: 6, vis: 10, Lb: 2000, vS: 60 }),
+  mk("艦艇から空の戦闘機を見つける", { aid: "naked", tW: 18, tH: 5, tZ: 3000, fill: 0.35, c0p: "-0.6", C0: -0.6, bgp: "1", K: 1, vis: 30 }),
+  mk("海岸の高台（100 m）から水平線の船", { hObs: 100, aid: "b7", vis: 50 }),
+  mk("霧（視程 1 km）の中の大型船", { vis: 1, Lb: 1000 }),
+  mk("地上から小型ドローンを肉眼で", { hObs: 1.7, aid: "naked", tW: 0.4, tH: 0.2, tZ: 100, fill: 0.5, c0p: "-0.6", C0: -0.6, bgp: "1", K: 1, vis: 20, ff: 2 })
+];
+const NUM_IDS = ["hObs", "mag", "dObj", "tauB", "tW", "tH", "tZ", "fill", "C0", "K", "vis", "Lb", "kRef", "Ha", "Icd", "hL", "vS", "glR", "sect", "fovG"];
+const EO_IDS = ["fL", "pix", "dAp", "nPx", "cCam", "lam", "jit"];
+function readParams() {
+  const p = {};
+  NUM_IDS.forEach(id => { const v = parseFloat($(id).value); p[id] = isFinite(v) ? v : BASE[id]; });
+  p.aid = $("aidPick").value === "naked" ? "naked" : "bino"; p.aidSel = $("aidPick").value;
+  p.ff = parseFloat($("ff").value); p.c0p = $("c0Pick").value; p.bgp = $("bgPick").value;
+  p.Et = $("Et").value;
+  p.hObs = Math.max(p.hObs, 0.1); p.vis = clamp(p.vis, 0.02, 300); p.Lb = Math.max(p.Lb, 1e-6);
+  p.tW = Math.max(p.tW, 1e-3); p.tH = Math.max(p.tH, 1e-3); p.tZ = Math.max(p.tZ, 0); p.fill = clamp(p.fill, 0.01, 1);
+  p.K = Math.max(p.K, 0.05); p.kRef = clamp(p.kRef, 0.5, 4); p.Ha = Math.max(p.Ha, 50);
+  p.mag = Math.max(p.mag, 1); p.dObj = Math.max(p.dObj, 1); p.tauB = clamp(p.tauB, 0.05, 1);
+  EO_IDS.forEach(id => { const v = parseFloat($(id).value); p[id] = isFinite(v) && v > 0 ? v : 1; });
+  p.cn2 = parseFloat($("cn2").value) || 0; p.n50set = $("n50set").value;
+  return p;
+}
+function writeParams(p) {
+  NUM_IDS.forEach(id => { if (p[id] !== undefined) $(id).value = p[id]; });
+  if (p.aidSel) $("aidPick").value = p.aidSel;
+  else if (p.aid) { $("aidPick").value = p.aid === "bino" ? "custom" : p.aid; const a = AIDS.find(x => x.id === p.aid); if (a && a.M > 1) { $("mag").value = a.M; $("dObj").value = a.D; $("tauB").value = a.tau; } }
+  if (p.ff !== undefined) $("ff").value = String(p.ff);
+  if (p.c0p !== undefined) $("c0Pick").value = p.c0p; if (p.bgp !== undefined) $("bgPick").value = p.bgp;
+  if (p.Et !== undefined) $("Et").value = p.Et;
+  EO_IDS.forEach(id => { if (p[id] !== undefined) $(id).value = p[id]; });
+  if (p.cn2 !== undefined) $("cn2").value = String(p.cn2 || 0);
+  if (p.n50set) $("n50set").value = p.n50set;
+}
+function syncPicks() {
+  const p = readParams();
+  const oi = OBS.findIndex(o => o.h === p.hObs); $("obsPick").value = oi >= 0 ? String(oi) : "";
+  const vi = VISES.findIndex(v => v[1] === p.vis); $("visPick").value = vi >= 0 ? String(vi) : "";
+  const li = LUMS.findIndex(v => v[1] === p.Lb); $("lumPick").value = li >= 0 ? String(li) : "";
+  const ti = TGTS.findIndex(t => t.tW === p.tW && t.tH === p.tH && t.tZ === p.tZ); $("tgtPick").value = ti >= 0 ? String(ti) : "";
+  const gi = LIGHTS.findIndex(l => l[1] === p.Icd); $("lightPick").value = gi >= 0 ? String(gi) : "";
+  const ci = CAMS.findIndex(c => c.fL === p.fL && c.pix === p.pix && c.dAp === p.dAp); $("camPick").value = ci >= 0 ? String(ci) : "";
+}
+function updateVisibility() {
+  const bino = $("aidPick").value !== "naked";
+  document.querySelectorAll("[data-aid=bino]").forEach(e => e.classList.toggle("hidden", !bino));
+  $("c0Row").classList.toggle("hidden", $("c0Pick").value !== "custom");
+  $("kRow").classList.toggle("hidden", $("bgPick").value !== "custom");
+  $("lightOut").classList.toggle("hidden", !$("lightPanel").open);
+  $("searchOut").classList.toggle("hidden", !$("searchPanel").open);
+}
+
+/* ================= ① 計算と描画 ================= */
+let lastP = null, lastR = null;
+function compute(p) {
+  const aid = aidOf(p), naked = aidOf(p, AIDS[0]);
+  const Rgeo = geoLimit(p), dO = horizonDist(p.hObs, p), dT = horizonDist(p.tZ + p.tH, p);
+  const R50 = eyeRange(p, aid, 0.5), R90 = eyeRange(p, aid, 0.9), R50n = aid.naked ? R50 : eyeRange(p, naked, 0.5);
+  const at = R50 > 0 ? eyeAt(R50, p, aid) : null;
+  // 制約要因
+  let lim = "—";
+  if (R50 > 0 && at) {
+    const near = eyeAt(R50 * 0.999, p, aid);
+    if (near.hid > 0.02 * p.tH && p.tZ < near.hid || R50 > 0.97 * Rgeo) lim = "水平線（地球の丸み）";
+    else if (Math.abs(at.C) / Math.abs(p.C0) < 0.35) lim = "かすみ（大気によるコントラスト低下）";
+    else if (at.Leff < 0.05) lim = "暗さ（目の感度の限界）";
+    else lim = "目標の小ささ（見かけの大きさ）";
+  }
+  return { aid, naked, Rgeo, dO, dT, R50, R90, R50n, at, lim };
+}
+function hero(r, p) {
+  const t = [];
+  t.push(`<div class="tile main"><div class="lab">探知距離（見える確率50%）</div><div class="val">${fmtR(r.R50)}</div><div class="sub">${fmtNM(r.R50)}${r.aid.naked ? "" : "　肉眼なら " + fmtR(r.R50n)}</div></div>`);
+  t.push(`<div class="tile"><div class="lab">ほぼ確実に見える距離（90%）</div><div class="val">${fmtR(r.R90)}</div><div class="sub">${fmtNM(r.R90)}</div></div>`);
+  t.push(`<div class="tile"><div class="lab">水平線による限界</div><div class="val">${fmtR(r.Rgeo)}</div><div class="sub">目の水平線 ${fmtR(r.dO)}＋目標上端の水平線 ${fmtR(r.dT)}</div></div>`);
+  t.push(`<div class="tile"><div class="lab">主な制約要因</div><div class="val" style="font-size:17px;line-height:1.35;margin-top:4px">${r.lim}</div><div class="sub">${r.at ? "そのときの見かけの大きさ " + fmtAng(r.at.alpha) : ""}</div></div>`);
+  $("hero").innerHTML = t.join("");
+}
+function messages(r, p) {
+  const m = [];
+  const add = (cls, ic, s) => m.push(`<li class="${cls}"><span class="ic">${ic}</span>${s}</li>`);
+  if (r.R50 <= 0) add("bad", "✕", "この条件では見える確率が50%に届きません。視程・明るさ・道具・見え方の条件を見直してください。");
+  if (r.lim.startsWith("水平線")) add("info", "ℹ", `水平線で隠れることが限界です。目の高さを上げる（${fmtR(r.dO)} → 高さ4倍で2倍）か、目標の高い部分（マスト）が先に見えます。`);
+  if (p.vis <= 1) add("warn", "!", "霧の中では、見かけのコントラストが距離とともに急速に失われます。音響・レーダーとの併用が前提です。");
+  if (p.Lb < 0.05 && p.C0 < 0) add("warn", "!", "夜は暗い色の目標の輪郭が背景に溶け込みます。灯火（ライト）は「上級者向け：夜の灯火」で計算できます。");
+  if (!r.aid.naked && r.aid.exitP < r.aid.pe) add("info", "ℹ", `双眼鏡の射出瞳（${fmtNum(r.aid.exitP)} mm）が目の瞳（${fmtNum(r.aid.pe)} mm）より小さいため、像が暗くなっています（明るさ ${fmtNum(r.aid.lumF * 100)}%）。夜は射出瞳の大きい双眼鏡が有利です。`);
+  if (p.tZ > 0 && p.K > 1.5) add("info", "ℹ", "空中の目標の背景が空でない設定です。見上げる場合は背景を「空」にしてください。");
+  if (r.R50 > p.vis * 1000 * 1.2 && r.R50 > 0) add("info", "ℹ", `探知距離が視程（${fmtR(p.vis * 1000)}）を超えています。視程は「黒くて大きな物」の基準なので、双眼鏡や明るい目標ではこうなることがあります。`);
+  if (p.ff >= 3) add("info", "ℹ", "「見張り」の条件では、実験室の測定値より約3倍大きなコントラストが必要だと仮定しています（フィールドファクター）。");
+  $("msgs").innerHTML = m.join("");
+}
+function obsDerived(r, p) {
+  const a = r.aid;
+  let s = `目の瞳孔径（この明るさ）: ${fmtNum(a.pe)} mm`;
+  if (!a.naked) s += `<br>射出瞳: ${fmtNum(a.exitP)} mm ／ 像の明るさ: ${fmtNum(a.lumF * 100)}% ／ 点光源の集光: ${fmtNum(a.gainPt)} 倍`;
+  s += `<br>目の水平線: ${fmtR(r.dO)}（${fmtNM(r.dO)}）`;
+  $("obsDerived").innerHTML = s;
+}
+function budget(r, p) {
+  const a = r.at;
+  if (!a) { $("budget").innerHTML = `<div class="small">50%に届かないため内訳はありません。</div>`; return; }
+  const rows = [
+    ["地上距離", fmtR(a.R)], ["斜めの距離（視線の長さ）", fmtR(a.Rs)],
+    ["水平線の向こうで隠れる高さ", fmtLen(a.hid)], ["見えている高さ", fmtLen(a.Hv) + ` / ${fmtLen(p.tH)}`],
+    ["見かけの大きさ（肉眼）", fmtAng(a.alpha)], ["見かけの大きさ（道具を通して）", fmtAng(a.alpha * r.aid.M)],
+    ["大気の光学的厚さ τ", fmtNum(a.tau)], ["大気の透過率 e^(−τ)", fmtNum(Math.exp(-a.tau) * 100) + " %"],
+    ["見かけのコントラスト", fmtNum(a.C) + `（元の ${fmtNum(Math.abs(a.C / p.C0) * 100)} %）`],
+    ["目に届く背景の明るさ", fmtNum(a.Leff) + " cd/m²"],
+    ["見えるのに必要なコントラスト", fmtNum(a.ct)], ["比（見かけ÷必要）", fmtNum(Math.abs(a.C) / a.ct)]
+  ];
+  $("budget").innerHTML = `<table>${rows.map(x => `<tr><td>${x[0]}</td><td class="n">${x[1]}</td></tr>`).join("")}</table>`;
+}
+function xmaxOf(r) { const base = r.R50 > 0 ? Math.max(r.R50 * 1.8, r.R90 * 2) : r.Rgeo; return Math.max(200, Math.min(r.Rgeo * 1.06, base)); }
+function drawPd(r, p) {
+  const cv = $("cvPd"), { ctx, w, h } = setupCanvas(cv), box = { l: 60, t: 12, r: w - 14, b: h - 40 };
+  const xmax = xmaxOf(r);
+  const { X, Y } = axes(ctx, box, [0, xmax], [0, 1], niceTicks(0, xmax), [0, 0.25, 0.5, 0.75, 1], kmAxis, v => (v * 100) + "%", "距離", "見える確率");
+  const pts = []; for (let i = 0; i <= 300; i++) { const R = Math.max(xmax * i / 300, 5); pts.push([X(R), Y(eyeAt(R, p, r.aid).pd)]); }
+  line(ctx, pts, css("--series-1"), 2.4);
+  vline(ctx, X(r.Rgeo), box, css("--bad"), [5, 4], "水平線の限界");
+  if (r.R50 > 0) { ctx.fillStyle = css("--series-1"); ctx.beginPath(); ctx.arc(X(r.R50), Y(0.5), 4, 0, 7); ctx.fill(); ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText("50%: " + fmtR(r.R50), X(r.R50) + 6, Y(0.5) - 2); }
+  attachHover(cv, $("ttPd"), (mx) => { if (mx < box.l || mx > box.r) return null; const R = Math.max((mx - box.l) / (box.r - box.l) * xmax, 5); const e = eyeAt(R, p, r.aid); return `${fmtR(R)}：確率 ${fmtNum(e.pd * 100)}%<br>見かけの大きさ ${fmtAng(e.alpha * r.aid.M)}（道具込み）`; });
+}
+function drawC(r, p) {
+  const cv = $("cvC"), { ctx, w, h } = setupCanvas(cv), box = { l: 60, t: 12, r: w - 14, b: h - 40 };
+  const xmax = xmaxOf(r), yr = [1e-3, 10];
+  const { X, Y } = axes(ctx, box, [0, xmax], yr, niceTicks(0, xmax), logTicks(yr[0], yr[1]), kmAxis, v => fmtNum(v), "距離", "コントラスト（絶対値）", false, true);
+  const cy = y => Y(clamp(y, yr[0], yr[1]));
+  const a = [], b = [];
+  for (let i = 0; i <= 300; i++) { const R = Math.max(xmax * i / 300, 5), e = eyeAt(R, p, r.aid); a.push([X(R), e.Hv > 0 ? cy(Math.abs(e.C)) : NaN]); b.push([X(R), e.Hv > 0 ? cy(e.ct) : NaN]); }
+  line(ctx, a, css("--series-1"), 2.4); line(ctx, b, css("--series-2"), 2.4);
+  vline(ctx, X(r.Rgeo), box, css("--bad"), [5, 4], "水平線");
+  attachHover(cv, $("ttC"), (mx) => { if (mx < box.l || mx > box.r) return null; const R = Math.max((mx - box.l) / (box.r - box.l) * xmax, 5); const e = eyeAt(R, p, r.aid); return `${fmtR(R)}<br>見かけ ${fmtNum(Math.abs(e.C))} ／ 必要 ${fmtNum(e.ct)}`; });
+}
+function drawGeo(r, p) {
+  const cv = $("cvGeo"), { ctx, w, h } = setupCanvas(cv), box = { l: 60, t: 14, r: w - 14, b: h - 36 };
+  const xmax = Math.max(xmaxOf(r), r.dO * 1.1), kR = p.kRef * RE;
+  const R = r.R50 > 0 ? r.R50 : Math.min(r.Rgeo, xmax * 0.9);
+  const surf = x => -x * x / (2 * kR);
+  const top = p.tZ + p.tH;
+  const ymin = Math.min(surf(xmax), surf(R)) * 1.05 - 1, ymax = Math.max(p.hObs, top + surf(R), p.tH * 0.3) * 1.15 + 1;
+  const { X, Y } = axes(ctx, box, [0, xmax], [ymin, ymax], niceTicks(0, xmax), niceTicks(ymin, ymax, 5), kmAxis, v => fmtNum(v) + " m", "距離", "高さ（観測者の足元基準）");
+  // 海
+  ctx.fillStyle = css("--accent-weak"); ctx.beginPath(); ctx.moveTo(X(0), Y(ymin));
+  for (let i = 0; i <= 200; i++) { const x = xmax * i / 200; ctx.lineTo(X(x), Y(Math.max(surf(x), ymin))); }
+  ctx.lineTo(X(xmax), Y(ymin)); ctx.closePath(); ctx.fill();
+  const sp = []; for (let i = 0; i <= 200; i++) { const x = xmax * i / 200; sp.push([X(x), Y(surf(x))]); } line(ctx, sp, css("--accent"), 2);
+  // 目標
+  const base = surf(R) + p.tZ;
+  const tw = Math.max(6, Math.min(30, (box.r - box.l) * 0.02));
+  ctx.fillStyle = css("--text-secondary"); ctx.globalAlpha = 0.35; ctx.fillRect(X(R) - tw / 2, Y(base + p.tH), tw, Y(base) - Y(base + p.tH)); ctx.globalAlpha = 1;
+  const g = geomAt(R, p), visBot = Math.max(base, surf(R) + g.hid);
+  if (g.Hv > 0) { ctx.fillStyle = css("--series-2"); ctx.fillRect(X(R) - tw / 2, Y(base + p.tH), tw, Math.max(1, Y(visBot) - Y(base + p.tH))); }
+  // 接線（視線の限界）
+  const tl = x => p.hObs - 2 * p.hObs * x / Math.max(r.dO, 1);
+  line(ctx, [[X(0), Y(p.hObs)], [X(xmax), Y(tl(xmax))]], css("--bad"), 1.5, [5, 4]);
+  // 視線
+  line(ctx, [[X(0), Y(p.hObs)], [X(R), Y(base + p.tH - g.Hv / 2)]], css("--series-1"), 1.8);
+  ctx.fillStyle = css("--series-1"); ctx.beginPath(); ctx.arc(X(0), Y(p.hObs), 5, 0, 7); ctx.fill();
+  ctx.fillStyle = css("--text-primary"); ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+  ctx.fillText(`観測者 ${fmtNum(p.hObs)} m`, X(0) + 8, Y(p.hObs) - 2);
+  ctx.textAlign = "center"; ctx.fillText(`目標（${fmtR(R)}）：見える部分 ${fmtLen(g.Hv)}`, clamp(X(R), box.l + 90, box.r - 90), Y(base + p.tH) - 4);
+  if (r.dO < xmax) { ctx.fillStyle = css("--bad"); ctx.textBaseline = "top"; ctx.fillText("目の水平線 " + fmtR(r.dO), X(r.dO), Y(surf(r.dO)) + 4); }
+}
+const SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+function powFmt(v) { const e = Math.round(log10(v)); if (Math.abs(log10(v) - e) > 0.01) return fmtNum(v); return v >= 1 && v <= 1000 ? fmtNum(v) : "10" + String(e).split("").map(c => SUP[c]).join(""); }
+function curveVs(id, ttId, xs, fns, cols, xlab, xfmt, logx, refY) {
+  const cv = $(id), { ctx, w, h } = setupCanvas(cv), box = { l: 80, t: 12, r: w - 14, b: h - 40 };
+  const ys = fns.map(f => xs.map(f));
+  let ymax = Math.max(1, ...ys.flat().filter(isFinite), refY || 0) * 1.08;
+  const { X, Y } = axes(ctx, box, [xs[0], xs[xs.length - 1]], [0, ymax], logx ? logTicks(xs[0], xs[xs.length - 1]) : niceTicks(xs[0], xs[xs.length - 1]), niceTicks(0, ymax, 5), xfmt, kmAxis, xlab, "探知距離（50%）", logx, false);
+  ys.forEach((arr, k) => line(ctx, xs.map((x, i) => [X(x), Y(arr[i])]), cols[k], 2.2, k === 2 ? [5, 4] : []));
+  if (refY) hline(ctx, Y(refY), box, css("--bad"), [5, 4], "水平線の限界");
+  attachHover(cv, $(ttId), (mx) => { if (mx < box.l || mx > box.r) return null; let best = 0, bd = 1e9; xs.forEach((x, i) => { const d = Math.abs(X(x) - mx); if (d < bd) { bd = d; best = i; } }); return `${xfmt(xs[best])}：` + ys.map((a, k) => `<span style="color:${cols[k]}">${fmtR(a[best])}</span>`).join(" ／ "); });
+  return { X, Y, box, ctx };
+}
+function drawVis(r, p) {
+  const xs = logspace(0.3, 100, 40);
+  const c = curveVs("cvVis", "ttVis", xs, [v => eyeRange(Object.assign({}, p, { vis: v }), r.aid), v => eyeRange(Object.assign({}, p, { vis: v }), r.naked)], [css("--series-1"), css("--series-3")], "視程", v => fmtNum(v) + " km", true, r.Rgeo);
+  vline(c.ctx, c.X(p.vis), c.box, css("--text-secondary"), [2, 3], "現在");
+}
+function drawLum(r, p) {
+  const xs = logspace(1e-5, 1e4, 40);
+  const fn = (L, naked) => { const q = Object.assign({}, p, { Lb: L }); return eyeRange(q, aidOf(q, naked ? AIDS[0] : undefined)); };
+  const c = curveVs("cvLum", "ttLum", xs, [L => fn(L, false), L => fn(L, true)], [css("--series-1"), css("--series-3")], "背景の輝度 [cd/m²]（左：暗夜 → 右：昼）", powFmt, true, 0);
+  vline(c.ctx, c.X(p.Lb), c.box, css("--text-secondary"), [2, 3], "現在");
+}
+function drawLight(r, p) {
+  const Et = p.Et !== "" && isFinite(parseFloat(p.Et)) ? parseFloat(p.Et) : etAuto(p.Lb);
+  const Rl = lightRange(p, r.aid, Et), Rln = lightRange(p, r.naked, Et);
+  const q10 = Object.assign({}, p, { vis: 18.52 }), Rnom = lightRange(q10, r.naked, 2e-7);
+  const Rgl = horizonDist(p.hObs, p) + horizonDist(p.hL, p);
+  $("lightRes").innerHTML = `<div class="hero" style="margin-bottom:6px"><div class="tile main"><div class="lab">灯火の見える距離（現在の道具）</div><div class="val">${fmtR(Rl)}</div><div class="sub">${fmtNM(Rl)}</div></div><div class="tile"><div class="lab">肉眼</div><div class="val">${fmtR(Rln)}</div><div class="sub">${fmtNM(Rln)}</div></div><div class="tile"><div class="lab">公称光達距離（視程10海里・夜）</div><div class="val">${fmtNM(Rnom)}</div><div class="sub">水平線の限界 ${fmtR(Rgl)}</div></div></div><div class="small">必要な照度 ${fmtNum(Et)} lx（${p.Et === "" ? "背景輝度から自動" : "指定値"}）。</div>`;
+  const cv = $("cvLight"), { ctx, w, h } = setupCanvas(cv), box = { l: 64, t: 10, r: w - 14, b: h - 40 };
+  const xmax = Math.max(1000, Math.min(Rgl * 1.05, Math.max(Rl, Rln) * 2 || Rgl));
+  const xs = Array.from({ length: 200 }, (_, i) => Math.max(xmax * (i + 1) / 200, 10));
+  const E = xs.map(x => lightAt(x, p, r.aid).E), yr = [Math.min(Et / 100, 1e-9), Math.max(Et * 1e4, 1e-3)];
+  const { X, Y } = axes(ctx, box, [0, xmax], yr, niceTicks(0, xmax), logTicks(yr[0], yr[1]).filter((v, i, a) => a.length < 8 || i % 2 === 0), kmAxis, v => v.toExponential(0), "距離", "目に届く照度 [lx]", false, true);
+  line(ctx, xs.map((x, i) => [X(x), E[i] > 0 ? Y(clamp(E[i], yr[0], yr[1])) : NaN]), css("--series-1"), 2.2);
+  hline(ctx, Y(Et), box, css("--series-2"), [5, 4], "必要な照度");
+}
+function drawSearch(r, p) {
+  const s = searchCalc(p, r.aid);
+  const cv = $("cvLat"), { ctx, w, h } = setupCanvas(cv), box = { l: 60, t: 12, r: w - 14, b: h - 40 };
+  let xm = s.xs[s.xs.length - 1]; const idx = s.P.findIndex(v => v < 0.01); if (idx > 0) xm = Math.min(xm, s.xs[idx] * 1.3);
+  const { X, Y } = axes(ctx, box, [-xm, xm], [0, 1], niceTicks(-xm, xm), [0, 0.25, 0.5, 0.75, 1], v => kmAxis(Math.abs(v)), v => v * 100 + "%", "航路からの横距離", "見つける確率");
+  const pts = []; for (let i = s.xs.length - 1; i >= 0; i--) pts.push([X(-s.xs[i]), Y(s.P[i])]); for (let i = 0; i < s.xs.length; i++) pts.push([X(s.xs[i]), Y(s.P[i])]);
+  line(ctx, pts, css("--series-1"), 2.4);
+  ctx.fillStyle = css("--series-1"); ctx.globalAlpha = 0.12; ctx.fillRect(X(-s.W / 2), box.t, X(s.W / 2) - X(-s.W / 2), box.b - box.t); ctx.globalAlpha = 1;
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.fillText("捜索幅 W（同じ面積の長方形）", X(0), box.t + 14);
+  attachHover(cv, $("ttLat"), (mx) => { if (mx < box.l || mx > box.r) return null; const x = Math.abs((mx - box.l) / (box.r - box.l) * 2 * xm - xm); let i = Math.min(s.xs.length - 1, Math.round(x / s.xs[s.xs.length - 1] * (s.xs.length - 1))); return `横距離 ${fmtR(x)}：${fmtNum(s.P[i] * 100)}%`; });
+  const hr = s.W * s.v * 3600 / 1e6;
+  $("searchRes").innerHTML = `<b>捜索幅 W = ${fmtR(s.W)}</b>（${fmtNM(s.W)}）。1時間に見張れる面積 ≈ W×速さ = ${fmtNum(hr)} km²。目標の方向に視線が向く回数 ${fmtNum(s.rate)} 回/秒。<br>目標がずっと見張る範囲の中にあり、1回ごとの注視が独立と仮定した簡易計算です（クープマンの捜索理論）。`;
+}
+function update() {
+  updateVisibility();
+  const p = readParams(); lastP = p;
+  if ($("c0Pick").value !== "custom") { p.C0 = parseFloat($("c0Pick").value); $("C0").value = p.C0; }
+  if ($("bgPick").value !== "custom") { p.K = parseFloat($("bgPick").value); $("K").value = p.K; }
+  const r = compute(p); lastR = r;
+  hero(r, p); messages(r, p); obsDerived(r, p); budget(r, p);
+  drawPd(r, p); drawC(r, p); drawGeo(r, p); drawVis(r, p); drawLum(r, p);
+  if ($("lightPanel").open) drawLight(r, p);
+  if ($("searchPanel").open) drawSearch(r, p);
+  saveState();
+}
+let updT = 0; function schedule() { cancelAnimationFrame(updT); updT = requestAnimationFrame(update); }
+</script>
+<script>
+"use strict";
+/* ================= ② カメラ ================= */
+let lastEo = null;
+function updateEo() {
+  const p = readParams(); lastP = p;
+  if ($("c0Pick").value !== "custom") p.C0 = parseFloat($("c0Pick").value);
+  if ($("bgPick").value !== "custom") p.K = parseFloat($("bgPick").value);
+  const cam = camOf(p), r = compute(p), Rgeo = r.Rgeo;
+  const Rl = [0, 1, 2].map(lv => eoRange(p, cam, lv));
+  lastEo = { cam, Rl };
+  $("eoDerived").innerHTML = `1画素の視野角（IFOV）: ${fmtNum(cam.ifov * 1e6)} µrad（1 km 先で ${fmtLen(cam.ifov * 1000)}）<br>横の視野角: ${fmtNum(cam.fovH / DEG)}° ／ F値: ${fmtNum(p.fL / p.dAp)}<br>回折の限界（λ/D）: ${fmtNum(cam.lam / cam.D * 1e6)} µrad ／ 必要なコントラスト（この明るさ）: ${fmtNum(cCamEff(p))}`;
+  const t = [];
+  LEVELS.forEach((nm, i) => t.push(`<div class="tile${i === 0 ? " main" : ""}"><div class="lab">${nm}距離（50%）</div><div class="val">${fmtR(Rl[i])}</div><div class="sub">${fmtNM(Rl[i])}</div></div>`));
+  t.push(`<div class="tile"><div class="lab">参考：①の目視（50%）</div><div class="val">${fmtR(r.R50)}</div><div class="sub">水平線の限界 ${fmtR(Rgeo)}</div></div>`);
+  $("eoHero").innerHTML = t.join("");
+  const m = [], add = (cls, ic, s) => m.push(`<li class="${cls}"><span class="ic">${ic}</span>${s}</li>`);
+  if (Rl[0] > 0.97 * Rgeo) add("info", "ℹ", "カメラの探知距離は水平線で頭打ちです。望遠を伸ばしても、高い所から見ない限り遠くは見えません。");
+  if (cCamEff(p) > Math.abs(p.C0) * 0.5) add("warn", "!", "暗さのためカメラの必要コントラストが大きくなっています。夜間は赤外線カメラや暗視装置が使われます（赤外線は別ツール）。");
+  const atD = Rl[0] > 0 ? eoAt(Rl[0], p, cam) : null;
+  if (atD && atD.r0 < cam.D * 2) add("info", "ℹ", `大気のゆらぎ（r₀ ≈ ${fmtLen(atD.r0)}）がレンズ口径より小さく、細かい模様がぼやけています。`);
+  if (atD && atD.flim >= cam.fnyq * 0.99) add("info", "ℹ", "画素の細かさ（ナイキスト周波数）が解像の限界です。焦点距離を長くするか画素の小さい素子にすると伸びます。");
+  if (Rl[0] > 0 && Rl[2] > 0.9 * Rl[0] && Rl[0] < 0.97 * Rgeo) add("info", "ℹ", "探知・認識・識別の距離がほぼ同じです。かすみでコントラストが消えるところが限界で、それより手前では十分に細かく写っています（望遠を伸ばしても距離は伸びません）。");
+  $("eoMsgs").innerHTML = m.join("");
+  // 確率曲線
+  const cv = $("cvEo"), { ctx, w, h } = setupCanvas(cv), box = { l: 60, t: 12, r: w - 14, b: h - 40 };
+  const xmax = Math.max(500, Math.min(Rgeo * 1.06, Math.max(Rl[0] * 1.6, r.R50 * 1.3)));
+  const { X, Y } = axes(ctx, box, [0, xmax], [0, 1], niceTicks(0, xmax), [0, 0.25, 0.5, 0.75, 1], kmAxis, v => v * 100 + "%", "距離", "確率");
+  const xs = Array.from({ length: 260 }, (_, i) => Math.max(xmax * i / 259, 5)), ev = xs.map(x => eoAt(x, p, cam));
+  const cols = [css("--series-1"), css("--series-2"), css("--series-3")];
+  [0, 1, 2].forEach(lv => line(ctx, xs.map((x, i) => [X(x), Y(ev[i].P[lv])]), cols[lv], 2.3));
+  vline(ctx, X(r.R50), box, css("--text-secondary"), [3, 3], "目視50%"); vline(ctx, X(Rgeo), box, css("--bad"), [5, 4], "水平線");
+  attachHover(cv, $("ttEo"), mx => { if (mx < box.l || mx > box.r) return null; const R = Math.max((mx - box.l) / (box.r - box.l) * xmax, 5), e = eoAt(R, p, cam); return `${fmtR(R)}：探知 ${fmtNum(e.P[0] * 100)}% ／ 認識 ${fmtNum(e.P[1] * 100)}% ／ 識別 ${fmtNum(e.P[2] * 100)}%<br>縞 ${fmtNum(e.N)} サイクル・目標の横幅 ${fmtNum(e.pxW || 0)} 画素`; });
+  // サイクル数
+  const cv2 = $("cvN"), c2 = setupCanvas(cv2), b2 = { l: 60, t: 12, r: c2.w - 14, b: c2.h - 40 };
+  const Ns = ev.map(e => e.N), nmax = Math.max(10, Math.min(100, Math.max(...Ns)));
+  const yr = [0.1, Math.pow(10, Math.ceil(log10(nmax)))];
+  const A = axes(c2.ctx, b2, [0, xmax], yr, niceTicks(0, xmax), logTicks(yr[0], yr[1]), kmAxis, v => fmtNum(v), "距離", "サイクル数 N（対数）", false, true);
+  line(c2.ctx, xs.map((x, i) => [A.X(x), Ns[i] > 0 ? A.Y(clamp(Ns[i], yr[0], yr[1])) : NaN]), css("--series-1"), 2.3);
+  const n50 = N50SETS[p.n50set] || N50SETS.johnson;
+  n50.forEach((n, i) => hline(c2.ctx, A.Y(n), b2, cols[i], [5, 4], `${LEVELS[i]} N50=${n}`));
+  attachHover(cv2, $("ttN"), mx => { if (mx < b2.l || mx > b2.r) return null; const R = Math.max((mx - b2.l) / (b2.r - b2.l) * xmax, 5), e = eoAt(R, p, cam); return `${fmtR(R)}：${fmtNum(e.N)} サイクル`; });
+  // 内訳
+  const Rb = Rl[0] > 0 ? Rl[0] : xmax / 2, e = eoAt(Rb, p, cam);
+  const rows = [
+    ["評価距離（探知50%）", fmtR(Rb)], ["画素（IFOV）", fmtNum(cam.ifov * 1e6) + " µrad"], ["回折（1.22 λ/D）", fmtNum(1.22 * cam.lam / cam.D * 1e6) + " µrad"],
+    ["揺れ（1σ）", fmtNum(p.jit) + " µrad"], ["大気のゆらぎ（λ/r₀）", isFinite(e.r0) ? fmtNum(cam.lam / e.r0 * 1e6) + " µrad（r₀ = " + fmtLen(e.r0) + "）" : "考えない"],
+    ["見かけのコントラスト", fmtNum(e.C)], ["解像できる最高の縞の細かさ", e.flim > 0 ? fmtNum(1 / e.flim * 1e6) + " µrad/サイクル" : "—"],
+    ["臨界寸法（見えている面積の√）", fmtLen(e.Dc || 0)], ["目標にかかる縞の数 N", fmtNum(e.N)], ["目標の横幅の画素数", fmtNum(e.pxW || 0)]
+  ];
+  $("eoBudget").innerHTML = `<table>${rows.map(x => `<tr><td>${x[0]}</td><td class="n">${x[1]}</td></tr>`).join("")}</table>`;
+  drawSim(p, cam);
+  saveState();
+}
+// 画像の見え方（模式）
+function silhouette(ctx, x0, y0, W, H, air) {
+  ctx.beginPath();
+  if (air) { // 飛行機の側面
+    ctx.moveTo(x0, y0 - H * 0.45); ctx.lineTo(x0 + W * 0.15, y0 - H * 0.6); ctx.lineTo(x0 + W, y0 - H * 0.55); ctx.lineTo(x0 + W, y0 - H * 0.35); ctx.lineTo(x0 + W * 0.15, y0 - H * 0.3); ctx.closePath();
+    ctx.moveTo(x0 + W * 0.05, y0 - H * 0.55); ctx.lineTo(x0, y0 - H); ctx.lineTo(x0 + W * 0.15, y0 - H); ctx.lineTo(x0 + W * 0.25, y0 - H * 0.55); ctx.closePath();
+    ctx.moveTo(x0 + W * 0.4, y0 - H * 0.45); ctx.lineTo(x0 + W * 0.55, y0 - H * 0.05); ctx.lineTo(x0 + W * 0.65, y0 - H * 0.05); ctx.lineTo(x0 + W * 0.6, y0 - H * 0.45); ctx.closePath();
+  } else { // 船の側面
+    ctx.moveTo(x0, y0 - H * 0.3); ctx.lineTo(x0 + W, y0 - H * 0.36); ctx.lineTo(x0 + W * 0.94, y0); ctx.lineTo(x0 + W * 0.04, y0); ctx.closePath();
+    ctx.rect(x0 + W * 0.35, y0 - H * 0.6, W * 0.3, H * 0.3); ctx.rect(x0 + W * 0.42, y0 - H * 0.75, W * 0.12, H * 0.15); ctx.rect(x0 + W * 0.47, y0 - H, W * 0.025, H * 0.25);
+    ctx.rect(x0 + W * 0.7, y0 - H * 0.48, W * 0.08, H * 0.16);
+  }
+  ctx.fill();
+}
+function drawSim(p, cam) {
+  const R = Math.max(parseFloat($("simR").value) || 10, 0.01) * 1000;
+  const e = eoAt(R, p, cam);
+  const cv = $("cvSim"), { ctx, w, h } = setupCanvas(cv);
+  const nx = 64, ny = 32;
+  const viewW = Math.max(nx * cam.ifov * e.Rs, p.tW * 1.6); // 表示範囲 [m]
+  const sc = nx / viewW;                                       // 画素/m（表示グリッド）
+  const ppx = Math.max(1, Math.round((viewW / nx) / (cam.ifov * e.Rs))); // 表示1マスあたりのセンサー画素
+  const off = document.createElement("canvas"); off.width = nx * 8; off.height = ny * 8;
+  const o = off.getContext("2d"); const bg = 150; const Cv = clamp(e.C, -1, 3);
+  const tg = clamp(Math.round(bg * (1 + Cv)), 0, 255);
+  o.fillStyle = `rgb(${bg},${bg},${bg})`; o.fillRect(0, 0, off.width, off.height);
+  o.fillStyle = `rgb(${tg},${tg},${tg})`;
+  const s8 = sc * 8, air = p.tZ > 0;
+  const yb = air ? off.height * 0.5 + p.tH * s8 / 2 : off.height * 0.72;
+  if (e.Hv > 0) { o.save(); o.beginPath(); o.rect(0, 0, off.width, yb - (p.tH - e.Hv) * s8 + 0.5); o.clip(); silhouette(o, off.width / 2 - p.tW * s8 / 2, yb, p.tW * s8, p.tH * s8, air); o.restore(); }
+  if (!air) { o.fillStyle = `rgb(${bg - 25},${bg - 25},${bg - 20})`; o.fillRect(0, yb, off.width, off.height - yb); }
+  // センサー画素へ縮小（解像の限界で決まる画素数にする）
+  const resPx = e.flim > 0 ? 1 / (2 * e.flim) : cam.ifov * 50;   // 解像できる最小の幅 [rad]
+  const cell = Math.max(cam.ifov, resPx) * e.Rs;                  // [m]
+  const gx = clamp(Math.round(viewW / cell), 2, nx * 8), gy = Math.max(1, Math.round(gx * ny / nx));
+  const sm = document.createElement("canvas"); sm.width = gx; sm.height = gy;
+  const sc2 = sm.getContext("2d"); sc2.imageSmoothingEnabled = true; sc2.imageSmoothingQuality = "high"; sc2.drawImage(off, 0, 0, gx, gy);
+  ctx.imageSmoothingEnabled = false;
+  const dw = Math.min(w, h * 2), dx = (w - dw) / 2;
+  ctx.drawImage(sm, dx, 0, dw, dw / 2);
+  ctx.strokeStyle = css("--border"); ctx.strokeRect(dx, 0, dw, dw / 2);
+  $("simTxt").innerHTML = e.Hv > 0
+    ? `距離 ${fmtR(R)}：目標の横幅 ≈ ${fmtNum(e.pxW)} 画素、見分けられる細かさで約 ${fmtNum(p.tW / cell)} マス、コントラスト ${fmtNum(e.C)}、縞 ${fmtNum(e.N)} サイクル（探知 ${fmtNum(e.P[0] * 100)}%・認識 ${fmtNum(e.P[1] * 100)}%・識別 ${fmtNum(e.P[2] * 100)}%）。表示範囲の横幅 ${fmtR(viewW)}。`
+    : `距離 ${fmtR(R)}：目標は水平線の下に隠れて見えません。`;
+}
+
+/* ================= ③ 比較 ================= */
+const CMP_OBS = [0, 1, 3, 4, 5, 7, 8];
+function cmpAidRange(q, sel) {
+  if (sel === "cam") return eoRange(q, camOf(q), 0);
+  const a = AIDS.find(x => x.id === sel); return eyeRange(q, aidOf(q, a));
+}
+function compareAll() {
+  const p = Object.assign({}, lastP || readParams()); const sel = $("cmpAid").value;
+  let html = `<table><tr><th>目標 ＼ 観測者</th>${CMP_OBS.map(i => `<th class="n">${OBS[i].name.replace(/（/, "<br>（")}</th>`).join("")}</tr>`;
+  TGTS.forEach((t, ti) => {
+    const q0 = Object.assign({}, p, t, { K: parseFloat(t.bg) });
+    html += `<tr class="click" data-t="${ti}"><td>${t.name}</td>` + CMP_OBS.map(oi => { const q = Object.assign({}, q0, { hObs: OBS[oi].h }); if (t.tZ > 0 && OBS[oi].h > t.tZ) q.K = 6; const R = cmpAidRange(q, sel), Rg = geoLimit(q); return `<td class="n${R > 0.97 * Rg ? " ok" : ""}">${R > 0 ? fmtR(R) : "見えない"}</td>`; }).join("") + "</tr>";
+  });
+  html += `</table><div class="small">緑の値は水平線で頭打ちになっていることを示します。航空機目標を上から見る場合は背景を海面（見下ろし）にしています。</div>`;
+  $("cmpTable").innerHTML = html;
+  document.querySelectorAll("#cmpTable tr.click").forEach(tr => tr.onclick = () => { const t = Object.assign({}, TGTS[+tr.dataset.t]); writeParams({ tW: t.tW, tH: t.tH, tZ: t.tZ, fill: t.fill, C0: t.C0, c0p: String(t.C0), bgp: t.bg, K: parseFloat(t.bg) }); if (![...$("c0Pick").options].some(o => o.value === String(t.C0))) $("c0Pick").value = "custom"; $("C0").value = t.C0; $("preset").value = ""; syncPicks(); showTab("calc"); });
+  const r = compute(p), cam = camOf(p);
+  const xs = logspace(1.5, 10000, 36);
+  curveVs("cvAlt", "ttAlt", xs, [hh => eyeRange(Object.assign({}, p, { hObs: hh }), r.aid), hh => eoRange(Object.assign({}, p, { hObs: hh }), cam, 0), hh => geoLimit(Object.assign({}, p, { hObs: hh }))], [css("--series-1"), css("--series-2"), css("--bad")], "観測者の高さ", v => kmAxis(v), true, 0);
+  const ss = logspace(0.1, 10, 30);
+  curveVs("cvSize", "ttSize", ss, [s => eyeRange(Object.assign({}, p, { tW: p.tW * s, tH: p.tH * s }), r.aid), s => eoRange(Object.assign({}, p, { tW: p.tW * s, tH: p.tH * s }), cam, 0)], [css("--series-1"), css("--series-2")], "大きさの倍率（1 = 現在の目標）", v => "×" + fmtNum(v), true, 0);
+}
+</script>
+<script>
+"use strict";
+/* ================= ④ 解説の図 ================= */
+function drawDocFigures() {
+  const cv = $("cvDocCt"); if (!cv) return;
+  const { ctx, w, h } = setupCanvas(cv), box = { l: 64, t: 12, r: w - 14, b: h - 40 };
+  const xr = [0.3, 300], yr = [0.003, 30];
+  const { X, Y } = axes(ctx, box, xr, yr, [0.3, 1, 3, 10, 30, 100, 300], logTicks(0.001, 30).filter(v => v >= yr[0]), v => fmtNum(v) + "′", v => fmtNum(v), "目標の見かけの大きさ（分角）", "必要なコントラスト（対数）", true, true);
+  const set = [["昼（3000 cd/m²）", 3000, "--series-1"], ["薄明（3 cd/m²）", 3, "--series-3"], ["満月（0.01 cd/m²）", 0.01, "--series-2"], ["星明り（0.0003 cd/m²）", 0.0003, "--text-secondary"]];
+  set.forEach(([nm, L, c], k) => {
+    const pts = logspace(xr[0], xr[1], 120).map(a => [X(a), Y(clamp(ctEye(a, L), yr[0], yr[1]))]);
+    line(ctx, pts, css(c), 2.3, k === 3 ? [5, 4] : []);
+    ctx.fillStyle = css(c); ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText(nm, box.r - 4, Y(clamp(ctEye(xr[1], L), yr[0], yr[1])) - 3);
+  });
+  hline(ctx, Y(1), box, css("--bad"), [3, 3], "コントラスト 1（真っ黒な物）");
+  // ジョンソン図の縞
+  const mk = (g, n) => { if (!g || g.childNodes.length) return; const ns = "http://www.w3.org/2000/svg"; const bw = 120 / (2 * n); for (let i = 0; i < 2 * n; i++) { const r = document.createElementNS(ns, "rect"); r.setAttribute("x", i * bw); r.setAttribute("y", 0); r.setAttribute("width", Math.min(bw, 120 - i * bw)); r.setAttribute("height", 120); r.setAttribute("fill", i % 2 ? "#9ab8d8" : "#2b3a4a"); g.appendChild(r); } };
+  mk($("jcR"), 4); mk($("jcI"), 6.4);
+}
+
+/* ================= 状態・初期化 ================= */
+const KEY = "opticalTool.v1";
+function saveState() { try { const p = Object.assign(readParams(), { simR: $("simR").value, light: $("lightPanel").open, search: $("searchPanel").open }); localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {} }
+function loadState() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function loadPreset(i) { writeParams(PRESETS[i].p); $("preset").value = String(i); syncPicks(); update(); }
+function activeTab() { const a = document.querySelector(".tab.active"); return a ? a.id.slice(4) : "calc"; }
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "calc") update();
+  if (name === "eo") updateEo();
+  if (name === "compare") { update(); compareAll(); }
+  if (name === "learn") drawDocFigures();
+}
+function init() {
+  const opt = (arr, f) => `<option value="">（選択してください）</option>` + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
+  $("preset").innerHTML = opt(PRESETS, x => x.name);
+  $("obsPick").innerHTML = opt(OBS, x => x.name);
+  $("aidPick").innerHTML = AIDS.map(a => `<option value="${a.id}">${a.name}</option>`).join("");
+  $("tgtPick").innerHTML = opt(TGTS, x => x.name);
+  $("visPick").innerHTML = opt(VISES, x => x[0]);
+  $("lumPick").innerHTML = opt(LUMS, x => `${x[0]}（${fmtNum(x[1])} cd/m²）`);
+  $("lightPick").innerHTML = opt(LIGHTS, x => x[0]);
+  $("camPick").innerHTML = opt(CAMS, x => x.name);
+  $("preset").onchange = e => { if (e.target.value !== "") loadPreset(+e.target.value); };
+  const clr = () => { $("preset").value = ""; };
+  $("obsPick").onchange = e => { if (e.target.value === "") return; $("hObs").value = OBS[+e.target.value].h; clr(); schedule(); };
+  $("aidPick").onchange = e => { const a = AIDS.find(x => x.id === e.target.value); if (a && a.M > 1) { $("mag").value = a.M; $("dObj").value = a.D; $("tauB").value = a.tau; $("fovG").value = fmtNum(Math.min(8, 50 / a.M)); } else if (a && a.id === "naked") $("fovG").value = 5; clr(); schedule(); };
+  $("tgtPick").onchange = e => {
+    if (e.target.value === "") return; const t = TGTS[+e.target.value];
+    $("tW").value = t.tW; $("tH").value = t.tH; $("tZ").value = t.tZ; $("fill").value = t.fill;
+    const has = [...$("c0Pick").options].some(o => o.value === String(t.C0)); $("c0Pick").value = has ? String(t.C0) : "custom"; $("C0").value = t.C0;
+    $("bgPick").value = t.bg; clr(); schedule();
+  };
+  $("visPick").onchange = e => { if (e.target.value === "") return; $("vis").value = VISES[+e.target.value][1]; clr(); schedule(); };
+  $("lumPick").onchange = e => { if (e.target.value === "") return; $("Lb").value = LUMS[+e.target.value][1]; clr(); schedule(); };
+  $("lightPick").onchange = e => { if (e.target.value === "") return; const l = LIGHTS[+e.target.value]; $("Icd").value = l[1]; $("hL").value = l[2]; schedule(); };
+  $("camPick").onchange = e => { if (e.target.value === "") return; const c = CAMS[+e.target.value]; EO_IDS.forEach(id => { if (c[id] !== undefined) $(id).value = c[id]; }); updateEo(); };
+  $("btnReset").onclick = () => { $("lightPanel").open = false; $("searchPanel").open = false; loadPreset(0); };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  const skip = ["preset", "obsPick", "aidPick", "tgtPick", "visPick", "lumPick", "lightPick"];
+  document.querySelectorAll("#inputs input, #inputs select").forEach(e => { if (skip.includes(e.id)) return; e.addEventListener("input", schedule); e.addEventListener("change", schedule); });
+  ["hObs", "vis", "Lb", "tW", "tH", "tZ"].forEach(id => $(id).addEventListener("change", syncPicks));
+  $("lightPanel").addEventListener("toggle", schedule); $("searchPanel").addEventListener("toggle", schedule);
+  let et = 0; const sEo = () => { cancelAnimationFrame(et); et = requestAnimationFrame(updateEo); };
+  document.querySelectorAll("#eoInputs input, #eoInputs select").forEach(e => { if (e.id === "camPick") return; e.addEventListener("input", sEo); e.addEventListener("change", sEo); });
+  $("simR").addEventListener("input", sEo);
+  $("cmpAid").addEventListener("change", compareAll);
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => showTab(activeTab()), 150); });
+  const st = loadState();
+  if (st && st.hObs) {
+    writeParams(st); if (st.simR) $("simR").value = st.simR; $("lightPanel").open = !!st.light; $("searchPanel").open = !!st.search;
+    syncPicks(); update();
+  } else { const c = CAMS[0]; EO_IDS.forEach(id => { if (c[id] !== undefined) $(id).value = c[id]; }); loadPreset(0); syncPicks(); }
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
