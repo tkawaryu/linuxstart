@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>認知戦の解説ツール（偽情報の拡散シミュレーター・対策比較・見分け方・図解）</title>
+<meta name="claude:search" content="認知戦（cognitive warfare）を防御・理解の立場から学ぶ日本語のインタラクティブ教育ツール。偽情報が人から人へ広がる様子を感染症の数理モデル（SIR型）で再現し、プレバンキング（心理的予防接種）、ファクトチェックの速さ、共有前の確認（摩擦）、ボット削除、エコーチェンバーの効果を比較。偽情報の見分けチェックリスト、認知戦・情報戦・心理戦の違い、各国の概念、対策の層を図解。計算式・参考文献付き。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+
+</style>
+<style>
+.scnbtns{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+.scnbtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:12.5px;font-family:inherit;line-height:1.3}
+.scnbtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.row .chk{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.row .chk input{width:auto}
+.bars{display:grid;grid-template-columns:minmax(150px,240px) 1fr 70px;gap:4px 8px;align-items:center;font-size:13px}
+.bars .bar{height:16px;border-radius:3px;background:var(--series-1)}
+.bars .bar.base{background:var(--text-secondary)}
+.bars .n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tor{display:grid;grid-template-columns:minmax(170px,260px) 1fr;gap:4px 8px;align-items:center;font-size:13px}
+.tor .track{position:relative;height:18px;background:var(--surface-2);border-radius:3px}
+.tor .mid{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--text-primary);left:50%}
+.tor .lo,.tor .hi{position:absolute;top:2px;height:14px;border-radius:2px}
+.tor .lo{background:var(--series-3)}.tor .hi{background:var(--series-2)}
+.tor .tv{font-size:11px;color:var(--text-secondary);font-family:var(--mono)}
+.checks{display:grid;grid-template-columns:1fr;gap:3px}
+.checks label{display:flex;gap:8px;align-items:flex-start;padding:5px 8px;border-radius:6px;font-size:13.5px;border:1px solid transparent;cursor:pointer}
+.checks label:hover{background:var(--surface-2)}
+.checks label.on{background:var(--accent-weak);border-color:var(--accent)}
+.checks input{margin-top:4px}
+.checks .w{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--text-secondary);white-space:nowrap}
+.meter{height:16px;border-radius:8px;background:linear-gradient(90deg,var(--good),var(--warn),var(--bad));position:relative;margin:8px 0 4px}
+.meter .pin{position:absolute;top:-5px;width:4px;height:26px;background:var(--text-primary);border-radius:2px;transform:translateX(-2px);transition:left .2s}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.card h4{margin:0 0 4px;font-size:14.5px}
+.card .tag{font-size:11px;color:var(--text-secondary)}
+.note-safe{font-size:12.5px;color:var(--text-secondary);border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--surface-2);margin:8px 0}
+.pill{display:inline-block;font-size:11px;border-radius:9px;padding:0 7px;margin-left:4px;background:var(--surface-2);color:var(--text-secondary);border:1px solid var(--border)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧠 認知戦の解説ツール <span class="pill">防御・理解のための教育用</span></h1>
+  <p>認知戦は、レーダーやソーナーのような「何 km 先で見つかるか」ではなく、<b>人の受け止め方・判断・行動</b>をねらう戦いです。このツールでは、偽情報が人から人へ広がる様子を感染症の数理モデルで再現し、<b>どんな対策がどれくらい効くか</b>を比べます。見分け方のチェックリストと、図解の解説も付けました。数値は公開研究にもとづく<b>説明用の仮定値</b>で、実際の出来事を予測するものではありません。サーバー不要、このファイル1つで動作します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="sim" class="active">① 偽情報の拡散シミュレーター</button>
+    <button data-tab="cmp">② 対策の比較</button>
+    <button data-tab="chk">③ 見分け方チェック</button>
+    <button data-tab="learn">④ やさしい解説（認知戦とは・図解）</button>
+    <button data-tab="ref">⑤ 計算式・仮定・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ===================== ① シミュレーター ===================== -->
+<section class="tab active" id="tab-sim">
+<div class="layout">
+<div id="inputs">
+  <div class="panel">
+    <h2><span class="num">1</span>話のタイプ（例）</h2>
+    <div class="scnbtns" id="scnBtns"></div>
+    <div class="typedesc" id="scnDesc"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>偽情報と人びと</h2>
+    <div class="row"><label>この話題が届きうる人の数<span class="hint">関心のある層。割合の計算には影響しない</span></label><input id="Npop" type="number" min="1000" step="1000"></div>
+    <div class="row"><label>最初に信じて広める人 (%)<span class="hint">発信の起点になる人</span></label><input id="seed" type="number" min="0" step="0.01"></div>
+    <div class="row"><label>1人の拡散者が1日に届ける人数<span class="hint">投稿・転送・会話で目に触れる人</span></label><input id="k" type="number" min="0" step="0.5"></div>
+    <div class="row"><label>見た人が信じて広める確率 (%)<span class="hint">話の「もっともらしさ」・感情の強さ</span></label><input id="p" type="number" min="0" max="100" step="0.5"></div>
+    <div class="row"><label>広めるのをやめるまでの平均日数<span class="hint">飽き・話題の移り変わり</span></label><input id="dur" type="number" min="0.2" step="0.1"></div>
+    <div class="row"><label>ボット・偽アカウント (% of 人口)<span class="hint">自動で繰り返し投稿する発信源</span></label><input id="bot" type="number" min="0" step="0.01"></div>
+    <div class="row"><label>ボット1つの発信量（人の何倍か）</label><input id="amp" type="number" min="0" step="1"></div>
+    <div class="row"><label>計算する日数</label><input id="days" type="number" min="5" max="365" step="1"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>対策（守る側）</h2>
+    <div class="sgrp"><b>🛡 プレバンキング（心理的予防接種）</b></div>
+    <div class="row"><label>事前に手口を学んだ人 (%)<span class="hint">偽情報に出会う前の教育・啓発</span></label><input id="pv" type="number" min="0" max="100" step="1"></div>
+    <div class="row"><label>信じにくくなる度合い (%)<span class="hint">学んだ人の「信じる確率」の減り方</span></label><input id="pe" type="number" min="0" max="100" step="1"></div>
+    <div class="sgrp"><b>🔎 ファクトチェック・訂正</b></div>
+    <div class="row"><label>訂正を出す</label><span class="chk"><input id="fcOn" type="checkbox"></span></div>
+    <div class="row"><label>訂正が出るまでの日数</label><input id="fcD" type="number" min="0" step="0.5"></div>
+    <div class="row"><label>1日に訂正が届く人の割合 (%)</label><input id="fcR" type="number" min="0" max="100" step="1"></div>
+    <div class="row"><label>信じている人が訂正を受け入れる率 (%)<span class="hint">一度信じると考えを変えにくい</span></label><input id="fcQ" type="number" min="0" max="100" step="1"></div>
+    <div class="row"><label>まだ見ていない人にも訂正が届く度合い (%)<span class="hint">偽情報を見た人への届きやすさを 100 とした値</span></label><input id="fcQs" type="number" min="0" max="100" step="1"></div>
+    <div class="sgrp"><b>⏸ 共有前の確認（摩擦）</b></div>
+    <div class="row"><label>共有が減る割合 (%)<span class="hint">「共有する前に読みましたか？」など</span></label><input id="fr" type="number" min="0" max="100" step="1"></div>
+    <div class="sgrp"><b>🤖 ボット・偽アカウントの削除</b></div>
+    <div class="row"><label>1日に削除される割合 (%)</label><input id="rho" type="number" min="0" max="100" step="1"></div>
+    <details class="advanced" id="advEch">
+      <summary>上級：エコーチェンバー（2つの集団）</summary>
+      <div class="row"><label>2集団モデルを使う</label><span class="chk"><input id="ech" type="checkbox"></span></div>
+      <div class="row"><label>集団A（信じやすい層）の割合 (%)</label><input id="fA" type="number" min="1" max="99" step="1"></div>
+      <div class="row"><label>集団Aの信じやすさ（B の何倍）</label><input id="pMul" type="number" min="0" step="0.1"></div>
+      <div class="row"><label>同じ集団どうしでつながる度合い (%)<span class="hint">0 = 分け隔てなく / 100 = 完全に閉じた集団</span></label><input id="hom" type="number" min="0" max="100" step="1"></div>
+      <div class="row"><label>集団Aへの訂正の届きやすさ（B の何倍）</label><input id="fcMul" type="number" min="0" step="0.1"></div>
+    </details>
+    <div style="margin-top:8px"><button class="btn ghost" id="btnReset">初期値に戻す</button></div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="hero"></div>
+  <ul class="msgs" id="msgs"></ul>
+  <div class="panel">
+    <h2>時間とともにどう広がるか</h2>
+    <div class="legend" id="legSim"></div>
+    <div class="chartbox"><canvas id="cSim" height="340"></canvas><div class="tooltip" id="ttSim"></div></div>
+    <p class="small">横軸は日数、縦軸は社会全体に占める割合（%）。点線は「対策を何もしなかった場合」の累計です。</p>
+  </div>
+  <div class="panel hidden" id="grpPanel">
+    <h2>集団ごとの「累計で信じた割合」</h2>
+    <div id="grpOut"></div>
+  </div>
+  <div class="panel">
+    <h2>しくみ（この計算で起きていること）</h2>
+    <div id="flowFig"></div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ② 対策の比較 ===================== -->
+<section class="tab" id="tab-cmp">
+<p class="small">①で設定した「話のタイプ」と人びとの条件をそのまま使い、対策を1つずつ入れたときの違いを比べます。①で 0 にしている対策は、表に書いた標準値で試します。</p>
+<div class="grid2">
+  <div class="panel"><h2>対策ごとの「累計で信じた人」</h2><div id="cmpBars"></div><div id="cmpTable" style="margin-top:10px"></div></div>
+  <div class="panel"><h2>どの条件がいちばん効くか（感度）</h2><p class="small">各項目を ½ 倍と 2 倍にしたとき、累計で信じた割合がどう変わるか。帯が長いほど結果を大きく左右します。</p><div id="tor"></div></div>
+</div>
+<div class="grid2">
+  <div class="panel"><h2>訂正は早いほど効く</h2><div class="chartbox"><canvas id="cDelay" height="260"></canvas><div class="tooltip" id="ttDelay"></div></div><p class="small">訂正を出すまでの日数（横軸）と累計で信じた割合（縦軸）。訂正の届く速さ・受け入れ率は①の値（0 のときは標準値）。</p></div>
+  <div class="panel"><h2>事前に学んだ人の割合と効果</h2><div class="chartbox"><canvas id="cVac" height="260"></canvas><div class="tooltip" id="ttVac"></div></div><p class="small">プレバンキングを受けた人の割合（横軸）。学んだ人が信じにくくなる度合いが大きいと、ある割合（縦線）を超えたところで再生産数が 1 を下回り、広がりが急に止まります。度合いが小さいと境目はなく、なだらかに減るだけです。</p></div>
+</div>
+</section>
+
+<!-- ===================== ③ 見分け方チェック ===================== -->
+<section class="tab" id="tab-chk">
+<div class="layout">
+<div class="panel">
+  <h2>気になる投稿・記事に当てはまるものをチェック</h2>
+  <div class="checks" id="checks"></div>
+  <div style="margin-top:8px"><button class="btn ghost" id="chkClear">チェックを外す</button></div>
+</div>
+<div>
+  <div class="panel">
+    <h2>注意の目安</h2>
+    <div class="meter"><div class="pin" id="pin"></div></div>
+    <div class="small" style="display:flex;justify-content:space-between"><span>低い</span><span>中くらい</span><span>高い</span></div>
+    <div class="tile main" style="margin-top:10px"><div class="lab">判定</div><div class="val" id="chkVal">—</div><div class="sub" id="chkSub"></div></div>
+    <p class="note-safe">これは「立ち止まって確かめるべきか」の目安で、真偽を判定するものではありません。当てはまらなくても偽情報のことはあり、当てはまっても正しい情報のことがあります。</p>
+  </div>
+  <div class="panel">
+    <h2>確かめ方：SIFT（4つの手順）</h2>
+    <div class="cards">
+      <div class="card"><h4>S：いったん止まる</h4>強い怒り・不安・驚きを感じたら、共有する前に一呼吸。感情が動いたときほど確認の価値があります。</div>
+      <div class="card"><h4>I：発信元を調べる</h4>その発信者は誰か、何の専門か、いつから活動しているか。別のタブで発信者そのものを検索します（横読み）。</div>
+      <div class="card"><h4>F：ほかの報道を探す</h4>信頼できる複数の報道機関や公的機関が同じことを伝えているか。ファクトチェック団体の記事がないか。</div>
+      <div class="card"><h4>T：元をたどる</h4>引用・画像・動画の最初の出どころまでさかのぼる。画像は逆画像検索で、別の時期・場所のものでないか確認。</div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>よく使われる5つの手口（研究で予防接種の対象にされたもの）</h2>
+    <table>
+      <tr><th>手口</th><th>しくみ</th><th>見抜くポイント</th></tr>
+      <tr><td>感情をあおる言葉</td><td>恐怖・怒り・嫌悪の言葉で、考える前に反応させる</td><td>事実よりも形容詞や感嘆符が多くないか</td></tr>
+      <tr><td>つじつまの合わない主張</td><td>互いに矛盾する説明を同時に並べ、「何かおかしい」とだけ思わせる</td><td>主張どうしが両立するか</td></tr>
+      <tr><td>誤った二択</td><td>本当は多くの選択肢があるのに「AかBか」しかないように見せる</td><td>ほかの選択肢が消されていないか</td></tr>
+      <tr><td>スケープゴート</td><td>複雑な問題の原因を特定の集団や人に押しつける</td><td>原因が単純化されすぎていないか</td></tr>
+      <tr><td>人格攻撃</td><td>主張の中身ではなく、相手の人柄や属性を攻撃する</td><td>論点が中身から人へずれていないか</td></tr>
+    </table>
+    <p class="small">出典：Roozenbeek ほか (2022) の予防接種動画実験で扱われた手口を、一般向けに言い換えたものです。</p>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ④ やさしい解説 ===================== -->
+<section class="tab" id="tab-learn"><div class="doc">
+
+<h2>1. 認知戦とは？</h2>
+<p>認知戦（にんちせん, cognitive warfare）は、<b>相手の国の人びとや指導者が「どう感じ、どう考え、どう決めるか」</b>に働きかけて、自分に有利な状況をつくろうとする活動です。NATO の変革司令部（ACT）は、陸・海・空・宇宙・サイバーに続く「人の頭の中」を争いの場としてとらえ、研究を進めています。武力を使わない平時から続くこと、ねらいが一回の誤解ではなく<b>社会の分断や信頼の低下</b>といった長期的な変化であることが特徴です。</p>
+<figure>
+<svg viewBox="0 0 860 260" role="img" aria-label="認知の流れと働きかけ">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+  <g font-size="15" text-anchor="middle">
+    <rect x="20" y="100" width="150" height="60" rx="10" fill="var(--accent-weak)" stroke="var(--accent)"/><text x="95" y="127" class="svgt" font-weight="700">知覚</text><text x="95" y="147" class="svgs" font-size="12">何を見聞きするか</text>
+    <rect x="240" y="100" width="150" height="60" rx="10" fill="var(--accent-weak)" stroke="var(--accent)"/><text x="315" y="127" class="svgt" font-weight="700">解釈</text><text x="315" y="147" class="svgs" font-size="12">どう意味づけるか</text>
+    <rect x="460" y="100" width="150" height="60" rx="10" fill="var(--accent-weak)" stroke="var(--accent)"/><text x="535" y="127" class="svgt" font-weight="700">判断</text><text x="535" y="147" class="svgs" font-size="12">何を信じ、選ぶか</text>
+    <rect x="680" y="100" width="150" height="60" rx="10" fill="var(--accent-weak)" stroke="var(--accent)"/><text x="755" y="127" class="svgt" font-weight="700">行動</text><text x="755" y="147" class="svgs" font-size="12">共有・投票・購買…</text>
+    <g stroke="currentColor" stroke-width="2" marker-end="url(#ar)" fill="none"><line x1="172" y1="130" x2="236" y2="130"/><line x1="392" y1="130" x2="456" y2="130"/><line x1="612" y1="130" x2="676" y2="130"/></g>
+    <g fill="var(--series-2)" font-size="12.5">
+      <text x="95" y="40">情報を大量に流す</text><text x="95" y="58">一部だけ見せる</text>
+      <text x="315" y="40">文脈をずらす</text><text x="315" y="58">感情をあおる</text>
+      <text x="535" y="40">疑いを植える</text><text x="535" y="58">「みんなそう言ってる」</text>
+      <text x="755" y="40">対立や不信を</text><text x="755" y="58">行動に変える</text>
+    </g>
+    <g stroke="var(--series-2)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar)"><line x1="95" y1="66" x2="95" y2="96"/><line x1="315" y1="66" x2="315" y2="96"/><line x1="535" y1="66" x2="535" y2="96"/><line x1="755" y1="66" x2="755" y2="96"/></g>
+    <g fill="var(--series-3)" font-size="12.5">
+      <text x="95" y="196">情報源を複数持つ</text>
+      <text x="315" y="196">手口を知っておく</text>
+      <text x="535" y="196">確かめてから判断</text>
+      <text x="755" y="196">共有前に一呼吸</text>
+    </g>
+    <text x="430" y="240" class="svgs" font-size="12.5">上（オレンジ）：働きかけ側がねらう段階　　下（緑）：守る側ができること</text>
+  </g>
+</svg>
+<figcaption>図1　人が情報を受け取ってから行動するまでの流れ。認知戦は、この流れのどこかをゆがめようとします。</figcaption>
+</figure>
+
+<h3>情報戦・心理戦・サイバー戦との違い</h3>
+<table>
+<tr><th>名前</th><th>主なねらい</th><th>主な手段</th><th>成果の測り方</th></tr>
+<tr><td>サイバー戦</td><td>コンピューターやネットワーク</td><td>侵入・妨害・破壊</td><td>止まったシステム、盗まれたデータ</td></tr>
+<tr><td>情報戦</td><td>情報そのもの（集める・守る・流す）</td><td>傍受、宣伝、偽情報、情報の秘匿</td><td>相手より早く正確に知っているか</td></tr>
+<tr><td>心理戦</td><td>主に戦場の部隊や住民の士気</td><td>ビラ・放送・宣伝</td><td>投降・士気の低下</td></tr>
+<tr><td><b>認知戦</b></td><td><b>社会全体の「考え方・判断」</b></td><td>上のすべてに加え、SNS、心理学・脳科学の知見</td><td>分断、信頼の低下、判断の遅れ（測りにくい）</td></tr>
+</table>
+<div class="callout"><b>なぜ探知距離の計算と別のツールなの？</b>　レーダーやソーナーは「信号の強さ ÷ 雑音」を距離の関数として計算できます。認知戦の対象は人の心と社会のつながりで、「何 km」という物差しがありません。そこでこのツールでは、感染症の広がりと同じ形の数理モデルを使い、<b>「社会の何 % が信じたか」「何日で広がったか」</b>を物差しにしています。</div>
+
+<h3>各国はどう考えているか（公開資料から）</h3>
+<div class="cards">
+  <div class="card"><h4>NATO</h4><span class="tag">変革司令部（ACT）</span><br>認知戦を「態度や行動に影響を与え、個人・集団・国の判断をゆがめる活動」ととらえ、2020 年ごろから研究と概念づくりを進めています。守りの柱は社会の<b>レジリエンス（回復力）</b>です。</div>
+  <div class="card"><h4>中国</h4><span class="tag">公開研究による分析</span><br>2003 年の規定で「三戦」（世論戦・心理戦・法律戦）が示され、近年は人民解放軍の論文などで「認知領域作戦」「制脳権」という言葉が使われていると、各国の研究機関が分析しています。</div>
+  <div class="card"><h4>ロシア</h4><span class="tag">公開研究による分析</span><br>旧ソ連以来の「積極工作」や、相手が自分から望む判断をするよう仕向ける「反射統制」という考え方が知られています。欧米では偽情報や外国からの情報操作（FIMI）として監視・報告されています。</div>
+  <div class="card"><h4>日本</h4><span class="tag">国家安全保障戦略（2022）</span><br>偽情報の拡散を含む<b>認知領域における情報戦</b>への対応能力の強化をうたい、情報の収集・分析、対外発信、関係機関の連携を進めるとしています。</div>
+</div>
+
+<h2>2. 偽情報はどう広がるの？</h2>
+<p>偽情報の広がり方は、<b>感染症の広がり方とよく似ています</b>。信じて広める人（拡散者）が周りの人に話を届け、その一部がまた信じて広める。こうして「1人が平均何人に広めるか」（再生産数）が 1 を超えると広がり続け、1 を下回ると自然に消えていきます。このツールの①はこのしくみを計算しています。</p>
+<figure>
+<svg viewBox="0 0 860 250" role="img" aria-label="拡散モデルの箱と矢印">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+  <g font-size="14" text-anchor="middle">
+    <rect x="20" y="40" width="160" height="56" rx="8" fill="var(--surface-2)" stroke="var(--border)"/><text x="100" y="64" class="svgt" font-weight="700">まだ見ていない</text><text x="100" y="84" class="svgs" font-size="12">S</text>
+    <rect x="20" y="150" width="160" height="56" rx="8" fill="var(--surface-2)" stroke="var(--series-3)"/><text x="100" y="174" class="svgt" font-weight="700">手口を学んだ人</text><text x="100" y="194" class="svgs" font-size="12">V（信じにくい）</text>
+    <rect x="320" y="95" width="170" height="56" rx="8" fill="var(--surface-2)" stroke="var(--series-2)" stroke-width="2"/><text x="405" y="119" class="svgt" font-weight="700">信じて広める</text><text x="405" y="139" class="svgs" font-size="12">I（拡散者）</text>
+    <rect x="600" y="30" width="200" height="56" rx="8" fill="var(--surface-2)" stroke="var(--warn)"/><text x="700" y="54" class="svgt" font-weight="700">信じたまま、広めない</text><text x="700" y="74" class="svgs" font-size="12">B（残る思い込み）</text>
+    <rect x="600" y="160" width="200" height="56" rx="8" fill="var(--surface-2)" stroke="var(--accent)"/><text x="700" y="184" class="svgt" font-weight="700">訂正を受け入れた</text><text x="700" y="204" class="svgs" font-size="12">R（免疫）</text>
+    <g stroke="currentColor" stroke-width="1.8" fill="none" marker-end="url(#ar2)">
+      <line x1="182" y1="70" x2="316" y2="115"/><line x1="182" y1="178" x2="316" y2="133"/>
+      <line x1="492" y1="112" x2="596" y2="64"/><line x1="492" y1="134" x2="596" y2="182"/>
+      <line x1="700" y1="88" x2="700" y2="156"/>
+      <path d="M100 98 Q 300 245 596 205" stroke-dasharray="4 3"/>
+    </g>
+    <g font-size="12" class="svgs">
+      <text x="250" y="78" fill="var(--series-2)">見て信じる</text><text x="215" y="210" fill="var(--series-2)">信じにくい</text>
+      <text x="545" y="70">飽きる</text><text x="545" y="178">訂正</text><text x="740" y="126">訂正</text>
+      <text x="330" y="232">先に訂正を見た人は、偽情報に出会っても信じにくい</text>
+    </g>
+  </g>
+</svg>
+<figcaption>図2　このツールの拡散モデル（SIR 型の変形）。箱の間を人が移っていきます。</figcaption>
+</figure>
+<h3>広がりやすさを決める3つのこと</h3>
+<ul>
+<li><b>目新しさと感情</b>：米国の Twitter の大規模分析（Vosoughi ほか, 2018）では、偽のニュースは本当のニュースより速く遠くまで広がり、リツイートされる確率は約 7 割高いと報告されました。驚きや嫌悪を引き起こす話ほど共有されやすいのです。</li>
+<li><b>くり返し（錯誤的真実効果）</b>：同じ話を何度も見ると、それだけで「本当らしい」と感じやすくなります。ボットによる大量のくり返し投稿は、この効果をねらったものと考えられています。</li>
+<li><b>閉じたつながり（エコーチェンバー）</b>：似た考えの人どうしでばかりつながると、反対の情報や訂正が届きにくくなります。</li>
+</ul>
+<figure>
+<svg viewBox="0 0 860 230" role="img" aria-label="エコーチェンバーの図">
+  <g font-size="13" text-anchor="middle">
+    <text x="210" y="22" class="svgt" font-weight="700">開かれたつながり</text>
+    <text x="640" y="22" class="svgt" font-weight="700">閉じたつながり（エコーチェンバー）</text>
+    <g id="dotsA"></g>
+    <text x="210" y="218" class="svgs">訂正（青）も全体に届く</text>
+    <text x="640" y="218" class="svgs">左の輪の中では偽情報（橙）だけが回り、訂正が入りにくい</text>
+  </g>
+</svg>
+<figcaption>図3　つながり方の違い。①の「上級：エコーチェンバー」で2つの集団のモデルを試せます。</figcaption>
+</figure>
+
+<h2>3. どう守るの？　対策の「層」</h2>
+<p>1つの対策で偽情報を完全に止めることはできません。穴のあいたチーズを何枚も重ねると穴が貫通しにくくなるように、<b>性質の違う対策を重ねる</b>のが基本です。</p>
+<figure>
+<svg viewBox="0 0 860 240" role="img" aria-label="スイスチーズモデル">
+  <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--series-2)"/></marker></defs>
+  <g font-size="13" text-anchor="middle" id="cheese"></g>
+</svg>
+<figcaption>図4　対策の層（スイスチーズモデル）。どの層にも穴（すり抜け）がありますが、重ねると最後まで届く偽情報は大きく減ります。</figcaption>
+</figure>
+<table>
+<tr><th>層</th><th>対策</th><th>研究・事例</th><th>このツールでの入力</th></tr>
+<tr><td>個人</td><td>プレバンキング（手口を先に知る）、メディアリテラシー</td><td>短い予防接種動画で、手口を見分ける力が上がった（YouTube 広告での実験でも平均で約 5 % 向上）</td><td>事前に学んだ人・信じにくくなる度合い</td></tr>
+<tr><td>プラットフォーム</td><td>共有前の確認（摩擦）、ラベル付け、偽アカウント削除</td><td>「正確かどうか考えて」と促すだけで、偽ニュースの共有がやや減った（Pennycook ほか, 2021）</td><td>共有が減る割合・ボット削除</td></tr>
+<tr><td>報道・市民社会</td><td>ファクトチェック、訂正記事</td><td>訂正は効果があるが、思い込みは完全には消えない（Walter &amp; Tukachinsky, 2020 のメタ分析）</td><td>訂正の速さ・届く割合・受け入れ率</td></tr>
+<tr><td>政府</td><td>迅速で分かりやすい公式発信、専門組織</td><td>スウェーデン心理防衛庁（2022 年発足）、フィンランドの学校教育、台湾の「ユーモアでうわさに対抗」</td><td>訂正が出るまでの日数</td></tr>
+</table>
+<div class="callout"><b>早さがいちばん大事</b>：拡散の初期は、拡散者の数が日ごとに倍々で増えます。訂正が1日遅れると、そのぶん「信じたまま、広めない」人が積み上がり、後からの訂正では取り戻しにくくなります（②の「訂正は早いほど効く」を見てください）。</div>
+
+<h2>4. このモデルでわかること・わからないこと</h2>
+<ul>
+<li><b>わかること</b>：対策の効き方の<b>傾向</b>（早さの価値、予防接種の「しきい値」、層を重ねる効果、閉じた集団の弱さ）。</li>
+<li><b>わからないこと</b>：特定の話題や国で実際に何 % の人が信じるか。人の行動は話題・文化・時期で大きく変わり、パラメーターを測るのは難しいからです。</li>
+<li>一度信じた考えが訂正後も影響し続ける「持続的影響効果」、立場による受け止め方の違い、複数の話が同時に競合する状況は、単純化して扱っています。</li>
+</ul>
+<p class="note-safe">このツールは、偽情報や認知戦から<b>社会を守る</b>ための理解を目的としています。働きかける側の具体的な手順は扱いません。</p>
+</div></section>
+
+<!-- ===================== ⑤ 計算式・参考文献 ===================== -->
+<section class="tab" id="tab-ref"><div class="doc">
+<h2>計算モデル</h2>
+<p>人口全体を 1 とした割合で、集団 g（1 集団または A・B の 2 集団）ごとに次の連立微分方程式を 4 次のルンゲ＝クッタ法（刻み 0.05 日）で解いています。</p>
+<div class="eq">λ<sub>g</sub> = k (1 − φ) Σ<sub>h</sub> m<sub>gh</sub> · I<sub>h</sub>/f<sub>h</sub> + k · a · X</div>
+<div class="eq">dS<sub>g</sub>/dt = −λ<sub>g</sub> p<sub>g</sub> S<sub>g</sub> − F<sub>g</sub> q<sub>s</sub> S<sub>g</sub>　　dV<sub>g</sub>/dt = −λ<sub>g</sub> p<sub>g</sub>(1−e) V<sub>g</sub> − F<sub>g</sub> q<sub>s</sub> V<sub>g</sub></div>
+<div class="eq">dI<sub>g</sub>/dt = λ<sub>g</sub> p<sub>g</sub> [S<sub>g</sub> + (1−e)V<sub>g</sub>] − γ I<sub>g</sub> − F<sub>g</sub> q I<sub>g</sub>　　dB<sub>g</sub>/dt = γ I<sub>g</sub> − F<sub>g</sub> q B<sub>g</sub></div>
+<div class="eq">dR<sub>g</sub>/dt = F<sub>g</sub> [q<sub>s</sub>(S<sub>g</sub>+V<sub>g</sub>) + q(I<sub>g</sub>+B<sub>g</sub>)]　　dX/dt = −ρ X</div>
+<table>
+<tr><th>記号</th><th>意味</th><th>入力</th></tr>
+<tr><td>k</td><td>1 人の拡散者が 1 日に届ける人数</td><td>①-2</td></tr>
+<tr><td>p<sub>g</sub></td><td>見た人が信じて広める確率（集団 A は p × 倍率）</td><td>①-2・上級</td></tr>
+<tr><td>γ</td><td>拡散をやめる速さ = 1 / 平均日数</td><td>①-2</td></tr>
+<tr><td>X, a, ρ</td><td>ボットの割合、ボット 1 つの発信量の倍率、1 日の削除率。ボットは人と違い摩擦の影響を受けず、全体に均等に届くと仮定</td><td>①-2・①-3</td></tr>
+<tr><td>V, e</td><td>プレバンキングを受けた人と、その「信じる確率」の減少率</td><td>①-3</td></tr>
+<tr><td>F<sub>g</sub></td><td>訂正が届く速さ（1/日）。訂正開始日より前は 0。集団 A は倍率を掛ける</td><td>①-3</td></tr>
+<tr><td>q, q<sub>s</sub></td><td>信じている人が訂正を受け入れる確率 q。まだ見ていない人については、受け入れ率 0.8 × 「届く度合い」を q<sub>s</sub> としています（訂正記事は、もとの偽情報を見ていない人には届きにくいため）</td><td>①-3</td></tr>
+<tr><td>φ</td><td>摩擦による共有の減少率（人の拡散だけに効く）</td><td>①-3</td></tr>
+<tr><td>m<sub>gh</sub></td><td>集団 g の人の接触のうち集団 h が占める割合。同類性 H を使い m<sub>gg</sub> = H + (1−H) f<sub>g</sub>、m<sub>gh</sub> = (1−H) f<sub>h</sub>（Newman の同類混合）。f は集団の割合</td><td>上級</td></tr>
+</table>
+<h3>再生産数（1 人が平均何人に広めるか）</h3>
+<div class="eq">R = k (1 − φ) p (1 − v e) / (γ + F q)</div>
+<p>2 集団のときは次世代行列 K<sub>gh</sub> = k(1−φ) m<sub>gh</sub> p<sub>g</sub> s<sub>g</sub> (f<sub>g</sub>/f<sub>h</sub>) / (γ + F<sub>h</sub> q)（s<sub>g</sub> は集団 g のまだ信じていない人のうちの実効的な信じやすさの割合）の最大固有値を R としています。R &gt; 1 なら人から人へ広がり続け、R &lt; 1 なら（ボットの発信がなければ）自然に縮みます。プレバンキングで R を 1 未満にするのに必要な割合は v* = (1 − 1/R<sub>0</sub>)/e です（感染症の集団免疫しきい値と同じ形）。</p>
+<h3>初期値（標準の「よくあるうわさ」）の考え方</h3>
+<ul>
+<li>k = 8 人/日、p = 6 %、平均 3 日：R<sub>0</sub> ≈ 1.4。SNS 上の話題の多くは数日で関心が薄れるという観察に合わせた説明用の値です。</li>
+<li>プレバンキングの効果 e = 25 %：予防接種研究では、偽情報を「信頼できる」と感じる度合いや見分ける力が数 % 〜 2 割程度改善する例が多いことから、やや楽観的な説明用の値としています。</li>
+<li>摩擦 φ：正確性を促す介入では、偽ニュースの共有意図が 1 割前後減る例が報告されています。</li>
+<li>訂正：1 日に偽情報を見た人の 10 % に届き、一度信じた人の受け入れ率 q = 40 %。訂正は有効だが思い込みは残る（持続的影響効果）ことを表しています。まだ見ていない人への届き方はその 20 %（受け入れ率 80 %）。ファクトチェック記事の読者は偽情報の読者よりずっと少ないという観察に合わせています。</li>
+</ul>
+<h3>このモデルが省略していること</h3>
+<ul><li>人によって接触数が大きく違うこと（インフルエンサー）、話題の再燃、複数の話の競合、アルゴリズムによるおすすめ表示、訂正そのものへの反発などは入っていません。</li><li>割合の分母は「その話題が届きうる人（関心層）」で、国民全体ではありません。</li><li>結果は「傾向をつかむため」のもので、数値そのものを現実の予測に使うことはできません。</li></ul>
+
+<h2>参考文献</h2>
+<ol class="small">
+<li>NATO Allied Command Transformation, "Cognitive Warfare" (activities page) および Cognitive Warfare Exploratory Concept. https://www.act.nato.int/activities/cognitive-warfare/</li>
+<li>Deppe, C. &amp; Schaal, G. S. (2024). Cognitive warfare: a conceptual analysis of the NATO ACT cognitive warfare exploratory concept. <i>Frontiers in Big Data</i>, 7, 1452129.</li>
+<li>内閣官房 (2022)「国家安全保障戦略」（認知領域における情報戦への対応）. https://www.cas.go.jp/jp/siryou/221216anzenhoshou.html</li>
+<li>防衛省『防衛白書』令和6年版（情報戦への対応）.</li>
+<li>Vosoughi, S., Roy, D. &amp; Aral, S. (2018). The spread of true and false news online. <i>Science</i>, 359, 1146–1151.</li>
+<li>Roozenbeek, J., van der Linden, S., Goldberg, B., Rathje, S. &amp; Lewandowsky, S. (2022). Psychological inoculation improves resilience against misinformation on social media. <i>Science Advances</i>, 8, eabo6254.</li>
+<li>Pennycook, G., Epstein, Z., Mosleh, M. ほか (2021). Shifting attention to accuracy can reduce misinformation online. <i>Nature</i>, 592, 590–595.</li>
+<li>Walter, N. &amp; Tukachinsky, R. (2020). A meta-analytic examination of the continued influence of misinformation in the face of correction. <i>Communication Research</i>, 47(2), 155–177.</li>
+<li>Lewandowsky, S. ほか (2020). <i>The Debunking Handbook 2020</i>.</li>
+<li>Daley, D. J. &amp; Kendall, D. G. (1964). Epidemics and rumours. <i>Nature</i>, 204, 1118.（うわさの数理モデルの古典）</li>
+<li>Newman, M. E. J. (2003). Mixing patterns in networks. <i>Physical Review E</i>, 67, 026126.</li>
+<li>Caulfield, M. (2019). SIFT (The Four Moves). 横読み（lateral reading）の手法.</li>
+<li>European External Action Service (EEAS). Reports on Foreign Information Manipulation and Interference (FIMI) Threats.</li>
+<li>Swedish Psychological Defence Agency (Myndigheten för psykologiskt försvar), 2022 年設立.</li>
+</ol>
+</div></section>
+</main>
+<footer>認知戦の解説ツール — 教育・防御目的の簡易モデルです。数値は説明用の仮定値で、現実の予測ではありません。</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const pct = (x, d = 1) => isFinite(x) ? (x * 100 >= 10 ? (x * 100).toFixed(d) : (x * 100).toPrecision(2)) + " %" : "—";
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function fmtPeople(n) { if (!isFinite(n)) return "—"; if (n >= 1e8) return (n / 1e8).toPrecision(3) + " 億人"; if (n >= 1e4) return (n / 1e4).toPrecision(3) + " 万人"; return Math.round(n).toLocaleString("ja-JP") + " 人"; }
+
+/* ================= 例（話のタイプ） ================= */
+const BASE = { Npop: 1000000, seed: 0.1, k: 8, p: 6, dur: 3, bot: 0, amp: 10, days: 60, pv: 0, pe: 25, fcOn: false, fcD: 3, fcR: 10, fcQ: 40, fcQs: 20, fr: 0, rho: 0, ech: false, fA: 20, pMul: 2, hom: 70, fcMul: 0.5 };
+const SCN = [
+  { name: "よくあるうわさ", desc: "身近な話題のうわさ。広がるが数日で関心が薄れる。", s: {} },
+  { name: "感情をあおる偽情報", desc: "怒りや不安を強く刺激する話。信じて広める確率が高く、長く話題になる。", s: { p: 8, dur: 3.5 } },
+  { name: "ボットで増幅された話", desc: "もとの話は広がりにくいが、偽アカウントが大量に発信して押し上げる。", s: { p: 3.5, bot: 0.02, amp: 20 } },
+  { name: "閉じた集団で広がる話", desc: "特定の集団の中でだけ信じられやすく、外からの訂正が届きにくい（2集団モデル）。", s: { p: 4, ech: true, fA: 20, pMul: 3, hom: 80, fcMul: 0.4 } },
+  { name: "災害時のデマ", desc: "不安が大きく、多くの人が情報を求めて頻繁に共有する。速い訂正が重要。", s: { k: 20, p: 5, dur: 1.5 } },
+  { name: "対策をすべて重ねる", desc: "「感情をあおる偽情報」に、予防接種・早い訂正・摩擦・ボット削除を組み合わせた例。", s: { p: 8, dur: 3.5, pv: 40, fcOn: true, fcD: 1, fr: 15, rho: 30, bot: 0.01 } },
+];
+const KEYS = Object.keys(BASE);
+function readP() {
+  const P = {};
+  for (const k of KEYS) { const e = $(k); P[k] = e.type === "checkbox" ? e.checked : (parseFloat(e.value)); if (e.type !== "checkbox" && !isFinite(P[k])) P[k] = BASE[k]; }
+  return P;
+}
+function writeP(P) { for (const k of KEYS) { if (P[k] === undefined) continue; const e = $(k); if (e.type === "checkbox") e.checked = !!P[k]; else e.value = P[k]; } }
+
+/* ================= モデル ================= */
+function groups(P) {
+  if (!P.ech) return [{ f: 1, p: P.p / 100, fcm: 1 }];
+  const fA = clamp(P.fA / 100, 0.01, 0.99);
+  // B の信じる確率を、人口平均が p になるように決める（話のもっともらしさを一定に保つ）
+  const pB = (P.p / 100) / (fA * P.pMul + (1 - fA));
+  return [{ f: fA, p: clamp(pB * P.pMul, 0, 1), fcm: P.fcMul }, { f: 1 - fA, p: clamp(pB, 0, 1), fcm: 1 }];
+}
+function mixing(G, P) {
+  const H = G.length > 1 ? clamp(P.hom / 100, 0, 1) : 0;
+  return G.map((g, i) => G.map((h, j) => (i === j ? H : 0) + (1 - H) * h.f));
+}
+function simulate(P, opt = {}) {
+  const G = groups(P), M = mixing(G, P), n = G.length;
+  const k = P.k, phi = clamp(P.fr / 100, 0, 1), gam = 1 / Math.max(0.05, P.dur);
+  const v = clamp(P.pv / 100, 0, 1), e = clamp(P.pe / 100, 0, 1);
+  const Fr = P.fcOn ? clamp(P.fcR / 100, 0, 1) : 0, q = clamp(P.fcQ / 100, 0, 1), qs = 0.8 * clamp(P.fcQs / 100, 0, 1);
+  const rho = clamp(P.rho / 100, 0, 1), amp = Math.max(0, P.amp);
+  const seed = clamp(P.seed / 100, 0, 0.5);
+  // 状態: 各群 [S,V,I,B,R,C], 最後に X
+  let y = [];
+  G.forEach(g => { const s0 = g.f * seed, rest = g.f - s0; y.push(rest * (1 - v), rest * v, s0, 0, 0, s0); });
+  y.push(clamp(P.bot / 100, 0, 0.5));
+  const T = Math.max(1, P.days), dt = 0.05, nst = Math.round(T / dt), every = 5;
+  const deriv = (t, y) => {
+    const d = new Array(y.length).fill(0), X = y[6 * n];
+    const on = t >= P.fcD;
+    for (let i = 0; i < n; i++) {
+      let lam = 0;
+      for (let j = 0; j < n; j++) lam += M[i][j] * y[6 * j + 2] / G[j].f;
+      lam = k * (1 - phi) * lam + k * amp * X;
+      const S = y[6 * i], V = y[6 * i + 1], I = y[6 * i + 2], B = y[6 * i + 3];
+      const F = on ? Fr * G[i].fcm : 0, pg = G[i].p;
+      const inf = lam * pg * (S + (1 - e) * V);
+      d[6 * i] = -lam * pg * S - F * qs * S;
+      d[6 * i + 1] = -lam * pg * (1 - e) * V - F * qs * V;
+      d[6 * i + 2] = inf - gam * I - F * q * I;
+      d[6 * i + 3] = gam * I - F * q * B;
+      d[6 * i + 4] = F * (qs * (S + V) + q * (I + B));
+      d[6 * i + 5] = inf;
+    }
+    d[6 * n] = -rho * X;
+    return d;
+  };
+  const out = { t: [], I: [], B: [], R: [], C: [], U: [], Cg: G.map(() => []), G };
+  const rec = (t, y) => {
+    let I = 0, B = 0, R = 0, C = 0, U = 0;
+    for (let i = 0; i < n; i++) { U += y[6 * i] + y[6 * i + 1]; I += y[6 * i + 2]; B += y[6 * i + 3]; R += y[6 * i + 4]; C += y[6 * i + 5]; out.Cg[i].push(y[6 * i + 5] / G[i].f); }
+    out.t.push(t); out.I.push(I); out.B.push(B); out.R.push(R); out.C.push(C); out.U.push(U);
+  };
+  rec(0, y);
+  const add = (a, b, s) => a.map((x, i) => x + s * b[i]);
+  for (let s = 0; s < nst; s++) {
+    const t = s * dt;
+    const k1 = deriv(t, y), k2 = deriv(t + dt / 2, add(y, k1, dt / 2)), k3 = deriv(t + dt / 2, add(y, k2, dt / 2)), k4 = deriv(t + dt, add(y, k3, dt));
+    y = y.map((x, i) => Math.max(0, x + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i])));
+    if ((s + 1) % every === 0 || s === nst - 1) rec((s + 1) * dt, y);
+  }
+  // 指標
+  let pk = 0, pkT = 0; out.I.forEach((x, i) => { if (x > pk) { pk = x; pkT = out.t[i]; } });
+  const L = out.t.length - 1;
+  out.peak = pk; out.peakT = pkT; out.total = out.C[L]; out.still = out.I[L] + out.B[L]; out.corr = out.R[L];
+  // 半分に達した日
+  out.t50 = NaN; for (let i = 0; i <= L; i++) if (out.C[i] >= out.total / 2) { out.t50 = out.t[i]; break; }
+  out.R0 = repro(P, G, M, 0, v, e, phi, gam, q);
+  out.Rfc = P.fcOn ? repro(P, G, M, Fr, v, e, phi, gam, q) : NaN;
+  out.R0raw = repro(P, G, M, 0, 0, e, 0, gam, q);
+  out.vstar = (out.R0raw > 1 && e > 0) ? (1 - 1 / repro(P, G, M, 0, 0, e, phi, gam, q)) / e : (out.R0raw > 1 ? Infinity : 0);
+  return out;
+}
+function repro(P, G, M, Fr, v, e, phi, gam, q) {
+  const n = G.length, s = 1 - v * e;
+  const K = G.map((g, i) => G.map((h, j) => P.k * (1 - phi) * M[i][j] * g.p * s * (g.f / h.f) / (gam + Fr * h.fcm * q)));
+  if (n === 1) return K[0][0];
+  const a = K[0][0], b = K[0][1], c = K[1][0], d = K[1][1];
+  const tr = a + d, det = a * d - b * c;
+  return tr / 2 + Math.sqrt(Math.max(0, tr * tr / 4 - det));
+}
+function noMeasures(P) { return Object.assign({}, P, { pv: 0, fcOn: false, fr: 0, rho: 0 }); }
+
+/* ================= グラフ ================= */
+function setupCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth || c.parentElement.clientWidth || 600, h = +c.getAttribute("height");
+  c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.height = h + "px";
+  const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); return { x, w, h };
+}
+function niceMax(v) { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; }
+function lineChart(cid, tid, xs, series, o = {}) {
+  const c = $(cid); const { x, w, h } = setupCanvas(c);
+  const pad = { l: 52, r: 14, t: 10, b: 34 };
+  const xmax = o.xmax ?? xs[xs.length - 1], xmin = o.xmin ?? 0;
+  let ymax = 0; series.forEach(s => s.y.forEach(v => { if (isFinite(v) && v > ymax) ymax = v; }));
+  ymax = niceMax(ymax * 1.05);
+  const X = v => pad.l + (v - xmin) / (xmax - xmin) * (w - pad.l - pad.r), Y = v => h - pad.b - v / ymax * (h - pad.t - pad.b);
+  x.clearRect(0, 0, w, h); x.font = "12px system-ui, sans-serif"; x.lineWidth = 1;
+  x.strokeStyle = css("--grid"); x.fillStyle = css("--text-secondary");
+  for (let i = 0; i <= 5; i++) { const v = ymax * i / 5, yy = Y(v); x.beginPath(); x.moveTo(pad.l, yy); x.lineTo(w - pad.r, yy); x.stroke(); x.textAlign = "right"; x.fillText((o.yfmt || (q => (q * 100).toFixed(q * 100 < 10 && ymax < 0.1 ? 1 : 0) + "%"))(v), pad.l - 6, yy + 4); }
+  const nt = o.nt || 6; x.textAlign = "center";
+  for (let i = 0; i <= nt; i++) { const v = xmin + (xmax - xmin) * i / nt; x.fillText(Math.round(v * 10) / 10 + (o.xunit || ""), X(v), h - pad.b + 16); }
+  if (o.xlab) { x.fillText(o.xlab, (pad.l + w - pad.r) / 2, h - 4); }
+  if (o.vline !== undefined && isFinite(o.vline)) { x.strokeStyle = css("--text-secondary"); x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(o.vline), pad.t); x.lineTo(X(o.vline), h - pad.b); x.stroke(); x.setLineDash([]); x.textAlign = "left"; x.fillText(o.vlab || "", X(o.vline) + 4, pad.t + 12); }
+  series.forEach(s => { x.strokeStyle = s.c; x.lineWidth = s.w || 2; x.setLineDash(s.dash ? [5, 4] : []); x.beginPath(); s.y.forEach((v, i) => { const px = X(xs[i]), py = Y(v); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); });
+  x.setLineDash([]);
+  const tt = $(tid);
+  c.onmousemove = ev => {
+    const r = c.getBoundingClientRect(), mx = ev.clientX - r.left, xv = xmin + (mx - pad.l) / (w - pad.l - pad.r) * (xmax - xmin);
+    if (xv < xmin || xv > xmax) { tt.style.display = "none"; return; }
+    let bi = 0, bd = Infinity; xs.forEach((v, i) => { const d = Math.abs(v - xv); if (d < bd) { bd = d; bi = i; } });
+    tt.innerHTML = `<b>${(o.xname || "")}${Math.round(xs[bi] * 10) / 10}${o.xunit || ""}</b><br>` + series.map(s => `<span style="color:${s.c}">●</span> ${s.n}：${(o.tfmt || pct)(s.y[bi])}`).join("<br>");
+    tt.style.display = "block"; tt.style.left = Math.min(mx + 12, w - 200) + "px"; tt.style.top = "10px";
+  };
+  c.onmouseleave = () => tt.style.display = "none";
+}
+
+/* ================= ① 表示 ================= */
+let scnIdx = 0;
+function tile(lab, val, sub, main) { return `<div class="tile${main ? " main" : ""}"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`; }
+function update() {
+  const P = readP(), r = simulate(P), r0 = simulate(noMeasures(P));
+  const N = P.Npop;
+  const Rtxt = isFinite(r.Rfc) ? `${r.R0.toFixed(2)} → ${r.Rfc.toFixed(2)}` : r.R0.toFixed(2);
+  $("hero").innerHTML =
+    tile("累計で信じた人", pct(r.total), `${fmtPeople(r.total * N)}（対策なし ${pct(r0.total)}）`, true) +
+    tile("同時に広めていた人（最大）", pct(r.peak), `${fmtPeople(r.peak * N)}・${r.peakT.toFixed(1)} 日目`) +
+    tile("最終日にまだ信じている人", pct(r.still), `${fmtPeople(r.still * N)}（訂正を受け入れた人 ${pct(r.corr)}）`) +
+    tile("再生産数 R", Rtxt, isFinite(r.Rfc) ? "訂正前 → 訂正開始後（1 人が広める人数）" : "1 人の拡散者が平均何人に広めるか");
+  const ms = [];
+  const red = r0.total > 0 ? 1 - r.total / r0.total : 0;
+  if (r.R0 > 1) ms.push(["warn", "⚠", `再生産数が 1 を超えているので、人から人へ広がり続けます${isFinite(r.Rfc) && r.Rfc < 1 ? "。訂正が始まると 1 を下回り、広がりは縮みます" : ""}。`]);
+  else ms.push(["info", "ℹ", `再生産数が 1 未満なので、人から人へは広がり続けません${P.bot > 0 ? "（ボットの発信が続く間は新たに信じる人が出ます）" : ""}。`]);
+  if (red > 0.005) ms.push(["info", "✓", `対策によって、累計で信じた人が対策なしより <b>${pct(red, 0)}</b> 減りました。`]);
+  if (isFinite(r.vstar) && r.vstar > 0 && r.R0raw > 1) ms.push(["info", "🛡", r.vstar <= 1 ? `プレバンキングだけで R を 1 未満にするには、人口の約 <b>${pct(r.vstar, 0)}</b> が手口を学ぶ必要があります（信じにくくなる度合い ${P.pe}% のとき）。` : `信じにくくなる度合いが ${P.pe}% では、全員が学んでもプレバンキングだけでは R を 1 未満にできません。ほかの対策と重ねる必要があります。`]);
+  if (P.fcOn && r.t50 < P.fcD) ms.push(["warn", "⏱", `訂正が出る（${P.fcD} 日目）より前に、最終的に信じる人の半分以上が信じてしまっています。訂正を早めるのが効果的です。`]);
+  if (P.bot > 0 && P.rho === 0) ms.push(["warn", "🤖", "ボットが削除されないまま発信を続けています。ボット削除を入れて違いを見てください。"]);
+  $("msgs").innerHTML = ms.map(m => `<li class="${m[0]}"><span class="ic">${m[1]}</span>${m[2]}</li>`).join("");
+  const S = [
+    { n: "信じて広めている", y: r.I, c: css("--series-2"), w: 2.5 },
+    { n: "信じたまま広めていない", y: r.B, c: css("--warn") },
+    { n: "訂正を受け入れた", y: r.R, c: css("--series-1") },
+    { n: "累計で信じた", y: r.C, c: css("--bad"), w: 2.5 },
+    { n: "累計（対策なし）", y: r0.C, c: css("--text-secondary"), dash: true },
+  ];
+  $("legSim").innerHTML = S.map(s => `<span class="${s.dash ? "dash" : ""}" style="--c:${s.c}">${s.n}</span>`).join("");
+  lineChart("cSim", "ttSim", r.t, S, { xunit: "日", xlab: "日数", vline: P.fcOn ? P.fcD : undefined, vlab: "訂正開始" });
+  if (P.ech) {
+    $("grpPanel").classList.remove("hidden");
+    const L = r.t.length - 1;
+    $("grpOut").innerHTML = `<div class="bars">` + [["集団A（信じやすい層・" + P.fA + "%）", r.Cg[0][L]], ["集団B（そのほか）", r.Cg[1][L]]].map(([n, v]) => `<div>${n}</div><div><div class="bar" style="width:${(v * 100).toFixed(1)}%"></div></div><div class="n">${pct(v)}</div>`).join("") + `</div><p class="small">集団の中での割合です。同じ集団どうしでつながる度合いを上げると、集団Aの中に偽情報がとどまり、訂正も届きにくくなります。</p>`;
+  } else $("grpPanel").classList.add("hidden");
+  drawFlow(P, r);
+  saveState();
+}
+function drawFlow(P, r) {
+  const v = P.pv / 100;
+  $("flowFig").innerHTML = `<svg viewBox="0 0 760 120" style="width:100%"><g font-size="13" text-anchor="middle">
+  <rect x="5" y="30" width="150" height="50" rx="8" fill="var(--surface-2)" stroke="var(--border)"/><text x="80" y="52" class="svgt">まだ見ていない</text><text x="80" y="70" class="svgs" font-size="11.5">うち学んだ人 ${(v * 100).toFixed(0)}%</text>
+  <rect x="230" y="30" width="150" height="50" rx="8" fill="var(--surface-2)" stroke="var(--series-2)" stroke-width="2"/><text x="305" y="52" class="svgt">信じて広める</text><text x="305" y="70" class="svgs" font-size="11.5">最大 ${pct(r.peak)}</text>
+  <rect x="455" y="5" width="150" height="46" rx="8" fill="var(--surface-2)" stroke="var(--warn)"/><text x="530" y="26" class="svgt">信じたまま</text><text x="530" y="43" class="svgs" font-size="11.5">平均 ${P.dur} 日で移る</text>
+  <rect x="455" y="66" width="150" height="46" rx="8" fill="var(--surface-2)" stroke="var(--accent)"/><text x="530" y="87" class="svgt">訂正を受け入れた</text><text x="530" y="104" class="svgs" font-size="11.5">${P.fcOn ? P.fcD + " 日目から" : "訂正なし"}</text>
+  <g stroke="currentColor" stroke-width="1.6" fill="none"><line x1="157" y1="55" x2="226" y2="55"/><line x1="382" y1="48" x2="451" y2="30"/><line x1="382" y1="62" x2="451" y2="88"/><line x1="530" y1="53" x2="530" y2="64"/></g>
+  <text x="192" y="47" class="svgs" font-size="11">${P.k}人/日×${P.p}%</text>
+  <text x="690" y="40" class="svgs" font-size="11.5" text-anchor="middle">R = ${r.R0.toFixed(2)}</text><text x="690" y="58" class="svgs" font-size="11" text-anchor="middle">${r.R0 > 1 ? "広がり続ける" : "自然に縮む"}</text>
+  </g></svg>`;
+}
+
+/* ================= ② 比較 ================= */
+const DEF = { pv: 40, fcD: 2, fcR: 10, fr: 15, rho: 30 };
+function updateCmp() {
+  const P = readP(), none = noMeasures(P);
+  const pv = P.pv > 0 ? P.pv : DEF.pv, fr = P.fr > 0 ? P.fr : DEF.fr, rho = P.rho > 0 ? P.rho : DEF.rho, fcR = P.fcR > 0 ? P.fcR : DEF.fcR;
+  const fcD = P.fcOn ? P.fcD : DEF.fcD;
+  const sc = [
+    ["対策なし", none, ""],
+    ["プレバンキング", Object.assign({}, none, { pv }), `人口の ${pv}% が学ぶ（効果 ${P.pe}%）`],
+    ["ファクトチェック・訂正", Object.assign({}, none, { fcOn: true, fcD, fcR }), `${fcD} 日目から、1日 ${fcR}% に届く`],
+    ["共有前の確認（摩擦）", Object.assign({}, none, { fr }), `共有 ${fr}% 減`],
+    ["ボット削除", Object.assign({}, none, { rho }), P.bot > 0 ? `1日 ${rho}% 削除` : "（ボットなしの設定なので効果なし）"],
+    ["すべて重ねる", Object.assign({}, none, { pv, fcOn: true, fcD, fcR, fr, rho }), "上の4つを同時に"],
+    ["①の現在の設定", P, ""],
+  ];
+  const res = sc.map(s => [s[0], simulate(s[1]), s[2]]);
+  const base = res[0][1].total, mx = Math.max(...res.map(r => r[1].total), 1e-9);
+  $("cmpBars").innerHTML = `<div class="bars">` + res.map((r, i) => `<div>${r[0]}</div><div><div class="bar${i === 0 ? " base" : ""}" style="width:${(r[1].total / mx * 100).toFixed(1)}%"></div></div><div class="n">${pct(r[1].total)}</div>`).join("") + `</div>`;
+  $("cmpTable").innerHTML = `<table><tr><th>対策</th><th>条件</th><th class="n">累計</th><th class="n">対策なし比</th><th class="n">最大拡散者</th><th class="n">ピーク日</th><th class="n">R</th></tr>` +
+    res.map(r => `<tr><td>${r[0]}</td><td class="small">${r[2]}</td><td class="n">${pct(r[1].total)}</td><td class="n">${base > 0 && 1 - r[1].total / base > 0.005 ? "−" + pct(1 - r[1].total / base, 0) : "±0 %"}</td><td class="n">${pct(r[1].peak)}</td><td class="n">${r[1].peakT.toFixed(1)}</td><td class="n">${(isFinite(r[1].Rfc) ? r[1].Rfc : r[1].R0).toFixed(2)}</td></tr>`).join("") + `</table><p class="small">R は訂正があるときは訂正開始後の値。</p>`;
+  // 感度
+  const ref = simulate(P).total;
+  const items = [["k", "1日に届ける人数"], ["p", "信じて広める確率"], ["dur", "広める平均日数"], ["seed", "最初の拡散者"]];
+  if (P.bot > 0) items.push(["amp", "ボットの発信量"]);
+  if (P.pv > 0) items.push(["pv", "事前に学んだ人"]);
+  if (P.fcOn) { items.push(["fcD", "訂正までの日数"], ["fcR", "訂正が届く割合"], ["fcQ", "訂正の受け入れ率"]); }
+  if (P.fr > 0) items.push(["fr", "摩擦"]);
+  if (P.ech) items.push(["hom", "同じ集団でつながる度合い"]);
+  const lim = { p: 100, pv: 100, fcR: 100, fcQ: 100, fr: 100, hom: 100 };
+  const tor = items.map(([key, nm]) => {
+    const lo = Object.assign({}, P), hi = Object.assign({}, P);
+    lo[key] = P[key] * 0.5; hi[key] = Math.min(lim[key] || Infinity, P[key] * 2);
+    return { nm, lo: simulate(lo).total, hi: simulate(hi).total };
+  }).sort((a, b) => Math.abs(b.hi - b.lo) - Math.abs(a.hi - a.lo));
+  const span = Math.max(...tor.map(t => Math.max(Math.abs(t.lo - ref), Math.abs(t.hi - ref))), 1e-6);
+  const pos = v => 50 + (v - ref) / span * 48;
+  $("tor").innerHTML = `<div class="tor">` + tor.map(t => {
+    const seg = (v, cl) => { const a = Math.min(50, pos(v)), b = Math.max(50, pos(v)); return `<div class="${cl}" style="left:${a}%;width:${b - a}%"></div>`; };
+    return `<div>${t.nm}<br><span class="tv">½倍 ${pct(t.lo)} / 2倍 ${pct(t.hi)}</span></div><div class="track">${seg(t.lo, "lo")}${seg(t.hi, "hi")}<div class="mid"></div></div>`;
+  }).join("") + `</div><div class="legend" style="margin-top:6px"><span style="--c:${css("--series-3")}">½ 倍にしたとき</span><span style="--c:${css("--series-2")}">2 倍にしたとき</span><span>中央の線 = 現在 ${pct(ref)}</span></div>`;
+  // 訂正の早さ
+  const ds = [], dy = [], dy2 = [];
+  for (let d = 0; d <= 14; d += 0.5) { ds.push(d); dy.push(simulate(Object.assign({}, P, { fcOn: true, fcD: d, fcR })).total); dy2.push(simulate(Object.assign({}, P, { fcOn: true, fcD: d, fcR: Math.min(100, fcR * 2) })).total); }
+  lineChart("cDelay", "ttDelay", ds, [{ n: `訂正が1日 ${fcR}% に届く`, y: dy, c: css("--series-1") }, { n: `届く割合 2 倍（${Math.min(100, fcR * 2)}%）`, y: dy2, c: css("--series-3") }, { n: "訂正なし", y: ds.map(() => simulate(Object.assign({}, P, { fcOn: false })).total), c: css("--text-secondary"), dash: true }], { xunit: "日", xname: "訂正まで ", xlab: "訂正が出るまでの日数", nt: 7 });
+  // 予防接種
+  const vs = [], vy = [];
+  for (let vv = 0; vv <= 100; vv += 2.5) { vs.push(vv); vy.push(simulate(Object.assign({}, P, { pv: vv })).total); }
+  const r = simulate(P);
+  lineChart("cVac", "ttVac", vs, [{ n: "累計で信じた", y: vy, c: css("--series-3") }], { xunit: "%", xname: "学んだ人 ", xlab: "事前に手口を学んだ人の割合", xmax: 100, nt: 4, vline: (isFinite(r.vstar) && r.vstar > 0 && r.vstar <= 1) ? r.vstar * 100 : undefined, vlab: "R=1 の境目" });
+}
+
+/* ================= ③ チェックリスト ================= */
+const CHK = [
+  ["内容", "強い怒り・恐怖・驚きを感じさせる言い回しが多い", 2],
+  ["内容", "「拡散希望」「今すぐ広めて」「消される前に」と共有を急がせる", 2],
+  ["内容", "出典・日時・場所がはっきりしない、または確認できない", 2],
+  ["内容", "特定の集団や人をひとくくりにして非難している", 1.5],
+  ["内容", "「マスコミは報じない」「専門家は隠している」と、ほかの情報源を最初から否定する", 1.5],
+  ["内容", "画像や動画が、主張している出来事のものか確かめられない", 1.5],
+  ["発信元", "発信者が誰か分からない・最近作られたアカウント", 1.5],
+  ["発信元", "公的機関や報道機関に似せた名前・ロゴだが、公式とは違う", 2],
+  ["発信元", "同じ発信者が短時間に大量の投稿をしている", 1],
+  ["広まり方", "よく似た文面が、多くのアカウントからほぼ同時に投稿されている", 2],
+  ["広まり方", "信頼できる複数の報道機関・公的機関がまだ伝えていない", 1.5],
+  ["広まり方", "自分の考えに都合がよく、すぐに信じたくなる", 1],
+];
+function renderChk() {
+  let g = "";
+  $("checks").innerHTML = CHK.map((c, i) => { const h = c[0] !== g ? `<div class="sgrp"><b>${c[0]}</b></div>` : ""; g = c[0]; return h + `<label id="cl${i}"><input type="checkbox" data-i="${i}"><span>${c[1]}</span><span class="w">+${c[2]}</span></label>`; }).join("");
+  document.querySelectorAll("#checks input").forEach(e => e.onchange = scoreChk);
+  scoreChk();
+}
+function scoreChk() {
+  let s = 0, n = 0; const tot = CHK.reduce((a, c) => a + c[2], 0);
+  document.querySelectorAll("#checks input").forEach(e => { const i = +e.dataset.i; $("cl" + i).classList.toggle("on", e.checked); if (e.checked) { s += CHK[i][2]; n++; } });
+  const f = Math.min(1, s / (tot * 0.5));
+  $("pin").style.left = (f * 100) + "%";
+  const lv = s === 0 ? ["—", "当てはまる項目をチェックしてください。"] : s < 3 ? ["低め", "大きな危険信号は少なめ。それでも共有前に出典は確認しましょう。"] : s < 6 ? ["中くらい", "立ち止まって確かめるべき特徴があります。SIFT の手順で確認を。"] : ["高い", "偽情報や情報操作によく見られる特徴が多くあります。共有せず、複数の信頼できる情報源で確かめてください。"];
+  $("chkVal").textContent = lv[0]; $("chkSub").textContent = `${n} 項目・スコア ${s}　${lv[1]}`;
+}
+
+/* ================= 解説の図 ================= */
+function drawDocFigs() {
+  // エコーチェンバー
+  let svg = "", seedR = 7;
+  const rnd = () => { seedR = (seedR * 9301 + 49297) % 233280; return seedR / 233280; };
+  const pts = (cx, cy, rad, nn) => Array.from({ length: nn }, (_, i) => { const a = i / nn * 2 * Math.PI + rnd() * 0.4, r = rad * (0.35 + 0.65 * rnd()); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+  const A = pts(210, 115, 80, 22);
+  for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) if (rnd() < 0.12) svg += `<line x1="${A[i][0]}" y1="${A[i][1]}" x2="${A[j][0]}" y2="${A[j][1]}" stroke="var(--border)"/>`;
+  A.forEach((p, i) => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="${i % 4 === 0 ? "var(--series-2)" : i % 3 === 0 ? "var(--series-1)" : "var(--surface-2)"}" stroke="var(--text-secondary)"/>`);
+  const C1 = pts(560, 115, 55, 12), C2 = pts(730, 115, 55, 12);
+  [C1, C2].forEach(C => { for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) if (rnd() < 0.35) svg += `<line x1="${C[i][0]}" y1="${C[i][1]}" x2="${C[j][0]}" y2="${C[j][1]}" stroke="var(--border)"/>`; });
+  svg += `<line x1="${C1[2][0]}" y1="${C1[2][1]}" x2="${C2[7][0]}" y2="${C2[7][1]}" stroke="var(--border)" stroke-dasharray="3 3"/>`;
+  svg += `<circle cx="560" cy="115" r="70" fill="none" stroke="var(--series-2)" stroke-dasharray="5 4"/><circle cx="730" cy="115" r="70" fill="none" stroke="var(--border)" stroke-dasharray="5 4"/>`;
+  C1.forEach((p, i) => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="${i % 4 === 3 ? "var(--surface-2)" : "var(--series-2)"}" stroke="var(--text-secondary)"/>`);
+  C2.forEach((p, i) => svg += `<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="${i % 3 === 0 ? "var(--series-1)" : "var(--surface-2)"}" stroke="var(--text-secondary)"/>`);
+  $("dotsA").innerHTML = svg;
+  // スイスチーズ
+  const L = [["個人", "プレバンキング・リテラシー"], ["プラットフォーム", "摩擦・ボット削除"], ["報道・市民社会", "ファクトチェック"], ["政府", "迅速な公式発信"]];
+  let ch = "";
+  L.forEach((l, i) => {
+    const x = 170 + i * 160;
+    ch += `<path d="M${x} 40 L${x + 60} 25 L${x + 60} 175 L${x} 190 Z" fill="#f2c94c" fill-opacity="0.55" stroke="#b8901c"/>`;
+    const holes = [[0.3, 0.25], [0.7, 0.6], [0.45, 0.8], [0.2, 0.55]].map(([a, b], k) => [(a + i * 0.13 + k * 0.05) % 1, (b + i * 0.21) % 1]);
+    holes.forEach(([a, b]) => { const hx = x + 12 + a * 36, hy = 50 + b * 120 - a * 10; ch += `<ellipse cx="${hx}" cy="${hy}" rx="7" ry="10" fill="var(--bg)" stroke="#b8901c"/>`; });
+    ch += `<text x="${x + 30}" y="210" class="svgt" font-weight="700">${l[0]}</text><text x="${x + 30}" y="228" class="svgs" font-size="11.5">${l[1]}</text>`;
+  });
+  ch += `<text x="70" y="70" class="svgt">偽情報</text>`;
+  ch += `<g stroke="var(--series-2)" stroke-width="2.5" fill="none" marker-end="url(#ar3)"><line x1="40" y1="90" x2="320" y2="92"/><line x1="40" y1="120" x2="480" y2="128"/><line x1="40" y1="150" x2="190" y2="150"/></g>`;
+  ch += `<text x="800" y="110" class="svgs" font-size="12">ほとんど</text><text x="800" y="126" class="svgs" font-size="12">届かない</text>`;
+  $("cheese").innerHTML = ch;
+}
+
+/* ================= 共通 ================= */
+const STORE = "cognitive-warfare-tool-v1";
+function saveState() { try { localStorage.setItem(STORE, JSON.stringify({ p: readP(), scn: scnIdx })); } catch (e) { } }
+function loadState() { try { return JSON.parse(localStorage.getItem(STORE)); } catch (e) { return null; } }
+let timer;
+function schedule() { clearTimeout(timer); timer = setTimeout(() => { markScn(-1); update(); }, 80); }
+function markScn(i) { scnIdx = i; document.querySelectorAll("#scnBtns button").forEach((b, j) => b.classList.toggle("active", j === i)); $("scnDesc").textContent = i >= 0 ? SCN[i].desc : "（数値を変更しました）"; }
+function loadScn(i) { const P = Object.assign({}, BASE, SCN[i].s); writeP(P); $("advEch").open = !!P.ech; markScn(i); update(); }
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "sim") update();
+  if (name === "cmp") setTimeout(updateCmp, 20);
+}
+function init() {
+  $("scnBtns").innerHTML = SCN.map((s, i) => `<button data-i="${i}">${s.name}</button>`).join("");
+  document.querySelectorAll("#scnBtns button").forEach(b => b.onclick = () => loadScn(+b.dataset.i));
+  document.querySelectorAll("#inputs input").forEach(e => { e.addEventListener("input", schedule); e.addEventListener("change", schedule); });
+  $("btnReset").onclick = () => loadScn(0);
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  $("chkClear").onclick = () => { document.querySelectorAll("#checks input").forEach(e => e.checked = false); scoreChk(); };
+  renderChk(); drawDocFigs();
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => showTab(document.querySelector(".tab.active").id.slice(4)), 200); });
+  const st = loadState();
+  if (st && st.p) { writeP(Object.assign({}, BASE, st.p)); $("advEch").open = !!st.p.ech; if (st.scn >= 0 && SCN[st.scn]) markScn(st.scn); else markScn(-1); update(); }
+  else loadScn(0);
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
