@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>レーダー探知距離計算ツール（レーダー方程式）</title>
+<meta name="claude:search" content="レーダー方程式でレーダーの探知距離を計算する日本語のインタラクティブ計算ツール。パルス、パルス圧縮、パルスドップラー、FMCW、CWの各方式について、アンテナ種類・周波数・PRF・RCSを入力すると探知距離、SNRと探知確率のグラフ、アンテナパターンを表示する。図解つきの解説ページと方式比較も備える。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+details.adv{border:1px solid var(--border);border-radius:8px;margin-top:8px;background:var(--surface-1)}
+details.adv>summary{padding:8px 10px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::before{content:"▸";color:var(--accent);margin-right:2px}
+details.adv[open]>summary::before{content:"▾"}
+details.adv>summary{justify-content:flex-start}
+details.adv .badge{margin-left:auto}
+.advbody{padding:0 10px 10px}
+.badge{font-size:11.5px;padding:1px 8px;border-radius:10px;background:var(--surface-2);color:var(--text-secondary);font-weight:600;white-space:nowrap}
+.badge.on{background:var(--accent);color:#fff}
+.toolbar{padding:8px 10px}
+.tbrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tbrow .btn{padding:5px 10px;font-size:12.5px}
+#ioText{width:100%;margin:6px 0;font-family:var(--mono);font-size:12px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary)}
+details.advpanel>summary{cursor:pointer;padding:2px 0}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>📡 レーダー探知距離計算ツール</h1>
+  <p>レーダー方程式にもとづき、レーダー方式・アンテナ・周波数・パルス繰り返し周波数（PRF）・RCS などから「どこまで見えるか」を計算します。サーバー不要、このファイル1つで動作します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="calc" class="active">① 計算ツール</button>
+    <button data-tab="compare">② 方式比較</button>
+    <button data-tab="learn">③ やさしい解説（図解）</button>
+    <button data-tab="ref">④ 計算式・補正・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ===================== 計算ツール ===================== -->
+<section class="tab active" id="tab-calc">
+<div class="layout">
+<div id="inputs">
+  <div class="panel toolbar">
+    <div class="tbrow">
+      <button class="btn ghost" id="btnSave" title="今の設定をファイル（JSON）に保存">設定を保存</button>
+      <button class="btn ghost" id="btnLoad" title="保存した設定ファイルを読み込む">設定を読込</button>
+      <button class="btn ghost" id="btnCsv" title="距離ごとのSNR・探知確率などをCSVで出力">CSV出力</button>
+      <button class="btn ghost" id="btnA" title="今の条件を比較用Aとして記録">条件Aに記録</button>
+      <button class="btn ghost" id="btnB" title="今の条件を比較用Bとして記録">条件Bに記録</button>
+      <input type="file" id="fileLoad" accept=".json,application/json" class="hidden">
+    </div>
+    <details id="dText"><summary class="small">ファイルが使えないとき：設定・CSVの文字列をコピー／貼り付け</summary>
+      <textarea id="ioText" rows="5" placeholder="ここに設定(JSON)やCSVが表示されます。設定のJSONを貼り付けて「適用」も可能です。"></textarea>
+      <div class="tbrow"><button class="btn ghost" id="btnCopy">コピー</button><button class="btn ghost" id="btnApply">貼り付けた設定を適用</button><span class="small" id="ioMsg"></span></div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">0</span>代表例（プリセット）から始める</h2>
+    <div class="full"><select id="preset"></select></div>
+    <div class="small" style="margin-top:4px">数値は公開資料をもとにした代表的な値や推定値です。実機の性能を示すものではありません。</div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">1</span>レーダー方式</h2>
+    <div class="typebtns" id="typebtns">
+      <button data-type="pulse">パルス</button>
+      <button data-type="pc">パルス圧縮</button>
+      <button data-type="pd">パルスドップラー</button>
+      <button data-type="fmcw">FMCW</button>
+      <button data-type="cw">CWドップラー</button>
+    </div>
+    <div class="typedesc" id="typedesc"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">2</span>送信機と波形</h2>
+    <div class="row"><label>周波数<span class="hint" id="bandname"></span></label><div class="pair"><input id="f" type="number" step="any" value="9.4"><select disabled><option>GHz</option></select></div></div>
+    <div class="row"><label><span id="ptlabel">尖頭送信電力</span> P<sub>t</sub><span class="hint" id="pthint">パルス送信中の電力</span></label><div class="pair"><input id="pt" type="number" step="any" value="25"><select id="ptUnit"><option>mW</option><option>W</option><option selected>kW</option><option>MW</option><option>dBm</option></select></div></div>
+    <div data-show="pulse pc pd">
+      <div class="row"><label>パルス幅 τ<span class="hint">1発のパルスの長さ</span></label><div class="pair"><input id="tau" type="number" step="any" value="1"><select disabled><option>μs</option></select></div></div>
+      <div class="row"><label>パルス繰り返し周波数 PRF<span class="hint">1秒あたりのパルス数</span></label><div class="pair"><input id="prf" type="number" step="any" value="1000"><select disabled><option>Hz</option></select></div></div>
+      <div class="row" data-show="pc pd"><label>変調帯域幅 B（パルス圧縮）<span class="hint">0 なら圧縮なし（B=1/τ）</span></label><div class="pair"><input id="pcB" type="number" step="any" value="0"><select disabled><option>MHz</option></select></div></div>
+      <div class="row"><label>積分するパルス数の決め方</label><select id="nMode"><option value="direct">直接入力</option><option value="scan">アンテナ回転から計算</option><option value="cpi">CPI（観測時間）から計算</option></select></div>
+      <div class="row" data-nmode="direct"><label>パルス数 N</label><input id="nDirect" type="number" step="1" value="10"></div>
+      <div class="row" data-nmode="scan"><label>アンテナ回転数<span class="hint">ビームが目標を横切る間のパルス数を計算</span></label><div class="pair"><input id="rpm" type="number" step="any" value="24"><select disabled><option>rpm</option></select></div></div>
+      <div class="row" data-nmode="cpi"><label>CPI（コヒーレント処理時間）</label><div class="pair"><input id="cpi" type="number" step="any" value="10"><select disabled><option>ms</option></select></div></div>
+      <div class="row"><label>積分方式<span class="hint">位相をそろえて足すか、振幅だけ足すか</span></label><select id="integ"><option value="noncoh">非コヒーレント積分</option><option value="coh">コヒーレント積分</option></select></div>
+    </div>
+    <div data-show="fmcw">
+      <div class="row"><label>掃引帯域幅 B<span class="hint">周波数を変化させる幅</span></label><div class="pair"><input id="fmB" type="number" step="any" value="300"><select disabled><option>MHz</option></select></div></div>
+      <div class="row"><label>チャープ時間 T<sub>c</sub><span class="hint">1回の掃引にかける時間</span></label><div class="pair"><input id="fmTc" type="number" step="any" value="50"><select disabled><option>μs</option></select></div></div>
+      <div class="row"><label>チャープ数 N（1フレーム）</label><input id="fmN" type="number" step="1" value="128"></div>
+      <div class="row"><label>最大ビート周波数（IF帯域）<span class="hint">受信機・ADCで扱える上限</span></label><div class="pair"><input id="fmIF" type="number" step="any" value="10"><select disabled><option>MHz</option></select></div></div>
+    </div>
+    <div data-show="cw">
+      <div class="row"><label>観測時間（ドウェル）T<span class="hint">ドップラーフィルタ帯域 = 1/T</span></label><div class="pair"><input id="cwT" type="number" step="any" value="10"><select disabled><option>ms</option></select></div></div>
+    </div>
+    <div class="derived" id="wfDerived"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">3</span>アンテナ</h2>
+    <div class="row"><label>アンテナの種類</label>
+      <select id="antType">
+        <option value="parabola">パラボラ（円形開口）</option>
+        <option value="rect">平面アンテナ／スロットアレイ（矩形開口）</option>
+        <option value="horn">ホーンアンテナ</option>
+        <option value="array">フェーズドアレイ（素子数で指定）</option>
+        <option value="yagi">八木・宇田アンテナ</option>
+        <option value="patch">パッチアンテナ（単体）</option>
+        <option value="dipole">半波長ダイポール</option>
+        <option value="direct">直接入力（利得・ビーム幅）</option>
+      </select></div>
+    <div data-ant="parabola">
+      <div class="row"><label>開口直径 D</label><div class="pair"><input id="antD" type="number" step="any" value="1.2"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>開口分布（テーパ）<span class="hint">端を弱くするとサイドローブ↓・ビーム幅↑</span></label><select id="circTaper"><option value="0">一様分布</option><option value="1" selected>放物テーパ (1−r²)</option><option value="2">放物2乗 (1−r²)²</option></select></div>
+    </div>
+    <div data-ant="rect horn">
+      <div class="row"><label>開口の横幅 a（方位方向）</label><div class="pair"><input id="antA" type="number" step="any" value="2.4"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>開口の高さ b（仰角方向）</label><div class="pair"><input id="antB" type="number" step="any" value="0.12"><select disabled><option>m</option></select></div></div>
+    </div>
+    <div data-ant="rect">
+      <div class="row"><label>開口分布（テーパ）</label><select id="rectTaper"><option value="0">一様分布</option><option value="1" selected>コサイン分布</option></select></div>
+    </div>
+    <div data-ant="parabola rect horn">
+      <div class="row"><label>開口効率 η<span class="hint">パラボラ 0.5〜0.7、ホーン約0.5</span></label><input id="antEta" type="number" step="any" value="0.55"></div>
+    </div>
+    <div data-ant="array">
+      <div class="row"><label>横方向素子数 N<sub>x</sub></label><input id="arrNx" type="number" step="1" value="32"></div>
+      <div class="row"><label>縦方向素子数 N<sub>y</sub></label><input id="arrNy" type="number" step="1" value="32"></div>
+      <div class="row"><label>素子間隔 d<span class="hint">波長の何倍か（通常0.5〜0.7）</span></label><div class="pair"><input id="arrD" type="number" step="any" value="0.5"><select disabled><option>λ</option></select></div></div>
+      <div class="row"><label>ビーム走査角 θ<sub>s</sub><span class="hint">正面からの電子走査角</span></label><div class="pair"><input id="arrScan" type="number" step="any" value="0"><select disabled><option>°</option></select></div></div>
+      <div class="row"><label>素子効率</label><input id="arrEta" type="number" step="any" value="0.85"></div>
+    </div>
+    <div data-ant="yagi patch">
+      <div class="row"><label>利得 G</label><div class="pair"><input id="lowG" type="number" step="any" value="12"><select disabled><option>dBi</option></select></div></div>
+      <div class="row"><label>3dBビーム幅<span class="hint">空欄なら利得から推定</span></label><div class="pair"><input id="lowBW" type="number" step="any" value=""><select disabled><option>°</option></select></div></div>
+    </div>
+    <div data-ant="direct">
+      <div class="row"><label>利得 G<span class="hint" id="dirGhint"></span></label><div class="pair"><input id="dirG" type="number" step="any" value="33"><select disabled><option>dBi</option></select></div></div>
+      <div class="row"><label>方位ビーム幅 θ<sub>az</sub></label><div class="pair"><input id="dirAz" type="number" step="any" value="1.5"><select disabled><option>°</option></select></div></div>
+      <div class="row"><label>仰角ビーム幅 θ<sub>el</sub></label><div class="pair"><input id="dirEl" type="number" step="any" value="5"><select disabled><option>°</option></select></div></div>
+      <div class="row"><label>パターン形状（作図用）</label><select id="dirShape"><option value="0">一様分布型（第1SL −13 dB）</option><option value="1" selected>コサイン型（第1SL −23 dB）</option><option value="2">ガウス型（SLなし）</option></select></div>
+      <div class="row"><label>ビーム幅から利得を推定</label><select id="dirEst"><option value="0">しない（入力値を使う）</option><option value="1">する（G≈26000/(θaz·θel)）</option></select></div>
+    </div>
+    <div class="derived" id="antDerived"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">4</span>目標（RCS）</h2>
+    <div class="row"><label>レーダー反射断面積 σ<span class="hint" id="sigmadb"></span></label><div class="pair"><input id="sigma" type="number" step="any" value="1"><select disabled><option>m²</option></select></div></div>
+    <div class="row"><label>目標の例から選ぶ</label><select id="rcsPick"></select></div>
+    <div class="row"><label>RCSのゆらぎ（スワーリングモデル）</label><select id="sw"><option value="0">0/5：ゆらぎなし（球など）</option><option value="1" selected>1：スキャン毎にゆらぐ（航空機など）</option><option value="2">2：パルス毎にゆらぐ</option><option value="3">3：スキャン毎・主反射体あり（ミサイル等）</option><option value="4">4：パルス毎・主反射体あり</option></select></div>
+    <div class="row"><label>目標の速度（接近）<span class="hint">ドップラーの確認用</span></label><div class="pair"><input id="vt" type="number" step="any" value="250"><select disabled><option>m/s</option></select></div></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">5</span>受信機・損失・探知条件</h2>
+    <div class="row"><label>雑音指数 NF</label><div class="pair"><input id="nf" type="number" step="any" value="4"><select disabled><option>dB</option></select></div></div>
+    <div class="row"><label>アンテナ雑音温度 T<sub>a</sub><span class="hint">地上向けは約290 K、空向けは低い</span></label><div class="pair"><input id="ta" type="number" step="any" value="290"><select disabled><option>K</option></select></div></div>
+    <div class="row"><label>システム損失 L<span class="hint">給電線・ビーム形状・処理・CFAR等の合計</span></label><div class="pair"><input id="lsys" type="number" step="any" value="8"><select disabled><option>dB</option></select></div></div>
+    <div class="row"><label>大気減衰<span class="hint">海面水平伝搬の概算（ITU-R P.676 由来の近似）</span></label><select id="atmMode"><option value="auto">周波数から自動</option><option value="manual">手入力</option><option value="none">考慮しない</option></select></div>
+    <div class="row" id="atmManRow"><label>大気減衰率（片道）</label><div class="pair"><input id="atmVal" type="number" step="any" value="0.01"><select disabled><option>dB/km</option></select></div></div>
+    <div class="row"><label>降雨強度<span class="hint">0=晴天、5=並雨、25=強雨</span></label><div class="pair"><input id="rain" type="number" step="any" value="0"><select disabled><option>mm/h</option></select></div></div>
+    <div class="row"><label>探知しきい値の決め方</label><select id="thMode"><option value="pdpfa">探知確率と誤警報確率から</option><option value="manual">必要SNRを直接入力</option></select></div>
+    <div data-th="pdpfa">
+      <div class="row"><label>探知確率 P<sub>d</sub><span class="hint">0.1〜0.99</span></label><input id="pd" type="number" step="any" value="0.9"></div>
+      <div class="row"><label>誤警報確率 P<sub>fa</sub><span class="hint">1e-9〜1e-3</span></label><input id="pfa" type="text" value="1e-6"></div>
+    </div>
+    <div data-th="manual">
+      <div class="row"><label>必要SNR（積分後）</label><div class="pair"><input id="thManual" type="number" step="any" value="13"><select disabled><option>dB</option></select></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">6</span>電波の見通し距離（電波水平線）</h2>
+    <div class="row"><label>レーダーアンテナ高 h<sub>r</sub><span class="hint">地表・海面からの高さ</span></label><div class="pair"><input id="hr" type="number" step="any" value="20"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>目標高度 h<sub>t</sub><span class="hint">地表・海面からの高さ</span></label><div class="pair"><input id="ht" type="number" step="any" value="1000"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>大気の状態（屈折）<span class="hint">電波は大気でわずかに曲がり、地球が大きく見える</span></label><select id="kPreset"><option value="1.3333">標準大気（k = 4/3）</option><option value="1">屈折なし・幾何学的（k = 1）</option><option value="0.6667">屈折が弱い（k = 2/3）</option><option value="2">屈折が強い（k = 2）</option><option value="4">ダクトに近い（k = 4）</option><option value="custom">数値を入力</option></select></div>
+    <div class="row"><label>等価地球半径係数 k<span class="hint">実効地球半径 = k × 6371 km</span></label><input id="kFactor" type="number" step="any" value="1.3333"></div>
+    <div class="row"><label>見通し距離を探知距離の制約にする</label><select id="horUse"><option value="1">する</option><option value="0">しない（参考表示のみ）</option></select></div>
+    <div class="derived" id="horDerived"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">7</span>実環境の影響（上級・任意）</h2>
+    <div class="small">必要な項目だけ開いて「オン」にしてください。すべてオフなら、①〜⑥の基本計算（雑音だけを相手にした計算）と同じ結果です。</div>
+    <details class="adv" id="dClut">
+      <summary>クラッタ（地面・海面からの反射）<span class="badge" data-badge="clutOn">オフ</span></summary>
+      <div class="advbody">
+        <div class="small">レーダーには目標だけでなく地面や海面の反射も返ってきます。低く飛ぶ目標ほど、この「クラッタ」に埋もれやすくなります。</div>
+        <div class="row"><label>クラッタを考慮</label><select id="clutOn"><option value="0">オフ</option><option value="1">オン</option></select></div>
+        <div class="row"><label>地表・海面の種類<span class="hint">低い仰角での代表値</span></label><select id="clutType"><option value="sea1">海面：穏やか（シーステート1）</option><option value="sea3">海面：やや波あり（シーステート3）</option><option value="sea5">海面：荒れている（シーステート5）</option><option value="desert">陸：砂漠・平坦地</option><option value="farm" selected>陸：農地・草地</option><option value="forest">陸：森林・丘陵</option><option value="urban">陸：市街地</option><option value="mount">陸：山岳</option><option value="custom">数値を入力</option></select></div>
+        <div class="row"><label>後方散乱係数 σ⁰<span class="hint">地表1 m² あたりの反射の強さ</span></label><div class="pair"><input id="clutS0" type="number" step="any" value="-25"><select disabled><option>dB</option></select></div></div>
+        <div class="row"><label>クラッタ抑圧量 I<span class="hint">0=処理なし、20〜25=MTI、30〜40=2重MTI、50〜=パルスドップラー</span></label><div class="pair"><input id="clutI" type="number" step="any" value="0"><select disabled><option>dB</option></select></div></div>
+      </div>
+    </details>
+    <details class="adv" id="dMp">
+      <summary>マルチパス（反射波との干渉）<span class="badge" data-badge="mpOn">オフ</span></summary>
+      <div class="advbody">
+        <div class="small">目標に直接届く電波と、海面や地面で反射して届く電波が強め合ったり弱め合ったりして、探知距離が伸び縮みします。高さ方向に縞模様ができます。</div>
+        <div class="row"><label>マルチパスを考慮</label><select id="mpOn"><option value="0">オフ</option><option value="1">オン</option></select></div>
+        <div class="row"><label>反射面</label><select id="mpSurf"><option value="sea0">穏やかな海面</option><option value="sea3">やや波のある海面</option><option value="sea5">荒れた海面</option><option value="flat">平坦な地面・草地</option><option value="rough">起伏地・森林</option><option value="custom">数値を入力</option></select></div>
+        <div class="row"><label>反射係数 ρ<span class="hint">海面 約1、地面 0.3〜0.7</span></label><input id="mpRho" type="number" step="any" value="0.99"></div>
+        <div class="row"><label>表面の凹凸（標準偏差）<span class="hint">波の高さ・地面の起伏。大きいほど反射が弱まる</span></label><div class="pair"><input id="mpRough" type="number" step="any" value="0.1"><select disabled><option>m</option></select></div></div>
+      </div>
+    </details>
+    <details class="adv" id="dJam">
+      <summary>妨害電波（ジャミング）<span class="badge" data-badge="jamMode">オフ</span></summary>
+      <div class="advbody">
+        <div class="small">相手が雑音のような電波を出してレーダーの受信機を埋めると、探知距離が縮みます。目標に近づくと、反射波が妨害に打ち勝って見えるようになります（バーンスルー）。</div>
+        <div class="row"><label>妨害の種類</label><select id="jamMode"><option value="none">なし</option><option value="ssj">自己防御妨害（目標自身が出す）</option><option value="soj">スタンドオフ妨害（離れた妨害機）</option></select></div>
+        <div class="row"><label>妨害送信電力 P<sub>j</sub></label><div class="pair"><input id="jamP" type="number" step="any" value="100"><select disabled><option>W</option></select></div></div>
+        <div class="row"><label>妨害アンテナ利得 G<sub>j</sub></label><div class="pair"><input id="jamG" type="number" step="any" value="10"><select disabled><option>dBi</option></select></div></div>
+        <div class="row"><label>妨害の帯域幅 B<sub>j</sub><span class="hint">広いほど薄まる（レーダーの帯域以上が前提）</span></label><div class="pair"><input id="jamB" type="number" step="any" value="20"><select disabled><option>MHz</option></select></div></div>
+        <div class="row"><label>妨害側の損失 L<sub>j</sub></label><div class="pair"><input id="jamL" type="number" step="any" value="3"><select disabled><option>dB</option></select></div></div>
+        <div data-jam="soj">
+          <div class="row"><label>妨害機までの距離</label><div class="pair"><input id="jamDist" type="number" step="any" value="100"><select disabled><option>km</option></select></div></div>
+          <div class="row"><label>妨害機方向のアンテナ利得<span class="hint">主ビームに対するサイドローブの強さ</span></label><div class="pair"><input id="jamSL" type="number" step="any" value="-30"><select disabled><option>dB</option></select></div></div>
+        </div>
+      </div>
+    </details>
+    <details class="adv" id="dMti">
+      <summary>ブラインド速度・MTI／CFARの損失<span class="badge" data-badge="mtiOn cfarOn">オフ</span></summary>
+      <div class="advbody">
+        <div class="small">クラッタを消すための処理（MTI・ドップラーフィルタ）は、止まって見える速度の目標も消してしまいます。PRFで決まる「ブラインド速度」で目標が見えなくなります。</div>
+        <div class="row"><label>MTI・ドップラー処理</label><select id="mtiOn"><option value="0">オフ</option><option value="1">オン</option></select></div>
+        <div class="row"><label>処理の種類</label><select id="mtiType"><option value="single">1パルスキャンセラ（簡単なMTI）</option><option value="double">2重キャンセラ（2重MTI）</option><option value="bank">ドップラーフィルタバンク（パルスドップラー）</option></select></div>
+        <div class="row" id="mtiNotchRow"><label>クラッタ除去ノッチの幅<span class="hint">この速度より遅い（ブラインド速度に近い）目標は消える</span></label><div class="pair"><input id="mtiNotch" type="number" step="any" value="5"><select disabled><option>m/s</option></select></div></div>
+        <div class="row"><label>CFAR損失<span class="hint">しきい値を自動調整する処理の損失</span></label><select id="cfarOn"><option value="0">含めない</option><option value="1">含める</option></select></div>
+        <div class="row"><label>CFAR損失の量<span class="hint">一般に 1〜2 dB</span></label><div class="pair"><input id="cfarLoss" type="number" step="any" value="1.5"><select disabled><option>dB</option></select></div></div>
+        <div class="legend"><span style="--c:var(--series-1)">処理の速度応答</span><span class="dash" style="--c:var(--series-2)">目標速度</span></div>
+        <div class="chartbox"><canvas id="cVel" height="170"></canvas><div class="tooltip" id="ttVel"></div></div>
+        <div class="small" id="velNote"></div>
+      </div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">8</span>捜索レーダー方程式（上級・任意）</h2>
+    <details class="adv" id="dSrch">
+      <summary>決まった範囲を決まった時間で捜索するとき<span class="badge on">計算のみ</span></summary>
+      <div class="advbody">
+        <div class="small">広い範囲を一定時間で見回す場合、探知距離は「平均電力 × アンテナの開口面積」で決まり、捜索範囲が広いほど・時間が短いほど短くなります。この計算は参考表示で、上の結果には影響しません。</div>
+        <div class="row"><label>方位の捜索範囲</label><div class="pair"><input id="srchAz" type="number" step="any" value="360"><select disabled><option>°</option></select></div></div>
+        <div class="row"><label>仰角の捜索範囲（0°から）</label><div class="pair"><input id="srchEl" type="number" step="any" value="20"><select disabled><option>°</option></select></div></div>
+        <div class="row"><label>1回の捜索にかける時間 t<sub>s</sub></label><div class="pair"><input id="srchT" type="number" step="any" value="5"><select disabled><option>s</option></select></div></div>
+        <div class="derived" id="srchOut"></div>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div id="results">
+  <div class="hero" id="hero"></div>
+  <ul class="msgs" id="msgs"></ul>
+  <div class="panel hidden" id="cmpPanel">
+    <h2 style="justify-content:space-between">条件A・Bの比較 <button class="btn ghost" id="btnClearAB">比較をやめる</button></h2>
+    <div class="legend"><span style="--c:var(--series-1)">条件A</span><span style="--c:var(--series-2)">条件B</span><span class="dash" style="--c:var(--text-secondary)">必要SNR</span></div>
+    <div class="grid2" style="gap:12px">
+      <div style="overflow-x:auto"><table id="abTable"></table></div>
+      <div class="chartbox"><canvas id="cAB" height="260"></canvas><div class="tooltip" id="ttAB"></div></div>
+    </div>
+    <div class="small">「条件Aに記録」「条件Bに記録」で今の設定を記録します。記録した条件はブラウザ内に保存されます。</div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>信号対雑音比（SNR）と距離</h2>
+      <div class="legend" id="snrLegend"><span style="--c:var(--series-1)">受信SNR（積分後）</span><span class="dash" style="--c:var(--series-2)">必要SNR</span></div>
+      <div class="chartbox"><canvas id="cSnr" height="300"></canvas><div class="tooltip" id="ttSnr"></div></div>
+      <div class="small">距離が2倍になるとSNRは1/16（−12 dB）。縦の点線は制約距離。</div>
+    </div>
+    <div class="panel">
+      <h2>探知確率と距離</h2>
+      <div class="chartbox"><canvas id="cPd" height="300"></canvas><div class="tooltip" id="ttPd"></div></div>
+      <div class="small">Shnidman の近似式で計算（P<sub>d</sub> 0.1〜0.99 の範囲で有効）。</div>
+    </div>
+    <div class="panel">
+      <h2 style="justify-content:space-between">アンテナパターン <span class="seg" id="patMode"><button data-m="cart" class="active">dB表示</button><button data-m="polar">極座標・探知範囲</button></span></h2>
+      <div class="legend" id="patLegend"></div>
+      <div class="chartbox"><canvas id="cPat" height="320"></canvas><div class="tooltip" id="ttPat"></div></div>
+      <div class="small" id="patNote"></div>
+    </div>
+    <div class="panel">
+      <h2>回線計算（リンクバジェット）</h2>
+      <table id="budget"></table>
+      <div class="small" style="margin-top:6px">R=1 m での値から 40·log<sub>10</sub>R を引くと各距離のSNRになります。</div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>電波の見通し距離（側面図）</h2>
+    <div class="legend"><span style="--c:var(--series-1)">見通し線（電波の届く限界）</span><span style="--c:var(--series-3)">目標高度</span><span class="dash" style="--c:var(--text-primary)">探知距離</span></div>
+    <div class="chartbox"><canvas id="cHor" height="280"></canvas><div class="tooltip" id="ttHor"></div></div>
+    <div class="small">高さ方向は大きく拡大しています。網掛けは地球の丸みで電波が届かない「陰」の領域。等価地球半径 k×6371 km の地球に対して電波を直線として描いています。</div>
+  </div>
+  <details class="panel advpanel" id="dCov">
+    <summary><b>距離・高度のカバレッジ図（上級）</b><span class="small">　どの距離・高度の目標を探知できるかの断面図</span></summary>
+    <div class="row" style="max-width:520px"><label>ビームの向き（仰角）<span class="hint">空欄＝ビーム下端を水平線に合わせる</span></label><div class="pair"><input id="covTilt" type="number" step="any" value="" placeholder="自動"><select disabled><option>°</option></select></div></div>
+    <div class="row" style="max-width:520px"><label>表示する最高高度<span class="hint">空欄＝自動</span></label><div class="pair"><input id="covHmax" type="number" step="any" value="" placeholder="自動"><select disabled><option>m</option></select></div></div>
+    <div class="legend"><span style="--c:var(--series-1)">探知できる範囲</span><span style="--c:var(--text-secondary)">見通し外（地球の陰）</span><span class="dash" style="--c:var(--series-3)">目標高度</span></div>
+    <div class="chartbox"><canvas id="cCov" height="340"></canvas><div class="tooltip" id="ttCov"></div></div>
+    <div class="small" id="covNote">仰角方向のアンテナパターン、見通し距離、オンにした実環境の影響（マルチパスの縞・クラッタ・妨害）を含めて計算します。上の探知距離は「ビームを目標に向けた」場合、この図は「ビームを一定の仰角に固定した」場合です。</div>
+  </details>
+  <div class="grid2">
+    <div class="panel">
+      <h2>距離・速度の性能（波形から決まる値）</h2>
+      <table id="perf"></table>
+    </div>
+    <div class="panel">
+      <h2>目標ごとの探知距離（同じレーダーで）</h2>
+      <table id="rcsTable"></table>
+      <div class="small">行をクリックするとそのRCSで計算します。RCS値は文献の代表値（向き・周波数で大きく変わります）。</div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== 方式比較 ===================== -->
+<section class="tab" id="tab-compare">
+  <div class="panel">
+    <h2>代表的なレーダーの方式と探知距離の比較</h2>
+    <p class="small" style="margin-top:0">各プリセットの条件で、同じRCSの目標をどこまで探知できるかを並べます。行をクリックすると計算ツールに読み込みます。数値は代表的・推定値で、実機の性能を示すものではありません。</p>
+    <div class="row" style="max-width:420px"><label>比較する目標のRCS σ</label><div class="pair"><input id="cmpSigma" type="number" step="any" value="1"><select disabled><option>m²</option></select></div></div>
+    <div class="chartbox"><canvas id="cCmp" height="360"></canvas><div class="tooltip" id="ttCmp"></div></div>
+    <div class="small">横軸は対数目盛。濃い棒＝レーダー方程式の探知距離、薄い部分は水平線・曖昧距離などの制約で実効的に削られる部分。</div>
+    <div style="overflow-x:auto;margin-top:10px"><table id="cmpTable"></table></div>
+  </div>
+  <div class="panel">
+    <h2>方式ごとの特徴</h2>
+    <div style="overflow-x:auto"><table>
+      <tr><th>方式</th><th>しくみ</th><th>距離</th><th>速度</th><th>得意</th><th>苦手</th><th>主な用途</th></tr>
+      <tr><td>パルス</td><td>短いパルスを送り、反射が戻るまでの時間で距離を測る</td><td>◎</td><td>△</td><td>構造が簡単、長距離</td><td>地面・海面の反射（クラッタ）に弱い</td><td>船舶レーダー、旧来の捜索レーダー</td></tr>
+      <tr><td>パルス圧縮</td><td>長いパルスに周波数変化（チャープ）をつけ、受信で短く圧縮</td><td>◎</td><td>△〜○</td><td>低い尖頭電力で長距離かつ高分解能</td><td>近距離の死角（長いパルス中は受信できない）、レンジサイドローブ</td><td>航空管制、固体化レーダー</td></tr>
+      <tr><td>パルスドップラー</td><td>高いPRFで多数のパルスを位相ごと処理し、速度も測る</td><td>○</td><td>◎</td><td>クラッタ中の移動目標検出</td><td>距離・速度の曖昧さ（PRFの選択が重要）</td><td>戦闘機レーダー、早期警戒、気象ドップラー</td></tr>
+      <tr><td>FMCW</td><td>連続波の周波数を直線的に変化させ、送受の周波数差（ビート）で距離を測る</td><td>○（近〜中距離）</td><td>◎</td><td>低電力・小型・高分解能・死角なし</td><td>送受分離（漏れ込み）、長距離は苦手</td><td>車載ミリ波、ドローン監視、電波高度計</td></tr>
+      <tr><td>CWドップラー</td><td>周波数一定の連続波。反射波のドップラー周波数だけを測る</td><td>×</td><td>◎</td><td>非常に簡単・安価</td><td>距離が測れない</td><td>スピードガン、球速計、侵入検知</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- ===================== やさしい解説 ===================== -->
+<section class="tab" id="tab-learn"><div class="doc">
+  <h2>1. レーダーは「やまびこ」で見る</h2>
+  <p>レーダー（RADAR: RAdio Detection And Ranging）は、電波を出して、物に当たって戻ってきた電波（エコー）を受け取る装置です。やまびこと同じで、<b>戻るまでの時間</b>から距離が、<b>戻ってきた電波の周波数のずれ（ドップラー効果）</b>から速さがわかります。電波は1秒に約30万km進むので、1 μs（100万分の1秒）の往復はちょうど150 mの距離にあたります。</p>
+  <figure>
+    <svg viewBox="0 0 900 260" role="img" aria-label="レーダーの原理図">
+      <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#257de0"/></marker>
+      <marker id="ar2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f47230"/></marker></defs>
+      <rect x="30" y="170" width="90" height="50" rx="6" fill="#e6f0fc" stroke="#257de0"/>
+      <text x="75" y="200" text-anchor="middle" font-size="14" fill="#1b3a5c">送受信機</text>
+      <path d="M75 170 L75 140" stroke="#5c636e" stroke-width="3"/>
+      <path d="M45 85 Q75 150 105 85" fill="none" stroke="currentColor" stroke-width="4"/>
+      <text x="75" y="70" text-anchor="middle" font-size="13" class="svgs">アンテナ（利得 G）</text>
+      <g fill="none" stroke="#257de0" stroke-width="2.5" opacity=".9">
+        <path d="M150 90 q12 25 0 50"/><path d="M200 75 q20 40 0 80"/><path d="M260 60 q28 55 0 110"/><path d="M330 45 q36 70 0 140"/></g>
+      <path d="M140 100 L690 100" stroke="#257de0" stroke-width="2.5" marker-end="url(#ar)"/>
+      <text x="560" y="90" text-anchor="middle" font-size="14" fill="#257de0">送信波 Pt：距離とともに 4πR² の球面に広がって薄くなる</text>
+      <path d="M690 140 L140 140" stroke="#f47230" stroke-width="2.5" marker-end="url(#ar2)" stroke-dasharray="7 4"/>
+      <text x="560" y="165" text-anchor="middle" font-size="14" fill="#f47230">エコー：目標からもう一度 4πR² に広がる → 往復で R⁴ 倍弱くなる</text>
+      <g transform="translate(760,120)"><path d="M-55 0 L40 -8 L55 0 L40 8 Z" fill="#5c636e"/><path d="M-5 -2 L-25 -40 L-10 -40 L20 -2 Z" fill="#5c636e"/><path d="M-5 2 L-25 40 L-10 40 L20 2 Z" fill="#5c636e"/></g>
+      <text x="760" y="190" text-anchor="middle" font-size="13" class="svgs">目標（RCS σ）</text>
+      <path d="M140 225 L700 225" stroke="#5c636e" stroke-width="1.5"/>
+      <text x="420" y="248" text-anchor="middle" font-size="14" class="svgt">距離 R ＝ 光速 × 往復時間 ÷ 2</text>
+    </svg>
+    <figcaption>図1 レーダーの原理。電波は行きと帰りの2回広がるため、受信電力は距離の4乗に反比例して弱くなる。</figcaption>
+  </figure>
+
+  <h2>2. レーダー方程式：何が探知距離を決めるか</h2>
+  <p>受信した反射波の強さが、受信機の中で常に発生している<b>雑音</b>よりも十分大きければ「目標がいる」と判断できます。この比を <b>SNR（信号対雑音比）</b>といいます。SNRは次の<b>レーダー方程式</b>で表されます。</p>
+  <div class="eq">SNR = <span class="frac"><span>P<sub>t</sub> · G² · λ² · σ · τ · N<sub>i</sub></span><span>(4π)³ · R⁴ · k · T<sub>s</sub> · L</span></span></div>
+  <p>これを「必要なSNR」に等しいと置いて R について解くと、<b>最大探知距離</b>が得られます。</p>
+  <div class="eq">R<sub>max</sub> = <span class="frac"><span>P<sub>t</sub> · G² · λ² · σ · τ · N<sub>i</sub></span><span>(4π)³ · k · T<sub>s</sub> · L · SNR<sub>必要</sub></span></span><sup>1/4</sup></div>
+  <table>
+    <tr><th>記号</th><th>意味</th><th>大きくすると</th><th>身近なたとえ</th></tr>
+    <tr><td>P<sub>t</sub></td><td>送信電力</td><td>遠くまで見える</td><td>懐中電灯の明るさ</td></tr>
+    <tr><td>G</td><td>アンテナ利得（どれだけ一方向に集中できるか）。送信と受信で2回効くので2乗</td><td>遠くまで見える</td><td>懐中電灯の反射鏡、耳に当てた手</td></tr>
+    <tr><td>λ</td><td>波長（＝光速÷周波数）</td><td>同じ利得なら遠く（ただし同じ大きさのアンテナなら高い周波数ほど利得が上がる）</td><td>—</td></tr>
+    <tr><td>σ</td><td>レーダー反射断面積（RCS）。目標がどれだけ電波を返すか</td><td>遠くから見える</td><td>物の「白さ」×大きさ</td></tr>
+    <tr><td>τ·N<sub>i</sub></td><td>パルス幅×積分パルス数（＝目標に当てる電波のエネルギー）</td><td>遠くまで見える</td><td>長時間露光の写真</td></tr>
+    <tr><td>k·T<sub>s</sub></td><td>受信機の雑音（ボルツマン定数×システム雑音温度）</td><td>見えにくくなる</td><td>周りのざわめき</td></tr>
+    <tr><td>L</td><td>各種の損失</td><td>見えにくくなる</td><td>汚れたレンズ</td></tr>
+  </table>
+  <figure>
+    <svg viewBox="0 0 900 230" role="img" aria-label="4乗則の説明">
+      <text x="20" y="28" font-size="15" font-weight="700" class="svgt">「4乗根」の重さ：探知距離を2倍にするには…</text>
+      <g font-size="14">
+        <rect x="30" y="50" width="40" height="40" fill="#257de0"/><text x="90" y="76" class="svgt">現在の送信電力（×1）→ 探知距離 R</text>
+        <g fill="#f47230">
+          <rect x="30" y="110" width="20" height="20"/><rect x="52" y="110" width="20" height="20"/><rect x="74" y="110" width="20" height="20"/><rect x="96" y="110" width="20" height="20"/>
+          <rect x="30" y="132" width="20" height="20"/><rect x="52" y="132" width="20" height="20"/><rect x="74" y="132" width="20" height="20"/><rect x="96" y="132" width="20" height="20"/>
+          <rect x="30" y="154" width="20" height="20"/><rect x="52" y="154" width="20" height="20"/><rect x="74" y="154" width="20" height="20"/><rect x="96" y="154" width="20" height="20"/>
+          <rect x="30" y="176" width="20" height="20"/><rect x="52" y="176" width="20" height="20"/><rect x="74" y="176" width="20" height="20"/><rect x="96" y="176" width="20" height="20"/></g>
+        <text x="135" y="150" class="svgt">16倍の送信電力（または16倍のRCS、4倍のアンテナ利得）→ 探知距離 2R</text>
+        <text x="135" y="175" class="svgs">逆にRCSを1/16にする（ステルス化）と、探知距離は半分になる</text>
+      </g>
+    </svg>
+    <figcaption>図2 探知距離は送信電力・RCSの4乗根に比例する。アンテナ利得は2乗で効くので平方根に比例する。</figcaption>
+  </figure>
+
+  <h2>3. アンテナとビーム</h2>
+  <p>アンテナは電波を特定の方向に集める「レンズ」です。大きなアンテナほど、また周波数が高い（波長が短い）ほど、細く鋭いビームになり、利得が上がります。おおよそ次の関係があります。</p>
+  <div class="eq">G = η · <span class="frac"><span>4π A</span><span>λ²</span></span>　　　θ<sub>3dB</sub> ≈ k · <span class="frac"><span>λ</span><span>D</span></span>（k ≈ 51°〜70°）　　　G ≈ <span class="frac"><span>26000</span><span>θ<sub>az</sub>·θ<sub>el</sub>（度）</span></span></div>
+  <figure>
+    <svg viewBox="0 0 900 300" role="img" aria-label="アンテナパターンの説明図" id="svgPattern"></svg>
+    <figcaption>図3 アンテナパターン。中央の強い部分が主ビーム（メインローブ）、半分の電力（−3 dB）になる幅がビーム幅。周りの小さな山がサイドローブ。開口の端を弱く給電（テーパ）すると、サイドローブは下がるがビーム幅は広がり利得も少し下がる。</figcaption>
+  </figure>
+  <p>計算ツールの「探知範囲（極座標）」表示では、パターンの形がそのまま「どの方向にどこまで見えるか」になります。レーダー方程式ではGが2乗で入るため、探知距離は <span class="kbd">√(G(θ)/G<sub>max</sub>)</span> 倍になります。サイドローブ方向でも近距離なら探知できることがわかります。</p>
+
+  <h2>4. パルス繰り返し周波数（PRF）と「曖昧さ」</h2>
+  <p>パルスレーダーは、パルスを出しては耳をすます、を繰り返します。次のパルスを出すまでの時間（PRI = 1/PRF）より遠くの目標のエコーは、次のパルスの後に戻ってくるため、<b>近くの目標と区別がつかなく</b>なります。これを距離の曖昧さといい、曖昧さなく測れる最大の距離を<b>最大非曖昧距離</b>と呼びます。</p>
+  <div class="eq">R<sub>ua</sub> = <span class="frac"><span>c</span><span>2 · PRF</span></span>　　　（PRF = 1 kHz なら 150 km、10 kHz なら 15 km）</div>
+  <figure>
+    <svg viewBox="0 0 900 250" role="img" aria-label="PRFと距離の曖昧さ">
+      <line x1="40" y1="150" x2="870" y2="150" stroke="#5c636e"/>
+      <text x="870" y="172" text-anchor="end" font-size="13" class="svgs">時間 →</text>
+      <g fill="#257de0"><rect x="60" y="80" width="14" height="70"/><rect x="360" y="80" width="14" height="70"/><rect x="660" y="80" width="14" height="70"/></g>
+      <text x="67" y="72" text-anchor="middle" font-size="13" fill="#257de0">送信</text><text x="367" y="72" text-anchor="middle" font-size="13" fill="#257de0">送信</text><text x="667" y="72" text-anchor="middle" font-size="13" fill="#257de0">送信</text>
+      <path d="M74 190 L360 190" stroke="currentColor" marker-end="url(#ar)"/><path d="M360 190 L74 190" stroke="currentColor"/>
+      <text x="217" y="210" text-anchor="middle" font-size="13" class="svgt">PRI = 1/PRF（この間に戻れば正しい距離）</text>
+      <g fill="#00b894"><rect x="200" y="120" width="12" height="30"/></g><text x="206" y="112" text-anchor="middle" font-size="12" fill="#00a888">近い目標A</text>
+      <g fill="#f47230"><rect x="430" y="115" width="12" height="35"/></g>
+      <text x="452" y="140" font-size="12" fill="#f47230">遠い目標B（1つ前のパルスのエコー）</text>
+      <path d="M74 50 Q260 10 436 110" fill="none" stroke="#f47230" stroke-dasharray="5 4"/>
+      <text x="420" y="236" font-size="13" class="svgs">目標Bは「2番目のパルスから少しの距離」にいるように見えてしまう（2次エコー）</text>
+    </svg>
+    <figcaption>図4 PRFが高いと PRI が短くなり、遠い目標のエコーが次のパルスの後に届いて距離を誤る。</figcaption>
+  </figure>
+  <p>一方、速度（ドップラー周波数）は PRF の幅でしか測れません。測れる最大の速度（最大非曖昧速度）は次の式です。</p>
+  <div class="eq">v<sub>ua</sub> = ± <span class="frac"><span>λ · PRF</span><span>4</span></span>　　　ブラインド速度 v<sub>b</sub> = n · <span class="frac"><span>λ · PRF</span><span>2</span></span></div>
+  <p>距離をよく測りたいならPRFは低く、速度をよく測りたいならPRFは高く、という<b>トレードオフ</b>があります。</p>
+  <table>
+    <tr><th>区分</th><th>PRFの目安（Xバンド）</th><th>距離</th><th>速度</th><th>使われ方</th></tr>
+    <tr><td>低PRF（LPRF）</td><td>〜数 kHz</td><td>曖昧さなし</td><td>大きく曖昧</td><td>捜索・地図作成、距離優先</td></tr>
+    <tr><td>中PRF（MPRF）</td><td>約 8〜30 kHz</td><td>曖昧</td><td>曖昧</td><td>戦闘機の全方位探知。複数PRFを切り替えて両方を解く</td></tr>
+    <tr><td>高PRF（HPRF）</td><td>100 kHz 以上</td><td>大きく曖昧</td><td>曖昧さなし</td><td>高速接近目標の遠距離探知。距離はFM測距などで補う</td></tr>
+  </table>
+  <p>計算ツールでは、入力したPRFと探知距離・目標速度を比べて、どの区分に当たるかを自動判定します。</p>
+
+  <h2>5. 電波の見通し距離（電波水平線）</h2>
+  <p>レーダーの電波は基本的にまっすぐ進むため、地球の丸みの向こう側（水平線の下）にいる目標には届きません。どれだけ強力なレーダーでも、<b>見通し距離より遠くの低い目標は見えない</b>のです。船のマストの上にレーダーを置いたり、早期警戒機が空からレーダーを使ったりするのはこのためです。</p>
+  <figure>
+    <svg viewBox="0 0 900 330" role="img" aria-label="電波の見通し距離の図">
+      <defs><linearGradient id="gEarth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00b894" stop-opacity=".35"/><stop offset="1" stop-color="#00b894" stop-opacity=".08"/></linearGradient></defs>
+      <path d="M0 245 Q450 45 900 245 L900 330 L0 330 Z" fill="url(#gEarth)" stroke="#00a888" stroke-width="2"/>
+      <path d="M436 145 L900 138.7 L900 245.0 L875 234.2 L850 224.0 L825 214.4 L800 205.5 L775 197.2 L750 189.4 L725 182.3 L700 175.9 L675 170.0 L650 164.8 L625 160.1 L600 156.1 L575 152.7 L550 149.9 L525 147.8 L500 146.2 L475 145.3 L450 145.0 Z" fill="#5c636e" opacity=".25"/>
+      <text x="893" y="224" text-anchor="end" font-size="12" class="svgs">地球の陰（見えない）</text>
+      <line x1="80" y1="213" x2="80" y2="152" stroke="currentColor" stroke-width="3"/>
+      <rect x="66" y="141" width="28" height="12" rx="3" fill="#257de0"/>
+      <text x="80" y="132" text-anchor="middle" font-size="13" class="svgt">レーダー</text>
+      <text x="88" y="190" font-size="13" class="svgt">h<tspan baseline-shift="sub" font-size="10">r</tspan></text>
+      <line x1="80" y1="150" x2="900" y2="138.7" stroke="#257de0" stroke-width="2.5"/>
+      <path d="M80 150 Q520 128 900 158" fill="none" stroke="#f47230" stroke-width="2" stroke-dasharray="7 4"/>
+      <text x="250" y="132" font-size="13" fill="#257de0">見通し線（直線）</text>
+      <text x="470" y="192" text-anchor="middle" font-size="13" fill="#f47230">実際の電波：大気で少し下へ曲がり、もう少し先まで届く</text>
+      <circle cx="436" cy="145" r="5" fill="#257de0"/>
+      <text x="436" y="166" text-anchor="middle" font-size="13" class="svgt">水平線（接点）</text>
+      <g transform="translate(780,133)"><path d="M-28 0 L20 -4 L28 0 L20 4 Z" fill="#5c636e"/><path d="M-3 -1 L-13 -20 L-5 -20 L10 -1 Z" fill="#5c636e"/><path d="M-3 1 L-13 20 L-5 20 L10 1 Z" fill="#5c636e"/></g>
+      <text x="780" y="100" text-anchor="middle" font-size="13" class="svgt">ぎりぎり見える目標</text>
+      <line x1="780" y1="156" x2="780" y2="198" stroke="currentColor" stroke-dasharray="3 3"/>
+      <text x="788" y="180" font-size="13" class="svgt">h<tspan baseline-shift="sub" font-size="10">t</tspan></text>
+      <path d="M80 262 L436 262" stroke="currentColor" marker-end="url(#ar)"/><path d="M436 262 L780 262" stroke="currentColor" marker-end="url(#ar)"/>
+      <line x1="80" y1="254" x2="80" y2="270" stroke="currentColor"/><line x1="780" y1="254" x2="780" y2="270" stroke="currentColor"/>
+      <text x="258" y="284" text-anchor="middle" font-size="13" class="svgt">√(2·kR<tspan baseline-shift="sub" font-size="10">e</tspan>·h<tspan baseline-shift="sub" font-size="10">r</tspan>)</text>
+      <text x="608" y="284" text-anchor="middle" font-size="13" class="svgt">√(2·kR<tspan baseline-shift="sub" font-size="10">e</tspan>·h<tspan baseline-shift="sub" font-size="10">t</tspan>)</text>
+      <text x="430" y="314" text-anchor="middle" font-size="14" class="svgt">見通し距離 ＝ レーダー側の水平線距離 ＋ 目標側の水平線距離</text>
+    </svg>
+    <figcaption>図5 電波の見通し距離。レーダーと目標のそれぞれから水平線までの距離を足したもの。大気による屈折で電波は少し下に曲がるため、実際は幾何学的な見通しより少し遠くまで届く（高さ方向は誇張）。</figcaption>
+  </figure>
+  <div class="eq">R<sub>LOS</sub> = √(2 k R<sub>e</sub> h<sub>r</sub>) + √(2 k R<sub>e</sub> h<sub>t</sub>)　≈　4.12 × (√h<sub>r</sub> + √h<sub>t</sub>) [km]（k = 4/3、h は m）</div>
+  <p>R<sub>e</sub> = 6371 km は地球の半径、<b>k は等価地球半径係数</b>です。空気は上空ほど薄く、電波はわずかに下向きに曲がります。この曲がりを「地球が k 倍大きい（丸みがゆるい）」と置き換えて、電波を直線として扱うのがこの方法です。普通の大気では k = 4/3 が標準値として使われます（ITU-R P.453 など）。</p>
+  <table>
+    <tr><th>大気の状態</th><th class="n">k</th><th>起こりやすい状況</th><th>見通し距離</th></tr>
+    <tr><td>標準大気</td><td class="n">4/3</td><td>通常の設計値</td><td>基準</td></tr>
+    <tr><td>屈折なし（幾何学的）</td><td class="n">1</td><td>光学的な見通し（目で見える水平線に近い）</td><td>約13%短い</td></tr>
+    <tr><td>屈折が弱い（サブ屈折）</td><td class="n">2/3 前後</td><td>冷たく湿った空気が暖かい地表の上にあるとき</td><td>短くなる</td></tr>
+    <tr><td>屈折が強い（スーパー屈折）</td><td class="n">2〜4</td><td>暖かく乾いた空気が冷たい海面の上にあるとき</td><td>長くなる</td></tr>
+    <tr><td>ダクト</td><td class="n">∞（負の曲率）</td><td>海上の逆転層など。電波が地表に沿って閉じこめられる</td><td>水平線のはるか先まで届くことがある</td></tr>
+  </table>
+  <table style="margin-top:10px">
+    <tr><th>例（k = 4/3）</th><th class="n">レーダー高</th><th class="n">目標高度</th><th class="n">見通し距離</th></tr>
+    <tr><td>船舶レーダーと小型ボート</td><td class="n">15 m</td><td class="n">2 m</td><td class="n">約 22 km</td></tr>
+    <tr><td>地上レーダーと低空の巡航ミサイル</td><td class="n">20 m</td><td class="n">30 m</td><td class="n">約 41 km</td></tr>
+    <tr><td>地上レーダーと旅客機</td><td class="n">20 m</td><td class="n">10,000 m</td><td class="n">約 430 km</td></tr>
+    <tr><td>早期警戒機と低空目標</td><td class="n">9,000 m</td><td class="n">30 m</td><td class="n">約 410 km</td></tr>
+  </table>
+  <p>計算ツールの⑥で、アンテナ高・目標高度・k を入力できます。結果には見通し距離と側面図が表示され、グラフでは見通し外の範囲が網掛けになります。</p>
+
+  <h2>6. 方式ごとのしくみ</h2>
+  <figure>
+    <svg viewBox="0 0 900 330" role="img" aria-label="各方式の送信波形">
+      <g font-size="14">
+      <text x="20" y="40" class="svgt" font-weight="700">パルス</text>
+      <line x1="180" y1="50" x2="880" y2="50" style="stroke:var(--border)"/>
+      <path d="M180 50 h20 v-28 h18 v28 h180 v-28 h18 v28 h180 v-28 h18 v28 h266" fill="none" stroke="#257de0" stroke-width="2"/>
+      <text x="20" y="110" class="svgt" font-weight="700">パルス圧縮</text>
+      <line x1="180" y1="120" x2="880" y2="120" style="stroke:var(--border)"/>
+      <path id="chirp1" d="" fill="none" stroke="#257de0" stroke-width="1.6"/>
+      <text x="700" y="112" class="svgs" font-size="12">受信で τ·B 倍に圧縮</text>
+      <text x="20" y="180" class="svgt" font-weight="700">パルスドップラー</text>
+      <line x1="180" y1="190" x2="880" y2="190" style="stroke:var(--border)"/>
+      <path id="pdtrain" d="" fill="none" stroke="#257de0" stroke-width="2"/>
+      <text x="20" y="245" class="svgt" font-weight="700">FMCW</text>
+      <text x="20" y="262" class="svgs" font-size="12">（周波数−時間）</text>
+      <line x1="180" y1="270" x2="880" y2="270" style="stroke:var(--border)"/>
+      <path d="M180 270 L380 220 L380 270 L580 220 L580 270 L780 220 L780 270" fill="none" stroke="#257de0" stroke-width="2"/>
+      <path d="M210 270 L410 220 M410 270 L610 220 M610 270 L810 220" fill="none" stroke="#f47230" stroke-width="2" stroke-dasharray="6 4"/>
+      <text x="820" y="236" class="svgs" font-size="12">送信</text><text x="820" y="256" fill="#f47230" font-size="12">受信</text>
+      <text x="20" y="315" class="svgt" font-weight="700">CW</text>
+      <path id="cwwave" d="" fill="none" stroke="#257de0" stroke-width="1.6"/>
+      </g>
+    </svg>
+    <figcaption>図6 各方式の送信波形。FMCWでは送信と受信の周波数差（ビート周波数）が距離に比例する。</figcaption>
+  </figure>
+  <h3>パルス圧縮</h3>
+  <p>探知距離はパルスの<b>エネルギー（電力×時間）</b>で決まり、距離分解能はパルスの<b>帯域幅</b>で決まります。パルス圧縮は、長いパルス（エネルギー大）に周波数変化をつけて帯域幅も広くすることで、両方を同時に満たします。固体素子（半導体）の送信機は尖頭電力が小さいため、ほぼ必ず使われます。ただしパルスを送信している間は受信できないため、<b>c·τ/2 より近い距離は見えません</b>（ブラインドレンジ）。</p>
+  <h3>パルスドップラー</h3>
+  <p>多数のパルスの位相をそろえて足し合わせる（コヒーレント積分）ことで、SNRが N 倍に改善し、同時にドップラー周波数（速度）がわかります。地面や海からの強い反射（クラッタ）は速度がほぼ0なので、速度で分離できます。</p>
+  <h3>FMCW</h3>
+  <p>周波数を時間とともに直線的に変化させた連続波（チャープ）を送ります。反射波は往復時間だけ遅れるので、送信波との周波数差（ビート周波数 f<sub>b</sub>）を測れば距離がわかります。</p>
+  <div class="eq">R = <span class="frac"><span>c · f<sub>b</sub> · T<sub>c</sub></span><span>2B</span></span>　　　距離分解能 ΔR = <span class="frac"><span>c</span><span>2B</span></span></div>
+  <p>連続して送信するので尖頭電力が小さくて済み、車載レーダー（76〜81 GHz）などに広く使われています。最大距離は受信できるビート周波数の上限（IF帯域）でも制限されます。</p>
+
+  <h2>7. 「見える・見えない」は確率で決まる</h2>
+  <p>雑音はランダムなので、しきい値を低くすると雑音を目標と間違え（誤警報）、高くすると目標を見落とします。<b>探知確率 P<sub>d</sub></b> と <b>誤警報確率 P<sub>fa</sub></b> を決めると、必要なSNRが決まります。さらに目標のRCSは向きによってゆらぐため、ゆらぐ目標ほど高いSNRが必要です（スワーリングモデル）。</p>
+  <figure>
+    <div class="legend"><span style="--c:var(--series-1)">スワーリング0（ゆらぎなし）</span><span style="--c:var(--series-2)">スワーリング1（ゆらぐ）</span></div>
+    <div class="chartbox"><canvas id="cPdSnr" height="280"></canvas><div class="tooltip" id="ttPdSnr"></div></div>
+    <figcaption>図7 単一パルスでの SNR と探知確率（P<sub>fa</sub> = 10<sup>−6</sup>）。P<sub>d</sub> = 0.9 を得るには、ゆらぎなしで約13 dB、ゆらぐ目標では約21 dB が必要。</figcaption>
+  </figure>
+
+  <h2>8. RCS（レーダー反射断面積）の目安</h2>
+  <p>RCSは「同じだけ電波を返す、全方向に均等に反射する仮想的な球の断面積」です。物理的な大きさとは一致せず、形・材質・向き・周波数で何桁も変わります。</p>
+  <table id="rcsDocTable"></table>
+
+  <h2>9. 実環境の影響（上級設定）</h2>
+  <p>ここまでの計算は「受信機の雑音」だけを相手にしています。実際のレーダーは、地面や海の反射、反射波との干渉、相手の妨害電波、信号処理の損失とも戦っています。計算ツールの⑦で、これらを1つずつオンにして効果を確かめられます。</p>
+
+  <h3>9.1 クラッタ：地面や海面からの反射</h3>
+  <figure>
+    <svg viewBox="0 0 900 230" role="img" aria-label="クラッタの説明図">
+      <path d="M0 200 L900 200" stroke="#00a888" stroke-width="2"/>
+      <path d="M0 200 L900 200 L900 230 L0 230 Z" fill="#00b894" opacity=".15"/>
+      <line x1="60" y1="200" x2="60" y2="120" stroke="currentColor" stroke-width="3"/><rect x="46" y="110" width="28" height="12" rx="3" fill="#257de0"/>
+      <path d="M74 116 L840 60 L840 205 Z" fill="#257de0" opacity=".10"/>
+      <path d="M74 116 L840 60 M74 116 L840 205" stroke="#257de0" stroke-dasharray="5 4"/>
+      <rect x="560" y="192" width="90" height="16" fill="#f47230" opacity=".7"/>
+      <text x="605" y="226" text-anchor="middle" font-size="12" fill="#f47230">クラッタセル（R·θ·ΔR）</text>
+      <g transform="translate(605,150)"><path d="M-22 0 L16 -3 L22 0 L16 3 Z" fill="#5c636e"/><path d="M-2 -1 L-10 -15 L-4 -15 L8 -1 Z" fill="#5c636e"/><path d="M-2 1 L-10 15 L-4 15 L8 1 Z" fill="#5c636e"/></g>
+      <text x="605" y="126" text-anchor="middle" font-size="13" class="svgt">低空の目標</text>
+      <text x="300" y="40" font-size="13" class="svgt">ビームが地面に当たると、目標と同じ距離の地面からも反射が返る</text>
+      <text x="300" y="60" font-size="13" class="svgs">→ 信号対クラッタ比 S/C = σ / (σ⁰ · R · θ<tspan baseline-shift="sub" font-size="10">az</tspan> · ΔR)</text>
+    </svg>
+    <figcaption>図8 クラッタ。目標と同じ距離の地面（クラッタセル）の反射が、目標の反射と重なる。距離分解能 ΔR を細かくし、ビームを細くするほどクラッタは小さくなる。</figcaption>
+  </figure>
+  <p>クラッタは雑音と違って、パルスを足し合わせても減りません（毎回同じように返ってくるため）。そこで、<b>速度の違い</b>を使って取り除きます。地面は止まっているので、ドップラー周波数がゼロのものを消せば動く目標だけが残ります。これが MTI やパルスドップラー処理で、どれだけ減らせるかを「クラッタ抑圧量 I」で表します。地表は見通し距離の内側だけ見えるので、それより遠くではクラッタは返ってきません。また、ビームの仰角パターンのおかげで、高い高度の目標ほどクラッタの影響を受けにくくなります。</p>
+
+  <h3>9.2 マルチパス：反射波との干渉</h3>
+  <figure>
+    <svg viewBox="0 0 900 260" role="img" aria-label="マルチパスの説明図">
+      <path d="M0 210 L900 210" stroke="#00a888" stroke-width="2"/><path d="M0 210 L900 210 L900 260 L0 260 Z" fill="#00b894" opacity=".15"/>
+      <line x1="60" y1="210" x2="60" y2="130" stroke="currentColor" stroke-width="3"/><rect x="46" y="120" width="28" height="12" rx="3" fill="#257de0"/>
+      <g transform="translate(470,70)"><path d="M-22 0 L16 -3 L22 0 L16 3 Z" fill="#5c636e"/><path d="M-2 -1 L-10 -15 L-4 -15 L8 -1 Z" fill="#5c636e"/><path d="M-2 1 L-10 15 L-4 15 L8 1 Z" fill="#5c636e"/></g>
+      <line x1="74" y1="126" x2="450" y2="72" stroke="#257de0" stroke-width="2.5"/>
+      <path d="M74 126 L180 210 L450 76" fill="none" stroke="#f47230" stroke-width="2.5" stroke-dasharray="7 4"/>
+      <text x="250" y="88" font-size="13" fill="#257de0">直接波</text>
+      <text x="260" y="182" font-size="13" fill="#f47230">反射波（少し遠回り）</text>
+      <text x="180" y="230" text-anchor="middle" font-size="12" class="svgs">反射点</text>
+      <path id="mpLobes" d="" fill="#257de0" opacity=".25" stroke="#257de0"/>
+      <text x="700" y="30" text-anchor="middle" font-size="13" class="svgt">高さ方向の探知範囲（縞模様）</text>
+    </svg>
+    <figcaption>図9 マルチパス。直接波と反射波の道のりの差が波長の半分の奇数倍なら強め合い（探知距離は最大2倍）、整数倍なら打ち消し合う（見えない）。右は、高さによって探知距離が伸び縮みする様子の例。</figcaption>
+  </figure>
+  <p>強め合う方向では電波の強さ（往復）が最大16倍（+12 dB）になり、探知距離は2倍になります。弱め合う方向では探知距離がほぼゼロになり、低空の目標が「途切れ途切れ」にしか見えない原因になります。海面は反射が強く（反射係数ほぼ1）、波が高いほど、また地面が荒れているほど反射は弱まります。計算は球面大地での反射点、発散係数、表面の凹凸による反射の弱まり（Ament の式）、反射方向のアンテナ利得を含みます。見通し距離のすぐ近くで起きる回折は扱っていません。</p>
+
+  <h3>9.3 妨害電波（ジャミング）とバーンスルー</h3>
+  <figure>
+    <svg viewBox="0 0 900 260" role="img" aria-label="バーンスルーの説明図" id="svgBurn"></svg>
+    <figcaption>図10 自己防御妨害とバーンスルー。目標からの反射（信号）は距離の4乗で弱まるが、目標自身が出す妨害は片道なので距離の2乗でしか弱まらない。近づくと信号が妨害を上回り、探知できるようになる。この距離がバーンスルー距離。</figcaption>
+  </figure>
+  <p>スタンドオフ妨害は、離れた場所の妨害機がレーダーのサイドローブに電波を入れて、雑音を底上げします。アンテナのサイドローブが低いほど妨害に強くなります。この計算では、妨害を「受信機の雑音が増えたもの」として扱います（帯域の広い雑音妨害）。</p>
+
+  <h3>9.4 ブラインド速度とMTI・CFARの損失</h3>
+  <figure>
+    <svg viewBox="0 0 900 230" role="img" aria-label="ブラインド速度の説明図" id="svgBlind"></svg>
+    <figcaption>図11 1パルスキャンセラ（MTI）の速度応答。止まっている物（速度0）を消す処理は、λ·PRF/2 の整数倍の速度の目標も消してしまう（ブラインド速度）。PRFを交互に変える（スタガ）と、ブラインド速度をずらして埋められる。</figcaption>
+  </figure>
+  <p>CFAR（定誤警報率）処理は、周りの雑音やクラッタの強さを測ってしきい値を自動で決める処理です。便利な代わりに、少しだけ（通常1〜2 dB）余計にSNRが必要になります。これを CFAR 損失といいます。</p>
+
+  <h3>9.5 捜索レーダー方程式</h3>
+  <div class="eq">R<sub>max</sub><sup>4</sup> = <span class="frac"><span>P<sub>av</sub> · A<sub>e</sub> · t<sub>s</sub> · σ</span><span>4π · Ω · k · T<sub>s</sub> · L · SNR<sub>必要</sub></span></span></div>
+  <p>空港レーダーのように、決まった範囲（立体角 Ω）を決まった時間 t<sub>s</sub> で見回す場合の式です。大事なのは<b>平均電力 P<sub>av</sub> × 有効開口面積 A<sub>e</sub></b>（電力開口積）で、周波数やビームの細さは直接は出てきません。ビームを細くすると1か所あたりの利得は上がりますが、見回すビームの位置が増えて1か所に当てられる時間が減るため、相殺されるからです。</p>
+
+  <h3>9.6 距離・高度のカバレッジ図</h3>
+  <p>カバレッジ図は、横軸に距離、縦軸に目標の高度をとり、「どこにいる目標なら探知できるか」を塗り分けた図です。ビームを一定の仰角に向けたときの仰角パターン、地球の丸み（見通し外の陰）、マルチパスの縞、クラッタ、妨害がすべて反映されます。低空ほど見通し距離とマルチパスの影響で途切れやすいことが一目でわかります。</p>
+
+  <h2>10. この計算でわからないこと（限界）</h2>
+  <ul>
+    <li>基本設定は雑音だけを相手にした計算です。クラッタ・マルチパス・妨害は⑦でオンにしたときだけ、代表的なモデルで概算します。雨からの反射（気象クラッタ）、だまし（欺まん）妨害、地形による遮へいは含みません。</li>
+    <li>マルチパスは見通し距離の近くで起きる回折を扱っていません。クラッタはドップラー処理後の残りを雑音と同じように扱う近似です。</li>
+    <li>大気減衰は海面付近を水平に進む場合の概算です。上空へ向かう経路では実際の減衰はもっと小さくなります。</li>
+    <li>プリセットの数値は公開資料からの代表値・推定値です。</li>
+  </ul>
+</div></section>
+
+<!-- ===================== 計算式・参考文献 ===================== -->
+<section class="tab" id="tab-ref"><div class="doc">
+  <h2>計算に用いた式</h2>
+  <h3>1. 単一パルスのSNR（整合フィルタ受信）</h3>
+  <div class="eq">SNR<sub>1</sub>(R) = <span class="frac"><span>P<sub>t</sub> τ G² λ² σ</span><span>(4π)³ R⁴ k T<sub>s</sub> L</span></span> · 10<sup>−2 γ R / 10</sup></div>
+  <p>整合フィルタの雑音帯域 B ≈ 1/τ を仮定し、分子の P<sub>t</sub>·τ はパルスのエネルギーです。パルス圧縮では τ は圧縮前の（長い）パルス幅を用います。FMCW と CW では τ の代わりに観測時間 T（FMCW は T = N·T<sub>c</sub>）を使い、P<sub>t</sub> は連続送信電力です。γ は片道の大気＋降雨の減衰率 [dB/km]、R は km 単位で、往復なので2倍しています。</p>
+  <h3>2. システム雑音温度</h3>
+  <div class="eq">T<sub>s</sub> = T<sub>a</sub> + T<sub>0</sub> (F − 1)　　（T<sub>0</sub> = 290 K、F：雑音指数の真数）</div>
+  <p>T<sub>a</sub> = 290 K とすると、よく使われる簡略式 T<sub>s</sub> = T<sub>0</sub>·F に一致します（Skolnik）。</p>
+  <h3>3. 必要SNR：Shnidman の式</h3>
+  <p>P<sub>d</sub>、P<sub>fa</sub>、積分パルス数 N、スワーリングモデルから1パルスあたりの必要SNRを求める近似式です（Shnidman 2002、Richards『Fundamentals of Radar Signal Processing』）。適用範囲 0.1 ≤ P<sub>d</sub> ≤ 0.99、10<sup>−9</sup> ≤ P<sub>fa</sub> ≤ 10<sup>−3</sup>、1 ≤ N ≤ 100 で、誤差は概ね 0.5 dB 以内とされます。</p>
+  <div class="eq" style="font-size:16px;text-align:left">
+    K = ∞（SW0）, 1（SW1）, N（SW2）, 2（SW3）, 2N（SW4）；α = 0（N&lt;40）, 1/4（N≥40）<br>
+    η = √(−0.8 ln(4P<sub>fa</sub>(1−P<sub>fa</sub>))) + sign(P<sub>d</sub>−0.5)·√(−0.8 ln(4P<sub>d</sub>(1−P<sub>d</sub>)))<br>
+    X<sub>∞</sub> = η(η + 2√(N/2 + α − 1/4))<br>
+    C<sub>1</sub> = {[(17.7006P<sub>d</sub> − 18.4496)P<sub>d</sub> + 14.5339]P<sub>d</sub> − 3.525}/K<br>
+    C<sub>2</sub> = (1/K){exp(27.31P<sub>d</sub> − 25.14) + (P<sub>d</sub> − 0.8)[0.7 ln(10<sup>−5</sup>/P<sub>fa</sub>) + (2N − 20)/80]}<br>
+    C<sub>dB</sub> = C<sub>1</sub>（0.1≤P<sub>d</sub>≤0.872）, C<sub>1</sub>+C<sub>2</sub>（0.872&lt;P<sub>d</sub>≤0.99）；SW0 では C<sub>dB</sub>=0<br>
+    SNR<sub>1</sub> = 10<sup>C<sub>dB</sub>/10</sup> · X<sub>∞</sub> / N
+  </div>
+  <p>非コヒーレント積分では N パルスで上式をそのまま使います。コヒーレント積分では N = 1 として必要SNRを求め、積分利得 N 倍（10 log N dB）を受信側に加えます。必要SNRを直接入力した場合、非コヒーレント積分の利得は N<sup>0.8</sup> で近似しています。検算：P<sub>d</sub>=0.9、P<sub>fa</sub>=10<sup>−6</sup>、N=1 のとき SW0 で 13.1 dB（Albersheim 式 13.1 dB）、SW1 で 21.3 dB（厳密解 21.1 dB）。</p>
+  <h3>4. 波形から決まる量</h3>
+  <table>
+    <tr><th>量</th><th>式</th></tr>
+    <tr><td>最大非曖昧距離</td><td>R<sub>ua</sub> = c / (2·PRF)</td></tr>
+    <tr><td>距離分解能</td><td>ΔR = c·τ/2（圧縮なし）、c/(2B)（パルス圧縮・FMCW）</td></tr>
+    <tr><td>ブラインドレンジ（最小距離）</td><td>R<sub>min</sub> ≈ c·τ/2</td></tr>
+    <tr><td>最大非曖昧速度</td><td>v<sub>ua</sub> = ±λ·PRF/4（FMCWは ±λ/(4T<sub>c</sub>)）</td></tr>
+    <tr><td>速度分解能</td><td>Δv = λ / (2·T<sub>obs</sub>)</td></tr>
+    <tr><td>ブラインド速度</td><td>v<sub>b</sub> = n·λ·PRF/2</td></tr>
+    <tr><td>ドップラー周波数</td><td>f<sub>d</sub> = 2v/λ</td></tr>
+    <tr><td>FMCWのIF帯域による最大距離</td><td>R<sub>IF</sub> = f<sub>IF,max</sub>·c·T<sub>c</sub>/(2B)</td></tr>
+    <tr><td>回転アンテナのヒット数</td><td>N = θ<sub>az</sub>[°]·PRF / (6·rpm)</td></tr>
+    <tr><td>電波の見通し距離（等価地球半径 kR<sub>e</sub>）</td><td>R<sub>LOS</sub> = √(2kR<sub>e</sub>h<sub>r</sub> + h<sub>r</sub>²) + √(2kR<sub>e</sub>h<sub>t</sub> + h<sub>t</sub>²)、R<sub>e</sub> = 6371 km（k = 4/3 なら ≈ 4.12(√h<sub>r</sub> + √h<sub>t</sub>) km）</td></tr>
+    <tr><td>距離 R で見える最低目標高度</td><td>h<sub>min</sub> = (R − √(2kR<sub>e</sub>h<sub>r</sub>))² / (2kR<sub>e</sub>)</td></tr>
+  </table>
+  <h3>5. アンテナ</h3>
+  <table>
+    <tr><th>種類</th><th>利得</th><th>3dBビーム幅</th><th>第1サイドローブ</th><th>パターン関数（u = π·D·sinθ/λ）</th></tr>
+    <tr><td>円形・一様</td><td rowspan="3">η(πD/λ)²</td><td>58.9°·λ/D</td><td>−17.6 dB</td><td>2J₁(u)/u</td></tr>
+    <tr><td>円形・(1−r²)</td><td>72.8°·λ/D</td><td>−24.6 dB</td><td>8J₂(u)/u²</td></tr>
+    <tr><td>円形・(1−r²)²</td><td>84.2°·λ/D</td><td>−30.6 dB</td><td>48J₃(u)/u³</td></tr>
+    <tr><td>矩形・一様</td><td rowspan="2">4πη·ab/λ²</td><td>50.8°·λ/a</td><td>−13.3 dB</td><td>sin u / u</td></tr>
+    <tr><td>矩形・コサイン</td><td>68.8°·λ/a</td><td>−23 dB</td><td>cos u / (1 − (2u/π)²)</td></tr>
+    <tr><td>ホーン</td><td>4π·0.51·ab/λ²（η可変）</td><td>H面 68.8°λ/a、E面 50.8°λ/b</td><td>−23 / −13 dB</td><td>H面コサイン、E面一様</td></tr>
+    <tr><td>フェーズドアレイ</td><td>η·4π N<sub>x</sub>N<sub>y</sub>d²/λ² · cos<sup>1.5</sup>θ<sub>s</sub></td><td>50.8°·λ/(N d cosθ<sub>s</sub>)</td><td>−13.3 dB</td><td>sin(Nψ/2)/(N sin(ψ/2))、ψ = 2πd(sinθ − sinθ<sub>s</sub>)/λ、素子 cos θ</td></tr>
+    <tr><td>ダイポール</td><td>2.15 dBi</td><td>E面 78°、H面 無指向</td><td>—</td><td>cos(π/2·sinθ)/cosθ</td></tr>
+    <tr><td>八木・パッチ・直接入力</td><td>入力値（G ≈ 26000/(θ<sub>az</sub>θ<sub>el</sub>) で推定可）</td><td>入力値</td><td>—</td><td>cos<sup>n</sup>θ（低利得）または等価開口</td></tr>
+  </table>
+  <p>アレイの走査損失 cos<sup>1.5</sup>θ<sub>s</sub> は投影開口（cos θ）と素子パターンを合わせた経験的な値です（Barton）。グレーティングローブは d/λ &gt; 1/(1 + |sin θ<sub>s</sub>|) で発生します。</p>
+  <h3>6. 伝搬の補正</h3>
+  <p><b>大気減衰</b>：ITU-R P.676 の標準大気（海面、水蒸気密度 7.5 g/m³）の比減衰を周波数の対数で補間した近似値。22 GHz（水蒸気）、60 GHz・119 GHz（酸素）付近で大きくなります。</p>
+  <p><b>降雨減衰</b>：ITU-R P.838-3 の γ<sub>R</sub> = k·R<sup>α</sup>（水平偏波の係数 k<sub>H</sub>, α<sub>H</sub>を周波数の対数で補間）。</p>
+
+  <h3>7. 実環境の影響（上級設定）</h3>
+  <table>
+    <tr><th>項目</th><th>式・モデル</th></tr>
+    <tr><td>総合</td><td>S/(N+J+C) = [ (1 + J/N) / (S/N · G<sub>i</sub>) + 1/(S/C) ]<sup>−1</sup>（積分後）。探知距離はこれが必要SNR以上となる最も遠い距離</td></tr>
+    <tr><td>面クラッタ</td><td>σ<sub>c</sub> = σ⁰ · R · θ<sub>az</sub> · ΔR · g<sub>el</sub>²（地表の俯角方向の仰角パターン）、S/C = σ·F⁴·I / (σ<sub>c</sub>·L<sub>CFAR</sub>)。R ≤ √(2kR<sub>e</sub>h<sub>r</sub>) の範囲のみ</td></tr>
+    <tr><td>σ⁰ の代表値</td><td>海面 シーステート1/3/5：−50/−40/−32 dB、砂漠 −35、農地 −25、森林 −20、市街地 −12、山岳 −8 dB（低い仰角・Xバンド付近の概略値、Nathanson・Skolnik より）</td></tr>
+    <tr><td>マルチパス</td><td>F² = 1 + x² − 2x·cos(2πΔ/λ)、x = ρ·ρ<sub>s</sub>·D·(g(−ψ)/g(ε<sub>t</sub>))<sup>1/2</sup>、Δ = 2h<sub>1</sub>′h<sub>2</sub>′/R、ρ<sub>s</sub> = exp[−2(2πσ<sub>h</sub> sinψ/λ)²]（Ament）、D = [1 + 2d<sub>1</sub>d<sub>2</sub>/(kR<sub>e</sub>Rψ)]<sup>−1/2</sup>、反射点は Blake の3次式。往復で F⁴</td></tr>
+    <tr><td>雑音妨害</td><td>J<sub>0</sub> = P<sub>j</sub>G<sub>j</sub>G<sub>r</sub>′λ² / ((4π)²R<sub>j</sub>²B<sub>j</sub>L<sub>j</sub>)、J/N = J<sub>0</sub>/(kT<sub>s</sub>)。自己防御は R<sub>j</sub> = R・G<sub>r</sub>′ = G、スタンドオフは G<sub>r</sub>′ = G × サイドローブ比</td></tr>
+    <tr><td>MTIの速度応答（SNR利得）</td><td>1パルスキャンセラ 2sin²(πf<sub>d</sub>/PRF)、2重キャンセラ (8/3)sin⁴(πf<sub>d</sub>/PRF)、フィルタバンクはノッチ幅内で消失</td></tr>
+    <tr><td>捜索レーダー方程式</td><td>R⁴ = P<sub>av</sub>A<sub>e</sub>t<sub>s</sub>σ / (4πΩkT<sub>s</sub>L·SNR)、A<sub>e</sub> = Gλ²/(4π)、Ω = Δφ·sin(θ<sub>el,max</sub>)</td></tr>
+    <tr><td>カバレッジ図</td><td>ビーム仰角を固定し、各（距離, 高度）で仰角パターン g(ε−ε<sub>b</sub>)²・見通し・上記の影響を評価</td></tr>
+  </table>
+
+  <h2>単純なレーダー方程式に加えた補正（まとめ）</h2>
+  <table>
+    <tr><th>補正項目</th><th>扱い</th><th>影響の目安</th></tr>
+    <tr><td>RCSのゆらぎ</td><td>スワーリング0〜4（Shnidman式）</td><td>P<sub>d</sub>=0.9で +8 dB程度（距離 −40%）</td></tr>
+    <tr><td>パルス積分</td><td>コヒーレント（N倍）／非コヒーレント（Shnidman式で積分損失込み）</td><td>N=100で最大 +20 dB</td></tr>
+    <tr><td>システム雑音温度</td><td>T<sub>a</sub> と NF から算出</td><td>空向けアンテナで T<sub>a</sub> が低いと有利</td></tr>
+    <tr><td>大気・降雨減衰</td><td>ITU-R P.676 近似、P.838-3</td><td>ミリ波・強雨で支配的</td></tr>
+    <tr><td>電波の見通し距離</td><td>等価地球半径係数 k（標準 4/3、入力可）</td><td>低空目標の探知距離を制限</td></tr>
+    <tr><td>距離の曖昧さ</td><td>R<sub>ua</sub> = c/2PRF と比較し判定</td><td>単一PRFのパルスレーダーでは実効距離を制限</td></tr>
+    <tr><td>ブラインドレンジ</td><td>c·τ/2</td><td>パルス圧縮の長パルスで数km〜十数km</td></tr>
+    <tr><td>アレイの走査損失</td><td>cos<sup>1.5</sup>θ<sub>s</sub>（Gに適用、方程式では2乗）</td><td>60°走査で −4.5 dB（片道）</td></tr>
+    <tr><td>FMCWのIF帯域</td><td>R<sub>IF</sub> と比較</td><td>車載レーダーで最大距離を決めることが多い</td></tr>
+    <tr><td>クラッタ・マルチパス・妨害（上級）</td><td>⑦でオンにしたときのみ</td><td>低空目標・妨害下で支配的</td></tr>
+    <tr><td>MTI・CFAR損失（上級）</td><td>速度応答・損失量</td><td>ブラインド速度で目標消失、CFARで 1〜2 dB</td></tr>
+    <tr><td>ブラインド速度</td><td>目標速度との近さを警告</td><td>MTI/PDで目標が消える</td></tr>
+  </table>
+
+  <h2>参考文献・資料</h2>
+  <ol>
+    <li>M. I. Skolnik, <i>Introduction to Radar Systems</i>, 3rd ed., McGraw-Hill, 2001.／<i>Radar Handbook</i>, 3rd ed., 2008.</li>
+    <li>M. A. Richards, <i>Fundamentals of Radar Signal Processing</i>, McGraw-Hill, 2005（Shnidman式）.</li>
+    <li>D. A. Shnidman, "Determination of required SNR values," <i>IEEE Trans. AES</i>, vol. 38, no. 3, 2002.</li>
+    <li>W. J. Albersheim, "A closed-form approximation to Robertson's detection characteristics," <i>Proc. IEEE</i>, 1981.</li>
+    <li>D. K. Barton, <i>Radar Equations for Modern Radar</i>, Artech House, 2013.</li>
+    <li>C. A. Balanis, <i>Antenna Theory</i>, 4th ed., Wiley, 2016（開口分布とビーム幅・サイドローブ）.</li>
+    <li>ITU-R P.676「大気ガスによる減衰」、ITU-R P.838-3「降雨減衰の比減衰モデル」.</li>
+    <li>MathWorks, Radar Toolbox / Phased Array System Toolbox ドキュメント（shnidman, radareqrng）.</li>
+    <li>L. V. Blake, <i>Radar Range-Performance Analysis</i>, Artech House, 1986（マルチパス・反射点・発散係数・カバレッジ図）.</li>
+    <li>F. E. Nathanson, <i>Radar Design Principles</i>, 2nd ed., 1991（クラッタの後方散乱係数）.</li>
+    <li>D. C. Schleher, <i>Electronic Warfare in the Information Age</i>, Artech House, 1999（妨害・バーンスルー）.</li>
+    <li>FAA / Wikipedia「ASR-11」（Sバンド、尖頭25 kW、パルス1 μs／80 μs、方位ビーム幅1.4°、12.5 rpm）.</li>
+  </ol>
+</div></section>
+</main>
+<footer>レーダー探知距離計算ツール — 教育・概算用。単一HTMLファイル、外部通信なし。</footer>
+
+<script>
+"use strict";
+/* ================= 定数・ユーティリティ ================= */
+const C0 = 299792458, KB = 1.380649e-23, T0 = 290;
+const dB = x => 10 * Math.log10(x), lin = x => Math.pow(10, x / 10);
+const DEG = Math.PI / 180;
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x);
+  if (a === 0) return "0";
+  if (a >= 1e5 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtR(m) {
+  if (!isFinite(m)) return "—";
+  if (m >= 1000) return fmtNum(m / 1000, 4) + " km";
+  return fmtNum(m, 3) + " m";
+}
+function fmtT(s) {
+  if (s >= 1) return fmtNum(s) + " s";
+  if (s >= 1e-3) return fmtNum(s * 1e3) + " ms";
+  if (s >= 1e-6) return fmtNum(s * 1e6) + " μs";
+  return fmtNum(s * 1e9) + " ns";
+}
+function fmtV(v) { return fmtNum(v) + " m/s（" + fmtNum(v * 3.6) + " km/h）"; }
+function fmtHz(f) {
+  if (f >= 1e9) return fmtNum(f / 1e9) + " GHz";
+  if (f >= 1e6) return fmtNum(f / 1e6) + " MHz";
+  if (f >= 1e3) return fmtNum(f / 1e3) + " kHz";
+  return fmtNum(f) + " Hz";
+}
+function bandName(fGHz) {
+  const b = [[0.003,0.03,"HF"],[0.03,0.3,"VHF"],[0.3,1,"UHF"],[1,2,"Lバンド"],[2,4,"Sバンド"],[4,8,"Cバンド"],[8,12,"Xバンド"],[12,18,"Kuバンド"],[18,27,"Kバンド"],[27,40,"Kaバンド"],[40,75,"Vバンド"],[75,110,"Wバンド"],[110,300,"mm波"]];
+  for (const [a, c, n] of b) if (fGHz >= a && fGHz < c) return n;
+  return "";
+}
+
+/* ---- ベッセル関数 Jn(x)（整数次・数値積分） ---- */
+function besselJ(n, x) {
+  if (x === 0) return n === 0 ? 1 : 0;
+  const ax = Math.abs(x);
+  if (ax < 1e-4) { // 小引数近似
+    let f = 1; for (let k = 2; k <= n; k++) f *= k;
+    return Math.pow(x / 2, n) / f;
+  }
+  let m = Math.max(64, Math.ceil(ax * 3) + 64); if (m % 2) m++;
+  const h = Math.PI / m; let s = 0;
+  for (let i = 0; i <= m; i++) {
+    const t = i * h, v = Math.cos(n * t - x * Math.sin(t));
+    s += (i === 0 || i === m) ? v : (i % 2 ? 4 * v : 2 * v);
+  }
+  return s * h / 3 / Math.PI;
+}
+
+/* ================= 検出理論 ================= */
+// Shnidman の式：1パルスあたり必要SNR [dB]
+function shnidman(Pd, Pfa, N, sw) {
+  const K = sw === 0 ? Infinity : sw === 1 ? 1 : sw === 2 ? N : sw === 3 ? 2 : 2 * N;
+  const a = N < 40 ? 0 : 0.25;
+  const eta = Math.sqrt(-0.8 * Math.log(4 * Pfa * (1 - Pfa))) + Math.sign(Pd - 0.5) * Math.sqrt(-0.8 * Math.log(4 * Pd * (1 - Pd)));
+  const Xinf = eta * (eta + 2 * Math.sqrt(N / 2 + (a - 0.25)));
+  let CdB = 0;
+  if (sw !== 0) {
+    const C1 = (((17.7006 * Pd - 18.4496) * Pd + 14.5339) * Pd - 3.525) / K;
+    const C2 = (1 / K) * (Math.exp(27.31 * Pd - 25.14) + (Pd - 0.8) * (0.7 * Math.log(1e-5 / Pfa) + (2 * N - 20) / 80));
+    CdB = Pd <= 0.872 ? C1 : C1 + C2;
+  }
+  return dB(lin(CdB) * Xinf / N);
+}
+// SNR（1パルス、dB）→ Pd（二分法）
+function pdFromSnr(snrDb, Pfa, N, sw) {
+  const lo = shnidman(0.1, Pfa, N, sw), hi = shnidman(0.99, Pfa, N, sw);
+  if (snrDb <= lo) return { pd: 0.1, clip: -1 };
+  if (snrDb >= hi) return { pd: 0.99, clip: 1 };
+  let a = 0.1, b = 0.99;
+  for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (shnidman(m, Pfa, N, sw) < snrDb) a = m; else b = m; }
+  return { pd: (a + b) / 2, clip: 0 };
+}
+
+/* ================= 伝搬 ================= */
+// 片道大気減衰（海面・標準大気 7.5 g/m3）の近似 [dB/km]（ITU-R P.676 曲線より読み取り）
+const ATM = [[1,0.0055],[2,0.0068],[3,0.0076],[5,0.0087],[8,0.0105],[10,0.0125],[15,0.026],[20,0.10],[22.2,0.19],[25,0.14],[30,0.10],[35,0.105],[40,0.13],[45,0.20],[50,0.45],[54,2.5],[57,10],[60,15],[63,10],[66,2],[70,0.45],[77,0.30],[80,0.28],[94,0.37],[100,0.42],[110,0.8],[118.75,3.0],[125,0.9],[140,0.7],[170,1.5],[300,4]];
+function interpLogLog(tab, f) {
+  if (f <= tab[0][0]) return tab[0][1] * Math.pow(f / tab[0][0], 0.2);
+  for (let i = 1; i < tab.length; i++) if (f <= tab[i][0]) {
+    const [f1, v1] = tab[i - 1], [f2, v2] = tab[i];
+    const t = Math.log(f / f1) / Math.log(f2 / f1);
+    return Math.exp(Math.log(v1) + t * (Math.log(v2) - Math.log(v1)));
+  }
+  return tab[tab.length - 1][1];
+}
+// ITU-R P.838-3 水平偏波 kH, αH
+const RAIN = [[1,0.0000259,0.9691],[2,0.0000847,1.0664],[3,0.000139,1.2322],[4,0.0001071,1.6009],[5,0.0002162,1.6969],[6,0.0007056,1.59],[8,0.004115,1.3905],[10,0.01217,1.2571],[12,0.02386,1.1825],[15,0.04481,1.1233],[20,0.09164,1.0568],[25,0.1571,0.9991],[30,0.2403,0.9485],[35,0.3374,0.9047],[40,0.4431,0.8673],[50,0.66,0.8084],[60,0.8606,0.7656],[70,1.0315,0.7345],[80,1.1704,0.7115],[90,1.2807,0.6944],[100,1.3671,0.6815]];
+function rainAtt(f, R) {
+  if (!(R > 0)) return 0;
+  const fc = clamp(f, 1, 100); let i = 1;
+  while (i < RAIN.length - 1 && fc > RAIN[i][0]) i++;
+  const [f1, k1, a1] = RAIN[i - 1], [f2, k2, a2] = RAIN[i];
+  const t = Math.log(fc / f1) / Math.log(f2 / f1);
+  const k = Math.exp(Math.log(k1) + t * (Math.log(k2) - Math.log(k1)));
+  const al = a1 + t * (a2 - a1);
+  return k * Math.pow(R, al);
+}
+
+/* ================= アンテナ ================= */
+const CIRC = [{ k: 58.9, sll: -17.6, n: 1, c: 2 }, { k: 72.8, sll: -24.6, n: 2, c: 8 }, { k: 84.2, sll: -30.6, n: 3, c: 48 }];
+const RECT = [{ k: 50.8, sll: -13.3 }, { k: 68.8, sll: -23.0 }];
+function circPat(Dl, taper) { // Dl = D/λ
+  const t = CIRC[taper];
+  return th => { const u = Math.PI * Dl * Math.sin(th * DEG); if (Math.abs(u) < 1e-6) return 1; const f = t.c * besselJ(t.n, u) / Math.pow(u, t.n); return f * f; };
+}
+function rectPat(al, taper) { // al = a/λ
+  return th => {
+    const u = Math.PI * al * Math.sin(th * DEG);
+    let f;
+    if (taper === 0) f = Math.abs(u) < 1e-9 ? 1 : Math.sin(u) / u;
+    else { const d = 1 - Math.pow(2 * u / Math.PI, 2); f = Math.abs(d) < 1e-9 ? Math.PI / 4 : Math.cos(u) / d; }
+    return f * f;
+  };
+}
+function arrayPat(N, dl, scanDeg) {
+  const ss = Math.sin(scanDeg * DEG);
+  return th => {
+    const psi = 2 * Math.PI * dl * (Math.sin(th * DEG) - ss);
+    const den = N * Math.sin(psi / 2);
+    const af = Math.abs(den) < 1e-12 ? 1 : Math.sin(N * psi / 2) / den;
+    const el = Math.max(Math.cos(th * DEG), 0);
+    return af * af * el;
+  };
+}
+function cosnPat(bw) {
+  const n = Math.log(0.5) / Math.log(Math.cos(clamp(bw, 1, 175) / 2 * DEG));
+  return th => { const c = Math.cos(th * DEG); return c > 0 ? Math.max(Math.pow(c, n), 1e-3) : 3e-3; };
+}
+function gaussPat(bw) { return th => Math.max(Math.exp(-4 * Math.LN2 * Math.pow(th / bw, 2)), 1e-4); }
+function shapePat(bw, shape) {
+  if (shape === 2 || bw > 60) return bw > 60 ? cosnPat(bw) : gaussPat(bw);
+  const al = RECT[shape].k / bw; return rectPat(al, shape);
+}
+
+function computeAntenna(p, lam) {
+  const r = { notes: [], scanLossDb: 0 };
+  const t = p.antType;
+  if (t === "parabola") {
+    const Dl = p.antD / lam, tp = CIRC[p.circTaper];
+    r.G = p.antEta * Math.pow(Math.PI * Dl, 2);
+    r.bwAz = r.bwEl = tp.k / Dl; r.sll = tp.sll;
+    r.patAz = r.patEl = circPat(Dl, p.circTaper);
+    r.desc = `D/λ = ${fmtNum(Dl)}、第1サイドローブ ${tp.sll} dB`;
+  } else if (t === "rect" || t === "horn") {
+    const al = p.antA / lam, bl = p.antB / lam;
+    r.G = p.antEta * 4 * Math.PI * al * bl;
+    const ta = t === "horn" ? 1 : p.rectTaper, tb = t === "horn" ? 0 : p.rectTaper;
+    r.bwAz = RECT[ta].k / al; r.bwEl = RECT[tb].k / bl; r.sll = RECT[ta].sll;
+    r.patAz = rectPat(al, ta); r.patEl = rectPat(bl, tb);
+    r.desc = `a/λ = ${fmtNum(al)}、b/λ = ${fmtNum(bl)}`;
+    if (t === "horn" && (al > 20 || bl > 20)) r.notes.push(["info", "ホーンとしては非常に大きな開口です。実際には反射鏡やアレイを使う大きさです。"]);
+  } else if (t === "array") {
+    const Nx = Math.max(1, Math.round(p.arrNx)), Ny = Math.max(1, Math.round(p.arrNy)), dl = p.arrD, sc = clamp(p.arrScan, -80, 80);
+    const scanLoss = Math.pow(Math.cos(sc * DEG), 1.5);
+    r.G = p.arrEta * 4 * Math.PI * Nx * Ny * dl * dl * scanLoss;
+    r.scanLossDb = -dB(scanLoss);
+    r.bwAz = 50.8 / (Nx * dl * Math.cos(sc * DEG)); r.bwEl = 50.8 / (Ny * dl); r.sll = -13.3;
+    r.patAz = arrayPat(Nx, dl, sc); r.patEl = arrayPat(Ny, dl, 0); r.scan = sc;
+    r.desc = `素子数 ${Nx * Ny}、開口 ${fmtNum(Nx * dl * lam)} m × ${fmtNum(Ny * dl * lam)} m`;
+    if (Math.abs(sc) > 0) r.desc += `、走査損失 ${fmtNum(r.scanLossDb)} dB（片道）`;
+    if (dl > 1 / (1 + Math.abs(Math.sin(sc * DEG)))) r.notes.push(["warn", `素子間隔 ${dl}λ では走査角 ${sc}° でグレーティングローブ（不要な強いビーム）が出ます。d ≤ ${fmtNum(1 / (1 + Math.abs(Math.sin(sc * DEG))))}λ にしてください。`]);
+  } else if (t === "yagi" || t === "patch") {
+    r.G = lin(p.lowG);
+    const bw = p.lowBW > 0 ? p.lowBW : Math.sqrt(26000 / r.G);
+    r.bwAz = r.bwEl = bw; r.sll = NaN;
+    r.patAz = r.patEl = cosnPat(bw);
+    r.desc = p.lowBW > 0 ? "" : "ビーム幅は利得から推定（θ≈√(26000/G)）";
+  } else if (t === "dipole") {
+    r.G = lin(2.15); r.bwAz = 360; r.bwEl = 78; r.sll = NaN;
+    r.patAz = () => 1;
+    r.patEl = th => { const c = Math.cos(th * DEG); if (Math.abs(c) < 1e-6) return 0; const f = Math.cos(Math.PI / 2 * Math.sin(th * DEG)) / c; return f * f; };
+    r.desc = "垂直に置いた場合（水平面は無指向）";
+  } else { // direct
+    r.bwAz = p.dirAz; r.bwEl = p.dirEl;
+    const Gest = 26000 / (p.dirAz * p.dirEl);
+    r.G = p.dirEst ? Gest : lin(p.dirG);
+    r.sll = [-13.3, -23, NaN][p.dirShape];
+    r.patAz = shapePat(p.dirAz, p.dirShape); r.patEl = shapePat(p.dirEl, p.dirShape);
+    r.desc = `ビーム幅からの推定利得 ${fmtNum(dB(Gest))} dBi`;
+    if (!p.dirEst && Math.abs(dB(Gest) - p.dirG) > 3) r.notes.push(["info", `入力した利得 ${p.dirG} dBi は、ビーム幅から推定される約 ${fmtNum(dB(Gest))} dBi と 3 dB 以上違います。値を確認してください。`]);
+  }
+  r.Gdb = dB(r.G);
+  if (r.G > 0 && r.bwAz < 360) r.Gcheck = dB(26000 / (r.bwAz * r.bwEl));
+  return r;
+}
+
+// 仰角パターンの表（高速化のためキャッシュ）
+let _elCache = { key: null, fn: null };
+function elTable(ant, p, lam) {
+  const key = [p.antType, p.antD, p.circTaper, p.antA, p.antB, p.rectTaper, p.arrNy, p.arrD, p.lowG, p.lowBW, p.dirEl, p.dirShape, lam].join("|");
+  if (_elCache.key === key) return _elCache.fn;
+  const step = clamp(ant.bwEl / 40, 0.002, 0.25), n = Math.ceil(180 / step), arr = new Float64Array(n + 1);
+  for (let i = 0; i <= n; i++) arr[i] = Math.max(ant.patEl(-90 + i * step), 1e-8);
+  const fn = th => { const x = (clamp(th, -90, 90) + 90) / step, i = Math.floor(x); if (i >= n) return arr[n]; return arr[i] + (arr[i + 1] - arr[i]) * (x - i); };
+  _elCache = { key, fn }; return fn;
+}
+
+/* ================= レーダー計算本体 ================= */
+const TYPE_INFO = {
+  pulse: "短いパルスを送り、往復時間で距離を測る基本形。パルス幅が距離分解能、PRFが最大非曖昧距離を決めます。",
+  pc: "長いパルスに周波数変調をかけ、受信で圧縮。エネルギー（探知距離）と分解能を両立。近距離にブラインドレンジがあります。",
+  pd: "高いPRFで多数パルスをコヒーレント処理し、速度で目標とクラッタを分けます。PRFにより低・中・高PRFに分類されます。",
+  fmcw: "周波数を直線掃引する連続波。送受の周波数差（ビート）で距離を測ります。低電力・高分解能、車載レーダー等。",
+  cw: "周波数一定の連続波。ドップラーで速度のみ測定（距離は測れません）。ここでの探知距離は「検出できる距離」です。"
+};
+
+function readPt(v, unit) {
+  switch (unit) { case "mW": return v * 1e-3; case "W": return v; case "kW": return v * 1e3; case "MW": return v * 1e6; case "dBm": return Math.pow(10, (v - 30) / 10); }
+  return v;
+}
+
+function computeRadar(p) {
+  const out = { msgs: [], limits: [] };
+  const f = p.f * 1e9, lam = C0 / f; out.lam = lam;
+  const Pt = readPt(p.pt, p.ptUnit); out.Pt = Pt;
+  const ant = computeAntenna(p, lam); out.ant = ant;
+  ant.notes.forEach(n => out.msgs.push(n));
+  const G = ant.G;
+  const F = lin(p.nf), Ts = p.ta + T0 * (F - 1); out.Ts = Ts;
+  const L = lin(p.lsys);
+  const isPulse = ["pulse", "pc", "pd"].includes(p.type);
+
+  // エネルギー時間・パルス数
+  let tau, N = 1, coh = true, prf = NaN, Tobs, Bw;
+  if (isPulse) {
+    tau = p.tau * 1e-6; prf = p.prf;
+    if (p.nMode === "scan") N = ant.bwAz * prf / (6 * p.rpm);
+    else if (p.nMode === "cpi") N = prf * p.cpi * 1e-3;
+    else N = p.nDirect;
+    N = Math.max(1, Math.round(N));
+    coh = p.integ === "coh";
+    Bw = (p.type !== "pulse" && p.pcB > 0) ? p.pcB * 1e6 : 1 / tau;
+    Tobs = N / prf;
+    out.duty = tau * prf; out.Pavg = Pt * tau * prf;
+    if (out.duty > 0.5) out.msgs.push(["bad", `デューティ比（τ×PRF）が ${fmtNum(out.duty * 100)}% です。パルスが重なっています。パルス幅かPRFを見直してください。`]);
+  } else if (p.type === "fmcw") {
+    tau = p.fmTc * 1e-6 * p.fmN; Tobs = tau; N = 1; coh = true; Bw = p.fmB * 1e6; out.Pavg = Pt;
+  } else {
+    tau = p.cwT * 1e-3; Tobs = tau; N = 1; coh = true; Bw = 1 / tau; out.Pavg = Pt;
+  }
+  out.N = N; out.coh = coh; out.tau = tau; out.Tobs = Tobs; out.Bw = Bw; out.prf = prf;
+
+  // 必要SNR（1パルスあたり）
+  const sw = p.sw;
+  let reqPer, reqInt, Gi;
+  if (p.thMode === "pdpfa") {
+    const Pd = clamp(p.pd, 0.1, 0.99), Pfa = clamp(p.pfa, 1e-9, 1e-3);
+    if (Pd !== p.pd || Pfa !== p.pfa) out.msgs.push(["warn", "探知確率・誤警報確率が Shnidman 式の適用範囲外のため、範囲内（Pd 0.1〜0.99、Pfa 1e-9〜1e-3）に丸めました。"]);
+    if (coh) { reqInt = shnidman(Pd, Pfa, 1, sw); Gi = dB(N); reqPer = reqInt - Gi; }
+    else {
+      const Ns = Math.min(N, 100);
+      if (N > 100) out.msgs.push(["info", `非コヒーレント積分のパルス数 ${N} は Shnidman 式の範囲（≤100）を超えるため、N=100 として計算しました（控えめな値になります）。`]);
+      reqPer = shnidman(Pd, Pfa, Ns, sw); reqInt = shnidman(Pd, Pfa, 1, sw); Gi = reqInt - reqPer;
+      if (Ns < N) { /* keep */ }
+    }
+    out.Pd = Pd; out.Pfa = Pfa;
+  } else {
+    reqInt = p.thManual; Gi = coh ? dB(N) : 0.8 * dB(N); reqPer = reqInt - Gi;
+  }
+  out.reqPer = reqPer; out.reqInt = reqInt; out.Gi = Gi;
+
+  // 減衰
+  const gAtm = p.atmMode === "auto" ? interpLogLog(ATM, p.f) : p.atmMode === "manual" ? p.atmVal : 0;
+  const gRain = rainAtt(p.f, p.rain);
+  const gamma = gAtm + gRain; out.gAtm = gAtm; out.gRain = gRain;
+
+  // R=1m での1パルスSNR（減衰なし）
+  const snr1 = Pt * tau * G * G * lam * lam * p.sigma / (Math.pow(4 * Math.PI, 3) * KB * Ts * L);
+  out.snr1dB = dB(snr1);
+  const snrPerAt = R => dB(snr1) - 40 * Math.log10(R) - 2 * gamma * R / 1000; // dB（雑音のみ・1パルス）
+  out.snrPerAt = snrPerAt;
+  const Rfree = Math.pow(snr1 / lin(reqPer), 0.25); out.Rfree = Rfree;
+  // 雑音のみの探知距離（二分法）
+  let a = 0.01, b = Rfree * 1.0001, Req0;
+  if (snrPerAt(b) >= reqPer) Req0 = b; else {
+    for (let i = 0; i < 200; i++) { const m = Math.sqrt(a * b); if (snrPerAt(m) > reqPer) a = m; else b = m; if (b / a < 1 + 1e-9) break; }
+    Req0 = Math.sqrt(a * b);
+  }
+  out.Req0 = Req0;
+
+  // ---- 見通し距離 ----
+  out.limits.push({ key: "eq", name: "レーダー方程式", R: 0 });
+  const kf = p.kFactor > 0 ? p.kFactor : 4 / 3, ka = kf * 6371e3;
+  const hrr = Math.max(p.hr, 0), htt = Math.max(p.ht, 0);
+  const Rh_r = Math.sqrt(2 * ka * hrr + hrr * hrr), Rh_t = Math.sqrt(2 * ka * htt + htt * htt);
+  const hor = Rh_r + Rh_t;
+  out.Rhor = hor; out.Rh_r = Rh_r; out.Rh_t = Rh_t; out.ka = ka; out.kf = kf;
+  out.hminAt = R => R <= Rh_r ? 0 : Math.pow(R - Rh_r, 2) / (2 * ka);
+  if (p.horUse !== "0") out.limits.push({ key: "hor", name: "見通し距離", R: hor });
+
+  // ---- 上級：実環境の影響 ----
+  const adv = { clut: p.clutOn === "1", mp: p.mpOn === "1", jam: p.jamMode === "ssj" || p.jamMode === "soj", mti: p.mtiOn === "1", cfar: p.cfarOn === "1" };
+  out.adv = adv; out.anyAdv = adv.clut || adv.mp || adv.jam || adv.mti || adv.cfar;
+  const prfEff = isPulse ? prf : p.type === "fmcw" ? 1 / (p.fmTc * 1e-6) : Infinity; out.prfEff = prfEff;
+  out.vblindEff = isFinite(prfEff) ? lam * prfEff / 2 : Infinity;
+  out.velResp = v => {
+    const x = isFinite(prfEff) ? (2 * v / lam) / prfEff : 0;
+    if (p.mtiType === "single") return 2 * Math.pow(Math.sin(Math.PI * x), 2);
+    if (p.mtiType === "double") return 8 / 3 * Math.pow(Math.sin(Math.PI * x), 4);
+    const vb = out.vblindEff; let vm = Math.abs(v); if (isFinite(vb)) { vm = vm % vb; vm = Math.min(vm, vb - vm); }
+    return vm < p.mtiNotch ? 1e-4 : 1;
+  };
+  let LprocDb = 0;
+  if (adv.cfar) LprocDb += p.cfarLoss;
+  if (adv.mti) { out.mtiRespDb = dB(Math.max(out.velResp(p.vt), 1e-6)); LprocDb -= out.mtiRespDb; }
+  out.LprocDb = LprocDb;
+  const Lproc = lin(LprocDb), GiLin = lin(Gi);
+  const elT = (adv.clut || adv.mp) ? elTable(ant, p, lam) : null;
+  const epsTo = (R, h) => Math.atan((h - hrr) / R - R / (2 * ka)) / DEG;   // 目標の仰角 [deg]
+  const epsGround = R => -Math.atan(hrr / R + R / (2 * ka)) / DEG;         // 地表の俯角 [deg]
+  out.epsTo = epsTo;
+  const s0 = lin(p.clutS0), Icl = lin(p.clutI);
+  const thAz = Math.min(ant.bwAz, 360) * DEG;
+  const dRc = p.type === "cw" ? null : C0 / (2 * Bw);
+  const Pj = p.jamP, Gj = lin(p.jamG), Bj = p.jamB * 1e6, Lj = lin(p.jamL);
+  const mpF4 = (R, h, eb, eT) => {
+    // 反射点（球面大地、Blake の3次式の解）
+    const pp = 2 / Math.sqrt(3) * Math.sqrt(ka * (hrr + h) + R * R / 4);
+    const phi = Math.acos(clamp(2 * ka * (hrr - h) * R / Math.pow(pp, 3), -1, 1));
+    const d1 = clamp(R / 2 + pp * Math.cos((phi + Math.PI) / 3), 0, R), d2 = R - d1;
+    const h1 = hrr - d1 * d1 / (2 * ka), h2 = h - d2 * d2 / (2 * ka);
+    if (h1 <= 0 || h2 <= 0) return 1;   // 反射点が見えない（見通し距離の側で扱う）
+    const psi = (h1 + h2) / R, delta = 2 * h1 * h2 / R;
+    const rough = Math.exp(-2 * Math.pow(2 * Math.PI * p.mpRough * Math.sin(psi) / lam, 2));
+    const Dv = 1 / Math.sqrt(1 + 2 * d1 * d2 / (ka * R * Math.max(psi, 1e-9)));
+    const amp = Math.min(Math.sqrt(elT(-psi / DEG - eb) / Math.max(elT(eT - eb), 1e-12)), 3);
+    const x = p.mpRho * rough * Dv * amp, ph = 2 * Math.PI * delta / lam;
+    const F2 = 1 + x * x - 2 * x * Math.cos(ph);
+    return Math.max(F2 * F2, 1e-12);
+  };
+  // 距離 R・高度 h・ビーム仰角 eb（null なら目標に向ける）での S/(N+J+C)（積分後, dB）
+  const sirAt = (R, h, eb) => {
+    const eT = epsTo(R, h), beam = eb == null ? eT : eb;
+    const gT = eb == null ? 1 : Math.pow(elTable(ant, p, lam)(eT - beam), 2);
+    const F4 = adv.mp ? mpF4(R, h, beam, eT) : 1;
+    const atm = Math.pow(10, -2 * gamma * R / 1e4);
+    const S = snr1 / Math.pow(R, 4) * atm * gT * F4 / Lproc;   // 1パルス S/N0
+    let jn = 0;
+    if (adv.jam && Bj > 0) {
+      const ssj = p.jamMode === "ssj", Rj = ssj ? R : Math.max(p.jamDist * 1000, 1);
+      const Grj = ssj ? G * Math.sqrt(gT) : G * lin(p.jamSL);
+      const J0 = Pj * Gj * Grj * lam * lam / (Math.pow(4 * Math.PI, 2) * Rj * Rj * Bj * Lj) * Math.pow(10, -gamma * Rj / 1e4);
+      jn = J0 / (KB * Ts);
+    }
+    let inv = (1 + jn) / (S * GiLin), scr = Infinity;
+    if (adv.clut && R < Rh_r) {
+      const dr = dRc == null ? R : Math.min(dRc, R);
+      const gC = Math.pow(elT(epsGround(R) - beam), 2);
+      const sc = s0 * R * thAz * dr * gC;
+      scr = p.sigma * gT * F4 * Icl / (sc * (adv.cfar ? lin(p.cfarLoss) : 1));
+      inv += 1 / scr;
+    }
+    return { sir: -dB(inv), snr: dB(S * GiLin), jnr: dB(1 + jn), jn, scr: dB(scr), F4dB: dB(F4) };
+  };
+  out.sirAt = sirAt;
+  out.intAt = R => out.anyAdv ? sirAt(R, htt, null).sir : snrPerAt(R) + Gi;
+  // 探知距離（雑音以外の影響があるときは遠い方から走査して最も遠い点を探す）
+  if (!out.anyAdv) out.Req = Req0;
+  else {
+    const marg = R => sirAt(R, htt, null).sir - reqInt;
+    const Rcap = Rfree * (adv.mp ? 2.3 : 1.01), K = 3000;
+    let found = 0;
+    for (let i = 0; i <= K; i++) {
+      const Rr = Rcap * Math.pow(1 / Rcap, i / K);
+      if (marg(Rr) >= 0) {
+        found = Rr;
+        if (i > 0) { let lo = Rr, hi = Rcap * Math.pow(1 / Rcap, (i - 1) / K); for (let j = 0; j < 50; j++) { const m = Math.sqrt(lo * hi); if (marg(m) >= 0) lo = m; else hi = m; } found = lo; }
+        break;
+      }
+    }
+    out.Req = found;
+  }
+  out.limits[0].R = out.Req;
+  out.attLossDb = 2 * gamma * out.Req / 1000;
+  const atReq = out.Req > 0 ? sirAt(out.Req, htt, null) : null; out.atReq = atReq;
+
+  // ---- 捜索レーダー方程式 ----
+  {
+    const Pav = out.Pavg || Pt, Ae = G * lam * lam / (4 * Math.PI);
+    const el2 = clamp(p.srchEl, 0.01, 90);
+    const omega = clamp(p.srchAz, 0.01, 360) * DEG * Math.sin(el2 * DEG);
+    const beamSr = Math.min(ant.bwAz, 360) * DEG * Math.min(ant.bwEl, 180) * DEG;
+    const R4 = Pav * Ae * p.srchT * p.sigma / (4 * Math.PI * omega * KB * Ts * L * Lproc * lin(reqInt));
+    const nB = Math.max(omega / beamSr, 1);
+    out.search = { R: Math.pow(R4, 0.25), omega, nB, dwell: p.srchT / nB, pulses: isFinite(prf) ? p.srchT / nB * prf : NaN, Pav, Ae };
+  }
+  if (isPulse) {
+    out.Rua = C0 / (2 * prf);
+    out.Rmin = C0 * tau / 2;
+    out.dR = C0 / (2 * Bw);
+    out.vua = lam * prf / 4; out.vblind = lam * prf / 2;
+    out.dv = lam / (2 * Tobs);
+    if (p.type !== "pd") out.limits.push({ key: "ua", name: "最大非曖昧距離", R: out.Rua });
+  } else if (p.type === "fmcw") {
+    const Tc = p.fmTc * 1e-6;
+    out.RIF = p.fmIF * 1e6 * C0 * Tc / (2 * Bw);
+    out.dR = C0 / (2 * Bw); out.vua = lam / (4 * Tc); out.dv = lam / (2 * Tobs);
+    out.limits.push({ key: "if", name: "IF帯域の上限", R: out.RIF });
+  } else {
+    out.dv = lam / (2 * Tobs); out.vua = Infinity;
+  }
+  let best = out.limits[0];
+  for (const l of out.limits) if (l.R < best.R) best = l;
+  out.Reff = best.R; out.limiter = best;
+  out.fd = 2 * p.vt / lam;
+
+  // メッセージ
+  if (isPulse) {
+    if (p.type !== "pd" && out.Req > out.Rua) out.msgs.push(["warn", `探知距離 ${fmtR(out.Req)} が最大非曖昧距離 ${fmtR(out.Rua)} を超えています。それより遠い目標は近くにいるように見えます（2次エコー）。PRFを ${fmtNum(C0 / (2 * out.Req))} Hz 以下にするか、PRF切替（スタガ）で解消します。`]);
+    if (out.Rmin > 1000) out.msgs.push(["info", `パルス送信中は受信できないため、${fmtR(out.Rmin)} より近い目標は見えません（ブラインドレンジ）。実機では短いパルスを併用して埋めます。`]);
+    if (p.type === "pd") {
+      const rAmb = out.Req > out.Rua, vAmb = Math.abs(p.vt) > out.vua;
+      let cls = !rAmb ? "低PRF（距離は曖昧なし" + (vAmb ? "・速度は曖昧）" : "・速度も曖昧なし）") : (!vAmb ? "高PRF（速度は曖昧なし・距離は曖昧）" : "中PRF（距離・速度ともに曖昧）");
+      out.prfClass = cls;
+      out.msgs.push(["info", `PRF区分の判定：${cls}。探知距離 ${fmtR(out.Req)} に対し最大非曖昧距離 ${fmtR(out.Rua)}、目標速度 ${fmtNum(p.vt)} m/s に対し最大非曖昧速度 ±${fmtNum(out.vua)} m/s。` + (rAmb ? " 複数のPRFを切り替えて距離の曖昧さを解きます。" : "")]);
+    }
+    if (p.type === "pd" || coh) {
+      const r = (Math.abs(p.vt) % out.vblind) / out.vblind;
+      const near = Math.min(r, 1 - r);
+      if (near < 0.05 && Math.abs(p.vt) > 1) out.msgs.push(["warn", `目標速度 ${fmtNum(p.vt)} m/s がブラインド速度（${fmtNum(out.vblind)} m/s の整数倍）に近く、クラッタ除去で目標が消える可能性があります。`]);
+    }
+    if (!coh && p.type === "pd") out.msgs.push(["info", "パルスドップラーでは通常コヒーレント積分を使います。"]);
+  }
+  if (p.type === "fmcw") {
+    if (out.Req > out.RIF) out.msgs.push(["warn", `レーダー方程式上は ${fmtR(out.Req)} まで届きますが、ビート周波数がIF帯域を超えるため ${fmtR(out.RIF)} より遠くは測れません。チャープを長く（傾きを緩く）するかIF帯域を広げます。`]);
+  }
+  if (p.type === "cw") out.msgs.push(["info", "CWドップラーは距離を測定できません。表示の距離は「この距離までなら検出できる」という値です。"]);
+  // 上級の影響メッセージ
+  if (out.anyAdv) {
+    const parts = [];
+    if (adv.clut) parts.push("クラッタ"); if (adv.mp) parts.push("マルチパス"); if (adv.jam) parts.push(p.jamMode === "ssj" ? "自己防御妨害" : "スタンドオフ妨害"); if (adv.mti) parts.push("MTI/ドップラー処理"); if (adv.cfar) parts.push("CFAR損失");
+    const ch = out.Req0 > 0 ? (out.Req / out.Req0 - 1) * 100 : 0;
+    out.msgs.unshift([out.Req < out.Req0 * 0.8 ? "warn" : "info", `実環境の影響（${parts.join("・")}）を含めた探知距離は <b>${fmtR(out.Req)}</b> です（雑音だけなら ${fmtR(out.Req0)}、${ch >= 0 ? "+" : ""}${fmtNum(ch, 3)}%）。`]);
+    if (out.Req <= 0) out.msgs.push(["bad", "この条件では、どの距離でも必要SNRに届きません（妨害・クラッタが強すぎるか、ブラインド速度に入っています）。"]);
+    if (atReq && adv.clut && isFinite(atReq.scr)) out.msgs.push(["info", `探知距離での信号対クラッタ比 S/C = ${fmtNum(atReq.scr, 3)} dB（抑圧量 I = ${p.clutI} dB を含む）。クラッタはレーダーから見える地表・海面（${fmtR(Rh_r)} 以内）から返ってきます。`]);
+    if (adv.jam) {
+      const jr = sirAt(Math.max(out.Req, 1), htt, null);
+      if (p.jamMode === "ssj") out.msgs.push(["warn", `自己防御妨害の下でのバーンスルー距離（妨害に打ち勝って探知できる距離）は <b>${fmtR(out.Req)}</b> です。この距離での J/N = ${fmtNum(dB(Math.max(jr.jn, 1e-12)), 3)} dB。`]);
+      else out.msgs.push(["warn", `スタンドオフ妨害（${fmtNum(p.jamDist)} km、サイドローブ ${p.jamSL} dB）による J/N = ${fmtNum(dB(Math.max(jr.jn, 1e-12)), 3)} dB。雑音が実質 ${fmtNum(jr.jnr, 3)} dB 増え、探知距離は ${fmtR(out.Req)} になります。`]);
+      if (Bj > 0 && Bj < Bw) out.msgs.push(["info", `妨害の帯域幅 ${fmtHz(Bj)} がレーダーの帯域 ${fmtHz(Bw)} より狭いため、実際の効果はこの計算より小さくなります（スポット妨害）。`]);
+    }
+    if (adv.mti) {
+      const r = out.mtiRespDb;
+      if (r < -10) out.msgs.push(["bad", `目標速度 ${fmtNum(p.vt)} m/s はブラインド速度付近で、MTI/ドップラー処理の応答が ${fmtNum(r, 3)} dB です。目標がほとんど見えません。PRFを変える（スタガ）と解消できます。`]);
+      else out.msgs.push(["info", `MTI/ドップラー処理の、目標速度での応答は ${r >= 0 ? "+" : ""}${fmtNum(r, 3)} dB です。`]);
+    }
+  }
+  if (out.Req > hor) out.msgs.push(["warn", `電波の見通し距離 ${fmtR(hor)} より遠い目標は地球の丸みに隠れます（レーダー高 ${p.hr} m、目標高 ${p.ht} m、k = ${fmtNum(kf)}）。探知距離 ${fmtR(out.Req)} で見えるには目標高度 ${fmtNum(out.hminAt(out.Req))} m 以上が必要です。` + (p.horUse === "0" ? "（制約にしない設定のため、実効探知距離には反映していません）" : "")]);
+  if (out.attLossDb > 3) out.msgs.push(["info", `大気・降雨による往復の減衰が探知距離で ${fmtNum(out.attLossDb)} dB あります（片道 ${fmtNum(gamma, 3)} dB/km）。`]);
+  if (p.f > 50 && p.f < 70 && p.atmMode === "auto") out.msgs.push(["warn", "60 GHz 付近は酸素の吸収帯で、減衰が非常に大きい周波数です（近距離用途向け）。"]);
+  return out;
+}
+
+/* ================= プリセット ================= */
+const BASE = { f: 9.4, pt: 25, ptUnit: "kW", tau: 1, prf: 1000, pcB: 0, nMode: "direct", nDirect: 10, rpm: 24, cpi: 10, integ: "noncoh",
+  fmB: 300, fmTc: 50, fmN: 128, fmIF: 10, cwT: 10,
+  antType: "parabola", antD: 1.2, circTaper: 1, antA: 2.4, antB: 0.12, rectTaper: 1, antEta: 0.55, arrNx: 32, arrNy: 32, arrD: 0.5, arrScan: 0, arrEta: 0.85,
+  lowG: 12, lowBW: "", dirG: 33, dirAz: 1.5, dirEl: 5, dirShape: 1, dirEst: 0,
+  sigma: 1, sw: 1, vt: 250, nf: 4, ta: 290, lsys: 8, atmMode: "auto", atmVal: 0.01, rain: 0, thMode: "pdpfa", pd: 0.9, pfa: "1e-6", thManual: 13, hr: 20, ht: 1000, kFactor: 1.3333, horUse: "1",
+  clutOn: "0", clutType: "farm", clutS0: -25, clutI: 0, mpOn: "0", mpSurf: "sea0", mpRho: 0.99, mpRough: 0.1,
+  jamMode: "none", jamP: 100, jamG: 10, jamB: 20, jamL: 3, jamDist: 100, jamSL: -30,
+  mtiOn: "0", mtiType: "single", mtiNotch: 5, cfarOn: "0", cfarLoss: 1.5, srchAz: 360, srchEl: 20, srchT: 5, covHmax: "", covTilt: "" };
+const CLUT_S0 = { sea1: -50, sea3: -40, sea5: -32, desert: -35, farm: -25, forest: -20, urban: -12, mount: -8 };
+const MP_SURF = { sea0: [0.99, 0.1], sea3: [0.99, 0.5], sea5: [0.99, 1.5], flat: [0.6, 0.3], rough: [0.3, 3] };
+const PRESETS = [
+  { name: "空港監視レーダー（Sバンド・パルス圧縮、ASR級）", p: { type: "pc", f: 2.8, pt: 25, ptUnit: "kW", tau: 80, prf: 1000, pcB: 1, nMode: "scan", rpm: 12.5, integ: "noncoh", antType: "direct", dirG: 34, dirAz: 1.4, dirEl: 5, dirShape: 1, sigma: 1, sw: 1, vt: 120, nf: 3, ta: 290, lsys: 8, hr: 20, ht: 3000 } },
+  { name: "船舶レーダー（Xバンド・パルス、マグネトロン）", p: { type: "pulse", f: 9.41, pt: 25, ptUnit: "kW", tau: 0.8, prf: 1000, nMode: "scan", rpm: 24, integ: "noncoh", antType: "rect", antA: 2.4, antB: 0.12, rectTaper: 1, antEta: 0.6, sigma: 100, sw: 1, vt: 10, nf: 6, lsys: 10, hr: 15, ht: 10 } },
+  { name: "長距離捜索レーダー（Lバンド・パルス圧縮）", p: { type: "pc", f: 1.3, pt: 60, ptUnit: "kW", tau: 100, prf: 300, pcB: 1, nMode: "scan", rpm: 5, integ: "noncoh", antType: "direct", dirG: 35, dirAz: 1.4, dirEl: 3.5, dirShape: 1, sigma: 1, sw: 1, vt: 250, nf: 2.5, ta: 290, lsys: 9, hr: 30, ht: 10000 } },
+  { name: "戦闘機レーダー（Xバンド・パルスドップラー MPRF、AESA）", p: { type: "pd", f: 10, pt: 15, ptUnit: "kW", tau: 3, prf: 12000, pcB: 5, nMode: "cpi", cpi: 20, integ: "coh", antType: "array", arrNx: 48, arrNy: 48, arrD: 0.55, arrScan: 0, arrEta: 0.8, sigma: 5, sw: 1, vt: 300, nf: 4, ta: 290, lsys: 10, hr: 6000, ht: 6000 } },
+  { name: "気象ドップラーレーダー（Cバンド・パルス、点目標換算）", p: { type: "pulse", f: 5.6, pt: 250, ptUnit: "kW", tau: 2, prf: 500, nMode: "direct", nDirect: 32, integ: "noncoh", antType: "parabola", antD: 4.2, circTaper: 1, antEta: 0.6, sigma: 1, sw: 1, vt: 20, nf: 3, ta: 290, lsys: 6, hr: 30, ht: 3000 } },
+  { name: "車載ミリ波レーダー（77 GHz・FMCW）", p: { type: "fmcw", f: 77, pt: 12, ptUnit: "dBm", fmB: 300, fmTc: 50, fmN: 128, fmIF: 15, antType: "direct", dirG: 22, dirAz: 6, dirEl: 12, dirShape: 1, sigma: 10, sw: 1, vt: 30, nf: 12, ta: 290, lsys: 6, thMode: "pdpfa", pd: 0.9, pfa: "1e-6", hr: 0.6, ht: 0.6 } },
+  { name: "ドローン監視レーダー（Xバンド・FMCW）", p: { type: "fmcw", f: 9.5, pt: 10, ptUnit: "W", fmB: 50, fmTc: 1000, fmN: 64, fmIF: 2, antType: "array", arrNx: 16, arrNy: 8, arrD: 0.5, arrScan: 0, arrEta: 0.8, sigma: 0.01, sw: 1, vt: 15, nf: 5, ta: 290, lsys: 8, hr: 10, ht: 100 } },
+  { name: "スピードガン（Kバンド・CWドップラー）", p: { type: "cw", f: 24.15, pt: 50, ptUnit: "mW", cwT: 20, antType: "horn", antA: 0.08, antB: 0.06, antEta: 0.51, sigma: 10, sw: 1, vt: 30, nf: 10, ta: 290, lsys: 6, hr: 1, ht: 1 } },
+  { name: "教科書の例：Xバンド・1 MW・パラボラ3 m", p: { type: "pulse", f: 10, pt: 1, ptUnit: "MW", tau: 1, prf: 500, nMode: "direct", nDirect: 1, integ: "noncoh", antType: "parabola", antD: 3, circTaper: 0, antEta: 0.6, sigma: 1, sw: 0, vt: 250, nf: 4, ta: 290, lsys: 0, atmMode: "none", rain: 0, thMode: "manual", thManual: 13, hr: 1000, ht: 10000 } }
+];
+
+const RCS_LIST = [
+  ["昆虫", 1e-5], ["鳥（小型）", 0.001], ["鳥（大型）", 0.01], ["小型ドローン（マルチコプター）", 0.01], ["ステルス機（正面・推定）", 0.005],
+  ["人", 1], ["巡航ミサイル", 0.1], ["小型機（セスナ等）", 2], ["戦闘機（正面）", 5], ["自動車", 10],
+  ["小型ボート", 10], ["大型旅客機", 100], ["漁船", 300], ["大型船舶", 10000]
+];
+
+/* ================= 入力の読み書き ================= */
+const NUM_IDS = ["f","pt","tau","prf","pcB","nDirect","rpm","cpi","fmB","fmTc","fmN","fmIF","cwT","antD","antA","antB","antEta","arrNx","arrNy","arrD","arrScan","arrEta","lowG","lowBW","dirG","dirAz","dirEl","sigma","vt","nf","ta","lsys","atmVal","rain","pd","thManual","hr","ht","kFactor","clutS0","clutI","mpRho","mpRough","jamP","jamG","jamB","jamL","jamDist","jamSL","mtiNotch","cfarLoss","srchAz","srchEl","srchT","covHmax","covTilt"];
+const SEL_IDS = ["clutOn","clutType","mpOn","mpSurf","jamMode","mtiOn","mtiType","cfarOn","horUse","ptUnit","nMode","integ","antType","circTaper","rectTaper","dirShape","dirEst","sw","atmMode","thMode"];
+const INT_SEL = ["circTaper","rectTaper","dirShape","dirEst","sw"];
+let curType = "pulse";
+
+function readParams() {
+  const p = { type: curType };
+  for (const id of NUM_IDS) { const v = $(id).value; p[id] = v === "" ? (id === "lowBW" ? 0 : NaN) : parseFloat(v); }
+  for (const id of SEL_IDS) p[id] = INT_SEL.includes(id) ? parseInt($(id).value) : $(id).value;
+  p.pfa = parseFloat($("pfa").value);
+  return p;
+}
+function writeParams(p) {
+  const q = Object.assign({}, BASE, p);
+  for (const id of NUM_IDS) if (q[id] !== undefined) $(id).value = q[id];
+  for (const id of SEL_IDS) if (q[id] !== undefined) $(id).value = String(q[id]);
+  $("pfa").value = q.pfa;
+  syncKPreset();
+  setType(q.type || "pulse", false);
+}
+function syncKPreset() {
+  const k = parseFloat($("kFactor").value), opt = [...$("kPreset").options].find(o => o.value !== "custom" && Math.abs(parseFloat(o.value) - k) < 1e-3);
+  $("kPreset").value = opt ? opt.value : "custom";
+}
+function setType(t, recalc = true) {
+  curType = t;
+  document.querySelectorAll("#typebtns button").forEach(b => b.classList.toggle("active", b.dataset.type === t));
+  $("typedesc").textContent = TYPE_INFO[t];
+  const isPulse = ["pulse", "pc", "pd"].includes(t);
+  $("ptlabel").textContent = isPulse ? "尖頭送信電力" : "送信電力（連続）";
+  $("pthint").textContent = isPulse ? "パルス送信中の電力" : "連続して送信する電力";
+  if (recalc) update();
+}
+function updateVisibility() {
+  const t = curType, a = $("antType").value, nm = $("nMode").value, th = $("thMode").value;
+  document.querySelectorAll("[data-show]").forEach(e => e.classList.toggle("hidden", !e.dataset.show.split(" ").includes(t)));
+  document.querySelectorAll("[data-ant]").forEach(e => e.classList.toggle("hidden", !e.dataset.ant.split(" ").includes(a)));
+  document.querySelectorAll("[data-nmode]").forEach(e => e.classList.toggle("hidden", e.dataset.nmode !== nm));
+  document.querySelectorAll("[data-th]").forEach(e => e.classList.toggle("hidden", e.dataset.th !== th));
+  $("atmManRow").classList.toggle("hidden", $("atmMode").value !== "manual");
+  document.querySelectorAll("[data-jam]").forEach(e => e.classList.toggle("hidden", $("jamMode").value !== e.dataset.jam));
+  $("mtiNotchRow").classList.toggle("hidden", $("mtiType").value !== "bank");
+  updateBadges();
+}
+
+/* ================= 描画ヘルパ ================= */
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function axes(ctx, box, xr, yr, xt, yt, xfmt, yfmt, xlabel, ylabel, logx) {
+  const { l, t, r, b } = box;
+  const X = logx ? v => l + (Math.log10(v) - Math.log10(xr[0])) / (Math.log10(xr[1]) - Math.log10(xr[0])) * (r - l) : v => l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l);
+  const Y = v => b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t);
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1; ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yt) { const y = Y(v); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); ctx.fillText(yfmt(v), l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, b); ctx.stroke(); ctx.fillText(xfmt(v), x, b + 5); }
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillText(xlabel, (l + r) / 2, b + 22);
+  ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { X, Y };
+}
+function line(ctx, pts, color, width = 2, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) { if (!isFinite(x) || !isFinite(y)) { started = false; continue; } if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const res = fn(e.clientX - r.left, e.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res.html; tt.style.display = "block"; const tw = tt.offsetWidth; let x = e.clientX - r.left + 14; if (x + tw > r.width) x = e.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, e.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; if (cv._redraw) cv._redraw(); };
+}
+
+/* ---- 見通し外の網掛け（共通） ---- */
+function plotRmax(res) { return Math.max(res.Req * 1.6, Math.min(res.Rhor * 1.15, res.Req * 4), 1); }
+function shadeHorizon(ctx, box, X, ku, res, Rmax) {
+  if (res.Rhor >= Rmax) return;
+  const x = X(res.Rhor / ku);
+  ctx.save(); ctx.fillStyle = css("--text-secondary"); ctx.globalAlpha = 0.12; ctx.fillRect(x, box.t, box.r - x, box.b - box.t); ctx.globalAlpha = 1;
+  ctx.strokeStyle = css("--warn"); ctx.lineWidth = 2; ctx.setLineDash([6, 3]); ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = css("--text-primary"); ctx.font = "12px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+  const lab = "見通し外（地球の陰）";
+  if (box.r - x > ctx.measureText(lab).width + 8) ctx.fillText(lab, x + 4, box.b - 4);
+  ctx.restore();
+}
+
+/* ---- SNR vs 距離 ---- */
+function drawSnr(res, p) {
+  const cv = $("cSnr"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 56, t: 12, r: w - 14, b: h - 40 };
+  const Rmax = plotRmax(res);
+  const unitKm = Rmax > 3000; const ku = unitKm ? 1000 : 1;
+  const intAt = res.intAt, noiseAt = R => res.snrPerAt(R) + res.Gi;
+  const ymax = Math.ceil((noiseAt(Rmax * 0.05) + 5) / 10) * 10, ymin = Math.floor((res.reqInt - 25) / 10) * 10;
+  const yr = [ymin, Math.max(ymax, res.reqInt + 20)];
+  const xr = [0, Rmax / ku];
+  const { X, Y } = axes(ctx, box, xr, yr, niceTicks(0, Rmax / ku), niceTicks(yr[0], yr[1]), v => fmtNum(v), v => v + "", unitKm ? "距離 [km]" : "距離 [m]", "SNR [dB]");
+  const draw = hx => {
+    ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+    shadeHorizon(ctx, box, X, ku, res, Rmax);
+    const NP = res.adv && res.adv.mp ? 1200 : 400;
+    if (res.anyAdv) { const pn = []; for (let i = 1; i <= 400; i++) { const R = Rmax * i / 400; pn.push([X(R / ku), Y(noiseAt(R))]); } line(ctx, pn, css("--text-secondary"), 1.5, [4, 3]); }
+    const pts = []; for (let i = 1; i <= NP; i++) { const R = Rmax * i / NP; pts.push([X(R / ku), Y(Math.max(intAt(R), yr[0] - 5))]); }
+    line(ctx, pts, css("--series-1"), 2);
+    line(ctx, [[box.l, Y(res.reqInt)], [box.r, Y(res.reqInt)]], css("--series-2"), 2, [6, 4]);
+    // 制約線
+    ctx.font = "11.5px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    let k = 0;
+    const marks = res.limits.some(l => l.key === "hor") ? res.limits : res.limits.concat([{ key: "hor", name: "見通し距離（参考）", R: res.Rhor }]);
+    for (const lim of marks) {
+      if (lim.R > Rmax) continue; const x = X(lim.R / ku);
+      if (lim.key === "hor") { ctx.fillStyle = css("--text-primary"); ctx.fillText(lim.name + " " + fmtR(lim.R), x + 4, box.t + 4 + 15 * k++); continue; }
+      line(ctx, [[x, box.t], [x, box.b]], lim.key === "eq" ? css("--text-primary") : css("--text-secondary"), 1, lim.key === "eq" ? [] : [2, 3]);
+      ctx.fillStyle = css("--text-primary"); ctx.fillText(lim.name + " " + fmtR(lim.R), x + 4, box.t + 4 + 15 * k++);
+    }
+    const xe = X(res.Req / ku), ye = Y(res.reqInt);
+    ctx.fillStyle = css("--series-1"); ctx.strokeStyle = css("--surface-1"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(xe, ye, 5, 0, 7); ctx.fill(); ctx.stroke();
+    if (hx != null) { ctx.strokeStyle = css("--text-secondary"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, box.t); ctx.lineTo(hx, box.b); ctx.stroke(); }
+    ctx.restore();
+  };
+  cv._redraw = () => { const { ctx: c2 } = setupCanvas(cv); drawSnr(res, p); };
+  draw(null);
+  attachHover(cv, $("ttSnr"), (x, y) => {
+    if (x < box.l || x > box.r) return null;
+    const R = (x - box.l) / (box.r - box.l) * Rmax; if (R <= 0) return null;
+    drawSnr._skip = true; setupCanvas(cv); axes(ctx, box, xr, yr, niceTicks(0, Rmax / ku), niceTicks(yr[0], yr[1]), v => fmtNum(v), v => v + "", unitKm ? "距離 [km]" : "距離 [m]", "SNR [dB]"); draw(x);
+    const s = intAt(R);
+    return { html: `距離 <b>${fmtR(R)}</b><br>${res.anyAdv ? "S/(N+J+C)" : "SNR"}（積分後） <b>${s.toFixed(1)} dB</b>` + (res.anyAdv ? `<br>雑音のみのSNR ${noiseAt(R).toFixed(1)} dB` : "") + `<br>必要SNR ${res.reqInt.toFixed(1)} dB<br>余裕 ${(s - res.reqInt).toFixed(1)} dB` + (R > res.Rhor ? `<br><b>見通し外</b>（必要高度 ${fmtNum(res.hminAt(R))} m）` : "") };
+  });
+}
+
+/* ---- Pd vs 距離 ---- */
+function drawPd(res, p) {
+  const cv = $("cPd"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 56, t: 12, r: w - 14, b: h - 40 };
+  const Rmax = plotRmax(res), unitKm = Rmax > 3000, ku = unitKm ? 1000 : 1;
+  const xr = [0, Rmax / ku], yr = [0, 1];
+  const Pfa = res.Pfa || 1e-6, sw = p.sw;
+  const pts = [];
+  for (let i = 1; i <= 240; i++) {
+    const R = Rmax * i / 240, s = res.intAt(R) - res.Gi;
+    let r;
+    if (p.thMode === "manual") { // 手入力：Sw0、等価的に扱う
+      r = pdFromSnr(s + res.Gi, Pfa, 1, 0);
+    } else if (res.coh) r = pdFromSnr(s + res.Gi, Pfa, 1, sw);
+    else r = pdFromSnr(s, Pfa, Math.min(res.N, 100), sw);
+    pts.push({ R, pd: r.pd, clip: r.clip });
+  }
+  const drawAll = hx => {
+    setupCanvas(cv);
+    const { X, Y } = axes(ctx, box, xr, yr, niceTicks(0, Rmax / ku), [0, 0.2, 0.4, 0.6, 0.8, 1], v => fmtNum(v), v => v.toFixed(1), unitKm ? "距離 [km]" : "距離 [m]", "探知確率 Pd");
+    shadeHorizon(ctx, box, X, ku, res, Rmax);
+    const solid = [], dashed = [];
+    pts.forEach(q => { const xy = [X(q.R / ku), Y(q.pd)]; (q.clip ? dashed : solid).push(xy); if (q.clip) solid.push([NaN, NaN]); else dashed.push([NaN, NaN]); });
+    line(ctx, solid, css("--series-1"), 2); line(ctx, dashed, css("--series-1"), 1.5, [3, 3]);
+    if (res.Pd) { line(ctx, [[box.l, Y(res.Pd)], [box.r, Y(res.Pd)]], css("--series-2"), 1.5, [6, 4]); }
+    const xe = X(res.Req / ku); line(ctx, [[xe, box.t], [xe, box.b]], css("--text-primary"), 1);
+    if (hx != null) line(ctx, [[hx, box.t], [hx, box.b]], css("--text-secondary"), 1);
+    return { X, Y };
+  };
+  drawAll(null);
+  cv._redraw = () => drawAll(null);
+  attachHover(cv, $("ttPd"), (x) => {
+    if (x < box.l || x > box.r) return null;
+    const R = (x - box.l) / (box.r - box.l) * Rmax; drawAll(x);
+    const q = pts[clamp(Math.round(R / Rmax * 240) - 1, 0, 239)];
+    const txt = q.clip > 0 ? "> 0.99" : q.clip < 0 ? "< 0.1" : q.pd.toFixed(3);
+    return { html: `距離 <b>${fmtR(R)}</b><br>探知確率 <b>${txt}</b>` + (R > res.Rhor ? `<br><b>見通し外</b>：実際には探知不可` : "") };
+  });
+}
+
+/* ---- 見通し距離 側面図 ---- */
+function drawHorizon(res, p) {
+  const cv = $("cHor"); if (!cv.clientWidth) return;
+  const { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 64, t: 14, r: w - 16, b: h - 40 };
+  const ka = res.ka, hr = Math.max(p.hr, 0), ht = Math.max(p.ht, 0), Rh_r = res.Rh_r;
+  const Xmax = Math.max(res.Rhor, res.Req) * 1.15, unitKm = Xmax > 3000, ku = unitKm ? 1000 : 1;
+  const drop = x => x * x / (2 * ka);               // 接平面からの地表の落ち込み
+  const ymax = Math.max(hr, ht) * 1.35 + 1, ymin = -drop(Xmax);
+  const yr = [ymin, ymax];
+  const slope = Rh_r > 0 ? -Rh_r / ka : 0;           // 接線の傾き
+  const ray = x => hr + slope * x;
+  const draw = hx => {
+    setupCanvas(cv);
+    const { X, Y } = axes(ctx, box, [0, Xmax / ku], yr, niceTicks(0, Xmax / ku), niceTicks(yr[0], yr[1], 5), v => fmtNum(v), v => fmtNum(v), unitKm ? "地表に沿った距離 [km]" : "地表に沿った距離 [m]", "高さ [m]（接平面基準）");
+    ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+    const N = 300, xs = Array.from({ length: N + 1 }, (_, i) => Xmax * i / N);
+    // 地球
+    ctx.beginPath(); ctx.moveTo(X(0), Y(0)); xs.forEach(x => ctx.lineTo(X(x / ku), Y(-drop(x)))); ctx.lineTo(X(Xmax / ku), box.b); ctx.lineTo(X(0), box.b); ctx.closePath();
+    ctx.fillStyle = css("--series-3"); ctx.globalAlpha = 0.18; ctx.fill(); ctx.globalAlpha = 1;
+    // 陰（見通し線より下、地表より上）
+    ctx.beginPath(); let first = true;
+    xs.filter(x => x >= Rh_r).forEach(x => { const yy = Y(ray(x)); first ? ctx.moveTo(X(x / ku), yy) : ctx.lineTo(X(x / ku), yy); first = false; });
+    xs.filter(x => x >= Rh_r).reverse().forEach(x => ctx.lineTo(X(x / ku), Y(-drop(x))));
+    ctx.closePath(); ctx.fillStyle = css("--text-secondary"); ctx.globalAlpha = 0.22; ctx.fill(); ctx.globalAlpha = 1;
+    line(ctx, xs.map(x => [X(x / ku), Y(-drop(x))]), css("--text-secondary"), 1.5);
+    // 目標高度
+    line(ctx, xs.map(x => [X(x / ku), Y(ht - drop(x))]), css("--series-3"), 2);
+    // 見通し線
+    line(ctx, [[X(0), Y(hr)], [X(Xmax / ku), Y(ray(Xmax))]], css("--series-1"), 2);
+    // 探知距離
+    const xe = X(res.Req / ku); line(ctx, [[xe, box.t], [xe, box.b]], css("--text-primary"), 1, [5, 4]);
+    // 点
+    const dot = (x, y, col) => { ctx.fillStyle = col; ctx.strokeStyle = css("--surface-1"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill(); ctx.stroke(); };
+    dot(X(0), Y(hr), css("--series-1"));
+    dot(X(res.Rhor / ku), Y(ht - drop(res.Rhor)), css("--series-3"));
+    ctx.font = "12px system-ui"; ctx.fillStyle = css("--text-primary"); ctx.textBaseline = "bottom";
+    ctx.textAlign = "left"; ctx.fillText(`レーダー（${fmtNum(hr)} m）`, X(0) + 8, Y(hr) - 4);
+    const xh = X(res.Rhor / ku); ctx.textAlign = xh > (box.l + box.r) / 2 ? "right" : "left";
+    ctx.fillText(`見通し距離 ${fmtR(res.Rhor)}`, xh + (ctx.textAlign === "right" ? -8 : 8), Y(ht - drop(res.Rhor)) - 6);
+    if (Rh_r > 0 && Rh_r < Xmax) { ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillStyle = css("--text-secondary"); ctx.fillText(`水平線 ${fmtR(Rh_r)}`, X(Rh_r / ku), Y(-drop(Rh_r)) + 6); }
+    if (hx != null) line(ctx, [[hx, box.t], [hx, box.b]], css("--text-secondary"), 1);
+    ctx.restore();
+  };
+  draw(null); cv._redraw = () => draw(null);
+  attachHover(cv, $("ttHor"), x => {
+    if (x < box.l || x > box.r) return null; draw(x);
+    const R = (x - box.l) / (box.r - box.l) * Xmax, hm = res.hminAt(R);
+    return { html: `距離 <b>${fmtR(R)}</b><br>見える最低高度 <b>${fmtNum(hm)} m</b><br>目標（${fmtNum(ht)} m）は ${ht >= hm ? "見通し内" : "<b>見通し外</b>"}` };
+  });
+}
+
+/* ---- アンテナパターン ---- */
+let patMode = "cart";
+function drawPattern(res) {
+  const ant = res.ant, cv = $("cPat"), { ctx, w, h } = setupCanvas(cv);
+  const showEl = ant.bwEl !== ant.bwAz || ant.patEl !== ant.patAz;
+  $("patLegend").innerHTML = `<span style="--c:var(--series-1)">方位面（水平）</span>` + (showEl ? `<span style="--c:var(--series-3)">仰角面（垂直）</span>` : "");
+  const bwMin = Math.min(ant.bwAz, ant.bwEl);
+  const span = patMode === "cart" ? clamp(Math.max(ant.bwAz, showEl ? ant.bwEl : 0) * 4, 4, 90) : 90;
+  const nS = 1201;
+  const sample = (fn, sp) => { const a = []; for (let i = 0; i < nS; i++) { const th = -sp + 2 * sp * i / (nS - 1); a.push([th, Math.max(fn(th), 1e-6)]); } return a; };
+  const sAz = sample(ant.patAz, span), sEl = showEl ? sample(ant.patEl, span) : null;
+  if (patMode === "cart") {
+    const box = { l: 50, t: 12, r: w - 14, b: h - 40 };
+    const xr = [-span, span], yr = [-40, 0];
+    const draw = hx => {
+      setupCanvas(cv);
+      const { X, Y } = axes(ctx, box, xr, yr, niceTicks(-span, span, 8), [-40, -30, -20, -10, -3, 0], v => v + "°", v => v + "", "角度（正面からの角度）", "相対電力 [dB]");
+      ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+      line(ctx, sAz.map(([t, g]) => [X(t), Y(Math.max(dB(g), -40))]), css("--series-1"), 2);
+      if (sEl) line(ctx, sEl.map(([t, g]) => [X(t), Y(Math.max(dB(g), -40))]), css("--series-3"), 2);
+      if (hx != null) line(ctx, [[hx, box.t], [hx, box.b]], css("--text-secondary"), 1);
+      ctx.restore();
+    };
+    draw(null); cv._redraw = () => draw(null);
+    attachHover(cv, $("ttPat"), x => {
+      if (x < box.l || x > box.r) return null; draw(x);
+      const th = -span + (x - box.l) / (box.r - box.l) * 2 * span;
+      let s = `角度 <b>${th.toFixed(2)}°</b><br>方位面 ${dB(Math.max(ant.patAz(th), 1e-6)).toFixed(1)} dB`;
+      if (sEl) s += `<br>仰角面 ${dB(Math.max(ant.patEl(th), 1e-6)).toFixed(1)} dB`;
+      s += `<br>この方向の探知距離 ${fmtR(res.Req * Math.sqrt(ant.patAz(th)))}（方位面）`;
+      return { html: s };
+    });
+    $("patNote").textContent = `主ビーム周辺 ±${fmtNum(span)}° を表示。−3 dB の幅がビーム幅（方位 ${fmtNum(ant.bwAz)}°` + (showEl ? `、仰角 ${fmtNum(ant.bwEl)}°` : "") + `）。`;
+  } else {
+    // 極座標：半径 = 相対利得 dB（−40〜0）。各リングに対応する探知距離 R·10^(dB/40) を併記
+    const cx = w / 2, cy = h - 24, rad = Math.max(10, Math.min(w / 2 - 30, h - 44));
+    const Rm = res.Req, rOf = g => rad * (Math.max(dB(Math.max(g, 1e-6)), -40) + 40) / 40;
+    const draw = hit => {
+      setupCanvas(cv);
+      ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.lineWidth = 1;
+      for (let a = -90; a <= 90; a += 30) { const t = (a - 90) * DEG; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + rad * Math.cos(t), cy + rad * Math.sin(t)); ctx.stroke(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(a + "°", cx + (rad + 16) * Math.cos(t), cy + (rad + 12) * Math.sin(t)); }
+      ctx.font = "11px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+      for (const d of [-30, -20, -10, 0]) { const rr = rad * (d + 40) / 40; ctx.beginPath(); ctx.arc(cx, cy, rr, Math.PI, 2 * Math.PI); ctx.stroke(); ctx.fillText(`${d} dB（${fmtR(Rm * Math.pow(10, d / 40))}）`, cx + 4 + rr * 0.5, cy - rr * 0.866 - 1); }
+      const poly = (smp, col) => {
+        ctx.beginPath(); smp.forEach(([th, g], i) => { const r = rOf(g), t = (th - 90) * DEG; const x = cx + r * Math.cos(t), y = cy + r * Math.sin(t); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+        ctx.closePath(); ctx.globalAlpha = 0.12; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+      };
+      poly(sAz, css("--series-1")); if (sEl) poly(sEl, css("--series-3"));
+      if (hit) { ctx.strokeStyle = css("--text-secondary"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(hit[0], hit[1]); ctx.stroke(); }
+    };
+    draw(null); cv._redraw = () => draw(null);
+    attachHover(cv, $("ttPat"), (x, y) => {
+      const dx = x - cx, dy = cy - y; if (dy < 0) return null;
+      const th = Math.atan2(dx, dy) / DEG; draw([x, y]);
+      const gA = ant.patAz(th);
+      let s = `方向 <b>${th.toFixed(1)}°</b><br>方位面 ${dB(Math.max(gA, 1e-6)).toFixed(1)} dB → 探知距離 <b>${fmtR(Rm * Math.sqrt(gA))}</b>`;
+      if (sEl) { const gE = ant.patEl(th); s += `<br>仰角面 ${dB(Math.max(gE, 1e-6)).toFixed(1)} dB → ${fmtR(Rm * Math.sqrt(gE))}`; }
+      return { html: s };
+    });
+    $("patNote").textContent = "半径は相対利得（dB）。G² が効くので、−10 dB の方向では探知距離は 10^(−10/40) ≈ 0.56 倍、−20 dB で 0.32 倍（カッコ内の距離）。サイドローブ方向でも近距離なら探知できます。";
+  }
+}
+
+/* ---- 表 ---- */
+function budgetTable(res, p) {
+  const isPulse = ["pulse", "pc", "pd"].includes(p.type);
+  const rows = [
+    ["送信電力 P<sub>t</sub>", dB(res.Pt), fmtNum(res.Pt) + " W"],
+    [(isPulse ? "パルス幅 τ" : "観測時間 T") + "（エネルギー時間）", dB(res.tau), fmtT(res.tau)],
+    ["アンテナ利得 G²（送受）", 2 * res.ant.Gdb, fmtNum(res.ant.Gdb) + " dBi × 2"],
+    ["波長 λ²", dB(res.lam * res.lam), "λ = " + fmtNum(res.lam * 100) + " cm"],
+    ["RCS σ", dB(p.sigma), fmtNum(p.sigma) + " m²"],
+    ["(4π)³", -dB(Math.pow(4 * Math.PI, 3)), ""],
+    ["雑音 k·T<sub>s</sub>", -dB(KB * res.Ts), "T<sub>s</sub> = " + fmtNum(res.Ts) + " K"],
+    ["システム損失 L", -p.lsys, ""],
+    ["<b>1パルスSNR（R = 1 m）</b>", res.snr1dB, ""],
+    ["積分利得", res.Gi, (isPulse ? `N = ${res.N}（${res.coh ? "コヒーレント" : "非コヒーレント"}）` : "観測時間に含む")],
+    ["距離 −40·log R", -40 * Math.log10(res.Req), "R = " + fmtR(res.Req)],
+    ["大気・降雨減衰（往復）", -res.attLossDb, fmtNum(res.gAtm + res.gRain, 3) + " dB/km（片道）"],
+    ["<b>受信SNR（積分後）</b>", res.snrPerAt(res.Req) + res.Gi, ""],
+    ...(res.anyAdv && res.atReq ? [
+      ["処理損失（CFAR・MTI応答）", -res.LprocDb, ""],
+      ["マルチパス係数 F⁴", res.atReq.F4dB, res.adv.mp ? "直接波と反射波の干渉" : "オフ"],
+      ["妨害による雑音の増加", -res.atReq.jnr, res.adv.jam ? "(N+J)/N" : "オフ"],
+      ["クラッタの影響", res.atReq.sir - (res.atReq.snr - res.atReq.jnr), res.adv.clut ? `S/C = ${fmtNum(res.atReq.scr, 3)} dB` : "オフ"],
+      ["<b>S/(N+J+C)（積分後）</b>", res.atReq.sir, "実環境の影響を含む"]] : []),
+    ["<b>必要SNR</b>", res.reqInt, p.thMode === "pdpfa" ? `Pd=${res.Pd}, Pfa=${res.Pfa.toExponential(0)}, SW${p.sw}` : "手入力"]
+  ];
+  $("budget").innerHTML = "<tr><th>項目</th><th class='n'>dB</th><th>備考</th></tr>" + rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1] >= 0 ? "+" : ""}${r[1].toFixed(1)}</td><td class="small">${r[2]}</td></tr>`).join("");
+}
+function perfTable(res, p) {
+  const r = [];
+  const isPulse = ["pulse", "pc", "pd"].includes(p.type);
+  r.push(["波長 λ", fmtNum(res.lam * 100) + " cm（" + bandName(p.f) + "）"]);
+  if (isPulse) {
+    r.push(["パルス繰り返し周期 PRI", fmtT(1 / res.prf)]);
+    r.push(["デューティ比 / 平均電力", fmtNum(res.duty * 100) + " % / " + fmtNum(res.Pavg) + " W"]);
+    r.push(["最大非曖昧距離 R<sub>ua</sub> = c/2PRF", fmtR(res.Rua)]);
+    r.push(["距離分解能", fmtR(res.dR) + (p.type !== "pulse" && p.pcB > 0 ? `（圧縮比 ${fmtNum(res.tau * res.Bw)}）` : "")]);
+    r.push(["ブラインドレンジ c·τ/2", fmtR(res.Rmin)]);
+    r.push(["積分パルス数 N / 観測時間", res.N + " / " + fmtT(res.Tobs)]);
+    r.push(["最大非曖昧速度 ±λ·PRF/4", "±" + fmtV(res.vua)]);
+    r.push(["第1ブラインド速度 λ·PRF/2", fmtV(res.vblind)]);
+    r.push(["速度分解能 λ/(2T)", fmtV(res.dv)]);
+  } else if (p.type === "fmcw") {
+    const Tc = p.fmTc * 1e-6, slope = res.Bw / Tc;
+    r.push(["チャープの傾き", fmtNum(slope / 1e12) + " MHz/μs"]);
+    r.push(["距離分解能 c/2B", fmtR(res.dR)]);
+    r.push(["IF帯域による最大距離", fmtR(res.RIF)]);
+    r.push(["探知距離でのビート周波数", fmtHz(2 * slope * res.Req / C0)]);
+    r.push(["フレーム時間 N·T<sub>c</sub>", fmtT(res.Tobs)]);
+    r.push(["最大非曖昧速度 ±λ/(4T<sub>c</sub>)", "±" + fmtV(res.vua)]);
+    r.push(["速度分解能 λ/(2NT<sub>c</sub>)", fmtV(res.dv)]);
+  } else {
+    r.push(["ドップラーフィルタ帯域 1/T", fmtHz(1 / res.Tobs)]);
+    r.push(["速度分解能 λ/(2T)", fmtV(res.dv)]);
+    r.push(["距離測定", "不可（CW）"]);
+  }
+  r.push(["目標のドップラー周波数 2v/λ", fmtHz(Math.abs(res.fd))]);
+  r.push(["電波の見通し距離（k = " + fmtNum(res.kf) + "）", fmtR(res.Rhor)]);
+  $("perf").innerHTML = r.map(x => `<tr><td>${x[0]}</td><td class="n">${x[1]}</td></tr>`).join("");
+}
+function rcsTable(p) {
+  const rows = RCS_LIST.map(([n, s]) => { const q = Object.assign({}, p, { sigma: s }); const r = computeRadar(q); return [n, s, r.Req, r.Reff]; });
+  $("rcsTable").innerHTML = "<tr><th>目標</th><th class='n'>RCS [m²]</th><th class='n'>dBsm</th><th class='n'>探知距離</th><th class='n'>制約考慮</th></tr>" +
+    rows.map(r => `<tr class="click" data-s="${r[1]}"><td>${r[0]}</td><td class="n">${fmtNum(r[1])}</td><td class="n">${dB(r[1]).toFixed(0)}</td><td class="n">${fmtR(r[2])}</td><td class="n">${fmtR(r[3])}</td></tr>`).join("");
+  $("rcsTable").querySelectorAll("tr.click").forEach(tr => tr.onclick = () => { $("sigma").value = tr.dataset.s; update(); });
+}
+
+/* ================= 更新 ================= */
+function validate(p) {
+  const bad = [];
+  const pos = ["f", "pt", "sigma", "nf"];
+  if (!(p.f > 0)) bad.push("周波数");
+  if (!(p.pt > 0) && p.ptUnit !== "dBm") bad.push("送信電力");
+  if (!(p.sigma > 0)) bad.push("RCS");
+  if (!(p.kFactor > 0)) bad.push("等価地球半径係数 k");
+  if (!(p.hr >= 0) || !(p.ht >= 0)) bad.push("アンテナ高・目標高度");
+  if (["pulse", "pc", "pd"].includes(p.type) && (!(p.tau > 0) || !(p.prf > 0))) bad.push("パルス幅・PRF");
+  if (p.type === "fmcw" && (!(p.fmB > 0) || !(p.fmTc > 0) || !(p.fmN >= 1) || !(p.fmIF > 0))) bad.push("FMCWパラメータ");
+  if (p.type === "cw" && !(p.cwT > 0)) bad.push("観測時間");
+  const a = p.antType;
+  if (a === "parabola" && !(p.antD > 0)) bad.push("開口直径");
+  if ((a === "rect" || a === "horn") && (!(p.antA > 0) || !(p.antB > 0))) bad.push("開口寸法");
+  if (a === "array" && (!(p.arrNx >= 1) || !(p.arrNy >= 1) || !(p.arrD > 0))) bad.push("アレイ素子");
+  if (a === "direct" && (!(p.dirAz > 0) || !(p.dirEl > 0))) bad.push("ビーム幅");
+  if (p.thMode === "pdpfa" && (!(p.pd > 0 && p.pd < 1) || !(p.pfa > 0 && p.pfa < 1))) bad.push("探知確率・誤警報確率");
+  return bad;
+}
+let lastRes = null, lastP = null;
+function update() {
+  updateVisibility();
+  if (!$("tab-calc").classList.contains("active")) return;
+  const p = readParams();
+  $("bandname").textContent = bandName(p.f) + (p.f > 0 ? "（λ = " + fmtNum(29.9792458 / p.f) + " cm）" : "");
+  $("sigmadb").textContent = p.sigma > 0 ? fmtNum(dB(p.sigma)) + " dBsm" : "";
+  const bad = validate(p);
+  if (bad.length) { $("msgs").innerHTML = `<li class="bad"><span class="ic">✖</span>入力を確認してください：${bad.join("、")}</li>`; return; }
+  const res = computeRadar(p); lastRes = res; lastP = p;
+  const ant = res.ant;
+  $("antDerived").innerHTML = `利得 <b>${fmtNum(ant.Gdb)} dBi</b>（${fmtNum(ant.G)} 倍）<br>ビーム幅 方位 ${ant.bwAz >= 360 ? "無指向" : fmtNum(ant.bwAz) + "°"} × 仰角 ${fmtNum(ant.bwEl)}°` + (isFinite(ant.sll) ? `<br>第1サイドローブ ${ant.sll} dB` : "") + (ant.desc ? "<br>" + ant.desc : "");
+  $("dirGhint").textContent = "";
+  const isPulse = ["pulse", "pc", "pd"].includes(p.type);
+  let wd = "";
+  if (isPulse) wd = `PRI ${fmtT(1 / p.prf)}、デューティ ${fmtNum(res.duty * 100)}%、平均電力 ${fmtNum(res.Pavg)} W<br>積分パルス数 N = ${res.N}` + (p.nMode === "scan" ? `（ビーム幅 ${fmtNum(ant.bwAz)}° を横切る間）` : "");
+  else if (p.type === "fmcw") wd = `送信電力 ${fmtNum(res.Pt)} W、フレーム時間 ${fmtT(res.Tobs)}、傾き ${fmtNum(p.fmB / p.fmTc)} MHz/μs`;
+  else wd = `送信電力 ${fmtNum(res.Pt)} W、ドップラー帯域 ${fmtHz(1 / res.Tobs)}`;
+  $("wfDerived").innerHTML = wd;
+
+  // ヒーロー
+  const lim = res.limiter;
+  const tiles = [
+    { cls: "main", lab: "実効探知距離（制約を考慮）", val: fmtR(res.Reff), sub: lim.key === "eq" ? "レーダー方程式で決定" : "制約：" + lim.name },
+    res.anyAdv ? { lab: "探知距離（実環境の影響を含む）", val: fmtR(res.Req), sub: `雑音のみなら ${fmtR(res.Req0)}` } : { lab: "レーダー方程式による探知距離", val: fmtR(res.Req), sub: `${fmtNum(res.Req / 1852)} NM／自由空間 ${fmtR(res.Rfree)}` },
+    { lab: "必要SNR（積分後）", val: res.reqInt.toFixed(1) + " dB", sub: `1パルスあたり ${res.reqPer.toFixed(1)} dB、積分利得 ${res.Gi.toFixed(1)} dB` },
+  ];
+  if (isPulse) tiles.push({ lab: "最大非曖昧距離 c/2PRF", val: fmtR(res.Rua), sub: `距離分解能 ${fmtR(res.dR)}` });
+  else if (p.type === "fmcw") tiles.push({ lab: "IF帯域による最大距離", val: fmtR(res.RIF), sub: `距離分解能 ${fmtR(res.dR)}` });
+  else tiles.push({ lab: "速度分解能", val: fmtNum(res.dv) + " m/s", sub: "距離は測定不可" });
+  tiles.push({ lab: `電波の見通し距離（k = ${fmtNum(res.kf)}）`, val: fmtR(res.Rhor), sub: `レーダー側 ${fmtR(res.Rh_r)} ＋ 目標側 ${fmtR(res.Rh_t)}` + (p.horUse === "0" ? "（参考）" : "") });
+  $("horDerived").innerHTML = `レーダーから海面・地表の水平線まで ${fmtR(res.Rh_r)}<br>目標（${fmtNum(p.ht)} m）の見通し距離 <b>${fmtR(res.Rhor)}</b><br>探知距離 ${fmtR(res.Req)} で見える最低高度 ${fmtNum(res.hminAt(res.Req))} m<br>実効地球半径 ${fmtNum(res.ka / 1000, 5)} km`;
+  $("hero").innerHTML = tiles.map(t => `<div class="tile ${t.cls || ""}"><div class="lab">${t.lab}</div><div class="val">${t.val}</div><div class="sub">${t.sub}</div></div>`).join("");
+  const ic = { info: "ℹ", warn: "⚠", bad: "✖" };
+  $("msgs").innerHTML = res.msgs.map(([k, m]) => `<li class="${k}"><span class="ic">${ic[k]}</span>${m}</li>`).join("");
+
+  $("snrLegend").innerHTML = res.anyAdv ? `<span style="--c:var(--series-1)">S/(N+J+C)（実環境の影響を含む）</span><span class="dash" style="--c:var(--text-secondary)">雑音のみ</span><span class="dash" style="--c:var(--series-2)">必要SNR</span>` : `<span style="--c:var(--series-1)">受信SNR（積分後）</span><span class="dash" style="--c:var(--series-2)">必要SNR</span>`;
+  drawSnr(res, p); drawPd(res, p); drawHorizon(res, p); drawPattern(res); drawVel(res, p); drawCoverage(res, p); searchOut(res, p); drawAB(); budgetTable(res, p); perfTable(res, p); rcsTable(p);
+  saveState(p);
+}
+
+/* ================= 方式比較 ================= */
+function compareAll() {
+  const s = parseFloat($("cmpSigma").value);
+  if (!(s > 0)) return;
+  const rows = PRESETS.map((pr, i) => { const q = Object.assign({}, BASE, pr.p); q.pfa = parseFloat(q.pfa); q.lowBW = q.lowBW === "" ? 0 : q.lowBW; q.sigma = s; const r = computeRadar(q); return { i, name: pr.name, q, r }; });
+  const tn = { pulse: "パルス", pc: "パルス圧縮", pd: "パルスドップラー", fmcw: "FMCW", cw: "CWドップラー" };
+  $("cmpTable").innerHTML = "<tr><th>レーダー</th><th>方式</th><th class='n'>周波数</th><th class='n'>送信電力</th><th class='n'>利得</th><th class='n'>PRF／掃引</th><th class='n'>探知距離</th><th class='n'>実効距離</th><th>制約</th><th class='n'>距離分解能</th></tr>" +
+    rows.map(({ i, name, q, r }) => `<tr class="click" data-i="${i}"><td>${name}</td><td>${tn[q.type]}</td><td class="n">${q.f} GHz</td><td class="n">${fmtNum(r.Pt)} W</td><td class="n">${fmtNum(r.ant.Gdb)} dBi</td><td class="n">${["pulse","pc","pd"].includes(q.type) ? fmtHz(q.prf) : q.type === "fmcw" ? q.fmB + " MHz/" + q.fmTc + " μs" : "—"}</td><td class="n">${fmtR(r.Req)}</td><td class="n">${fmtR(r.Reff)}</td><td>${r.limiter.name}</td><td class="n">${r.dR ? fmtR(r.dR) : "—"}</td></tr>`).join("");
+  $("cmpTable").querySelectorAll("tr.click").forEach(tr => tr.onclick = () => loadPreset(+tr.dataset.i, true));
+  // 棒グラフ（対数）
+  const cv = $("cCmp"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: Math.min(330, w * 0.42), t: 8, r: w - 20, b: h - 36 };
+  const vals = rows.flatMap(x => [x.r.Req, x.r.Reff]);
+  const lo = Math.pow(10, Math.floor(Math.log10(Math.min(...vals)))), hi = Math.pow(10, Math.ceil(Math.log10(Math.max(...vals))));
+  const X = v => box.l + (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * (box.r - box.l);
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let e = Math.log10(lo); e <= Math.log10(hi) + 1e-9; e++) { const v = Math.pow(10, e), x = X(v); ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.fillText(fmtR(v), x, box.b + 6); }
+  const bh = (box.b - box.t) / rows.length;
+  rows.forEach((x, k) => {
+    const y = box.t + k * bh + bh * 0.18, hh = bh * 0.64;
+    ctx.fillStyle = css("--series-1"); ctx.globalAlpha = 0.3; ctx.fillRect(box.l, y, X(x.r.Req) - box.l, hh); ctx.globalAlpha = 1;
+    ctx.fillRect(box.l, y, Math.max(0, X(x.r.Reff) - box.l - 2), hh);
+    ctx.fillStyle = css("--text-primary"); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.font = "12px system-ui";
+    let nm = x.name; while (ctx.measureText(nm).width > box.l - 10 && nm.length > 4) nm = nm.slice(0, -2) + "…";
+    ctx.fillText(nm, box.l - 8, y + hh / 2);
+    ctx.textAlign = "left"; ctx.fillText(fmtR(x.r.Reff), Math.min(X(x.r.Req), X(x.r.Reff)) + 6 > box.r - 60 ? box.r - 60 : Math.max(X(x.r.Req), X(x.r.Reff)) + 6, y + hh / 2);
+  });
+  attachHover(cv, $("ttCmp"), (mx, my) => {
+    const k = Math.floor((my - box.t) / bh); if (k < 0 || k >= rows.length) return null;
+    const x = rows[k]; return { html: `<b>${x.name}</b><br>探知距離 ${fmtR(x.r.Req)}<br>実効距離 ${fmtR(x.r.Reff)}（${x.r.limiter.name}）` };
+  });
+}
+
+/* ================= 解説ページの図 ================= */
+function drawDocFigures() {
+  // 図3 パターン（SVG）
+  const svg = $("svgPattern"); const W = 900, H = 300, l = 60, r = 870, t = 20, b = 250;
+  const fns = [[rectPat(8, 0), "#257de0", "一様分布"], [rectPat(8 * 68.8 / 50.8, 1), "#f47230", "コサイン分布（同じビーム幅に換算せず同じ開口）"]];
+  fns[1][0] = rectPat(8, 1);
+  const X = th => l + (th + 30) / 60 * (r - l), Y = d => t + (-d) / 40 * (b - t);
+  let s = "";
+  for (const d of [0, -10, -20, -30, -40]) s += `<line x1="${l}" x2="${r}" y1="${Y(d)}" y2="${Y(d)}" style="stroke:var(--grid)"/><text x="${l - 8}" y="${Y(d) + 4}" text-anchor="end" font-size="12" class="svgs">${d} dB</text>`;
+  for (let a = -30; a <= 30; a += 10) s += `<text x="${X(a)}" y="${b + 18}" text-anchor="middle" font-size="12" class="svgs">${a}°</text>`;
+  for (const [fn, col] of fns) { let d = ""; for (let i = 0; i <= 600; i++) { const th = -30 + 60 * i / 600; const v = Math.max(dB(Math.max(fn(th), 1e-6)), -40); d += (i ? "L" : "M") + X(th).toFixed(1) + " " + Y(v).toFixed(1); } s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>`; }
+  const bw = 50.8 / 8;
+  s += `<line x1="${X(-bw / 2)}" x2="${X(bw / 2)}" y1="${Y(-3)}" y2="${Y(-3)}" stroke="currentColor" stroke-width="1.5"/><text x="${X(bw / 2) + 6}" y="${Y(-3) + 4}" font-size="13" class="svgt">ビーム幅（−3 dB）</text>`;
+  s += `<text x="${X(10)}" y="${Y(-11)}" font-size="13" fill="#257de0">サイドローブ（一様：−13 dB）</text><text x="${X(14)}" y="${Y(-26)}" font-size="13" fill="#f47230">テーパあり：−23 dB</text>`;
+  s += `<text x="${X(-26)}" y="${Y(-2)}" font-size="13" class="svgt">主ビーム →</text><text x="${(l + r) / 2}" y="${H - 8}" text-anchor="middle" font-size="13" class="svgs">正面からの角度（開口幅 8λ の例）</text>`;
+  svg.innerHTML = s;
+  // 図5 チャープなど
+  let d = "M180 120 h20 ";
+  for (let k = 0; k < 2; k++) { const x0 = 200 + k * 330; let path = ""; for (let i = 0; i <= 200; i++) { const x = i / 200; const ph = 2 * Math.PI * (4 * x + 14 * x * x); path += `L${(x0 + 160 * x).toFixed(1)} ${(120 - 18 * Math.sin(ph)).toFixed(1)} `; } d += path + `L${x0 + 160} 120 L${x0 + 330} 120 `; }
+  $("chirp1").setAttribute("d", d);
+  let pdp = "M180 190 "; for (let x = 200; x < 870; x += 45) pdp += `L${x} 190 L${x} 168 L${x + 8} 168 L${x + 8} 190 `;
+  $("pdtrain").setAttribute("d", pdp);
+  let cw = "M180 305 "; for (let i = 0; i <= 700; i++) cw += `L${180 + i} ${(305 - 10 * Math.sin(i / 7)).toFixed(1)} `;
+  $("cwwave").setAttribute("d", cw);
+  // 図9 マルチパスの縞（右側の小図）
+  { let d = ""; const x0 = 560, y0 = 210, H = 160; for (let i = 0; i <= 400; i++) { const hgt = i / 400; const F2 = 2 - 2 * Math.cos(2 * Math.PI * hgt * 5.5); const Rr = Math.sqrt(F2 / 4) * 300 * Math.sqrt(1 - hgt * 0.6); d += (i ? "L" : "M") + (x0 + Rr).toFixed(1) + " " + (y0 - H * hgt).toFixed(1); } $("mpLobes").setAttribute("d", d + ` L${x0} ${y0 - H} L${x0} ${y0} Z`); }
+  // 図10 バーンスルー
+  { const W = 900, l = 70, r = 860, t = 20, b = 210; const X = q => l + (r - l) * q, Y = v => t + (b - t) * (1 - v); let sP = "", jP = "";
+    for (let i = 0; i <= 200; i++) { const q = i / 200, Rr = 0.05 + q * 0.95; const S = 40 - 40 * Math.log10(Rr / 0.05) / Math.log10(20) * 1.0, J = 26 - 20 * Math.log10(Rr / 0.05) / Math.log10(20) * 1.0; sP += (i ? "L" : "M") + X(q).toFixed(1) + " " + Y(clamp((S + 20) / 70, 0, 1)).toFixed(1); jP += (i ? "L" : "M") + X(q).toFixed(1) + " " + Y(clamp((J + 20) / 70, 0, 1)).toFixed(1); }
+    const qb = (Math.pow(20, 14 / 20) * 0.05 - 0.05) / 0.95; const xb = X(qb);
+    $("svgBurn").innerHTML = `<line x1="${l}" y1="${b}" x2="${r}" y2="${b}" stroke="currentColor"/><line x1="${l}" y1="${t}" x2="${l}" y2="${b}" stroke="currentColor"/>
+      <path d="${sP}" fill="none" stroke="#257de0" stroke-width="2.5"/><path d="${jP}" fill="none" stroke="#f47230" stroke-width="2.5" stroke-dasharray="7 4"/>
+      <rect x="${l}" y="${t}" width="${xb - l}" height="${b - t}" fill="#00b894" opacity=".12"/>
+      <line x1="${xb}" y1="${t}" x2="${xb}" y2="${b}" stroke="currentColor" stroke-dasharray="3 3"/>
+      <text x="${xb + 6}" y="${t + 16}" font-size="13" class="svgt">バーンスルー距離</text>
+      <text x="${(l + xb) / 2}" y="${b - 10}" text-anchor="middle" font-size="12" class="svgs">探知できる</text>
+      <text x="${X(0.12)}" y="${Y(0.92)}" font-size="13" fill="#257de0">信号（∝ 1/R⁴）</text><text x="${X(0.55)}" y="${Y(0.58)}" font-size="13" fill="#f47230">妨害（∝ 1/R²）</text>
+      <text x="${(l + r) / 2}" y="${b + 30}" text-anchor="middle" font-size="13" class="svgs">レーダーからの距離 →</text>
+      <text x="${l - 10}" y="${t + 10}" text-anchor="end" font-size="12" class="svgs">強い</text><text x="${l - 10}" y="${b}" text-anchor="end" font-size="12" class="svgs">弱い</text>`; }
+  // 図11 ブラインド速度
+  { const l = 70, r = 860, t = 20, b = 180; let d = ""; for (let i = 0; i <= 600; i++) { const q = i / 600, v = q * 3.2; const g = dB(Math.max(2 * Math.pow(Math.sin(Math.PI * v), 2), 1e-4)); d += (i ? "L" : "M") + (l + (r - l) * q).toFixed(1) + " " + (t + (b - t) * clamp((5 - g) / 35, 0, 1)).toFixed(1); }
+    let lab = ""; for (let n = 0; n <= 3; n++) { const x = l + (r - l) * n / 3.2; lab += `<text x="${x}" y="${b + 18}" text-anchor="middle" font-size="12" class="svgs">${n === 0 ? "0" : n + "·λPRF/2"}</text>` + (n ? `<text x="${x}" y="${t + 12}" text-anchor="middle" font-size="12" fill="#f47230">ブラインド</text>` : `<text x="${x + 6}" y="${t + 12}" font-size="12" fill="#f47230">止まった物は消える</text>`); }
+    $("svgBlind").innerHTML = `<line x1="${l}" y1="${b}" x2="${r}" y2="${b}" stroke="currentColor"/><path d="${d}" fill="none" stroke="#257de0" stroke-width="2.5"/>${lab}<text x="${(l + r) / 2}" y="${b + 40}" text-anchor="middle" font-size="13" class="svgs">目標の速度 →（縦軸：処理後の強さ）</text>`; }
+  // RCS表
+  $("rcsDocTable").innerHTML = "<tr><th>目標</th><th class='n'>RCS [m²]</th><th class='n'>dBsm</th><th>メモ</th></tr>" + RCS_LIST.map(([n, s]) => `<tr><td>${n}</td><td class="n">${fmtNum(s)}</td><td class="n">${dB(s).toFixed(0)}</td><td class="small">${s < 0.1 ? "非常に小さく探知が難しい" : s < 10 ? "中程度" : "大きく遠くから見える"}</td></tr>`).join("");
+}
+function drawPdSnr() {
+  const cv = $("cPdSnr"); if (!cv.clientWidth) return;
+  const { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 56, t: 12, r: w - 14, b: h - 40 }, xr = [0, 30], yr = [0, 1];
+  const curves = [0, 1].map(sw => { const a = []; for (let i = 0; i <= 300; i++) { const s = 30 * i / 300; const r = sw === 1 ? { pd: Math.pow(1e-6, 1 / (1 + lin(s))) } : pdFromSnr(s, 1e-6, 1, 0); a.push([s, r.pd, r.clip]); } return a; });
+  const draw = hx => {
+    setupCanvas(cv);
+    const { X, Y } = axes(ctx, box, xr, yr, [0, 5, 10, 15, 20, 25, 30], [0, 0.2, 0.4, 0.6, 0.8, 1], v => v + "", v => v.toFixed(1), "SNR [dB]", "探知確率 Pd");
+    line(ctx, curves[0].filter(c => !c[2]).map(c => [X(c[0]), Y(c[1])]), css("--series-1"), 2);
+    line(ctx, curves[1].map(c => [X(c[0]), Y(c[1])]), css("--series-2"), 2);
+    if (hx != null) line(ctx, [[hx, box.t], [hx, box.b]], css("--text-secondary"), 1);
+  };
+  draw(null); cv._redraw = () => draw(null);
+  attachHover(cv, $("ttPdSnr"), x => {
+    if (x < box.l || x > box.r) return null; draw(x);
+    const s = (x - box.l) / (box.r - box.l) * 30;
+    const p0 = pdFromSnr(s, 1e-6, 1, 0), p1 = Math.pow(1e-6, 1 / (1 + lin(s)));
+    return { html: `SNR <b>${s.toFixed(1)} dB</b><br>ゆらぎなし Pd ${p0.clip > 0 ? "> 0.99" : p0.clip < 0 ? "< 0.1" : p0.pd.toFixed(3)}<br>ゆらぐ目標 Pd ${p1.toFixed(3)}` };
+  });
+}
+
+/* ================= 上級機能の描画 ================= */
+// MTI・ドップラー処理の速度応答
+function drawVel(res, p) {
+  const cv = $("cVel"); if (!cv.clientWidth) return;
+  const { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 44, t: 8, r: w - 10, b: h - 34 };
+  const vb = res.vblindEff, vmax = isFinite(vb) ? Math.max(vb * 2.2, Math.abs(p.vt) * 1.2) : Math.max(Math.abs(p.vt) * 2, 50);
+  const yr = [-30, 5];
+  const draw = hx => {
+    setupCanvas(cv);
+    const { X, Y } = axes(ctx, box, [0, vmax], yr, niceTicks(0, vmax, 5), [-30, -20, -10, 0], v => fmtNum(v), v => v + "", "目標の速度 [m/s]", "応答 [dB]");
+    const pts = []; for (let i = 0; i <= 600; i++) { const v = vmax * i / 600; pts.push([X(v), Y(clamp(dB(Math.max(res.velResp(v), 1e-6)), yr[0], yr[1]))]); }
+    line(ctx, pts, css("--series-1"), 2);
+    const xv = X(Math.min(Math.abs(p.vt), vmax)); line(ctx, [[xv, box.t], [xv, box.b]], css("--series-2"), 2, [5, 3]);
+    if (isFinite(vb)) { ctx.fillStyle = css("--text-secondary"); ctx.font = "11px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "top"; for (let n = 1; n * vb <= vmax; n++) ctx.fillText("ブラインド", X(n * vb), box.t + 2); }
+    if (hx != null) line(ctx, [[hx, box.t], [hx, box.b]], css("--text-secondary"), 1);
+  };
+  draw(null); cv._redraw = () => draw(null);
+  attachHover(cv, $("ttVel"), x => {
+    if (x < box.l || x > box.r) return null; draw(x);
+    const v = (x - box.l) / (box.r - box.l) * vmax;
+    return { html: `速度 <b>${fmtNum(v)} m/s</b>（${fmtNum(v * 3.6)} km/h）<br>応答 ${dB(Math.max(res.velResp(v), 1e-6)).toFixed(1)} dB` };
+  });
+  $("velNote").innerHTML = isFinite(vb) ? `ブラインド速度 = λ·PRF/2 = ${fmtV(vb)} の整数倍。${p.mtiOn === "1" ? "" : "（処理はオフ：図は参考表示）"}` : "CW方式では速度0付近だけが消えます。";
+}
+
+// 距離・高度カバレッジ図
+function covTiltOf(res, p) { return isFinite(p.covTilt) ? p.covTilt : Math.min(res.ant.bwEl / 2, 10); }
+function drawCoverage(res, p) {
+  const cv = $("cCov"); if (!cv.clientWidth || !$("dCov").open) return;
+  const { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 64, t: 12, r: w - 16, b: h - 40 };
+  const Xmax = Math.max(res.Rfree * (res.adv.mp ? 1.6 : 1.1), 1), unitKm = Xmax > 3000, ku = unitKm ? 1000 : 1;
+  const Hmax = isFinite(p.covHmax) && p.covHmax > 0 ? p.covHmax : Math.max(p.ht * 3, p.hr * 3, Math.min(Xmax * Math.tan(Math.min(res.ant.bwEl * 1.5, 30) * DEG), 30000), 50);
+  const tilt = covTiltOf(res, p);
+  const nx = Math.max(60, Math.floor((box.r - box.l) / 3)), ny = Math.max(40, Math.floor((box.b - box.t) / 3));
+  const grid = new Float32Array(nx * ny);
+  for (let i = 0; i < nx; i++) {
+    const R = Xmax * (i + 0.5) / nx;
+    const hmin = res.hminAt(R);
+    for (let j = 0; j < ny; j++) {
+      const hh = Hmax * (j + 0.5) / ny;
+      grid[i * ny + j] = hh < hmin ? -999 : res.sirAt(R, hh, tilt).sir - res.reqInt;
+    }
+  }
+  const col = css("--series-1"), shade = css("--text-secondary");
+  const draw = hp => {
+    setupCanvas(cv);
+    const { X, Y } = axes(ctx, box, [0, Xmax / ku], [0, Hmax], niceTicks(0, Xmax / ku), niceTicks(0, Hmax, 5), v => fmtNum(v), v => fmtNum(v), unitKm ? "距離 [km]" : "距離 [m]", "目標高度 [m]");
+    const cw = (box.r - box.l) / nx, ch = (box.b - box.t) / ny;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      const m = grid[i * ny + j]; if (m < 0 && m > -999) continue;
+      ctx.fillStyle = m <= -999 ? shade : col; ctx.globalAlpha = m <= -999 ? 0.25 : clamp(0.25 + m / 40, 0.25, 0.75);
+      ctx.fillRect(box.l + i * cw, box.b - (j + 1) * ch, cw + 0.6, ch + 0.6);
+    }
+    ctx.globalAlpha = 1;
+    line(ctx, [[box.l, Y(p.ht)], [box.r, Y(p.ht)]], css("--series-3"), 2, [6, 4]);
+    ctx.fillStyle = css("--text-primary"); ctx.font = "12px system-ui"; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+    if (p.ht <= Hmax) ctx.fillText(`目標高度 ${fmtNum(p.ht)} m`, box.r - 4, Y(p.ht) - 3);
+    ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(`ビーム仰角 ${fmtNum(tilt)}°（ビーム幅 ${fmtNum(res.ant.bwEl)}°）`, box.l + 6, box.t + 4);
+    if (hp) { ctx.strokeStyle = css("--text-primary"); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(hp[0], hp[1], 5, 0, 7); ctx.stroke(); }
+  };
+  draw(null); cv._redraw = () => draw(null);
+  attachHover(cv, $("ttCov"), (x, y) => {
+    if (x < box.l || x > box.r || y < box.t || y > box.b) return null; draw([x, y]);
+    const R = (x - box.l) / (box.r - box.l) * Xmax, hh = (box.b - y) / (box.b - box.t) * Hmax;
+    if (hh < res.hminAt(R)) return { html: `距離 ${fmtR(R)}・高度 ${fmtNum(hh)} m<br><b>見通し外</b>（地球の陰）` };
+    const r = res.sirAt(R, hh, tilt);
+    return { html: `距離 <b>${fmtR(R)}</b>・高度 <b>${fmtNum(hh)} m</b><br>仰角 ${res.epsTo(R, hh).toFixed(2)}°<br>S/(N+J+C) ${r.sir.toFixed(1)} dB（必要 ${res.reqInt.toFixed(1)} dB）<br>${r.sir >= res.reqInt ? "<b>探知できる</b>" : "探知できない"}` + (res.adv.mp ? `<br>マルチパス ${r.F4dB >= 0 ? "+" : ""}${r.F4dB.toFixed(1)} dB` : "") };
+  });
+}
+
+function searchOut(res, p) {
+  const s = res.search;
+  $("srchOut").innerHTML = `捜索方程式による探知距離 <b>${fmtR(s.R)}</b><br>捜索立体角 ${fmtNum(s.omega)} sr、ビーム位置の数 ${fmtNum(s.nB)}<br>1ビームあたりの照射時間 ${fmtT(s.dwell)}` + (isFinite(s.pulses) ? `（約 ${fmtNum(s.pulses)} パルス）` : "") + `<br>平均電力 ${fmtNum(s.Pav)} W × 有効開口 ${fmtNum(s.Ae)} m² = ${fmtNum(s.Pav * s.Ae)} W·m²`;
+}
+
+function updateBadges() {
+  document.querySelectorAll("[data-badge]").forEach(b => {
+    const on = b.dataset.badge.split(" ").some(id => { const v = $(id).value; return v === "1" || v === "ssj" || v === "soj"; });
+    b.textContent = on ? "オン" : "オフ"; b.classList.toggle("on", on);
+  });
+}
+
+/* ================= 保存・読込・CSV・比較 ================= */
+let _dl = null;
+try { if (window.claude && window.claude.use) window.claude.use("downloads").then(d => { _dl = d; }, () => {}); } catch (e) {}
+function download(name, text, mime) {
+  if (_dl) { _dl.save({ filename: name, data: "\ufeff" + text }).then(() => { $("ioMsg").textContent = "保存しました。"; }, () => { $("ioText").value = text; $("dText").open = true; $("ioMsg").textContent = "保存できなかったため、上の文字列をコピーしてください。"; }); return; }
+  try {
+    const blob = new Blob(["﻿" + text], { type: mime }), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  } catch (e) {}
+  $("ioText").value = text; $("dText").open = true; $("ioMsg").textContent = "ダウンロードできない環境では、上の文字列をコピーしてください。";
+}
+function buildCsv(res, p) {
+  const isPulse = ["pulse", "pc", "pd"].includes(p.type);
+  const head = [["# レーダー探知距離計算ツール 出力"], ["# 方式", p.type], ["# 周波数[GHz]", p.f], ["# 送信電力[W]", res.Pt], ["# アンテナ利得[dBi]", res.ant.Gdb.toFixed(2)], ["# RCS[m2]", p.sigma],
+    ["# 必要SNR[dB]", res.reqInt.toFixed(2)], ["# 探知距離[km]", (res.Req / 1000).toFixed(4)], ["# 実効探知距離[km]", (res.Reff / 1000).toFixed(4)], ["# 制約", res.limiter.name], ["# 見通し距離[km]", (res.Rhor / 1000).toFixed(4)]];
+  if (isPulse) head.push(["# PRF[Hz]", p.prf], ["# 最大非曖昧距離[km]", (res.Rua / 1000).toFixed(4)]);
+  const rows = [["距離[km]", "雑音のみSNR[dB]", "S/(N+J+C)[dB]", "必要SNR[dB]", "余裕[dB]", "探知確率Pd", "見通し内"]];
+  const Rmax = plotRmax(res), Pfa = res.Pfa || 1e-6;
+  for (let i = 1; i <= 200; i++) {
+    const R = Rmax * i / 200, sn = res.snrPerAt(R) + res.Gi, si = res.intAt(R);
+    const r = p.thMode === "manual" ? pdFromSnr(si, Pfa, 1, 0) : res.coh ? pdFromSnr(si, Pfa, 1, p.sw) : pdFromSnr(si - res.Gi, Pfa, Math.min(res.N, 100), p.sw);
+    rows.push([(R / 1000).toFixed(4), sn.toFixed(2), si.toFixed(2), res.reqInt.toFixed(2), (si - res.reqInt).toFixed(2), r.clip > 0 ? ">0.99" : r.clip < 0 ? "<0.1" : r.pd.toFixed(4), R <= res.Rhor ? "はい" : "いいえ"]);
+  }
+  return head.concat([[]], rows).map(r => r.join(",")).join("\n");
+}
+function applyParams(q) { writeParams(q); $("preset").value = ""; update(); }
+let AB = { A: null, B: null };
+function loadAB() { try { const s = localStorage.getItem("radarTool.AB"); if (s) AB = Object.assign({ A: null, B: null }, JSON.parse(s)); } catch (e) {} }
+function saveAB() { try { localStorage.setItem("radarTool.AB", JSON.stringify(AB)); } catch (e) {} }
+function drawAB() {
+  const panel = $("cmpPanel");
+  if (!AB.A && !AB.B) { panel.classList.add("hidden"); return; }
+  panel.classList.remove("hidden");
+  const tn = { pulse: "パルス", pc: "パルス圧縮", pd: "パルスドップラー", fmcw: "FMCW", cw: "CWドップラー" };
+  const rs = ["A", "B"].map(k => AB[k] ? { k, p: Object.assign({}, BASE, AB[k]), r: null } : null);
+  rs.forEach(x => { if (x) { x.p.pfa = parseFloat(x.p.pfa); x.p.lowBW = x.p.lowBW === "" ? 0 : x.p.lowBW; x.r = computeRadar(x.p); } });
+  const rowsDef = [
+    ["方式", x => tn[x.p.type]], ["周波数", x => x.p.f + " GHz"], ["送信電力", x => fmtNum(x.r.Pt) + " W"], ["アンテナ利得", x => fmtNum(x.r.ant.Gdb) + " dBi"],
+    ["PRF", x => ["pulse", "pc", "pd"].includes(x.p.type) ? fmtHz(x.p.prf) : "—"], ["RCS", x => fmtNum(x.p.sigma) + " m²"], ["必要SNR", x => x.r.reqInt.toFixed(1) + " dB"],
+    ["探知距離", x => fmtR(x.r.Req)], ["実効探知距離", x => fmtR(x.r.Reff)], ["制約", x => x.r.limiter.name], ["見通し距離", x => fmtR(x.r.Rhor)],
+    ["実環境の影響", x => x.r.anyAdv ? "あり" : "なし"]
+  ];
+  $("abTable").innerHTML = "<tr><th>項目</th><th class='n'>条件A</th><th class='n'>条件B</th></tr>" + rowsDef.map(([n, f]) => `<tr><td>${n}</td>${rs.map(x => `<td class="n">${x ? f(x) : "（未記録）"}</td>`).join("")}</tr>`).join("");
+  const cv = $("cAB"); if (!cv.clientWidth) return;
+  const { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 50, t: 10, r: w - 12, b: h - 38 };
+  const live = rs.filter(Boolean);
+  const Rmax = Math.max(...live.map(x => x.r.Req * 1.6), 1), unitKm = Rmax > 3000, ku = unitKm ? 1000 : 1;
+  const ys = live.flatMap(x => [x.r.intAt(Rmax * 0.05), x.r.reqInt]);
+  const yr = [Math.floor((Math.min(...live.map(x => x.r.reqInt)) - 20) / 10) * 10, Math.ceil((Math.max(...ys) + 5) / 10) * 10];
+  const draw = hx => {
+    setupCanvas(cv);
+    const { X, Y } = axes(ctx, box, [0, Rmax / ku], yr, niceTicks(0, Rmax / ku), niceTicks(yr[0], yr[1], 5), v => fmtNum(v), v => v + "", unitKm ? "距離 [km]" : "距離 [m]", "SNR [dB]");
+    ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+    rs.forEach((x, i) => { if (!x) return; const c = css(i ? "--series-2" : "--series-1"); const pts = []; for (let k = 1; k <= 300; k++) { const R = Rmax * k / 300; pts.push([X(R / ku), Y(x.r.intAt(R))]); } line(ctx, pts, c, 2); line(ctx, [[box.l, Y(x.r.reqInt)], [box.r, Y(x.r.reqInt)]], c, 1, [5, 4]); });
+    if (hx != null) line(ctx, [[hx, box.t], [hx, box.b]], css("--text-secondary"), 1);
+    ctx.restore();
+  };
+  draw(null); cv._redraw = () => draw(null);
+  attachHover(cv, $("ttAB"), x => {
+    if (x < box.l || x > box.r) return null; draw(x);
+    const R = (x - box.l) / (box.r - box.l) * Rmax;
+    return { html: `距離 <b>${fmtR(R)}</b>` + rs.map((q, i) => q ? `<br>条件${q.k}：${q.r.intAt(R).toFixed(1)} dB（必要 ${q.r.reqInt.toFixed(1)}）` : "").join("") };
+  });
+}
+function initTools() {
+  $("btnSave").onclick = () => download("radar-settings.json", JSON.stringify(readParams(), null, 1), "application/json");
+  $("btnLoad").onclick = () => $("fileLoad").click();
+  $("fileLoad").onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { applyParams(JSON.parse(t.replace(/^﻿/, ""))); $("ioMsg").textContent = "設定を読み込みました。"; } catch (er) { $("ioMsg").textContent = "読み込めませんでした（JSON形式ではありません）。"; $("dText").open = true; } }); e.target.value = ""; };
+  $("btnCsv").onclick = () => { if (lastRes) download("radar-result.csv", buildCsv(lastRes, lastP), "text/csv"); };
+  $("btnA").onclick = () => { AB.A = readParams(); saveAB(); drawAB(); };
+  $("btnB").onclick = () => { AB.B = readParams(); saveAB(); drawAB(); };
+  $("btnClearAB").onclick = () => { AB = { A: null, B: null }; saveAB(); drawAB(); };
+  $("btnCopy").onclick = () => { const t = $("ioText").value || JSON.stringify(readParams(), null, 1); $("ioText").value = t; try { navigator.clipboard.writeText(t).then(() => $("ioMsg").textContent = "コピーしました。", () => { $("ioText").select(); $("ioMsg").textContent = "選択しました。Ctrl+C でコピーしてください。"; }); } catch (e) { $("ioText").select(); } };
+  $("btnApply").onclick = () => { try { applyParams(JSON.parse($("ioText").value)); $("ioMsg").textContent = "設定を適用しました。"; } catch (e) { $("ioMsg").textContent = "設定(JSON)として読めませんでした。"; } };
+  $("clutType").addEventListener("change", e => { if (CLUT_S0[e.target.value] !== undefined) $("clutS0").value = CLUT_S0[e.target.value]; update(); });
+  $("clutS0").addEventListener("input", () => { const t = $("clutType").value; if (CLUT_S0[t] !== parseFloat($("clutS0").value)) $("clutType").value = "custom"; });
+  $("mpSurf").addEventListener("change", e => { const v = MP_SURF[e.target.value]; if (v) { $("mpRho").value = v[0]; $("mpRough").value = v[1]; } update(); });
+  ["mpRho", "mpRough"].forEach(id => $(id).addEventListener("input", () => { const v = MP_SURF[$("mpSurf").value]; if (!v || v[0] !== parseFloat($("mpRho").value) || v[1] !== parseFloat($("mpRough").value)) $("mpSurf").value = "custom"; }));
+  $("dCov").addEventListener("toggle", () => { if (lastRes) drawCoverage(lastRes, lastP); });
+  $("dMti").addEventListener("toggle", () => { if (lastRes) drawVel(lastRes, lastP); });
+  ["covTilt", "covHmax"].forEach(id => { $(id).addEventListener("input", update); });
+  loadAB();
+}
+
+/* ================= 状態保存・初期化 ================= */
+function saveState(p) { try { localStorage.setItem("radarTool.v1", JSON.stringify(p)); } catch (e) {} }
+function loadState() { try { const s = localStorage.getItem("radarTool.v1"); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function loadPreset(i, gotoCalc) {
+  writeParams(PRESETS[i].p); $("preset").value = String(i);
+  if (gotoCalc) showTab("calc");
+  update();
+}
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "compare") compareAll();
+  if (name === "learn") drawPdSnr();
+  if (name === "calc" && lastRes) update();
+}
+function init() {
+  $("preset").innerHTML = `<option value="">（選択してください）</option>` + PRESETS.map((p, i) => `<option value="${i}">${p.name}</option>`).join("");
+  $("rcsPick").innerHTML = `<option value="">（選択）</option>` + RCS_LIST.map(([n, s]) => `<option value="${s}">${n}（${fmtNum(s)} m²）</option>`).join("");
+  $("preset").onchange = e => { if (e.target.value !== "") loadPreset(+e.target.value); };
+  $("kPreset").onchange = e => { if (e.target.value !== "custom") $("kFactor").value = e.target.value; update(); };
+  $("kFactor").addEventListener("input", syncKPreset);
+  $("rcsPick").onchange = e => { if (e.target.value) { $("sigma").value = e.target.value; update(); } };
+  document.querySelectorAll("#typebtns button").forEach(b => b.onclick = () => setType(b.dataset.type));
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll("#patMode button").forEach(b => b.onclick = () => { patMode = b.dataset.m; document.querySelectorAll("#patMode button").forEach(x => x.classList.toggle("active", x === b)); if (lastRes) drawPattern(lastRes); });
+  document.querySelectorAll("#inputs input, #inputs select").forEach(e => { if (["preset", "rcsPick", "kPreset", "fileLoad", "covTilt", "covHmax"].includes(e.id)) return; e.addEventListener("input", update); e.addEventListener("change", update); });
+  $("cmpSigma").addEventListener("input", compareAll);
+  window.addEventListener("resize", () => { if (lastRes) update(); if ($("tab-compare").classList.contains("active")) compareAll(); drawPdSnr(); });
+  initTools();
+  drawDocFigures();
+  const st = loadState();
+  if (st) { writeParams(st); update(); } else loadPreset(1);
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
