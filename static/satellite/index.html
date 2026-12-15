@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>衛星探知計算ツール（軌道・再訪・光学・赤外・SAR）</title>
+<meta name="claude:search" content="人工衛星による探知を計算する日本語のインタラクティブツール。軌道（高度・傾斜角・太陽同期・コンステレーション）から目標地点の通過時刻・再訪時間・平均待ち時間を求め、地上軌跡を地図に表示。光学・赤外センサーのGSD・回折限界・ジョンソン基準による探知/認識/識別確率・NIIRS（GIQE）・熱コントラスト、SAR（合成開口レーダー）の分解能・観測幅・NESZ・海面クラッタ中の船舶探知確率・移動目標のずれを計算。雲・夜・大気の影響、見え方のシミュレーション画像、初心者向け図解解説と計算式・参考文献付き。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+<style>
+.modebtns.three{grid-template-columns:repeat(3,1fr)}
+.modebtns.four{grid-template-columns:repeat(4,1fr)}
+#oHero .val,#pHero .val,#sHero .val{font-size:22px}
+.pbar{display:grid;grid-template-columns:90px 1fr 56px;gap:6px;align-items:center;font-size:13px;margin:3px 0}
+.pbar .bar{height:12px;background:var(--surface-2);border-radius:6px;overflow:hidden;border:1px solid var(--border)}
+.pbar .bar i{display:block;height:100%;background:var(--accent)}
+.pbar .pv{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+.imgwrap{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.imgwrap canvas{width:300px;height:300px;image-rendering:pixelated;border:1px solid var(--border);border-radius:6px;background:#000}
+.imgwrap .cap{font-size:12.5px;color:var(--text-secondary);max-width:340px}
+td.ok{color:var(--good);font-weight:600} td.ng{color:var(--text-secondary)}
+.scroll{max-height:360px;overflow:auto}
+.row input[type=checkbox]{width:auto;margin-right:4px}
+.row label.chk{grid-column:1/-1}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛰️ 衛星探知計算ツール</h1>
+  <p>人工衛星が「いつ」「どこを」見られるか（軌道・再訪）と、見たときに「何が」わかるか（光学・赤外・SAR〈合成開口レーダー〉の分解能と探知性能）を計算します。雲・夜・大気の影響も含めます。サーバー不要、このファイル1つで動作します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="orbit" class="active">① 軌道・再訪（いつ見えるか）</button>
+    <button data-tab="opt">② 光学・赤外（何が見えるか）</button>
+    <button data-tab="sar">③ SAR（レーダー衛星）</button>
+    <button data-tab="learn">④ やさしい解説（図解）</button>
+    <button data-tab="ref">⑤ 計算式・補正・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ===================== ① 軌道・再訪 ===================== -->
+<section class="tab active" id="tab-orbit">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>衛星と軌道</h2>
+    <div class="full"><select id="oPreset">
+      <option value="eo">高分解能 光学衛星（太陽同期 500 km）</option>
+      <option value="sar">SAR衛星（太陽同期 600 km・夜明け/夕暮れ軌道）</option>
+      <option value="wide">広域観測衛星（太陽同期 700 km）</option>
+      <option value="small">小型衛星コンステレーション（太陽同期 520 km × 12機）</option>
+      <option value="iss">中傾斜角の軌道（400 km・傾斜角 51.6°）</option>
+      <option value="geo">静止衛星（高度 35,786 km）</option>
+      <option value="custom">自分で設定</option>
+    </select></div>
+    <div class="row"><label>高度 [km]<span class="hint">低いほど細かく見えるが、一度に見える範囲は狭い</span></label><input type="number" id="oH" value="500" min="150" max="40000" step="10"></div>
+    <div class="row"><label>軌道傾斜角 [°]<span class="hint">赤道面と軌道面の角度。90°前後＝極軌道</span></label><input type="number" id="oI" value="97.4" min="0" max="180" step="0.1"></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="oSSO" checked>太陽同期軌道にする<span class="hint">高度から傾斜角を自動計算。毎日同じ地方時に上空を通る</span></label></div>
+    <div class="row"><label>昇交点地方時 [時]<span class="hint">北向きに赤道を横切るときの現地の時刻（例 10.5 = 10:30）</span></label><input type="number" id="oLTAN" value="22.5" min="0" max="24" step="0.25"></div>
+    <div class="row"><label>衛星の数 [機]</label><input type="number" id="oN" value="1" min="1" max="48" step="1"></div>
+    <div class="row"><label>軌道面の数<span class="hint">1＝全機が同じ軌道に等間隔。2以上＝軌道面を経度方向にずらして配置</span></label><input type="number" id="oP" value="1" min="1" max="24" step="1"></div>
+    <div class="derived" id="oDerived"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>センサーの種類と首振り角</h2>
+    <div class="modebtns three" id="oSensor">
+      <button data-v="opt" class="active">光学</button><button data-v="ir">赤外</button><button data-v="sar">SAR</button>
+    </div>
+    <div class="typedesc" id="oSensorDesc"></div>
+    <div id="oOptBox">
+      <div class="row"><label>最大オフナディア角 [°]<span class="hint">真下から斜めに向けられる最大角度。大きいほど機会は増えるが画質は落ちる</span></label><input type="number" id="oEta" value="30" min="0" max="60" step="1"></div>
+      <div class="row" id="oSunRow"><label>必要な太陽高度 [°]<span class="hint">光学は昼間しか撮れない。目安 10°以上</span></label><input type="number" id="oSun" value="10" min="-10" max="60" step="1"></div>
+    </div>
+    <div id="oSarBox" class="hidden">
+      <div class="row"><label>入射角の下限 [°]<span class="hint">SARは真下を見られない</span></label><input type="number" id="oIncMin" value="20" min="5" max="60" step="1"></div>
+      <div class="row"><label>入射角の上限 [°]</label><input type="number" id="oIncMax" value="45" min="10" max="70" step="1"></div>
+    </div>
+    <div class="row"><label>一度に撮れる幅（観測幅）[km]<span class="hint">地図に帯として表示</span></label><input type="number" id="oSwath" value="15" min="1" max="3000" step="1"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>見たい場所と期間</h2>
+    <div class="full"><select id="oLoc">
+      <option value="35.6,139.8">東京（北緯35.6°）</option>
+      <option value="43.1,141.4">札幌（北緯43.1°）</option>
+      <option value="26.2,127.7">那覇（北緯26.2°）</option>
+      <option value="0,140">赤道上（北緯0°）</option>
+      <option value="60,150">高緯度（北緯60°）</option>
+      <option value="-33.9,151.2">シドニー（南緯33.9°）</option>
+      <option value="custom">自分で入力</option>
+    </select></div>
+    <div class="row"><label>緯度 [°]（南はマイナス）</label><input type="number" id="oLat" value="35.6" min="-90" max="90" step="0.1"></div>
+    <div class="row"><label>経度 [°]（西はマイナス）</label><input type="number" id="oLon" value="139.8" min="-180" max="180" step="0.1"></div>
+    <div class="row"><label>開始日（UTC 0時）</label><input type="date" id="oDate" value="2026-06-21"></div>
+    <div class="row"><label>計算期間 [日]</label><input type="number" id="oDays" value="14" min="1" max="30" step="1"></div>
+    <div class="row"><label>雲量（雲に覆われている確率）[%]<span class="hint">光学・赤外のみ影響。日本の平均は 60〜70% 程度</span></label><input type="number" id="oCloud" value="60" min="0" max="99" step="5"></div>
+    <div class="row"><label>表示時刻のずれ [時間]<span class="hint">日本時間なら 9</span></label><input type="number" id="oTZ" value="9" min="-12" max="14" step="1"></div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="oHero"></div>
+  <ul class="msgs" id="oMsgs"></ul>
+  <div class="panel">
+    <h2>地上軌跡（最初の1日）と観測できる範囲</h2>
+    <div class="legend"><span style="--c:var(--series-1)">1機目の軌跡</span><span style="--c:var(--series-3)">他の衛星</span><span style="--c:var(--series-2)">見たい場所から観測できる範囲（首振りの限界）</span></div>
+    <div class="chartbox"><canvas id="oMap" height="380"></canvas><div class="tooltip" id="oMapTT"></div></div>
+    <div class="small">円の中を衛星が通ると、その場所を撮影できます。軌跡は地球の自転で1周ごとに西へずれていきます。</div>
+  </div>
+  <div class="panel">
+    <h2>観測チャンスの時間割</h2>
+    <div class="legend"><span style="--c:var(--series-1)">撮影できる通過</span><span style="--c:var(--text-secondary)">通過するが撮影条件を満たさない（夜など）</span><span style="--c:var(--good)">雲の確率を考えた「晴れて撮れる」期待値の累積</span></div>
+    <div class="chartbox"><canvas id="oTime" height="220"></canvas><div class="tooltip" id="oTimeTT"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>衛星の数を増やすと？</h2>
+      <div class="chartbox"><canvas id="oFleet" height="240"></canvas><div class="tooltip" id="oFleetTT"></div></div>
+      <div class="small">同じ軌道設定で衛星を 1〜16 機にしたときの平均待ち時間（ランダムな時刻に「今撮りたい」と思ってから次の撮影機会まで）。</div>
+    </div>
+    <div class="panel">
+      <h2>高度と見える範囲</h2>
+      <div class="chartbox"><canvas id="oAlt" height="240"></canvas><div class="tooltip" id="oAltTT"></div></div>
+      <div class="small">同じ首振り角でも高度が高いほど広く届きますが、斜め距離が延びて分解能は粗くなります。</div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>通過の一覧（最大 60 件）</h2>
+    <div class="scroll"><table id="oTable"></table></div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ② 光学・赤外 ===================== -->
+<section class="tab" id="tab-opt">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>波長帯</h2>
+    <div class="modebtns four" id="pBand">
+      <button data-v="vis" class="active">可視<br><small>0.45–0.9 µm</small></button><button data-v="nir">近赤外<br><small>0.76–0.9 µm</small></button><button data-v="mwir">中波赤外<br><small>3–5 µm</small></button><button data-v="lwir">長波赤外<br><small>8–12 µm</small></button>
+    </div>
+    <div class="typedesc" id="pBandDesc"></div>
+    <div class="full" style="margin-top:6px"><select id="pPreset">
+      <option value="hi">高分解能光学（口径 0.7 m）</option>
+      <option value="mid">中分解能光学（口径 0.3 m）</option>
+      <option value="cube">超小型衛星の光学（口径 0.1 m）</option>
+      <option value="irm">中波赤外センサー（口径 0.3 m）</option>
+      <option value="irl">長波赤外センサー（口径 0.3 m）</option>
+      <option value="custom">自分で設定</option>
+    </select></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>軌道と見る角度</h2>
+    <div class="row"><label>高度 [km]</label><input type="number" id="pH" value="500" min="150" max="40000" step="10"></div>
+    <div class="row"><label>オフナディア角 [°]<span class="hint">真下＝0°。斜めほど遠く・粗くなる</span></label><input type="number" id="pEta" value="15" min="0" max="60" step="1"></div>
+    <div class="derived" id="pGeo"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>望遠鏡とカメラ</h2>
+    <div class="row"><label>口径 D [m]<span class="hint">レンズ・鏡の直径。回折限界を決める</span></label><input type="number" id="pD" value="0.7" min="0.02" max="10" step="0.01"></div>
+    <div class="row"><label>焦点距離 f [m]</label><input type="number" id="pF" value="7" min="0.05" max="100" step="0.1"></div>
+    <div class="row"><label>画素ピッチ [µm]</label><input type="number" id="pPix" value="7" min="1" max="50" step="0.5"></div>
+    <div class="row"><label>横方向の画素数</label><input type="number" id="pNpx" value="20000" min="100" max="100000" step="100"></div>
+    <details class="advanced"><summary>詳しい設定（感度・雑音）</summary>
+      <div class="row"><label>TDI 段数<span class="hint">同じ場所を何回重ねて露光するか</span></label><input type="number" id="pTDI" value="16" min="1" max="256" step="1"></div>
+      <div class="row"><label>量子効率 QE</label><input type="number" id="pQE" value="0.6" min="0.05" max="1" step="0.05"></div>
+      <div class="row"><label>光学系の透過率</label><input type="number" id="pTau" value="0.8" min="0.1" max="1" step="0.05"></div>
+      <div class="row"><label>読み出し雑音 [電子]</label><input type="number" id="pRN" value="50" min="0" max="1000" step="5"></div>
+      <div class="row"><label>姿勢のブレ（ジッタ）[画素]</label><input type="number" id="pJit" value="0.15" min="0" max="2" step="0.05"></div>
+      <div class="row ir-only"><label>NETD（温度分解能）[K]<span class="hint">赤外センサーが見分けられる最小温度差</span></label><input type="number" id="pNETD" value="0.08" min="0.005" max="2" step="0.01"></div>
+    </details>
+  </div>
+  <div class="panel">
+    <h2><span class="num">4</span>目標と背景</h2>
+    <div class="full"><select id="pTgt">
+      <option value="10,3,ship">小型ボート（10 m）</option>
+      <option value="25,6,ship">漁船（25 m）</option>
+      <option value="60,10,ship">中型船（60 m）</option>
+      <option value="150,22,ship" selected>大型船（150 m）</option>
+      <option value="5,2.5,car">自動車（5 m）</option>
+      <option value="40,35,plane">旅客機（40 m）</option>
+      <option value="custom">自分で入力</option>
+    </select></div>
+    <div class="row"><label>長さ [m]</label><input type="number" id="pL" value="150" min="0.5" max="500" step="1"></div>
+    <div class="row"><label>幅 [m]</label><input type="number" id="pW" value="22" min="0.3" max="200" step="1"></div>
+    <div class="row"><label>背景</label><select id="pBg">
+      <option value="sea">海面（一様で暗い）</option><option value="veg">陸・植生</option><option value="urban">市街地（ごちゃごちゃ）</option><option value="sand">砂漠・砂地</option>
+    </select></div>
+    <div class="row vis-only"><label>目標の反射率<span class="hint">明るい白い甲板 0.3、黒っぽい船体 0.08</span></label><input type="number" id="pRt" value="0.25" min="0" max="1" step="0.01"></div>
+    <div class="row ir-only"><label>目標と背景の温度差 [K]<span class="hint">船体全体の平均</span></label><input type="number" id="pDT" value="3" min="-30" max="100" step="0.5"></div>
+    <div class="row ir-only"><label>高温部（煙突など）の面積 [m²]</label><input type="number" id="pHotA" value="20" min="0" max="2000" step="1"></div>
+    <div class="row ir-only"><label>高温部の温度差 [K]</label><input type="number" id="pHotT" value="80" min="0" max="600" step="5"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">5</span>大気・太陽・雲</h2>
+    <div class="row vis-only"><label>太陽高度 [°]</label><input type="number" id="pSun" value="45" min="1" max="90" step="1"></div>
+    <div class="row vis-only"><label>視程 [km]<span class="hint">かすみ具合。快晴 40 km、もや 5 km</span></label><input type="number" id="pVis" value="23" min="1" max="100" step="1"></div>
+    <div class="row ir-only"><label>水蒸気の量</label><select id="pHum"><option value="dry">乾燥（冬・高緯度）</option><option value="std" selected>標準（中緯度）</option><option value="wet">湿潤（夏・熱帯）</option></select></div>
+    <div class="row"><label>雲量 [%]</label><input type="number" id="pCloud" value="60" min="0" max="99" step="5"></div>
+    <div class="row"><label>誤警報確率<span class="hint">雑音を目標と間違える確率（1画素あたり）</span></label><select id="pPfa"><option value="1e-4">10⁻⁴</option><option value="1e-6" selected>10⁻⁶</option><option value="1e-8">10⁻⁸</option></select></div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="pHero"></div>
+  <ul class="msgs" id="pMsgs"></ul>
+  <div class="panel">
+    <h2>見え方のシミュレーション</h2>
+    <div class="imgwrap">
+      <canvas id="pImgTrue" width="300" height="300"></canvas>
+      <canvas id="pImg" width="300" height="300"></canvas>
+      <div class="cap" id="pImgCap"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>判読の確率（ジョンソン基準）</h2>
+    <div id="pBars"></div>
+    <div class="small">探知＝「何かある」、認識＝「船だ・車だ」、識別＝「どの型の船か」。必要な解像サイクル数（目標の大きさの中に白黒の縞が何組入るか）で決まります。</div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>目標の大きさと判読の確率</h2>
+      <div class="legend"><span style="--c:var(--series-1)">探知</span><span style="--c:var(--series-3)">認識</span><span style="--c:var(--series-2)">識別</span></div>
+      <div class="chartbox"><canvas id="pSize" height="240"></canvas><div class="tooltip" id="pSizeTT"></div></div>
+    </div>
+    <div class="panel">
+      <h2>高度と分解能</h2>
+      <div class="legend"><span style="--c:var(--series-1)">画素の大きさ（GSD）</span><span style="--c:var(--series-2)" class="dash">回折によるぼけ（λR/D）</span><span style="--c:var(--series-3)">実効分解能</span></div>
+      <div class="chartbox"><canvas id="pAlt" height="240"></canvas><div class="tooltip" id="pAltTT"></div></div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ③ SAR ===================== -->
+<section class="tab" id="tab-sar">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>周波数帯と観測モード</h2>
+    <div class="modebtns four" id="sBand">
+      <button data-v="L">L帯<br><small>1.27 GHz</small></button><button data-v="S">S帯<br><small>3.2 GHz</small></button><button data-v="C">C帯<br><small>5.4 GHz</small></button><button data-v="X" class="active">X帯<br><small>9.65 GHz</small></button>
+    </div>
+    <div class="modebtns three" id="sMode" style="margin-top:6px">
+      <button data-v="strip" class="active">ストリップマップ</button><button data-v="spot">スポットライト</button><button data-v="scan">スキャンSAR</button>
+    </div>
+    <div class="typedesc" id="sModeDesc"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>軌道と見る角度</h2>
+    <div class="row"><label>高度 [km]</label><input type="number" id="sH" value="550" min="200" max="2000" step="10"></div>
+    <div class="row"><label>入射角 [°]<span class="hint">地面に電波が当たる角度（鉛直から）。20〜45°が多い</span></label><input type="number" id="sInc" value="35" min="10" max="65" step="1"></div>
+    <div class="derived" id="sGeo"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>レーダーの性能</h2>
+    <div class="row"><label>帯域幅 [MHz]<span class="hint">距離方向の分解能を決める</span></label><input type="number" id="sB" value="150" min="5" max="1200" step="5"></div>
+    <div class="row"><label>アンテナ長さ（進行方向）[m]</label><input type="number" id="sLa" value="4.8" min="0.5" max="20" step="0.1"></div>
+    <div class="row"><label>アンテナ高さ [m]</label><input type="number" id="sWa" value="0.7" min="0.2" max="5" step="0.1"></div>
+    <details class="advanced"><summary>詳しい設定（電力・雑音・ルック数）</summary>
+      <div class="row"><label>平均送信電力 [W]</label><input type="number" id="sP" value="400" min="1" max="10000" step="10"></div>
+      <div class="row"><label>アンテナ効率</label><input type="number" id="sEff" value="0.5" min="0.1" max="1" step="0.05"></div>
+      <div class="row"><label>雑音指数＋損失 [dB]</label><input type="number" id="sNF" value="6" min="0" max="20" step="0.5"></div>
+      <div class="row"><label>ルック数<span class="hint">ノイズ（スペックル）を減らすため平均する枚数。分解能は粗くなる</span></label><input type="number" id="sLooks" value="1" min="1" max="16" step="1"></div>
+      <div class="row"><label>偏波</label><select id="sPol"><option value="VV">VV</option><option value="HH" selected>HH</option><option value="HV">HV（交差偏波）</option></select></div>
+      <div class="row"><label>輝点への集中 [dB]<span class="hint">船の反射は甲板上の構造物に集中する（仮定値）</span></label><input type="number" id="sConc" value="6" min="0" max="20" step="1"></div>
+    </details>
+  </div>
+  <div class="panel">
+    <h2><span class="num">4</span>船と海</h2>
+    <div class="row"><label>船の長さ [m]</label><input type="number" id="sL" value="25" min="3" max="400" step="1"></div>
+    <div class="row"><label>船の幅 [m]</label><input type="number" id="sW" value="6" min="1" max="70" step="1"></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="sRCSauto" checked>RCS（レーダー反射の強さ）を長さから概算<span class="hint">外すと下の値を使う</span></label></div>
+    <div class="row"><label>レーダー反射断面積 RCS [dBsm]</label><input type="number" id="sRCS" value="20" min="-20" max="70" step="1"></div>
+    <div class="row"><label>風速 [m/s]<span class="hint">風が強いほど海面が荒れて明るく写る</span></label><input type="number" id="sU" value="7" min="0" max="25" step="1"></div>
+    <div class="row"><label>船の速さ [ノット]</label><input type="number" id="sV" value="12" min="0" max="40" step="1"></div>
+    <div class="row"><label>船の針路と衛星視線の角度 [°]<span class="hint">0°＝衛星に向かって進む</span></label><input type="number" id="sHdg" value="45" min="0" max="180" step="5"></div>
+    <div class="row"><label>誤警報確率（1画素あたり）</label><select id="sPfa"><option value="1e-4">10⁻⁴</option><option value="1e-6" selected>10⁻⁶</option><option value="1e-8">10⁻⁸</option></select></div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="sHero"></div>
+  <ul class="msgs" id="sMsgs"></ul>
+  <div class="panel">
+    <h2>見え方のシミュレーション（SAR画像）</h2>
+    <div class="imgwrap">
+      <canvas id="sImg" width="300" height="300"></canvas>
+      <div class="cap" id="sImgCap"></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>船の長さと探知確率</h2>
+      <div class="legend"><span style="--c:var(--series-1)">風速 3 m/s</span><span style="--c:var(--series-3)">今の風速</span><span style="--c:var(--series-2)">風速 15 m/s</span></div>
+      <div class="chartbox"><canvas id="sLen" height="240"></canvas><div class="tooltip" id="sLenTT"></div></div>
+    </div>
+    <div class="panel">
+      <h2>入射角と海面の明るさ・雑音</h2>
+      <div class="legend"><span style="--c:var(--series-1)">海面の後方散乱 σ⁰（今の風速）</span><span style="--c:var(--series-2)" class="dash">雑音の床 NESZ</span></div>
+      <div class="chartbox"><canvas id="sInc2" height="240"></canvas><div class="tooltip" id="sIncTT"></div></div>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ④ やさしい解説 ===================== -->
+<section class="tab" id="tab-learn"><div class="doc">
+<div class="callout">衛星から何かを見つけられるかどうかは、<b>①その時その場所の上空に衛星がいるか（時間）</b>、<b>②十分細かく・はっきり見えるか（分解能と感度）</b>、<b>③雲・夜・大気が邪魔をしないか（条件）</b> の3つの掛け算で決まります。このツールの①〜③タブはそれぞれに対応しています。</div>
+
+<h2>1. 衛星はどう回っているの？</h2>
+<figure><svg viewBox="0 0 760 330">
+  <ellipse cx="170" cy="150" rx="150" ry="130" fill="none" stroke="var(--series-2)" stroke-width="2" stroke-dasharray="6 4"/>
+  <circle cx="170" cy="150" r="95" fill="none" stroke="var(--series-1)" stroke-width="2"/>
+  <circle cx="170" cy="150" r="70" fill="var(--accent-weak)" stroke="var(--accent)" stroke-width="2"/>
+  <text x="170" y="155" text-anchor="middle" class="svgt" font-size="14">地球</text>
+  <circle cx="170" cy="245" r="6" fill="var(--series-1)"/>
+  <text x="20" y="302" class="svgt" font-size="13" fill="var(--series-1)">● 低軌道（LEO）高度 300〜1,500 km：約90〜100分で1周。近くて細かく見える</text>
+  <circle cx="320" cy="150" r="6" fill="var(--series-2)"/>
+  <text x="332" y="130" class="svgt" font-size="13">静止軌道（GEO）高度 35,786 km</text>
+  <text x="332" y="148" class="svgs" font-size="12">24時間で1周＝地球の自転と同じ</text>
+  <text x="332" y="164" class="svgs" font-size="12">→いつも同じ場所の上空にいる</text>
+  <text x="332" y="180" class="svgs" font-size="12">（実際はもっと遠い。図は縮小）</text>
+  <g transform="translate(570,20)">
+    <circle cx="85" cy="120" r="55" fill="var(--accent-weak)" stroke="var(--accent)" stroke-width="2"/>
+    <ellipse cx="85" cy="120" rx="20" ry="78" fill="none" stroke="var(--series-3)" stroke-width="2.5" transform="rotate(-8 85 120)"/>
+    <text x="85" y="225" text-anchor="middle" class="svgt" font-size="13">極軌道・太陽同期軌道</text>
+    <text x="85" y="243" text-anchor="middle" class="svgs" font-size="12">北極・南極の近くを通る</text>
+    <text x="85" y="260" text-anchor="middle" class="svgs" font-size="12">→自転で全世界を見られる</text>
+  </g>
+</svg><figcaption>軌道の種類。地球観測衛星の多くは高度 400〜800 km の太陽同期軌道を使います。</figcaption></figure>
+<p>衛星の速さと周期は高度だけで決まります（ケプラーの法則）。高度 500 km なら秒速約 7.6 km、約 95 分で地球を1周します。地球はその間に約 24° 自転するので、<b>次の周回は西に約 2,600 km ずれた所</b>を通ります。これが「同じ場所の真上には毎回来ない」理由です。</p>
+<p><b>太陽同期軌道</b>は、地球が少し潰れていること（J2 項）による軌道面のゆっくりした回転を、ちょうど 1 年で 1 周になるように傾斜角（約 97〜98°）を選んだ軌道です。毎日同じ<b>地方時</b>（例：午前 10 時半）に上空を通るので、影の向きや明るさがそろった写真を撮れます。SAR 衛星は太陽電池に常に日が当たる「夜明け/夕暮れ（6時/18時）」軌道をよく使います。</p>
+
+<h2>2. 見える範囲：オフナディア角・入射角・観測幅</h2>
+<figure><svg viewBox="0 0 760 290">
+  <path d="M20 260 Q380 200 740 260" fill="var(--accent-weak)" stroke="var(--accent)" stroke-width="2"/>
+  <circle cx="380" cy="40" r="9" fill="var(--series-1)"/><text x="395" y="38" class="svgt" font-size="13">衛星</text>
+  <line x1="380" y1="40" x2="380" y2="215" stroke="var(--text-secondary)" stroke-dasharray="4 4"/>
+  <text x="386" y="150" class="svgs" font-size="12">真下（ナディア）</text>
+  <line x1="380" y1="40" x2="600" y2="222" stroke="var(--series-2)" stroke-width="2"/>
+  <path d="M380 90 A50 50 0 0 0 418 72" fill="none" stroke="var(--series-2)"/><text x="402" y="100" class="svgt" font-size="13">η</text>
+  <text x="470" y="115" class="svgt" font-size="13" fill="var(--series-2)">斜め距離 R</text>
+  <line x1="600" y1="222" x2="610" y2="150" stroke="var(--text-secondary)" stroke-dasharray="3 3"/>
+  <path d="M607 172 A50 50 0 0 0 583 207" fill="none" stroke="var(--series-3)"/><text x="560" y="190" class="svgt" font-size="13">θᵢ</text>
+  <rect x="560" y="214" width="80" height="12" fill="var(--series-3)" opacity=".5"/>
+  <text x="600" y="250" text-anchor="middle" class="svgt" font-size="12">観測幅</text>
+  <path d="M140 233 L620 233" stroke="var(--series-2)" stroke-width="5" opacity=".25"/>
+  <text x="160" y="275" class="svgs" font-size="12">首振りで届く範囲（アクセス範囲）＝ここを通れば撮影できる</text>
+  <text x="30" y="30" class="svgt" font-size="13">η：オフナディア角（衛星から見た傾き）</text>
+  <text x="30" y="50" class="svgt" font-size="13">θᵢ：入射角（地面から見た傾き、η より少し大きい）</text>
+</svg><figcaption>衛星は首を振って（またはアンテナの向きを変えて）真下以外も撮影できます。首を大きく振るほど撮影機会は増えますが、距離が延び、斜めから見るので画質が下がります。</figcaption></figure>
+<p>「観測幅」は一度に撮れる帯の幅、「アクセス範囲」は首振りで届く範囲です。高分解能の衛星は観測幅が 10〜20 km 程度と狭いので、広い海の中で船を探すのには向かず、<b>場所がわかっている目標を詳しく見る</b>のが得意です。逆に観測幅数百 km の広域センサーは、粗いけれど広い範囲を一度に見られます。</p>
+
+<h2>3. 再訪時間：「次に見られるのはいつ？」</h2>
+<figure><svg viewBox="0 0 760 210">
+  <line x1="40" y1="110" x2="720" y2="110" stroke="var(--text-secondary)"/>
+  <g fill="var(--series-1)"><rect x="80" y="70" width="6" height="40"/><rect x="190" y="70" width="6" height="40"/><rect x="420" y="70" width="6" height="40"/><rect x="460" y="70" width="6" height="40"/><rect x="650" y="70" width="6" height="40"/></g>
+  <g fill="var(--text-secondary)" opacity=".5"><rect x="300" y="95" width="5" height="15"/><rect x="560" y="95" width="5" height="15"/></g>
+  <path d="M196 130 L420 130" stroke="var(--series-2)" stroke-width="2" marker-end="url(#ar)" marker-start="url(#ar2)"/>
+  <text x="308" y="150" text-anchor="middle" class="svgt" font-size="13">最大の空き時間</text>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="var(--series-2)"/></marker>
+  <marker id="ar2" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10 0 L0 5 L10 10z" fill="var(--series-2)"/></marker></defs>
+  <text x="40" y="40" class="svgt" font-size="13">青＝撮影できる通過　灰＝通過するが夜などで撮れない</text>
+  <text x="40" y="180" class="svgs" font-size="12">「平均待ち時間」＝ランダムな時刻に撮りたくなったとき、次の機会まで平均どれだけ待つか。</text><text x="40" y="198" class="svgs" font-size="12">空き時間がばらつくほど長くなります。</text>
+</svg><figcaption>通過は等間隔ではありません。1機の衛星だと同じ場所は数日に1回程度。機数を増やすほど待ち時間は短くなります（①タブの「衛星の数を増やすと？」）。</figcaption></figure>
+
+<h2>4. 「見える」と「わかる」は違う：分解能とジョンソン基準</h2>
+<figure><svg viewBox="0 0 760 230" id="figJohnson"></svg>
+<figcaption>同じ船を粗い画素から細かい画素で写した例。目標の中に白黒の縞が何組（サイクル）入るかで、探知（1）・認識（4）・識別（6.4）ができるかが決まる、というのがジョンソン基準です。</figcaption></figure>
+<p>画素の地上での大きさを <b>GSD</b>（地上画素寸法）と呼びます。GSD は「画素ピッチ × 距離 ÷ 焦点距離」です。しかし画素を細かくしても、<b>口径が小さいと光の回折でぼけてしまう</b>ため、それ以上は細かく見えません（回折限界 ≈ 波長 × 距離 ÷ 口径）。可視光（0.6 µm）なら口径 0.7 m・高度 500 km で約 0.4 m ですが、長波赤外（10 µm）では同じ口径でも約 7 m になります。<b>赤外が粗いのは、波長が長いから</b>です。</p>
+<p>一方で、<b>画素より小さくても明暗差が大きければ「何かある」ことはわかります</b>。暗く一様な海面の上の白い船や、夜の海の熱い煙突などです。このツールの「探知」は、ジョンソン基準と、この明暗差（信号対雑音比）の両方を考えています。</p>
+<p>画像の総合的な判読性能を 0〜9 の数字で表す <b>NIIRS</b>（国家画像判読性能尺度）という物差しもあります。GSD・画像のシャープさ（RER）・ノイズから推定する式（GIQE）が公開されており、②タブで計算しています。</p>
+
+<h2>5. 光学・赤外・SAR の得意不得意</h2>
+<table>
+<tr><th></th><th>光学（可視・近赤外）</th><th>赤外（熱）</th><th>SAR（合成開口レーダー）</th></tr>
+<tr><td>見ているもの</td><td>太陽光の反射</td><td>物体が出す熱（温度）</td><td>自分で出した電波の反射</td></tr>
+<tr><td>夜</td><td>✕ 撮れない</td><td>○ 撮れる</td><td>○ 撮れる</td></tr>
+<tr><td>雲</td><td>✕ 通らない</td><td>✕ 通らない（雲の上面が写る）</td><td>○ 通り抜ける（強い雨は影響）</td></tr>
+<tr><td>分解能</td><td>◎ 最も細かい</td><td>△ 波長が長いので粗い</td><td>○ 帯域幅とアンテナで決まる</td></tr>
+<tr><td>わかりやすさ</td><td>◎ 写真そのもの</td><td>○ 白黒の温度画像</td><td>△ ざらざら（スペックル）で慣れが必要</td></tr>
+<tr><td>得意な目標</td><td>形・色・文字の判読</td><td>エンジン・煙突・火災など熱いもの</td><td>海上の船（金属は明るく写る）・地形の変化</td></tr>
+</table>
+
+<h2>6. 雲と大気</h2>
+<p>光学・赤外にとって最大の敵は<b>雲</b>です。日本付近では平均して空の 6〜7 割が雲に覆われています。雲量 60% の場所では、撮影の機会があっても晴れているのは 4 割。<b>90% の確率で1枚は晴れた写真を撮るには、約 5 回の機会が必要</b>です（1 − 0.6⁵ ≈ 0.92）。実際は曇りの日が続くことが多いので、さらに多く必要です。</p>
+<p>晴れていても、空気中のちり（エアロゾル）や空気分子による散乱で画像のコントラストは下がります（かすみ）。赤外では水蒸気が熱を吸収するので、湿った夏や熱帯では見えにくくなります。斜めに見ると大気を通る距離が長くなり、影響が大きくなります。</p>
+
+<h2>7. SAR（合成開口レーダー）のしくみ</h2>
+<figure><svg viewBox="0 0 760 260">
+  <path d="M20 230 L740 230" stroke="var(--accent)" stroke-width="2"/>
+  <g fill="var(--series-1)"><circle cx="160" cy="40" r="7"/><circle cx="300" cy="40" r="7"/><circle cx="440" cy="40" r="7"/></g>
+  <line x1="120" y1="40" x2="520" y2="40" stroke="var(--series-1)" stroke-dasharray="4 4"/>
+  <text x="530" y="44" class="svgt" font-size="13">衛星が進みながら何度も電波を出す</text>
+  <g stroke="var(--series-2)" opacity=".7"><line x1="160" y1="40" x2="300" y2="200"/><line x1="300" y1="40" x2="300" y2="200"/><line x1="440" y1="40" x2="300" y2="200"/></g>
+  <rect x="285" y="192" width="30" height="16" fill="var(--text-primary)"/><text x="320" y="210" class="svgt" font-size="12">船</text>
+  <path d="M160 70 L440 70" stroke="var(--series-3)" stroke-width="3"/><text x="300" y="88" text-anchor="middle" class="svgt" font-size="13">合成した巨大アンテナ（数 km）</text>
+  <text x="30" y="250" class="svgs" font-size="12">距離方向の分解能 ＝ 光速 ÷（2 × 帯域幅）、進行方向の分解能 ≈ アンテナ長 ÷ 2（ストリップマップ）</text>
+</svg><figcaption>SAR は進みながら受けた反射を計算でつなぎ合わせ、何 km もの長さのアンテナがあるかのように細かい画像を作ります。不思議なことに、進行方向の分解能は距離によらず「アンテナ長の半分」です。</figcaption></figure>
+<p>海面は電波を前方に鏡のように反射するので、衛星に返ってくる電波は少なく<b>暗く</b>写ります。金属の船は角（かど）が多く電波を跳ね返すので<b>明るい点</b>として写ります。これが SAR で船を見つけやすい理由です。ただし風が強いと海面が波立って明るくなり、小さな船は埋もれます。</p>
+<p>SAR 画像はざらざらした模様（<b>スペックル</b>）が必ず出ます。何枚か平均（マルチルック）すると減りますが、分解能は粗くなります。また、<b>動いている船は進行方向に位置がずれて写ります</b>（衛星に近づく・遠ざかる速さ × 距離 ÷ 衛星速度）。船の航跡（ウェーク）の先に船がいない、という不思議な画像になることがあります。</p>
+
+<h2>8. 赤外線（熱）で見る</h2>
+<p>すべての物体は温度に応じた赤外線を出しています。海面が 15℃ で船体が 18℃ なら、温度差 3 K を見分けられれば船が写ります。センサーが見分けられる最小の温度差を <b>NETD</b> といい、0.05〜0.1 K 程度です。</p>
+<p>煙突や排気口のような<b>高温部</b>は面積が小さくても、熱の放射は温度の 4 乗に比例して急に強くなるので、画素より小さくても目立ちます。特に中波赤外（3〜5 µm）は高温物体に敏感です。ただし昼間の中波赤外は太陽光の反射（サングリント）が混ざるので注意が必要です。</p>
+
+<h2>9. このツールの限界</h2>
+<ul>
+<li>軌道は円軌道・地球は球として計算し、大気抵抗や軌道制御は考えていません。数日〜数十日の傾向を見るためのものです。</li>
+<li>雲は「撮影ごとに独立に一定の確率で曇る」と仮定しています。実際は曇りが続くので、待ち時間はもっと長くなりがちです。</li>
+<li>判読確率・NIIRS・海面散乱・船の RCS は公開文献の経験式による<b>教科書レベルの概算</b>です。実在の衛星の性能を示すものではありません。</li>
+<li>撮影の予約競合、データの地上局への送信時間、処理・判読にかかる時間は含みません（実運用ではこちらが支配的なこともあります）。</li>
+</ul>
+</div></section>
+
+<!-- ===================== ⑤ 計算式 ===================== -->
+<section class="tab" id="tab-ref"><div class="doc">
+<h2>軌道</h2>
+<table>
+<tr><th>量</th><th>式</th><th>備考</th></tr>
+<tr><td>平均運動</td><td><span class="kbd">n = √(μ / a³)</span>, a = R<sub>E</sub> + h</td><td>μ = 398,600.4418 km³/s², R<sub>E</sub> = 6,378.137 km</td></tr>
+<tr><td>J2 による昇交点の移動</td><td><span class="kbd">Ω̇ = −(3/2) J2 (R<sub>E</sub>/a)² n cos i</span></td><td>J2 = 1.08263×10⁻³（円軌道）</td></tr>
+<tr><td>近地点引数・平均近点角</td><td><span class="kbd">ω̇ = (3/4) J2 (R<sub>E</sub>/a)² n (5cos²i − 1)</span>, <span class="kbd">Ṁ = n[1 + (3/4) J2 (R<sub>E</sub>/a)² (3cos²i − 1)]</span></td><td>交点周期 T = 2π/(ω̇+Ṁ)</td></tr>
+<tr><td>太陽同期の傾斜角</td><td><span class="kbd">cos i = −Ω̇<sub>sun</sub> / [(3/2) J2 (R<sub>E</sub>/a)² n]</span></td><td>Ω̇<sub>sun</sub> = 360°/365.2422 日</td></tr>
+<tr><td>1周ごとの経度ずれ</td><td><span class="kbd">Δλ = (ω<sub>E</sub> − Ω̇) T</span></td><td>ω<sub>E</sub> = 7.2921159×10⁻⁵ rad/s</td></tr>
+<tr><td>入射角とオフナディア角</td><td><span class="kbd">sin θ<sub>i</sub> = (a / R<sub>E</sub>) sin η</span></td><td>地心角 γ = θ<sub>i</sub> − η</td></tr>
+<tr><td>斜め距離</td><td><span class="kbd">R = √(R<sub>E</sub>² + a² − 2R<sub>E</sub>a cos γ)</span></td><td>球面地球</td></tr>
+<tr><td>太陽位置</td><td>天文年鑑の低精度式（黄経・赤経赤緯、精度約 0.01°）、GMST = 280.46061837° + 360.98564736629° × (JD − 2451545)</td><td>太陽高度で昼夜を判定</td></tr>
+<tr><td>平均待ち時間</td><td><span class="kbd">W = Σ g<sub>k</sub>² / (2 Σ g<sub>k</sub>)</span></td><td>g<sub>k</sub>：撮影機会の空き時間（期間の端を含む）</td></tr>
+<tr><td>雲なし画像の確率</td><td><span class="kbd">P = 1 − c<sup>N</sup></span></td><td>c：雲量、N：撮影機会の回数（独立と仮定）</td></tr>
+</table>
+<p>計算は、各衛星を 10 秒刻み（静止衛星は 60 秒）で動かし、目標地点の仰角・オフナディア角・太陽高度を毎回判定しています。</p>
+
+<h2>光学・赤外</h2>
+<table>
+<tr><th>量</th><th>式</th><th>備考</th></tr>
+<tr><td>GSD</td><td><span class="kbd">GSD<sub>進行</sub> = p R / f</span>, <span class="kbd">GSD<sub>直交</sub> = p R / (f cos θ<sub>i</sub>)</span></td><td>幾何平均 GSD<sub>GM</sub> を NIIRS に使用</td></tr>
+<tr><td>回折によるぼけ</td><td><span class="kbd">δ = λ R / D</span>（エアリー半径は 1.22δ）</td><td>Q = λ F# / p（F# = f/D）</td></tr>
+<tr><td>実効分解能</td><td><span class="kbd">Δ = √(GSD<sub>GM</sub>² + δ²)</span></td><td>本ツールの近似（標本化とぼけの二乗和）</td></tr>
+<tr><td>ジョンソン基準</td><td><span class="kbd">N = √(L W) / (2Δ)</span>, <span class="kbd">P = (N/N₅₀)<sup>E</sup> / [1 + (N/N₅₀)<sup>E</sup>]</span>, <span class="kbd">E = 2.7 + 0.7 N/N₅₀</span></td><td>N₅₀：探知 1.0、認識 4.0、識別 6.4（Johnson 1958、目標伝達確率関数 TTPF）</td></tr>
+<tr><td>信号電子数</td><td><span class="kbd">N<sub>e</sub> = (π τ<sub>opt</sub> / 4F#²) L p² t<sub>int</sub> N<sub>TDI</sub> QE λ/(hc)</span>, <span class="kbd">t<sub>int</sub> = GSD<sub>進行</sub> / v<sub>地上</sub></span></td><td>L = ρ E<sub>0</sub>Δλ sin(太陽高度) τ<sub>↓</sub>τ<sub>↑</sub>/π + L<sub>path</sub></td></tr>
+<tr><td>大気の光学的厚さ</td><td>レイリー <span class="kbd">τ<sub>R</sub> ≈ 0.0088 λ<sup>−4.05</sup></span>（λ:µm）、エアロゾル <span class="kbd">τ<sub>A</sub> ≈ (3.0/V)(λ/0.55)<sup>−1.3</sup></span></td><td>V：視程 km（Koschmieder 型の近似）</td></tr>
+<tr><td>GIQE 4（NIIRS）</td><td><span class="kbd">NIIRS = 10.251 − a log₁₀ GSD + b log₁₀ RER − 0.656 H − 0.344 G/SNR</span></td><td>GSD はインチ。RER≥0.9: a=3.32, b=1.559、RER&lt;0.9: a=3.16, b=2.817。H=1、G=1 と仮定</td></tr>
+<tr><td>RER</td><td>エッジ応答 <span class="kbd">ER(x) = ½ + (1/π)∫ MTF(ν) sin(2πνx)/ν dν</span>, <span class="kbd">RER = ER(½) − ER(−½)</span></td><td>MTF＝円形開口の回折 × 画素 sinc × ジッタ（ガウス）</td></tr>
+<tr><td>熱放射</td><td>プランクの式を波長帯で積分した放射輝度 L(T) を使い、高温部・船体の寄与を面積比で混ぜて等価温度差に換算</td><td>赤外の透過率は水蒸気量ごとの典型値 τ₀ を使い τ₀<sup>1/cos θ<sub>i</sub></sup></td></tr>
+<tr><td>探知確率（明暗差）</td><td><span class="kbd">P<sub>d</sub> = Q(Q⁻¹(P<sub>fa</sub>) − SNR)</span>, <span class="kbd">SNR = (目標と背景の差 × 充填率) / √(雑音² + 背景のばらつき²)</span></td><td>充填率 = min(1, LW/Δ²)</td></tr>
+</table>
+
+<h2>SAR</h2>
+<table>
+<tr><th>量</th><th>式</th><th>備考</th></tr>
+<tr><td>距離分解能</td><td><span class="kbd">ρ<sub>r</sub> = c / (2B)</span>、地上 <span class="kbd">ρ<sub>g</sub> = ρ<sub>r</sub> / sin θ<sub>i</sub></span></td><td>窓関数による広がり（約 1.2 倍）は省略</td></tr>
+<tr><td>アジマス分解能</td><td>ストリップマップ <span class="kbd">ρ<sub>a</sub> = L<sub>a</sub>/2</span>、スポットライト ≈ L<sub>a</sub>/6、スキャンSAR ≈ 4 × L<sub>a</sub>/2</td><td>モードの倍率は典型的な目安。マルチルックで ρ × ルック数</td></tr>
+<tr><td>観測幅</td><td><span class="kbd">W ≈ λ R / (W<sub>a</sub> cos θ<sub>i</sub>)</span>（スキャンSARは×4、スポットライトは×0.6）</td><td>アンテナ高さで決まるビーム幅</td></tr>
+<tr><td>NESZ（雑音等価後方散乱係数）</td><td><span class="kbd">NESZ = 4(4π)³ R³ k T₀ F L v B sin θ<sub>i</sub> / (P<sub>avg</sub> G² λ³ c)</span></td><td>G = 4π η L<sub>a</sub>W<sub>a</sub> / λ²（Curlander & McDonough の形）</td></tr>
+<tr><td>海面の後方散乱 σ⁰</td><td><span class="kbd">σ⁰<sub>VV</sub>[dB] ≈ −10 − 0.4(θ<sub>i</sub>−30) + 15 log₁₀(U/7) + 帯域補正</span>、HH = VV − 0.15(θ<sub>i</sub>−20)、HV ≈ VV − 15 dB</td><td>CMOD 系モデルの傾向を合わせた簡易近似（θ<sub>i</sub> 20〜50°向け）</td></tr>
+<tr><td>船の RCS</td><td><span class="kbd">σ = 52 √f<sub>MHz</sub> D<sub>kt</sub><sup>1.5</sup></span>, <span class="kbd">D ≈ 0.0044 L³</span>（トン）</td><td>Skolnik の経験式（低仰角の値）。SAR の角度では ±10 dB 程度ばらつく</td></tr>
+<tr><td>1画素の船の RCS</td><td><span class="kbd">σ<sub>px</sub> = σ × min(1, A<sub>res</sub>/(LW)) × 集中係数</span></td><td>集中係数は輝点への集中を表す仮定値</td></tr>
+<tr><td>探知確率</td><td>海面クラッタを L ルックのガンマ分布、船を一定の強さとし、非心カイ二乗分布で計算</td><td>実際の海面は K 分布で裾が重く、誤警報が増える</td></tr>
+<tr><td>移動による位置ずれ</td><td><span class="kbd">Δx = R v<sub>r</sub> / V</span></td><td>v<sub>r</sub>：視線方向の速度、V：衛星の速度</td></tr>
+</table>
+
+<h2>参考文献</h2>
+<ol>
+<li>J. R. Wertz, D. F. Everett, J. J. Puschell (eds.), <i>Space Mission Engineering: The New SMAD</i>, Microcosm Press, 2011.</li>
+<li>D. A. Vallado, <i>Fundamentals of Astrodynamics and Applications</i>, 4th ed., Microcosm Press, 2013.</li>
+<li>H. D. Curtis, <i>Orbital Mechanics for Engineering Students</i>, Elsevier.</li>
+<li>U.S. Naval Observatory, <i>The Astronomical Almanac</i>, “Low precision formulas for the Sun”.</li>
+<li>J. Johnson, “Analysis of image forming systems,” <i>Image Intensifier Symposium</i>, 1958.</li>
+<li>R. H. Vollmerhausen, E. Jacobs, R. G. Driggers, “New metric for predicting target acquisition performance,” <i>Optical Engineering</i> 43(11), 2004.</li>
+<li>J. C. Leachtenauer et al., “General Image-Quality Equation: GIQE,” <i>Applied Optics</i> 36(32), 8322–8328, 1997.</li>
+<li>R. D. Fiete, <i>Modeling the Imaging Chain of Digital Cameras</i>, SPIE Press, 2010.</li>
+<li>J. C. Curlander, R. N. McDonough, <i>Synthetic Aperture Radar: Systems and Signal Processing</i>, Wiley, 1991.</li>
+<li>I. G. Cumming, F. H. Wong, <i>Digital Processing of Synthetic Aperture Radar Data</i>, Artech House, 2005.</li>
+<li>M. I. Skolnik (ed.), <i>Radar Handbook</i>, 3rd ed., McGraw-Hill, 2008（船舶の RCS の経験式）。</li>
+<li>D. J. Crisp, “The State-of-the-Art in Ship Detection in Synthetic Aperture Radar Imagery,” DSTO-RR-0272, 2004.</li>
+<li>H. Hersbach, “CMOD5.N: A C-band geophysical model function for equivalent neutral wind,” ECMWF Tech. Memo. 554, 2008.</li>
+<li>R. K. Raney, “Synthetic aperture imaging radar and moving targets,” <i>IEEE Trans. AES</i> 7(3), 1971.</li>
+<li>地図データ：Natural Earth（パブリックドメイン）, world-atlas 110m を簡略化。</li>
+</ol>
+<p class="small">数値は教科書レベルの概算です。実在の衛星・センサーの性能を示すものではありません。</p>
+</div></section>
+</main>
+<footer>衛星探知計算ツール — 単一ファイル・オフライン動作。計算はすべてブラウザ内で行われます。</footer>
+
+<script>
+"use strict";
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x);
+  if (a === 0) return "0";
+  if (a >= 1e6 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtR(m) {
+  if (!isFinite(m)) return "—";
+  if (m >= 1000) return fmtNum(m / 1000, 3) + " km";
+  return fmtNum(m, 3) + " m";
+}
+function fmtLen(m) { if (m < 0.01) return fmtNum(m * 1000) + " mm"; if (m < 1) return fmtNum(m * 100) + " cm"; return fmtR(m); }
+function erfc(x) { // Numerical Recipes erfcc
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+const Qf = x => 0.5 * erfc(x / Math.SQRT2);
+function normInv(p) { // Acklam
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425;
+  let q, r;
+  if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - pl) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  q = p - 0.5; r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+const Qinv = p => -normInv(p); // Q(x)=p となる x
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function logTicks(lo, hi) { const t = []; for (let e = Math.ceil(log10(lo) - 1e-9); e <= log10(hi) + 1e-9; e++) t.push(Math.pow(10, e)); return t; }
+function axes(ctx, box, xr, yr, xt, yt, xfmt, yfmt, xlabel, ylabel, logx, logy) {
+  const { l, t, r, b } = box;
+  const X = logx ? v => l + (log10(v) - log10(xr[0])) / (log10(xr[1]) - log10(xr[0])) * (r - l) : v => l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l);
+  const Y = logy ? v => b - (log10(v) - log10(yr[0])) / (log10(yr[1]) - log10(yr[0])) * (b - t) : v => b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t);
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1; ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yt) { const y = Y(v); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); ctx.fillText(yfmt(v), l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, b); ctx.stroke(); ctx.fillText(xfmt(v), x, b + 5); }
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillText(xlabel, (l + r) / 2, b + 22);
+  ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { X, Y };
+}
+function line(ctx, pts, color, width = 2, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) { if (!isFinite(x) || !isFinite(y)) { started = false; continue; } if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function clipY(box) { return y => clamp(y, box.t - 2, box.b + 2); }
+function vline(ctx, x, box, color, dash = [5, 4], label) {
+  ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.setLineDash([]);
+  if (label) { ctx.fillStyle = color; ctx.textAlign = x > (box.l + box.r) / 2 ? "right" : "left"; ctx.textBaseline = "top"; ctx.fillText(label, x + (x > (box.l + box.r) / 2 ? -4 : 4), box.t + 2); }
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const res = fn(e.clientX - r.left, e.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = e.clientX - r.left + 14; if (x + tw > r.width) x = e.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, e.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+
+const LAND_ENC = "-596,-800 -6,-10 -55,5 61,5;-1592,-795 -45,9 25,2 20,-11;-452,-780 13,-5 6,-15 -109,-6 55,26 35,0;-1212,-735 25,0 -15,-6 -24,4 14,2;-1256,-735 16,-4 -19,2 -14,2 17,0;-990,-719 28,-6 -32,1 -29,5 33,0;-685,-710 -3,-12 -23,-3 -39,4 11,8 18,1 4,17 14,6 18,-21;-1800,-847 100,8 119,-15 150,4 -105,13 7,17 -39,9 62,-2 42,10 -89,12 -28,11 -3,11 71,-5 52,9 -1,11 13,2 310,15 16,-10 117,-6 5,4 -24,8 -12,15 74,-10 62,3 9,7 130,-14 73,10 18,10 -14,23 12,28 95,36 2,-6 -44,-9 -1,-14 -36,-18 39,-27 10,-30 -98,-29 -66,-1 35,-12 -42,-5 13,-15 184,-33 84,15 70,-4 142,18 -11,10 -59,-2 -2,12 158,26 43,12 -4,10 58,22 101,-3 79,17 31,-9 26,8 137,-5 68,20 47,-13 159,40 69,-22 75,1 8,-13 -19,-11 13,-4 -12,-12 20,-4 40,24 141,37 17,-9 61,-3 39,2 31,16 34,-13 74,10 62,-14 150,11 3,9 24,-17 80,1 33,-15 55,-2 73,-20 96,-11 -19,-20 -32,-7 -25,-18 11,-20 23,-6 -52,-4 -20,-17 96,-29 89,-7 -3583,-2;-678,-538 27,-9 -30,-9 -42,11 -24,17 36,-13 18,16 15,-13;-585,-511 5,-8 -27,-4 -5,5 27,7;703,-497 -16,-1 2,12 16,-5 -2,-6;1454,-408 29,-1 -7,-20 -16,-6 -13,23 7,4;1730,-409 12,-4 -11,-26 -47,-27 -17,4 3,11 60,42;1746,-362 22,-17 17,2 -34,-37 -2,15 -11,4 9,21 -21,29 20,-17;1784,-173 2,-9 -12,0 10,9;-1800,-166 3587,-4 7,6 -3594,-2;501,-136 3,-21 -7,0 -26,-92 -17,-7 -14,6 -6,37 10,12 0,39 33,16 15,26 9,-16;1436,-138 18,-12 10,-40 24,-14 43,-57 -2,-55 -35,-62 -31,-12 -13,11 -14,-9 -30,8 -10,19 -15,5 1,12 -14,-9 10,24 -18,-20 -17,23 -30,11 -147,-35 -16,8 8,20 -12,37 -13,24 9,-2 -8,19 7,26 1,-7 25,18 42,10 48,55 14,4 25,-12 10,25 20,4 -2,10 41,-8 -10,-31 47,-27 15,27 4,40 15,-28;1207,-102 -17,6 9,2 8,-8;1244,-101 -9,-1 5,9 19,9 14,0 -29,-17;1179,-81 12,-6 -18,-3 6,9;1229,-81 -16,-8 -14,5 30,3;1086,-68 22,3 49,-19 -51,3 -52,12 7,10 25,-9;1347,-62 -5,-7 1,11 4,-4;1520,-55 -23,-8 -14,6 17,7 8,-5 13,14 -1,-14;1305,-31 3,-8 -22,5 -5,6 24,-3;1341,-12 14,-22 28,17 63,-22 30,-22 -4,-13 15,-17 21,-12 -29,2 -32,25 -21,-17 -50,9 11,11 -8,19 -42,19 -7,-6 -10,13 17,6 -32,13 19,5 17,-8;1252,14 -15,-12 -35,0 7,-16 24,8 -18,-13 17,-34 -10,0 5,8 -12,-1 -5,20 -7,-3 1,-26 -10,1 -6,26 12,34 52,8;1287,11 -3,-19 -7,5 -1,21 11,-7;1058,-59 -32,17 -72,92 21,2 63,-51 -4,-8 27,-24 -3,-28;1179,18 11,-9 -12,-1 -17,-48 -12,-1 -47,12 -12,33 7,16 7,-3 63,52 25,-15 -19,-22 6,-14;1264,84 -10,-28 -18,22 -8,-3 -7,-6 2,11 32,10 -1,8 10,-14;812,62 -13,6 2,30 7,-5 10,-18 -6,-13;-609,101 -11,0 3,7 8,-7;1240,103 -10,-13 -2,13 13,9 -1,-9;1185,93 -13,-9 18,20 -5,-11;1219,119 12,-3 -5,-9 -6,-3 -1,15;1255,122 -2,-18 -8,5 -2,17 12,-4;1215,131 -2,-9 -10,13 12,-4;1213,185 9,0 3,-14 -8,-28 23,-5 1,-13 -8,5 -27,9 4,6 -9,5 -2,14 14,21;-726,199 43,-13 -27,-3 -4,-7 -31,7 22,4 -11,9 8,3;1103,187 -16,-2 -1,9 16,7 8,-4 -7,-10;-1555,191 -4,12 11,-8 -7,-4;-797,228 55,-25 -36,-4 7,5 -22,12 -25,10 -32,-7 27,13 26,-4;1212,228 -5,-8 -5,8 5,17 13,5 -8,-22;-770,266 -2,-7 -1,6 3,1;1346,341 -4,-9 -18,-2 5,11 17,0;346,357 -16,-11 -7,5 23,6;237,357 26,-4 -16,-4 -10,8;155,382 -4,-16 -13,5 -12,10 29,1;92,412 5,-20 -13,0 -2,18 10,2;1410,371 -7,-20 -45,-16 -7,11 -41,-7 10,-8 -13,-21 -13,23 32,21 31,1 10,18 7,-5 20,14 9,30 11,2 5,-14 -9,-29;96,422 -4,-8 -7,9 9,7 2,-8;1439,442 14,2 2,-11 -55,-17 20,40 19,-14;-637,465 17,-1 -9,-4 -8,5;-1235,485 -22,3 -27,20 26,-5 23,-18;-561,507 -7,-9 37,-11 0,-20 -11,1 0,10 -12,-9 -39,7 19,31 15,9 -2,-9;-1327,540 10,1 -4,-11 9,-8 -10,4 -5,14;1436,507 11,-17 -15,3 -6,-14 9,-18 -8,6 -6,-7 0,36 1,46 14,-35;-68,523 -32,-5 8,11 -5,10 21,12 19,-5 -11,-23;127,556 -6,-8 -12,10 18,-2;-1530,571 -15,-1 7,8 17,-2 -9,-5;-30,586 -11,-10 21,1 -11,-17 48,-33 -3,-14 -72,-11 24,12 -19,6 11,3 -4,12 17,5 -19,8 -2,10 -6,-5 -6,15 12,18 20,0;-852,657 51,-20 -24,0 -47,-2 20,22;-145,665 9,-14 -51,-16 -41,5 10,4 -22,5 18,2 -21,5 6,7 92,2;-759,671 -13,5 13,7 8,-3 -8,-9;-1800,690 57,-27 -3,8 27,-2 20,-9 -26,-6 -5,-11 -57,18 -12,-2 -1,-9 3600,0 -26,-4 18,-23 -55,-6 -34,-18 -14,7 -54,-7 -15,-17 12,-6 -11,-27 -17,-6 -4,-11 -15,-2 -17,-20 -14,44 5,14 78,43 8,15 -44,-21 -8,13 -26,-4 -25,-16 8,-7 -128,-1 -71,-43 31,-9 17,4 15,-20 -13,-38 -19,-21 -33,-29 -26,-1 -48,-35 20,-30 -4,-17 -26,-7 -4,23 8,2 -22,12 6,15 -42,-7 11,15 -6,5 -36,-17 -5,-5 14,-13 35,1 -32,-26 27,-32 -2,-35 -30,-37 -28,-17 -51,-14 -4,-11 -19,14 -26,-19 34,-64 -1,-17 -40,-31 -1,13 -50,35 -9,-42 38,-37 12,-42 -28,15 -13,37 -18,13 5,36 -16,55 -18,-12 -12,3 1,22 -29,46 -44,-13 -5,-13 -62,-43 -4,-55 -24,-24 -40,80 -9,54 -21,-5 -41,45 -90,3 -9,14 -18,-6 -32,14 -14,22 -21,-1 28,-52 8,10 2,-18 22,1 24,23 4,-22 30,-19 -21,-34 -24,-17 -66,-32 -52,-14 -8,42 -36,45 -6,24 -39,44 3,14 -10,-19 -15,23 31,-68 14,-11 6,-34 58,-62 -6,-7 19,-13 65,16 -1,-14 -33,-64 -74,-68 -11,-21 0,-38 13,-23 -4,-53 -53,-37 7,-43 -29,-16 -1,-26 -24,-28 -43,-28 -62,-9 -14,9 0,22 -30,46 -9,50 -25,40 4,37 14,24 -4,34 -13,36 -31,39 10,42 -13,17 -14,-3 -12,-2 -16,20 -16,0 -47,-16 -26,5 -34,-8 -44,29 -42,49 -10,25 15,34 -9,38 26,44 48,36 3,27 34,32 37,-6 37,14 80,8 16,-5 -8,-31 88,-35 10,19 14,6 74,-19 21,7 28,-6 22,36 2,21 -86,0 -14,28 30,17 43,8 48,-11 34,11 -50,32 24,21 -41,-10 13,-12 -24,-7 -14,9 8,8 -26,5 -30,-40 11,-15 -62,-8 14,-26 -9,2 1,-15 -7,0 -31,39 1,14 -64,40 -8,-3 3,-13 59,-39 -16,2 2,-15 -10,-9 -7,20 -65,44 -24,-13 -34,0 -1,-12 -22,-9 -7,-23 -22,-20 -33,-8 -11,10 -24,0 -5,61 80,10 2,20 -34,27 30,-1 -3,12 32,3 34,30 34,4 7,5 -3,31 21,6 3,-12 -13,-10 13,-15 88,4 16,8 3,22 25,-4 3,14 -11,8 58,8 -62,-2 -16,9 2,25 39,19 -15,9 -61,-33 -7,-14 17,-12 -20,-14 -9,-26 -30,-7 -25,41 -20,-12 -27,3 -7,34 142,78 90,14 31,-7 -13,-3 11,-6 92,-17 8,-11 -11,-5 -68,3 16,-7 1,-15 21,-5 -5,9 7,3 24,-6 8,3 -6,7 23,10 19,-4 5,7 -10,18 28,-4 5,-5 -12,-7 7,-3 74,22 8,-1 -10,-6 53,7 11,-6 12,6 -11,6 6,4 79,-18 7,5 -23,9 -2,15 32,20 29,-8 -10,-8 10,-10 -2,-14 11,-6 -24,-21 11,-1 27,16 -2,12 -13,6 8,10 -13,8 18,7 -2,7 10,-5 -4,-10 11,-1 -5,7 17,4 39,-6 -10,19 63,3 -8,6 12,6 136,13 36,13 28,-12 69,-7 -47,-16 138,-12 1,7 37,-1 43,-28 10,10 76,-3 -8,9 14,4 90,-6 35,-14 60,1 19,-15 69,2 18,-9 12,3 -3,11 81,-7 -3586,-4;-956,691 -28,-1 -14,4 9,3 33,-6;-1800,715 23,-4 -23,-3 0,7;-905,695 0,-10 13,8 19,-21 18,27 29,-2 13,-5 -7,-11 7,-5 -20,-12 -25,2 -15,-18 -59,-28 -15,-31 15,-1 9,-17 100,-20 2,-18 22,-21 13,14 -12,21 33,18 -20,23 12,11 -8,24 43,1 42,-13 3,-21 16,-8 31,21 32,-33 -4,-7 45,-17 16,-25 -43,-19 -64,0 -47,-34 60,24 9,-5 -9,-6 6,-19 30,-3 10,11 7,-11 -56,-24 -8,10 18,8 -27,-2 -36,-21 7,-14 -37,-7 18,0 -21,-1 -9,-19 -6,6 4,-11 -8,-12 -5,19 1,-10 -7,1 13,-26 -56,-42 9,-62 -13,7 -24,42 -51,2 0,-10 -10,-2 -36,6 -28,-14 -13,-59 16,-31 19,-12 24,6 12,6 5,17 32,5 -18,-56 55,-6 -4,-42 24,-23 18,8 28,-10 19,25 31,13 7,-3 -8,-7 2,-23 3,19 15,12 17,-16 63,1 -5,-8 53,-39 31,-2 27,-16 13,-25 -4,-18 18,-1 0,-10 8,6 29,-10 3,-11 46,-2 44,-22 9,-22 -4,-17 -36,-41 -6,-48 -16,-40 -67,-30 -13,-38 -49,-57 -24,-5 -22,10 16,-30 -24,-18 -31,-1 -4,-22 -24,-1 1,-10 15,-5 -17,-9 -4,-15 -17,-6 -3,-7 20,-9 -35,-35 9,-17 -26,-5 -6,-10 -39,23 -3,29 15,18 -15,3 12,25 12,-4 5,21 -16,-8 11,39 -4,21 22,48 12,126 -13,24 -45,28 -38,74 -15,11 -1,14 16,20 -12,5 1,11 38,49 -11,45 -14,6 -13,-17 -48,27 -18,34 -37,6 -35,23 -19,-5 -69,26 -20,16 -5,29 -79,88 -9,2 1,-16 53,-68 -6,-6 -22,19 -1,13 -28,17 9,9 -31,44 -33,16 -38,57 5,52 -8,27 21,-11 -2,19 -46,18 -4,15 -63,58 -130,28 -46,-17 11,21 -78,-53 -64,-16 71,32 7,13 -50,-2 1,9 -19,2 -23,17 15,16 38,7 -7,6 7,4 -42,-4 -31,13 36,9 28,-5 -51,23 102,30 201,-25 84,16 23,-10 43,3 63,-9 13,-5 -14,-5 64,-5 11,5 -10,4 6,4 21,1 46,-12 38,10 16,-4 0,-9 19,18 -23,10 13,18 23,-6 14,-11 -9,-5 19,-2;-1142,731 43,-1 17,-13 -2,14 30,-4 9,-17 34,-14 -16,-1 3,-7 -47,3 -62,-6 -28,7 -12,8 49,4 -55,1 18,8 -33,3 15,11 37,4;-1045,734 -9,-6 -12,8 21,-2;-763,731 -35,-3 -11,5 5,5 41,-7;-866,732 8,-7 35,13 15,-17 30,7 37,-15 19,3 43,-15 9,-9 -18,-5 69,-18 -20,-19 -41,13 33,-29 -3,-7 -38,10 26,-18 -86,28 -38,-1 46,9 11,22 -61,25 -97,2 -8,4 10,4 -14,0 -3,10 18,13 26,3 -8,-6;-1004,738 33,-3 -10,-5 16,-4 -2,-9 -17,-4 -41,12 21,2 -11,7 11,4;-932,728 -22,-7 -1,18 50,0 -27,-11;-1205,714 -26,-5 -28,10 20,18 -10,6 34,1 60,-9 -50,-21;-936,750 -20,-3 -12,2 5,5 27,-4;1451,756 -8,-8 -53,-2 -20,7 18,8 63,-5;-985,767 8,-4 -5,-13 -27,6 -16,0 -1,7 41,4;-1082,762 23,-2 -4,-10 -74,-6 19,8 -45,-2 -14,2 23,13 63,-10 -14,9 23,-2;575,707 -38,1 -22,12 41,31 56,12 77,2 -104,-22 -31,-19 21,-17;-947,771 55,-15 81,1 10,-4 -4,-6 -119,1 -15,15 -32,5 24,3;-1162,776 -9,-11 -44,-6 -14,2 17,8 50,7;247,779 -22,-5 -17,9 39,-4;-958,781 -23,0 -5,8 28,-8;1051,783 -57,-4 27,14 30,-10;183,797 32,-7 -25,-4 -19,-18 -39,12 -28,17 79,0;254,804 20,-3 -15,-6 -74,4 69,5;999,789 -49,1 -38,13 47,10 43,-15 -3,-9;-870,797 12,-4 -50,-11 -53,15 -6,5 20,10 23,1 54,-16;-685,831 66,-7 -58,-9 22,0 -57,-17 -57,-5 15,-8 -44,-13 19,-4 -116,-3 17,7 -5,7 33,-4 -30,9 29,9 -18,10 51,2 -58,0 -40,14 231,12;-271,835 63,-8 -106,-7 192,-7 -78,-11 23,-1 -20,-13 0,-12 12,-6 -32,-4 19,-5 2,-9 -11,0 13,-9 -42,-10 13,-11 -25,1 30,-16 -37,7 3,-6 -12,-6 41,-1 -175,-46 -30,-28 -6,-26 -29,8 -29,5 -45,47 -3,11 31,27 -38,-3 3,12 30,-2 -44,11 11,9 -26,21 -40,14 -72,0 -29,9 46,4 -64,10 75,10 -23,7 77,19 99,4 59,-7 -23,9 34,6 163,3";
+
+/* ================= 定数 ================= */
+const DEG = Math.PI / 180, RE = 6378.137, MU = 398600.4418, J2 = 1.08263e-3, WE = 7.2921159e-5;
+const C0 = 299792458, KB = 1.380649e-23, HPL = 6.62607015e-34, T0 = 290, KN = 0.514444;
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const log10 = Math.log10;
+const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+const db = x => 10 * log10(x), undb = d => Math.pow(10, d / 10);
+function fmtDur(s) {
+  if (!isFinite(s)) return "—";
+  if (s < 90) return fmtNum(s, 2) + " 秒";
+  const h = s / 3600;
+  if (h < 1.5) return fmtNum(s / 60, 2) + " 分";
+  if (h < 48) return fmtNum(h, 3) + " 時間";
+  return fmtNum(h / 24, 3) + " 日";
+}
+function fmtKm(km) { return km >= 1 ? fmtNum(km, 3) + " km" : fmtNum(km * 1000, 3) + " m"; }
+function fmtM(m) { if (!isFinite(m)) return "—"; if (m >= 1000) return fmtNum(m / 1000, 3) + " km"; if (m < 1) return fmtNum(m * 100, 3) + " cm"; return fmtNum(m, 3) + " m"; }
+function tile(lab, val, sub, main) { return `<div class="tile${main ? " main" : ""}"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub || ""}</div></div>`; }
+function msgs(el, arr) { $(el).innerHTML = arr.map(([k, t]) => `<li class="${k}"><span class="ic">${k === "bad" ? "✖" : k === "warn" ? "⚠" : "ℹ"}</span>${t}</li>`).join(""); }
+function segInit(id, cb) { $(id).querySelectorAll("button").forEach(b => b.onclick = () => { $(id).querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b)); cb(b.dataset.v); }); }
+function segVal(id) { const b = $(id).querySelector("button.active"); return b ? b.dataset.v : null; }
+function segSet(id, v) { $(id).querySelectorAll("button").forEach(x => x.classList.toggle("active", x.dataset.v === v)); }
+// 乱数（再現性のため固定シード）
+function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+/* ================= 軌道の基本量 ================= */
+function orbitBasics(h, iDeg) {
+  const a = RE + h, n = Math.sqrt(MU / (a * a * a)), k = 0.75 * J2 * (RE / a) ** 2, ci = Math.cos(iDeg * DEG);
+  const Od = -2 * k * n * ci, wd = k * n * (5 * ci * ci - 1), Md = n * (1 + k * (3 * ci * ci - 1));
+  const ud = wd + Md, Tn = 2 * Math.PI / ud, v = Math.sqrt(MU / a);
+  return { a, n, Od, ud, Tn, v, vg: v * RE / a, revs: 86400 / Tn, shift: (WE - Od) * Tn / DEG };
+}
+function ssoInc(h) {
+  const a = RE + h, n = Math.sqrt(MU / a ** 3), Os = 2 * Math.PI / (365.2422 * 86400);
+  const c = -Os / (1.5 * J2 * (RE / a) ** 2 * n);
+  return Math.abs(c) <= 1 ? Math.acos(c) / DEG : NaN;
+}
+// オフナディア角 η → 入射角・地心角・斜め距離
+function viewGeom(h, etaDeg) {
+  const a = RE + h, s = a / RE * Math.sin(etaDeg * DEG);
+  if (s >= 1) { const eh = Math.asin(RE / a) / DEG; return { inc: 90, gam: 90 - eh, R: Math.sqrt(a * a - RE * RE), over: true }; }
+  const inc = Math.asin(s) / DEG, gam = inc - etaDeg;
+  return { inc, gam, R: Math.sqrt(RE * RE + a * a - 2 * RE * a * Math.cos(gam * DEG)), over: false };
+}
+const incToEta = (h, inc) => Math.asin(RE / (RE + h) * Math.sin(inc * DEG)) / DEG;
+
+/* ================= 太陽・恒星時 ================= */
+const jdOf = ms => ms / 86400000 + 2440587.5;
+function sunAt(jd) {
+  const n = jd - 2451545.0, L = (280.460 + 0.9856474 * n) * DEG, g = (357.528 + 0.9856003 * n) * DEG;
+  const lam = L + (1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * DEG, eps = (23.439 - 4e-7 * n) * DEG;
+  const v = [Math.cos(lam), Math.cos(eps) * Math.sin(lam), Math.sin(eps) * Math.sin(lam)];
+  return { v, ra: Math.atan2(v[1], v[0]), gmst: ((280.46061837 + 360.98564736629 * n) % 360) * DEG };
+}
+
+/* ================= ① 軌道・再訪 ================= */
+const OPRE = {
+  eo: { h: 500, sso: true, ltan: 22.5, N: 1, P: 1, sensor: "opt", eta: 30, swath: 15 },
+  sar: { h: 600, sso: true, ltan: 18, N: 1, P: 1, sensor: "sar", incMin: 20, incMax: 45, swath: 30 },
+  wide: { h: 700, sso: true, ltan: 22.5, N: 1, P: 1, sensor: "opt", eta: 30, swath: 200 },
+  small: { h: 520, sso: true, ltan: 22.5, N: 12, P: 3, sensor: "opt", eta: 30, swath: 20 },
+  iss: { h: 400, sso: false, i: 51.6, ltan: 12, N: 1, P: 1, sensor: "opt", eta: 30, swath: 30 },
+  geo: { h: 35786, sso: false, i: 0, ltan: 9.33, N: 1, P: 1, sensor: "ir", eta: 8.5, swath: 500 },
+};
+const SENSOR_DESC = {
+  opt: "光学：太陽光の反射を撮る。昼間だけ・雲があると撮れない。",
+  ir: "赤外：物体の熱を撮る。夜も撮れるが雲は通らない。",
+  sar: "SAR：電波を出して反射を撮る。夜も雲も関係なし。ただし真下付近は撮れない。",
+};
+function readOrbit() {
+  const sso = $("oSSO").checked, h = num("oH");
+  let i = num("oI");
+  if (sso) { const s = ssoInc(h); if (isFinite(s)) { i = +s.toFixed(2); $("oI").value = i; } }
+  const sensor = segVal("oSensor");
+  return {
+    h, i, sso, ltan: num("oLTAN"), N: Math.max(1, Math.round(num("oN"))), P: Math.max(1, Math.round(num("oP"))),
+    sensor, eta: num("oEta"), sun: num("oSun"), incMin: num("oIncMin"), incMax: num("oIncMax"), swath: num("oSwath"),
+    lat: num("oLat"), lon: num("oLon"), date: $("oDate").value || "2026-06-21", days: clamp(num("oDays"), 1, 30),
+    cloud: clamp(num("oCloud"), 0, 99) / 100, tz: num("oTZ"),
+  };
+}
+function etaRange(p) {
+  if (p.sensor === "sar") return [incToEta(p.h, Math.min(p.incMin, p.incMax)), incToEta(p.h, Math.max(p.incMin, p.incMax))];
+  return [0, p.eta];
+}
+function satElems(p, ob, epochSun) {
+  const sats = [], nPer = Math.ceil(p.N / p.P);
+  const O0 = epochSun.ra + (p.ltan - 12) * 15 * DEG;
+  for (let q = 0; q < p.N; q++) {
+    const j = q % p.P, slot = Math.floor(q / p.P);
+    sats.push({ O: O0 + j * 2 * Math.PI / p.P, u: slot * 2 * Math.PI / nPer + j * 2 * Math.PI / p.N });
+  }
+  return sats;
+}
+// 衛星の地球固定座標 [km]
+function satPos(ob, inc, s, t, gmst0) {
+  const O = s.O + ob.Od * t, u = s.u + ob.ud * t, th = gmst0 + WE * t;
+  const cO = Math.cos(O), sO = Math.sin(O), cu = Math.cos(u), su = Math.sin(u), ci = Math.cos(inc), si = Math.sin(inc);
+  const x = ob.a * (cO * cu - sO * su * ci), y = ob.a * (sO * cu + cO * su * ci), z = ob.a * su * si;
+  const ct = Math.cos(th), st = Math.sin(th);
+  return [x * ct + y * st, -x * st + y * ct, z, cu];
+}
+function simulate(p, opts = {}) {
+  const ob = orbitBasics(p.h, p.i), inc = p.i * DEG;
+  const t0ms = Date.parse(p.date + "T00:00:00Z"), jd0 = jdOf(t0ms), sun0 = sunAt(jd0);
+  const N = opts.N || p.N, pp = Object.assign({}, p, { N });
+  const sats = satElems(pp, ob, sun0);
+  const [eMin, eMax] = etaRange(p), cMin = Math.cos(eMax * DEG), cMax = Math.cos(eMin * DEG);
+  const la = p.lat * DEG, lo = p.lon * DEG;
+  const up = [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)], T = up.map(x => x * RE);
+  const dur = p.days * 86400, dt = opts.dt || (p.h > 20000 ? 60 : 10);
+  const passes = [];
+  // 太陽方向（地球固定）は 10 分ごとに更新
+  let sunE = null, sunT = -1e9;
+  const sunEcef = t => { const s = sunAt(jd0 + t / 86400), th = s.gmst, v = s.v; return [v[0] * Math.cos(th) + v[1] * Math.sin(th), -v[0] * Math.sin(th) + v[1] * Math.cos(th), v[2]]; };
+  sats.forEach((s, k) => {
+    let cur = null;
+    for (let t = 0; t <= dur; t += dt) {
+      const P = satPos(ob, inc, s, t, sun0.gmst);
+      const d0 = P[0] - T[0], d1 = P[1] - T[1], d2 = P[2] - T[2];
+      const sinE = (d0 * up[0] + d1 * up[1] + d2 * up[2]);
+      let ok = false, eta = 0, el = 0, R = 0;
+      if (sinE > 0) {
+        R = Math.hypot(d0, d1, d2);
+        const rs = ob.a, ce = -(P[0] * -d0 + P[1] * -d1 + P[2] * -d2) / (rs * R); // cos η = (-P)·(T-P)/(|P||T-P|)
+        eta = Math.acos(clamp(ce, -1, 1)) / DEG; el = Math.asin(clamp(sinE / R, -1, 1)) / DEG;
+        ok = ce >= cMin - 1e-12 && ce <= cMax + 1e-12;
+      }
+      if (ok) {
+        if (Math.abs(t - sunT) > 600) { sunE = sunEcef(t); sunT = t; }
+        const sunEl = Math.asin(clamp(sunE[0] * up[0] + sunE[1] * up[1] + sunE[2] * up[2], -1, 1)) / DEG;
+        if (!cur) cur = { sat: k, t0: t, t1: t, best: { t, eta, el, R, sunEl, asc: P[3] > 0 } };
+        cur.t1 = t;
+        if (eta < cur.best.eta || (p.sensor === "sar" && Math.abs(eta - (eMin + eMax) / 2) < Math.abs(cur.best.eta - (eMin + eMax) / 2))) cur.best = { t, eta, el, R, sunEl, asc: P[3] > 0 };
+      } else if (cur) { passes.push(cur); cur = null; }
+    }
+    if (cur) passes.push(cur);
+  });
+  passes.forEach(q => { q.usable = p.sensor !== "opt" || q.best.sunEl >= p.sun; q.tm = (q.t0 + q.t1) / 2; });
+  passes.sort((a, b) => a.t0 - b.t0);
+  // 再訪統計（撮影可能な通過、重なりは結合）
+  const use = passes.filter(q => q.usable), iv = [];
+  for (const q of use) { const L = iv[iv.length - 1]; if (L && q.t0 <= L[1] + dt) L[1] = Math.max(L[1], q.t1); else iv.push([q.t0, q.t1]); }
+  let gaps = [], cover = 0;
+  if (iv.length) {
+    gaps.push(iv[0][0]);
+    for (let k = 1; k < iv.length; k++) gaps.push(iv[k][0] - iv[k - 1][1]);
+    gaps.push(dur - iv[iv.length - 1][1]);
+    cover = iv.reduce((s, x) => s + x[1] - x[0] + dt, 0);
+  } else gaps = [dur];
+  const sg = gaps.reduce((s, g) => s + g, 0), sg2 = gaps.reduce((s, g) => s + g * g, 0);
+  const inner = gaps.slice(1, -1);
+  return {
+    ob, passes, use, iv, dur, dt, jd0, t0ms, sats, sun0,
+    meanWait: iv.length ? sg2 / (2 * sg) : Infinity,
+    maxGap: iv.length ? Math.max(...gaps) : Infinity,
+    meanRevisit: inner.length ? inner.reduce((s, g) => s + g, 0) / inner.length + (iv.length ? 0 : 0) : (iv.length >= 1 ? dur / iv.length : Infinity),
+    perDay: use.length / p.days, cover: cover / dur, always: iv.length === 1 && iv[0][0] <= dt && iv[0][1] >= dur - dt,
+  };
+}
+function fmtClock(sec, p, t0ms) { const d = new Date(t0ms + (sec + p.tz * 3600) * 1000); const z = n => String(n).padStart(2, "0"); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; }
+function localSolar(sec, lon) { let h = ((sec / 3600) + lon / 15) % 24; if (h < 0) h += 24; return `${Math.floor(h)}:${String(Math.floor((h % 1) * 60)).padStart(2, "0")}`; }
+
+let LAND = null;
+function landRings() {
+  if (LAND) return LAND;
+  LAND = LAND_ENC.split(";").map(r => { let x = 0, y = 0; return r.split(" ").map(s => { const [dx, dy] = s.split(",").map(Number); x += dx; y += dy; return [x / 10, y / 10]; }); });
+  return LAND;
+}
+function drawMap(p, sim) {
+  const cv = $("oMap"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 34, r: w - 8, t: 8, b: h - 22 };
+  const X = lon => box.l + (lon + 180) / 360 * (box.r - box.l), Y = lat => box.t + (90 - lat) / 180 * (box.b - box.t);
+  ctx.fillStyle = css("--surface-2"); ctx.fillRect(box.l, box.t, box.r - box.l, box.b - box.t);
+  ctx.fillStyle = css("--border");
+  for (const r of landRings()) { ctx.beginPath(); r.forEach(([x, y], k) => k ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); ctx.fill(); }
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.lineWidth = 1; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (let la = -60; la <= 60; la += 30) { ctx.beginPath(); ctx.moveTo(box.l, Y(la)); ctx.lineTo(box.r, Y(la)); ctx.stroke(); ctx.fillText(la + "°", box.l - 4, Y(la)); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let lo = -180; lo <= 180; lo += 60) { ctx.beginPath(); ctx.moveTo(X(lo), box.t); ctx.lineTo(X(lo), box.b); ctx.stroke(); ctx.fillText(lo + "°", X(lo), box.b + 4); }
+  // 地上軌跡（1日分）
+  const ob = sim.ob, inc = p.i * DEG, span = Math.min(86400, sim.dur), nS = Math.min(sim.sats.length, 16);
+  for (let k = nS - 1; k >= 0; k--) {
+    ctx.strokeStyle = k === 0 ? css("--series-1") : css("--series-3"); ctx.globalAlpha = k === 0 ? 0.9 : 0.35; ctx.lineWidth = k === 0 ? 1.6 : 1;
+    ctx.beginPath(); let prev = null;
+    for (let t = 0; t <= span; t += 60) {
+      const P = satPos(ob, inc, sim.sats[k], t, sim.sun0.gmst), lon = Math.atan2(P[1], P[0]) / DEG, lat = Math.asin(P[2] / ob.a) / DEG;
+      if (prev === null || Math.abs(lon - prev) > 180) ctx.moveTo(X(lon), Y(lat)); else ctx.lineTo(X(lon), Y(lat));
+      prev = lon;
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // 観測可能範囲
+  const [eMin, eMax] = etaRange(p);
+  const ring = eta => {
+    const g = viewGeom(p.h, eta).gam * DEG, la = p.lat * DEG, lo = p.lon * DEG, pts = [];
+    for (let b = 0; b <= 360; b += 4) {
+      const br = b * DEG, la2 = Math.asin(Math.sin(la) * Math.cos(g) + Math.cos(la) * Math.sin(g) * Math.cos(br));
+      const lo2 = lo + Math.atan2(Math.sin(br) * Math.sin(g) * Math.cos(la), Math.cos(g) - Math.sin(la) * Math.sin(la2));
+      pts.push([((lo2 / DEG + 540) % 360) - 180, la2 / DEG]);
+    }
+    return pts;
+  };
+  const drawRing = (pts, dash) => { ctx.setLineDash(dash); ctx.beginPath(); let prev = null; for (const [lo, la] of pts) { if (prev === null || Math.abs(lo - prev) > 180) ctx.moveTo(X(lo), Y(la)); else ctx.lineTo(X(lo), Y(la)); prev = lo; } ctx.stroke(); ctx.setLineDash([]); };
+  ctx.strokeStyle = css("--series-2"); ctx.lineWidth = 2;
+  drawRing(ring(eMax), []);
+  if (eMin > 0.5) drawRing(ring(eMin), [4, 3]);
+  ctx.fillStyle = css("--series-2"); ctx.beginPath(); ctx.arc(X(p.lon), Y(p.lat), 4.5, 0, 7); ctx.fill();
+  attachHover(cv, $("oMapTT"), (x, y) => { if (x < box.l || x > box.r || y < box.t || y > box.b) return null; const lon = (x - box.l) / (box.r - box.l) * 360 - 180, lat = 90 - (y - box.t) / (box.b - box.t) * 180; return `緯度 ${lat.toFixed(1)}°、経度 ${lon.toFixed(1)}°`; });
+}
+function drawTimeline(p, sim) {
+  const cv = $("oTime"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 48, r: w - 44, t: 10, b: h - 36 };
+  const days = sim.dur / 86400;
+  const { X, Y } = axes(ctx, box, [0, days], [0, 1], niceTicks(0, days, Math.min(10, Math.ceil(days))), [], v => v + "日", v => "", "経過日数", "", false, false);
+  for (const q of sim.passes) {
+    const x = X(q.tm / 86400), hgt = q.usable ? 0.85 : 0.3;
+    ctx.fillStyle = q.usable ? css("--series-1") : css("--text-secondary"); ctx.globalAlpha = q.usable ? 0.9 : 0.5;
+    ctx.fillRect(x - 1.2, Y(hgt), 2.4, Y(0) - Y(hgt));
+  }
+  ctx.globalAlpha = 1;
+  // 晴れて撮れる期待値の累積（右軸 0〜1：少なくとも1回晴れる確率）
+  if (p.sensor !== "sar") {
+    const pts = [[X(0), Y(0)]]; let pc = 1;
+    for (const q of sim.use) { pts.push([X(q.tm / 86400), Y(1 - pc)]); pc *= p.cloud; pts.push([X(q.tm / 86400), Y(1 - pc)]); }
+    pts.push([X(days), Y(1 - pc)]);
+    line(ctx, pts, css("--good"), 2);
+    ctx.fillStyle = css("--good"); ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    [0, 0.5, 0.9, 1].forEach(v => ctx.fillText(Math.round(v * 100) + "%", box.r + 4, Y(v)));
+  }
+  attachHover(cv, $("oTimeTT"), (x) => {
+    let best = null, bd = 8;
+    for (const q of sim.passes) { const d = Math.abs(X(q.tm / 86400) - x); if (d < bd) { bd = d; best = q; } }
+    if (!best) return null;
+    return `${fmtClock(best.best.t, p, sim.t0ms)}　衛星${best.sat + 1}<br>オフナディア ${best.best.eta.toFixed(1)}°・太陽高度 ${best.best.sunEl.toFixed(0)}°<br>${best.usable ? "撮影できる" : "撮影条件を満たさない"}`;
+  });
+}
+function drawFleet(p) {
+  const cv = $("oFleet"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 56, r: w - 12, t: 10, b: h - 36 };
+  const ns = [1, 2, 3, 4, 6, 8, 12, 16], pts = [];
+  const pd = Object.assign({}, p, { days: Math.min(p.days, 10) });
+  for (const N of ns) { const s = simulate(Object.assign({}, pd, { P: Math.min(p.P, N) }), { N, dt: p.h > 20000 ? 300 : 20 }); pts.push([N, s.meanWait / 3600]); }
+  const fin = pts.filter(q => isFinite(q[1])), ymax = Math.max(1, ...fin.map(q => q[1])) * 1.1;
+  const { X, Y } = axes(ctx, box, [1, 16], [0, ymax], [1, 2, 4, 6, 8, 12, 16], niceTicks(0, ymax, 5), v => v, v => fmtNum(v, 2), "衛星の数 [機]", "平均待ち時間 [時間]", false, false);
+  line(ctx, fin.map(([n, v]) => [X(n), Y(v)]), css("--series-1"), 2);
+  ctx.fillStyle = css("--series-1"); fin.forEach(([n, v]) => { ctx.beginPath(); ctx.arc(X(n), Y(v), 3, 0, 7); ctx.fill(); });
+  attachHover(cv, $("oFleetTT"), x => { let b = null, bd = 20; for (const q of fin) { const d = Math.abs(X(q[0]) - x); if (d < bd) { bd = d; b = q; } } return b ? `${b[0]} 機：平均待ち ${fmtDur(b[1] * 3600)}` : null; });
+}
+function drawAlt(p) {
+  const cv = $("oAlt"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 56, r: w - 12, t: 10, b: h - 36 };
+  const [, eMax] = etaRange(p), hs = [], acc = [], rng_ = [];
+  for (let hh = 200; hh <= 2000; hh += 25) { const g = viewGeom(hh, eMax); hs.push(hh); acc.push(g.gam * DEG * RE); rng_.push(g.R); }
+  const ymax = Math.max(...rng_) * 1.05;
+  const { X, Y } = axes(ctx, box, [200, 2000], [0, ymax], niceTicks(200, 2000, 6), niceTicks(0, ymax, 5), v => v, v => fmtNum(v), "高度 [km]", "距離 [km]", false, false);
+  line(ctx, hs.map((hh, k) => [X(hh), Y(acc[k])]), css("--series-1"), 2);
+  line(ctx, hs.map((hh, k) => [X(hh), Y(rng_[k])]), css("--series-2"), 2, [5, 4]);
+  if (p.h >= 200 && p.h <= 2000) vline(ctx, X(p.h), box, css("--text-secondary"), [3, 3], "今の高度");
+  ctx.textAlign = "right"; ctx.textBaseline = "top";
+  ctx.fillStyle = css("--series-1"); ctx.fillText("首振りで届く半径（地上）", box.r - 4, Y(acc[acc.length - 1]) + 6);
+  ctx.fillStyle = css("--series-2"); ctx.textBaseline = "bottom"; ctx.fillText("そのときの斜め距離", box.r - 40, Y(rng_[rng_.length - 1] * 0.92));
+  attachHover(cv, $("oAltTT"), x => { const hh = clamp(Math.round(((x - box.l) / (box.r - box.l) * 1800 + 200) / 25) * 25, 200, 2000); const g = viewGeom(hh, eMax); return `高度 ${hh} km：届く半径 ${fmtNum(g.gam * DEG * RE)} km、斜め距離 ${fmtNum(g.R)} km`; });
+}
+let fleetTimer = null;
+function updateOrbit() {
+  const p = readOrbit(), ob = orbitBasics(p.h, p.i);
+  $("oSensorDesc").textContent = SENSOR_DESC[p.sensor];
+  $("oOptBox").classList.toggle("hidden", p.sensor === "sar"); $("oSarBox").classList.toggle("hidden", p.sensor !== "sar");
+  $("oSunRow").classList.toggle("hidden", p.sensor !== "opt");
+  const sso = ssoInc(p.h);
+  $("oDerived").innerHTML = `周期 ${fmtNum(ob.Tn / 60, 4)} 分 ／ 速度 ${fmtNum(ob.v, 3)} km/s<br>1日 ${fmtNum(ob.revs, 3)} 周 ／ 1周ごとに西へ ${fmtNum(ob.shift, 3)}°（赤道で ${fmtNum(ob.shift * DEG * RE, 3)} km）<br>軌道面の回転 ${fmtNum(ob.Od / DEG * 86400, 3)} °/日${isFinite(sso) ? `（太陽同期なら傾斜角 ${sso.toFixed(2)}°）` : "（この高度では太陽同期にできません）"}`;
+  const sim = simulate(p);
+  if (p.h > 30000 && p.i < 1) { const P0 = satPos(sim.ob, p.i * DEG, sim.sats[0], 0, sim.sun0.gmst); $("oDerived").innerHTML += `<br>1機目の真下の経度 ≈ ${(Math.atan2(P0[1], P0[0]) / DEG).toFixed(1)}°（昇交点地方時で調整）`; }
+  const [eMin, eMax] = etaRange(p), gMax = viewGeom(p.h, eMax), gMin = viewGeom(p.h, eMin);
+  const accW = (gMax.gam - (p.sensor === "sar" ? gMin.gam : -gMax.gam)) * DEG * RE;
+  const nClear = p.cloud > 0 ? Math.ceil(Math.log(0.1) / Math.log(p.cloud)) : 1;
+  let tClear = Infinity;
+  if (p.sensor === "sar") tClear = sim.use.length ? sim.use[0].tm : Infinity;
+  else if (sim.use.length >= nClear) tClear = sim.use[nClear - 1].tm;
+  else if (sim.use.length) tClear = sim.dur + (nClear - sim.use.length) * (sim.dur / sim.use.length);
+  const firstUse = sim.use.length ? sim.use[0].tm : Infinity;
+  let H = "";
+  H += tile("平均待ち時間", sim.always ? "常時" : fmtDur(sim.meanWait), "撮りたいと思ってから次の撮影機会まで", true);
+  H += sim.always ? tile("撮影できる通過", "常に視野内", "静止衛星のように同じ場所を見続けられる") : tile("撮影できる通過", fmtNum(sim.perDay, 3) + " 回/日", `期間中 ${sim.use.length} 回（全通過 ${sim.passes.length} 回）`);
+  H += tile("最大の空き時間", sim.always ? "なし" : fmtDur(sim.maxGap), "期間の始め・終わりを含む");
+  if (sim.always) H += tile("90%の確率で晴れた画像", p.sensor === "sar" ? "常時" : "晴れ次第", "ずっと見えているので、雲が切れた瞬間に撮れる");
+  else H += tile(p.sensor === "sar" ? "最初の撮影機会" : "90%の確率で晴れた画像", p.sensor === "sar" ? fmtDur(firstUse) : (isFinite(tClear) ? fmtDur(tClear) : "期間内は困難"), p.sensor === "sar" ? "SARは雲に関係なく撮れる" : `雲量 ${Math.round(p.cloud * 100)}% → 機会が ${nClear} 回必要`);
+  H += tile("首振りで届く幅", fmtNum(accW, 3) + " km", p.sensor === "sar" ? `左右それぞれ（入射角 ${p.incMin}〜${p.incMax}°）` : `オフナディア ±${p.eta}°（入射角 ${gMax.inc.toFixed(1)}°）`);
+  H += tile("最も斜めのときの距離", fmtNum(gMax.R, 4) + " km", `真下なら ${fmtNum(p.h)} km`);
+  $("oHero").innerHTML = H;
+  const M = [];
+  if (gMax.over) M.push(["warn", "首振り角が大きすぎて地平線の外を向いています。地平線までとして計算しました。"]);
+  if (p.sensor === "opt") { const night = sim.passes.filter(q => !q.usable).length; if (night) M.push(["info", `通過 ${sim.passes.length} 回のうち ${night} 回は太陽高度が ${p.sun}° 未満（夜・薄明）のため光学では撮れません。昇交点地方時 ${p.ltan} 時の軌道では、昼の通過は${p.ltan >= 12 ? "南向き（降交）" : "北向き（昇交）"}側…ではなく、地方時 ${((p.ltan + 12) % 24).toFixed(1)} 時または ${p.ltan.toFixed(1)} 時ごろになります。`]); }
+  if (p.sso && Math.abs(((p.ltan % 12) + 12) % 12 - 6) < 1 && p.sensor === "opt") M.push(["warn", "夜明け/夕暮れ軌道（6時・18時）は太陽が低く、光学には不向きです（SAR向き）。"]);
+  if (Math.abs(p.lat) > p.i + gMax.gam && p.i <= 90 || Math.abs(p.lat) > 180 - p.i + gMax.gam && p.i > 90) M.push(["bad", `傾斜角 ${p.i}° の軌道は緯度 ${Math.abs(p.lat)}° の場所の上空まで届きません。`]);
+  if (p.h > 20000) M.push(["info", "静止衛星のように高い軌道では、同じ場所をずっと見続けられますが、距離が約 36,000 km と遠いため分解能は非常に粗くなります（②タブで高度を変えて確認できます）。"]);
+  if (p.sensor !== "sar" && p.cloud >= 0.5) M.push(["info", "雲は毎回独立と仮定しています。実際は曇天が何日も続くため、晴れた画像を得るまでの時間はこれより長くなりがちです。"]);
+  msgs("oMsgs", M.map(m => m[1].includes("…ではなく") ? [m[0], `通過 ${sim.passes.length} 回のうち ${sim.passes.filter(q => !q.usable).length} 回は太陽高度が ${p.sun}° 未満（夜・薄明）のため光学では撮れません。この軌道で昼に上空を通るのは地方時 ${(p.ltan >= 6 && p.ltan < 18 ? p.ltan : (p.ltan + 12) % 24).toFixed(1)} 時ごろです。`] : m));
+  drawMap(p, sim);
+  drawTimeline(p, sim);
+  drawAlt(p);
+  // 通過一覧
+  const rows = sim.passes.slice(0, 60).map((q, k) => `<tr><td class="n">${k + 1}</td><td class="n">${q.sat + 1}</td><td class="n">${fmtClock(q.best.t, p, sim.t0ms)}</td><td class="n">${localSolar(q.best.t + (sim.t0ms / 1000) % 86400, p.lon)}</td><td class="n">${q.best.eta.toFixed(1)}°</td><td class="n">${q.best.el.toFixed(1)}°</td><td class="n">${fmtNum(q.best.R, 4)} km</td><td class="n">${q.best.sunEl.toFixed(0)}°</td><td>${q.best.asc ? "北向き" : "南向き"}</td><td class="${q.usable ? "ok" : "ng"}">${q.usable ? "撮影可" : "夜間など"}</td></tr>`).join("");
+  $("oTable").innerHTML = `<tr><th>#</th><th>衛星</th><th>時刻（UTC${p.tz >= 0 ? "+" : ""}${p.tz}）</th><th>地方太陽時</th><th>オフナディア</th><th>仰角</th><th>斜め距離</th><th>太陽高度</th><th>進行</th><th>判定</th></tr>` + (rows || `<tr><td colspan="10">期間中に通過はありません。</td></tr>`);
+  clearTimeout(fleetTimer); fleetTimer = setTimeout(() => drawFleet(p), 50);
+}
+function applyOrbitPreset(k) {
+  const o = OPRE[k]; if (!o) return;
+  $("oH").value = o.h; $("oSSO").checked = o.sso; if (!o.sso) $("oI").value = o.i; $("oLTAN").value = o.ltan;
+  $("oN").value = o.N; $("oP").value = o.P; segSet("oSensor", o.sensor); $("oSwath").value = o.swath;
+  if (o.eta !== undefined) $("oEta").value = o.eta;
+  if (o.incMin !== undefined) { $("oIncMin").value = o.incMin; $("oIncMax").value = o.incMax; }
+}
+
+/* ================= ② 光学・赤外 ================= */
+const BANDS = {
+  vis: { lam: 0.65, l1: 0.45, l2: 0.9, E0: 1550, ir: false, desc: "可視（パンクロマチック）：人の目で見る白黒写真に近い。最も細かく見えるが昼だけ。" },
+  nir: { lam: 0.83, l1: 0.76, l2: 0.9, E0: 1050, ir: false, desc: "近赤外：植物が明るく、水が真っ暗に写る。海上の船のコントラストが高い。昼だけ。" },
+  mwir: { lam: 4.0, l1: 3.0, l2: 5.0, ir: true, tau: { dry: 0.8, std: 0.7, wet: 0.6 }, desc: "中波赤外：高温の物体（排気・炎）に敏感。夜も使える。昼は太陽光の反射が混ざる。" },
+  lwir: { lam: 10.0, l1: 8.0, l2: 12.0, ir: true, tau: { dry: 0.85, std: 0.7, wet: 0.45 }, desc: "長波赤外：常温の物体の熱（温度差）を見る。昼夜同じように見えるが、波長が長いので分解能は粗い。" },
+};
+const BGS = { sea: { rho: 0.03, sd: 0.005, sdT: 0.2, name: "海面" }, veg: { rho: 0.1, sd: 0.03, sdT: 1.0, name: "陸・植生" }, urban: { rho: 0.15, sd: 0.07, sdT: 2.5, name: "市街地" }, sand: { rho: 0.3, sd: 0.04, sdT: 1.5, name: "砂地" } };
+const PPRE = {
+  hi: { band: "vis", D: 0.7, f: 7, pix: 7, npx: 20000, tdi: 16, h: 500 },
+  mid: { band: "vis", D: 0.3, f: 3, pix: 6.5, npx: 12000, tdi: 8, h: 500 },
+  cube: { band: "vis", D: 0.1, f: 1.2, pix: 5.5, npx: 6000, tdi: 1, h: 500 },
+  irm: { band: "mwir", D: 0.3, f: 0.9, pix: 15, npx: 2000, tdi: 1, h: 500, netd: 0.05 },
+  irl: { band: "lwir", D: 0.3, f: 0.75, pix: 17, npx: 2000, tdi: 1, h: 500, netd: 0.08 },
+};
+const N50 = { det: 1.0, rec: 4.0, idt: 6.4 };
+const ttpf = (N, n50) => { const r = N / n50, E = 2.7 + 0.7 * r; const q = Math.pow(r, E); return q / (1 + q); };
+function planckBand(T, l1, l2) { // W/(m²·sr) 波長帯で積分
+  const c1 = 1.191042e8, c2 = 1.4387752e4; let s = 0; const n = 60, dl = (l2 - l1) / n;
+  for (let k = 0; k < n; k++) { const l = l1 + (k + 0.5) * dl; s += c1 / (Math.pow(l, 5) * (Math.exp(c2 / (l * T)) - 1)) * dl; }
+  return s;
+}
+function mtfCirc(nu) { if (nu >= 1) return 0; return 2 / Math.PI * (Math.acos(nu) - nu * Math.sqrt(1 - nu * nu)); }
+function rerOf(Q, jit) {
+  // ν：サイクル/画素。回折の遮断周波数 1/Q
+  const nc = 1 / Q, N = 1500, dn = nc / N; let s = 0;
+  for (let k = 0; k < N; k++) {
+    const nu = (k + 0.5) * dn, sinc = Math.abs(Math.sin(Math.PI * nu) / (Math.PI * nu));
+    const mtf = mtfCirc(nu / nc) * sinc * Math.exp(-2 * Math.PI * Math.PI * jit * jit * nu * nu);
+    s += mtf * Math.sin(Math.PI * nu) / nu * dn; // sin(2πν·½)
+  }
+  return 2 * s / Math.PI; // ER(½) − ER(−½)
+}
+function readOpt() {
+  const band = segVal("pBand");
+  return {
+    band, B: BANDS[band], h: num("pH"), eta: num("pEta"), D: num("pD"), f: num("pF"), pix: num("pPix") * 1e-6, npx: num("pNpx"),
+    tdi: Math.max(1, num("pTDI")), qe: num("pQE"), tau: num("pTau"), rn: num("pRN"), jit: num("pJit"), netd: num("pNETD"),
+    L: num("pL"), W: num("pW"), shape: ($("pTgt").value.split(",")[2]) || "ship", bg: BGS[$("pBg").value], rt: num("pRt"),
+    dT: num("pDT"), hotA: num("pHotA"), hotT: num("pHotT"), sun: clamp(num("pSun"), 1, 90), vis: Math.max(0.5, num("pVis")), hum: $("pHum").value,
+    cloud: clamp(num("pCloud"), 0, 99) / 100, pfa: parseFloat($("pPfa").value),
+  };
+}
+function optModel(p, over = {}) {
+  p = Object.assign({}, p, over);
+  const g = viewGeom(p.h, p.eta), R = g.R * 1000, lam = p.B.lam * 1e-6;
+  const ifov = p.pix / p.f, gA = ifov * R, gC = gA / Math.cos(g.inc * DEG), gsd = Math.sqrt(gA * gC);
+  const blur = lam * R / p.D, Q = lam * (p.f / p.D) / p.pix, eff = Math.sqrt(gsd * gsd + blur * blur);
+  const swath = p.npx * gsd / 1000;
+  const Ncyc = Math.sqrt(p.L * p.W) / (2 * eff);
+  const fill = Math.min(1, p.L * p.W / (eff * eff));
+  const ob = orbitBasics(p.h, 97), tint = gA / (ob.vg * 1000);
+  const r = { g, R, gA, gC, gsd, blur, Q, eff, swath, Ncyc, fill, tint };
+  const muV = Math.cos(g.inc * DEG);
+  if (!p.B.ir) {
+    const tR = 0.0088 * Math.pow(p.B.lam, -4.05), tA = 3.0 / p.vis * Math.pow(p.B.lam / 0.55, -1.3), tt = tR + tA;
+    const mS = Math.sin(p.sun * DEG), Eg = p.B.E0 * (p.B.l2 - p.B.l1) * mS * Math.exp(-tt / mS);
+    const tUp = Math.exp(-tt / muV), Lp = p.B.E0 * (p.B.l2 - p.B.l1) * mS * (1 - Math.exp(-tt / muV)) * 0.12 / Math.PI;
+    const Fn = p.f / p.D, K = Math.PI * p.tau / (4 * Fn * Fn) * p.pix * p.pix * tint * p.tdi * p.qe * lam / (HPL * C0);
+    const Ne = rho => K * (rho * Eg * tUp / Math.PI + Lp);
+    const dNe = K * Eg * tUp / Math.PI;
+    const nb = Ne(p.bg.rho), sig = Math.sqrt(nb + p.rn * p.rn), clut = p.bg.sd * dNe;
+    const snrPix = Math.abs(Ne(p.rt) - nb) / Math.sqrt(sig * sig + clut * clut);
+    const dsnr = (Ne(0.15) - Ne(0.07)) / Math.sqrt(Ne(0.11) + p.rn * p.rn);
+    const rer = rerOf(Q, p.jit), gin = gsd / 0.0254;
+    const [a, b] = rer >= 0.9 ? [3.32, 1.559] : [3.16, 2.817];
+    const niirs = 10.251 - a * log10(gin) + b * log10(rer) - 0.656 * 1.0 - 0.344 / dsnr;
+    Object.assign(r, { tR, tA, tt, Eg, Ne, nb, sig, clut, dNe, snrPix, dsnr, rer, niirs, sigRho: sig / dNe, contrast: p.rt - p.bg.rho, tUp, Lp });
+    r.snrDet = snrPix * fill * (fill < 1 ? 1 : 1);
+  } else {
+    const tau = Math.pow(p.B.tau[p.hum], 1 / muV), Tb = 288;
+    const Lb = planckBand(Tb, p.B.l1, p.B.l2), dLdT = (planckBand(Tb + 0.5, p.B.l1, p.B.l2) - planckBand(Tb - 0.5, p.B.l1, p.B.l2));
+    const A = eff * eff, fB = Math.min(1, p.L * p.W / A), fH = Math.min(1, p.hotA / A) * (p.hotA > 0 ? 1 : 0);
+    const dLbody = planckBand(Tb + p.dT, p.B.l1, p.B.l2) - Lb, dLhot = planckBand(Tb + p.hotT, p.B.l1, p.B.l2) - Lb;
+    // 高温部は船体の一部として：画素内の放射輝度差を面積比で合成
+    const dLpix = fB * dLbody + fH * (dLhot - dLbody * (fB > 0 ? 1 : 0));
+    const dTeq = tau * dLpix / dLdT, noise = Math.sqrt(p.netd * p.netd + p.bg.sdT * p.bg.sdT);
+    const dTbodyEq = tau * dLbody / dLdT, dThotEq = tau * (dLhot) / dLdT;
+    Object.assign(r, { tau, dTeq, noise, snrDet: Math.abs(dTeq) / noise, snrPix: Math.abs(tau * dLbody / dLdT) / noise, fB, fH, dTbodyEq, dThotEq, hotRatio: dLhot / (p.hotT * dLdT) });
+  }
+  const zt = Qinv(p.pfa);
+  r.pdSNR = Qf(zt - r.snrDet);
+  const pdPix = Qf(zt - r.snrPix);
+  r.P = { det: Math.max(r.pdSNR, ttpf(Ncyc, N50.det) * pdPix), rec: ttpf(Ncyc, N50.rec) * pdPix, idt: ttpf(Ncyc, N50.idt) * pdPix };
+  return r;
+}
+function shapeMask(shape, u, v) { // u: 長さ方向 -0.5..0.5、v: 幅方向 -0.5..0.5 → 0 背景、1 本体、2 上部構造・高温部
+  if (shape === "car") return Math.abs(u) <= 0.5 && Math.abs(v) <= 0.5 ? (Math.abs(u) < 0.2 && Math.abs(v) < 0.38 ? 2 : 1) : 0;
+  if (shape === "plane") {
+    const fus = Math.abs(v) <= 0.06 && Math.abs(u) <= 0.5, wing = Math.abs(u + 0.02) <= 0.09 - Math.abs(v) * 0.08 && Math.abs(v) <= 0.5, tail = u > 0.36 && u < 0.46 && Math.abs(v) <= 0.18;
+    return fus || wing || tail ? (Math.abs(u + 0.02) < 0.06 && Math.abs(v) > 0.12 && Math.abs(v) < 0.2 ? 2 : 1) : 0;
+  }
+  const half = u < -0.3 ? 0.5 * (0.5 + u) / 0.2 : 0.5; // 船首を細く
+  if (u < -0.5 || u > 0.5 || Math.abs(v) > Math.min(0.5, half)) return 0;
+  return u > 0.12 && u < 0.32 && Math.abs(v) < 0.32 ? 2 : 1;
+}
+function renderOpt(p, r) {
+  const ir = p.B.ir, n = 60;
+  const scene = Math.max(p.L * 1.6, r.gsd * 12, r.eff * 8), px = scene / n;
+  const rnd = rng(12345);
+  // 理想（細かい）画像と観測画像
+  const truth = new Float32Array(n * n * 0 + 300 * 300), img = new Float32Array(n * n);
+  const ang = -20 * DEG, ca = Math.cos(ang), sa = Math.sin(ang);
+  const val = (x, y) => { // 地上座標 [m]（中心 0）
+    const u = (x * ca + y * sa) / p.L, v = (-x * sa + y * ca) / p.W, m = shapeMask(p.shape, u, v);
+    if (!ir) return m === 0 ? p.bg.rho : m === 2 ? Math.min(1, p.rt * 1.4) : p.rt;
+    if (m === 0) return 0;
+    if (m === 2 && p.hotA > 0) { const hotFrac = Math.min(1, p.hotA / (0.2 * 0.64 * p.L * p.W)); return p.dT + hotFrac * (p.hotT - p.dT); }
+    return p.dT;
+  };
+  for (let j = 0; j < 300; j++) for (let i = 0; i < 300; i++) truth[j * 300 + i] = val((i + 0.5) / 300 * scene - scene / 2, (j + 0.5) / 300 * scene - scene / 2);
+  // 画素平均（4×4 サブサンプル）、ぼけ、雑音
+  const raw = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    let s = 0; for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) s += val((i + (a + 0.5) / 4) * px - scene / 2, (j + (b + 0.5) / 4) * px - scene / 2);
+    raw[j * n + i] = s / 16;
+  }
+  const sg = 0.42 * r.blur / px, ker = [], kr = Math.max(1, Math.ceil(sg * 3));
+  for (let k = -kr; k <= kr; k++) ker.push(Math.exp(-k * k / (2 * Math.max(sg, 0.3) ** 2)));
+  const ks = ker.reduce((a, b) => a + b, 0), tmp = new Float32Array(n * n);
+  const bgv = ir ? 0 : p.bg.rho;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let s = 0; ker.forEach((w, k) => { const ii = i + k - kr; s += w * (ii >= 0 && ii < n ? raw[j * n + ii] : bgv); }); tmp[j * n + i] = s / ks; }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let s = 0; ker.forEach((w, k) => { const jj = j + k - kr; s += w * (jj >= 0 && jj < n ? tmp[jj * n + i] : bgv); }); img[j * n + i] = s / ks; }
+  // 赤外：熱は非線形（放射輝度で混ぜる）→ 簡易に等価温度差に置換
+  const noiseU = ir ? p.netd : r.sigRho, clutU = ir ? p.bg.sdT : p.bg.sd;
+  for (let k = 0; k < n * n; k++) img[k] = (ir ? img[k] * r.tau : img[k]) + gauss(rnd) * noiseU + gauss(rnd) * clutU;
+  const lo = ir ? -3 * Math.max(noiseU, clutU) : p.bg.rho - 3 * Math.max(noiseU, clutU, 0.005);
+  const hi = ir ? Math.max(Math.abs(p.dT) * r.tau, lo + 6 * Math.max(noiseU, clutU)) : Math.max(p.rt * 1.4, p.bg.rho + 6 * Math.max(noiseU, clutU, 0.005));
+  const tlo = ir ? Math.min(0, p.dT) : Math.min(p.bg.rho, p.rt), thi = ir ? Math.max(p.dT, p.hotT > 0 ? Math.min(p.hotT, p.dT * 3 + 5) : p.dT, 1) : Math.max(p.rt * 1.4, p.bg.rho + 0.05);
+  const put = (cvId, arr, w, lo_, hi_) => {
+    const cv = $(cvId); cv.width = w; cv.height = w; const ctx = cv.getContext("2d"), id = ctx.createImageData(w, w);
+    for (let k = 0; k < w * w; k++) { const g = clamp((arr[k] - lo_) / (hi_ - lo_), 0, 1) * 255; id.data[k * 4] = id.data[k * 4 + 1] = id.data[k * 4 + 2] = g; id.data[k * 4 + 3] = 255; }
+    ctx.putImageData(id, 0, 0);
+  };
+  put("pImgTrue", truth, 300, tlo, thi);
+  put("pImg", img, n, lo, hi);
+  $("pImgCap").innerHTML = `左：本当の姿（${fmtM(scene)} 四方）<br>右：この衛星で撮った場合（1マス＝${fmtM(px)}、実際の画素 ${fmtM(r.gsd)}、回折ぼけ ${fmtM(r.blur)}、雑音・背景のばらつき込み）<br>${ir ? "白いほど熱い。" : "白いほど明るい。"}画面の大きさに合わせて拡大しています。`;
+}
+function drawOptCharts(p, r) {
+  { // 目標サイズ vs 確率
+    const cv = $("pSize"), { ctx, w, h } = setupCanvas(cv);
+    const box = { l: 48, r: w - 12, t: 10, b: h - 36 }, aspect = p.W / p.L;
+    const { X, Y } = axes(ctx, box, [1, 500], [0, 1], [1, 10, 100, 500], [0, 0.25, 0.5, 0.75, 1], v => v + " m", v => Math.round(v * 100) + "%", "目標の長さ（幅は同じ比率）", "確率", true, false);
+    const S = { det: [], rec: [], idt: [] };
+    for (let e = 0; e <= 1; e += 0.01) { const L = Math.pow(10, 2.699 * e); const q = optModel(p, { L, W: L * aspect, hotA: p.hotA * (L / p.L) ** 2 }); for (const k in S) S[k].push([X(L), Y(q.P[k])]); }
+    line(ctx, S.det, css("--series-1")); line(ctx, S.rec, css("--series-3")); line(ctx, S.idt, css("--series-2"));
+    vline(ctx, X(clamp(p.L, 1, 500)), box, css("--text-secondary"), [3, 3], "今の目標");
+    attachHover(cv, $("pSizeTT"), x => { if (x < box.l || x > box.r) return null; const L = Math.pow(10, (x - box.l) / (box.r - box.l) * 2.699); const q = optModel(p, { L, W: L * aspect, hotA: p.hotA * (L / p.L) ** 2 }); return `長さ ${fmtNum(L)} m：探知 ${Math.round(q.P.det * 100)}%・認識 ${Math.round(q.P.rec * 100)}%・識別 ${Math.round(q.P.idt * 100)}%`; });
+  }
+  { // 高度 vs 分解能
+    const cv = $("pAlt"), { ctx, w, h } = setupCanvas(cv);
+    const box = { l: 70, r: w - 12, t: 10, b: h - 36 };
+    const hs = []; for (let e = 0; e <= 1.0001; e += 0.01) hs.push(Math.pow(10, log10(200) + e * (log10(36000) - log10(200))));
+    const rows = hs.map(hh => optModel(p, { h: hh, eta: 0 })), all = rows.flatMap(q => [q.gsd, q.blur, q.eff]);
+    const yl = Math.pow(10, Math.floor(log10(Math.min(...all)))), yh = Math.pow(10, Math.ceil(log10(Math.max(...all))));
+    const { X, Y } = axes(ctx, box, [200, 36000], [yl, yh], [200, 1000, 10000, 36000], logTicks(yl, yh), v => fmtNum(v) , v => fmtM(v), "高度 [km]（真下を見たとき）", "", true, true);
+    line(ctx, hs.map((hh, k) => [X(hh), Y(rows[k].gsd)]), css("--series-1"));
+    line(ctx, hs.map((hh, k) => [X(hh), Y(rows[k].blur)]), css("--series-2"), 2, [5, 4]);
+    line(ctx, hs.map((hh, k) => [X(hh), Y(rows[k].eff)]), css("--series-3"), 2.5);
+    vline(ctx, X(clamp(p.h, 200, 36000)), box, css("--text-secondary"), [3, 3], "今の高度");
+    attachHover(cv, $("pAltTT"), x => { if (x < box.l || x > box.r) return null; const hh = Math.pow(10, log10(200) + (x - box.l) / (box.r - box.l) * (log10(36000) - log10(200))); const q = optModel(p, { h: hh, eta: 0 }); return `真下を見たとき 高度 ${fmtNum(hh)} km：GSD ${fmtM(q.gsd)}、回折 ${fmtM(q.blur)}、実効 ${fmtM(q.eff)}`; });
+  }
+}
+function updateOpt() {
+  const p = readOpt(), ir = p.B.ir;
+  $("pBandDesc").textContent = p.B.desc;
+  document.querySelectorAll("#tab-opt .ir-only").forEach(e => e.classList.toggle("hidden", !ir));
+  document.querySelectorAll("#tab-opt .vis-only").forEach(e => e.classList.toggle("hidden", ir));
+  const r = optModel(p);
+  $("pGeo").innerHTML = `斜め距離 ${fmtNum(r.g.R, 4)} km ／ 入射角 ${r.g.inc.toFixed(1)}°<br>F値 ${fmtNum(p.f / p.D, 3)} ／ Q = λF#/p = ${fmtNum(r.Q, 3)}（1〜2 が目安）`;
+  const lvl = r.P.idt >= 0.5 ? "識別できる" : r.P.rec >= 0.5 ? "認識できる" : r.P.det >= 0.5 ? "探知できる" : "見つけにくい";
+  let H = tile("判定", lvl, `探知 ${Math.round(r.P.det * 100)}%・認識 ${Math.round(r.P.rec * 100)}%・識別 ${Math.round(r.P.idt * 100)}%`, true);
+  H += tile("画素の大きさ（GSD）", fmtM(r.gsd), `進行方向 ${fmtM(r.gA)} × 横 ${fmtM(r.gC)}`);
+  H += tile("回折によるぼけ", fmtM(r.blur), r.blur > r.gsd * 1.5 ? "口径が小さく、ぼけが支配的" : "画素と釣り合い");
+  H += tile("実効分解能", fmtM(r.eff), `目標の上に ${fmtNum(r.Ncyc, 2)} サイクル（約 ${fmtNum(p.L / r.eff, 2)} × ${fmtNum(p.W / r.eff, 2)} 画素）`);
+  if (!ir) H += tile("NIIRS（推定）", fmtNum(r.niirs, 2), `RER ${fmtNum(r.rer, 2)}・SNR ${fmtNum(r.dsnr, 3)}`);
+  else H += tile("見かけの温度差", fmtNum(r.dTeq, 3) + " K", `雑音 ${fmtNum(r.noise, 2)} K → SNR ${fmtNum(r.snrDet, 3)}`);
+  H += tile("観測幅", fmtNum(r.swath, 3) + " km", `雲なしの確率 ${Math.round((1 - p.cloud) * 100)}%`);
+  $("pHero").innerHTML = H;
+  $("pBars").innerHTML = [["探知", r.P.det], ["認識", r.P.rec], ["識別", r.P.idt]].map(([n, v]) => `<div class="pbar"><span>${n}</span><span class="bar"><i style="width:${(v * 100).toFixed(1)}%"></i></span><span class="pv">${Math.round(v * 100)}%</span></div>`).join("") + `<div class="pbar"><span>雲なしで撮れる</span><span class="bar"><i style="width:${(100 - p.cloud * 100).toFixed(1)}%;background:var(--good)"></i></span><span class="pv">${Math.round(100 - p.cloud * 100)}%</span></div>`;
+  const M = [];
+  if (r.g.over) M.push(["warn", "オフナディア角が大きすぎて地平線の外を向いています。"]);
+  if (r.Q < 0.5) M.push(["info", `Q = ${fmtNum(r.Q, 2)}：画素に対して口径に余裕があり、画素の大きさで分解能が決まっています（エイリアシングが出やすい）。`]);
+  if (r.Q > 2.5) M.push(["info", `Q = ${fmtNum(r.Q, 2)}：画素を細かくしても回折でぼけるため、口径を大きくしないと分解能は上がりません。`]);
+  if (!ir && p.sun < 15) M.push(["warn", "太陽が低いと暗く、影が長くなり、雑音が増えます。"]);
+  if (!ir && r.fill < 1 && r.P.det > 0.5) M.push(["info", `目標は画素より小さい（充填率 ${Math.round(r.fill * 100)}%）ですが、背景（${p.bg.name}）との明暗差で「何かある」ことはわかります。`]);
+  if (ir && r.fH > 0 && r.dThotEq > 5 * r.dTbodyEq) M.push(["info", `高温部（${p.hotA} m²・+${p.hotT} K）は面積が小さくても放射が強く、画素の見かけの温度差を押し上げています。`]);
+  if (ir && p.band === "mwir") M.push(["info", "中波赤外は昼間、太陽光の反射（サングリント）で海面が光り、誤警報が増えることがあります。"]);
+  if (p.bg === BGS.urban) M.push(["warn", "市街地のように背景がごちゃごちゃしていると、明暗差だけでは目標を見分けにくくなります。"]);
+  if (p.h > 20000) M.push(["info", "静止軌道からは距離が非常に遠いため、大きな望遠鏡でも分解能は数十 m 以上になります。"]);
+  msgs("pMsgs", M);
+  renderOpt(p, r);
+  drawOptCharts(p, r);
+}
+function applyOptPreset(k) {
+  const o = PPRE[k]; if (!o) return;
+  segSet("pBand", o.band); $("pD").value = o.D; $("pF").value = o.f; $("pPix").value = o.pix; $("pNpx").value = o.npx; $("pTDI").value = o.tdi; $("pH").value = o.h;
+  if (o.netd) $("pNETD").value = o.netd;
+}
+
+/* ================= ③ SAR ================= */
+const SBANDS = { L: { f: 1.27e9, d: 0 }, S: { f: 3.2e9, d: 0 }, C: { f: 5.4e9, d: 0 }, X: { f: 9.65e9, d: 1 } };
+const SMODES = {
+  strip: { az: 1, sw: 1, desc: "ストリップマップ：アンテナを固定して帯状に撮る標準のモード。" },
+  spot: { az: 1 / 3, sw: 0.6, desc: "スポットライト：アンテナを目標に向け続けて長く観測し、狭い範囲を細かく撮る。" },
+  scan: { az: 4, sw: 4, desc: "スキャンSAR：ビームを左右に切り替えて広い幅を撮る。分解能は粗くなる。" },
+};
+function readSar() {
+  return {
+    band: segVal("sBand"), mode: segVal("sMode"), h: num("sH"), inc: num("sInc"), B: num("sB") * 1e6, La: num("sLa"), Wa: num("sWa"),
+    P: num("sP"), eff: num("sEff"), nf: num("sNF"), looks: Math.max(1, Math.round(num("sLooks"))), pol: $("sPol").value, conc: num("sConc"),
+    L: num("sL"), W: num("sW"), rcsAuto: $("sRCSauto").checked, rcs: num("sRCS"), U: num("sU"), v: num("sV"), hdg: num("sHdg"), pfa: parseFloat($("sPfa").value),
+  };
+}
+function seaSigma0(inc, U, pol, f) {
+  const u = Math.max(U, 1);
+  let vv = -10 - 0.4 * (inc - 30) + 15 * log10(u / 7) + 1.5 * log10(f / 5.4e9);
+  if (U < 2) vv -= (2 - U) * 6; // 凪では急に暗くなる
+  if (pol === "HH") return vv - 0.15 * Math.max(inc - 20, 0);
+  if (pol === "HV") return vv - 15;
+  return vv;
+}
+const shipRCS = (L, f) => { const D = 0.0044 * L * L * L / 1000; return db(52 * Math.sqrt(f / 1e6) * Math.pow(D, 1.5)); };
+function lnFact(n) { let s = 0; for (let k = 2; k <= n; k++) s += Math.log(k); return s; }
+function gammaTail(Lk, T) { // P(Gamma(L,1) > T) 整数 L
+  let s = 0, term = 1; for (let k = 0; k < Lk; k++) { if (k > 0) term *= T / k; s += term; } return Math.exp(-T) * s;
+}
+function thrFor(Lk, pfa) { let lo = 0, hi = 200; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (gammaTail(Lk, m) > pfa) lo = m; else hi = m; } return (lo + hi) / 2; }
+function pdSar(Lk, scnr, pfa) { // 一定目標 + L ルックの指数分布クラッタ（強度和）
+  const T = thrFor(Lk, pfa), lam = Lk * scnr; // ポアソン混合
+  const jMax = Math.ceil(lam + 10 * Math.sqrt(lam + 1) + 20);
+  let pd = 0, logw = -lam;
+  // P(chi2_{2(L+j)}/2 > T) = gammaTail(L+j, T) を漸化式で
+  let tail = gammaTail(Lk, T), logTermNext = -T + Lk * Math.log(Math.max(T, 1e-300)) - lnFact(Lk);
+  for (let j = 0; j <= jMax; j++) {
+    pd += Math.exp(logw) * tail;
+    logw += Math.log(lam) - Math.log(j + 1);
+    tail += Math.exp(logTermNext); logTermNext += Math.log(Math.max(T, 1e-300)) - Math.log(Lk + j + 1);
+    if (lam === 0) break;
+  }
+  return clamp(pd, 0, 1);
+}
+function sarModel(p, over = {}) {
+  p = Object.assign({}, p, over);
+  const f = SBANDS[p.band].f, lam = C0 / f, md = SMODES[p.mode];
+  const eta = incToEta(p.h, p.inc), g = viewGeom(p.h, eta), R = g.R * 1000;
+  const ob = orbitBasics(p.h, 97), V = ob.v * 1000;
+  const rr = C0 / (2 * p.B), rg = rr / Math.sin(p.inc * DEG), ra = p.La / 2 * md.az;
+  const rgL = rg * Math.sqrt(p.looks), raL = ra * Math.sqrt(p.looks); // ルックを両方向に分担した近似
+  const swath = lam * R / (p.Wa * Math.cos(p.inc * DEG)) / 1000 * md.sw;
+  const G = 4 * Math.PI * p.eff * p.La * p.Wa / (lam * lam);
+  const nesz = 4 * Math.pow(4 * Math.PI, 3) * R ** 3 * KB * T0 * undb(p.nf) * V * p.B * Math.sin(p.inc * DEG) / (p.P * G * G * lam ** 3 * C0);
+  const s0 = seaSigma0(p.inc, p.U, p.pol, f);
+  const Ares = rgL * raL;
+  const rcs = p.rcsAuto ? shipRCS(p.L, f) + (p.pol === "HV" ? -8 : 0) : p.rcs;
+  const frac = Math.min(1, Ares / (p.L * p.W));
+  const sigPix = undb(rcs) * frac * Math.min(undb(p.conc), 1 / frac);
+  const clutter = (undb(s0) + nesz) * Ares;
+  const scnr = sigPix / clutter;
+  const pd = pdSar(p.looks, scnr, p.pfa);
+  const vr = p.v * KN * Math.cos(p.hdg * DEG) * Math.sin(p.inc * DEG), shift = R * vr / V;
+  return { f, lam, eta, g, R, V, rr, rg, ra, rgL, raL, swath, G, nesz, s0, Ares, rcs, frac, sigPix, clutter, scnr, pd, vr, shift };
+}
+function minLen(p) { let lo = 2, hi = 400; if (sarModel(p, { L: hi, W: hi * p.W / p.L }).pd < 0.5) return Infinity; if (sarModel(p, { L: lo, W: lo * p.W / p.L }).pd >= 0.5) return lo; for (let i = 0; i < 40; i++) { const m = Math.sqrt(lo * hi); if (sarModel(p, { L: m, W: m * p.W / p.L }).pd >= 0.5) hi = m; else lo = m; } return hi; }
+function renderSar(p, r) {
+  const n = 60, scene = Math.max(p.L * 2.2, Math.max(r.rgL, r.raL) * 14), px = scene / n, rnd = rng(777);
+  const cv = $("sImg"); cv.width = n; cv.height = n; const ctx = cv.getContext("2d"), id = ctx.createImageData(n, n);
+  const ang = 30 * DEG, ca = Math.cos(ang), sa = Math.sin(ang), cell = r.rgL * r.raL;
+  const vals = new Float32Array(n * n), bgm = (undb(r.s0) + r.nesz) * cell;
+  const shipX = 0; // 画像は船の写る位置を中心に表示
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    let c = 0; for (let k = 0; k < p.looks; k++) c += -Math.log(1 - rnd()); c /= p.looks;
+    let v = c * bgm;
+    // 船（画素中心で判定、サブ画素は面積比）
+    let cover = 0;
+    for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) {
+      const x = (i + (a + 0.5) / 3) * px - scene / 2, y = (j + (b + 0.5) / 3) * px - scene / 2 - shipX;
+      const u = (x * ca + y * sa) / p.L, w = (-x * sa + y * ca) / p.W; const m = shapeMask("ship", u, w); if (m) cover += m === 2 ? undb(p.conc) : 0.5;
+    }
+    if (cover > 0) { const shipPix = undb(r.rcs) / Math.max(1, p.L * p.W / (px * px)) * cover / 9; v += shipPix * (0.3 + 1.4 * rnd()) ** 2; }
+    vals[j * n + i] = v;
+  }
+  const ref = bgm, lo = db(ref) - 8, hi = db(ref) + 28;
+  for (let k = 0; k < n * n; k++) { const g = clamp((db(vals[k]) - lo) / (hi - lo), 0, 1) * 255; id.data[k * 4] = id.data[k * 4 + 1] = id.data[k * 4 + 2] = g; id.data[k * 4 + 3] = 255; }
+  ctx.putImageData(id, 0, 0);
+  $("sImgCap").innerHTML = `${fmtM(scene)} 四方（1マス＝${fmtM(px)}、分解能 ${fmtM(r.rgL)} × ${fmtM(r.raL)}）。縦がアジマス（衛星の進行方向）、横が距離方向。ざらざらは海面のスペックル。${Math.abs(r.shift) > px ? `<br>船は動いているため、本来の位置から縦（進行方向）に ${fmtM(Math.abs(r.shift))} ずれた所に写ります（画像は写った位置を中心に表示）。` : ""}`;
+}
+function drawSarCharts(p, r) {
+  { const cv = $("sLen"), { ctx, w, h } = setupCanvas(cv); const box = { l: 48, r: w - 12, t: 10, b: h - 36 }, asp = p.W / p.L;
+    const { X, Y } = axes(ctx, box, [3, 400], [0, 1], [3, 10, 30, 100, 400], [0, 0.25, 0.5, 0.75, 1], v => v + " m", v => Math.round(v * 100) + "%", "船の長さ（RCSは長さから概算）", "探知確率", true, false);
+    const pa = Object.assign({}, p, { rcsAuto: true });
+    [[3, "--series-1"], [p.U, "--series-3"], [15, "--series-2"]].forEach(([U, c]) => { const pts = []; for (let e = 0; e <= 1.0001; e += 0.01) { const L = 3 * Math.pow(400 / 3, e); pts.push([X(L), Y(sarModel(pa, { U, L, W: L * asp }).pd)]); } line(ctx, pts, css(c)); });
+    vline(ctx, X(clamp(p.L, 3, 400)), box, css("--text-secondary"), [3, 3], "今の船");
+    attachHover(cv, $("sLenTT"), x => { if (x < box.l || x > box.r) return null; const L = 3 * Math.pow(400 / 3, (x - box.l) / (box.r - box.l)); const q = sarModel(pa, { L, W: L * asp }); return `長さ ${fmtNum(L)} m（RCS ${fmtNum(q.rcs, 3)} dBsm）：今の風で ${Math.round(q.pd * 100)}%`; });
+  }
+  { const cv = $("sInc2"), { ctx, w, h } = setupCanvas(cv); const box = { l: 62, r: w - 12, t: 10, b: h - 36 };
+    const incs = []; for (let i = 15; i <= 60; i += 1) incs.push(i);
+    const rows = incs.map(i => sarModel(p, { inc: i })), ys = rows.flatMap(q => [q.s0, db(q.nesz)]);
+    const ylo = Math.floor(Math.min(...ys) / 5) * 5, yhi = Math.ceil(Math.max(...ys) / 5) * 5;
+    const { X, Y } = axes(ctx, box, [15, 60], [ylo, yhi], niceTicks(15, 60, 9), niceTicks(ylo, yhi, 6), v => v + "°", v => v + " dB", "入射角", "", false, false);
+    line(ctx, incs.map((i, k) => [X(i), Y(rows[k].s0)]), css("--series-1"));
+    line(ctx, incs.map((i, k) => [X(i), Y(db(rows[k].nesz))]), css("--series-2"), 2, [5, 4]);
+    vline(ctx, X(p.inc), box, css("--text-secondary"), [3, 3], "今の入射角");
+    attachHover(cv, $("sIncTT"), x => { const i = Math.round(15 + (x - box.l) / (box.r - box.l) * 45); if (i < 15 || i > 60) return null; const q = sarModel(p, { inc: i }); return `入射角 ${i}°：海面 ${fmtNum(q.s0, 3)} dB、NESZ ${fmtNum(db(q.nesz), 3)} dB`; });
+  }
+}
+function updateSar() {
+  const p = readSar(), r = sarModel(p);
+  if (p.rcsAuto) $("sRCS").value = r.rcs.toFixed(1);
+  $("sRCS").disabled = p.rcsAuto;
+  $("sModeDesc").textContent = SMODES[p.mode].desc;
+  $("sGeo").innerHTML = `オフナディア角 ${r.eta.toFixed(1)}° ／ 斜め距離 ${fmtNum(r.g.R, 4)} km<br>波長 ${fmtNum(r.lam * 100, 3)} cm ／ アンテナ利得 ${fmtNum(db(r.G), 3)} dBi`;
+  const ml = minLen(p);
+  let H = tile("探知確率", Math.round(r.pd * 100) + "%", `長さ ${p.L} m の船（信号対クラッタ＋雑音比 ${fmtNum(db(r.scnr), 3)} dB）`, true);
+  H += tile("分解能（距離×進行方向）", `${fmtM(r.rgL)} × ${fmtM(r.raL)}`, p.looks > 1 ? `1ルックなら ${fmtM(r.rg)} × ${fmtM(r.ra)}` : `斜距離方向 ${fmtM(r.rr)}`);
+  H += tile("観測幅", fmtNum(r.swath, 3) + " km", SMODES[p.mode].desc.split("：")[0]);
+  H += tile("雑音の床 NESZ", fmtNum(db(r.nesz), 3) + " dB", `海面 σ⁰ ${fmtNum(r.s0, 3)} dB（風速 ${p.U} m/s・${p.pol}）`);
+  H += tile("確実に見つかる船の長さ", isFinite(ml) ? fmtNum(ml, 3) + " m 以上" : "400 m でも困難", "探知確率 50% の境目（RCSは長さから概算）");
+  H += tile("移動による位置ずれ", fmtM(Math.abs(r.shift)), `視線方向の速度 ${fmtNum(Math.abs(r.vr), 2)} m/s`);
+  $("sHero").innerHTML = H;
+  const M = [];
+  if (db(r.nesz) > r.s0) M.push(["warn", `海面の明るさ（${fmtNum(r.s0, 3)} dB）が雑音の床（${fmtNum(db(r.nesz), 3)} dB）より暗く、海面は雑音に埋もれています。小さな船の探知は雑音で制限されます。`]);
+  if (p.U >= 12) M.push(["info", "風が強く海面が明るいため、小さな船が埋もれやすくなっています。"]);
+  if (p.U < 2) M.push(["info", "凪（なぎ）の海面は非常に暗く、船が目立ちます。ただし油膜や風の弱い海域も暗く写ります。"]);
+  if (p.inc < 22) M.push(["info", "入射角が小さいと海面が明るく写り、船と海面の差が小さくなります。船の探知には入射角を大きく（35°以上）するのが一般的です。"]);
+  if (p.pol === "HV") M.push(["info", "交差偏波（HV）は海面が非常に暗く写るため、船の探知には有利なことが多い一方、雑音の床に近づきます。"]);
+  if (Math.abs(r.shift) > p.L) M.push(["info", `船が動いているため、画像上では進行方向（アジマス）に ${fmtM(Math.abs(r.shift))} ずれて写ります。航跡（ウェーク）の先端に船がいないように見えることがあります。`]);
+  M.push(["info", "海面のばらつきは実際には K 分布で裾が重く、誤警報はこの計算より増えます。RCS と海面散乱は経験式による概算です。"]);
+  msgs("sMsgs", M);
+  renderSar(p, r);
+  drawSarCharts(p, r);
+}
+
+/* ================= ④ 解説図 ================= */
+function drawDocFigures() {
+  const svg = $("figJohnson"); if (svg.dataset.done) return; svg.dataset.done = 1;
+  const cells = [[2, "探知（1サイクル）"], [8, "認識（4サイクル）"], [13, "識別（6.4サイクル）"], [40, "本当の姿"]];
+  let s = "";
+  cells.forEach(([n, lab], k) => {
+    const x0 = 20 + k * 185, size = 160, px = size / n;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      let c = 0; for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const u = ((i + (a + 0.5) / 4) / n - 0.5) * 1.4, v = ((j + (b + 0.5) / 4) / n - 0.5) * 1.4 / 0.25; const m = shapeMask("ship", u, v); c += m === 2 ? 1 : m === 1 ? 0.65 : 0.08; }
+      const g = Math.round(c / 16 * 255);
+      s += `<rect x="${(x0 + i * px).toFixed(1)}" y="${(20 + j * px).toFixed(1)}" width="${(px + 0.3).toFixed(1)}" height="${(px + 0.3).toFixed(1)}" fill="rgb(${g},${g},${g})"/>`;
+    }
+    s += `<text x="${x0 + 80}" y="205" text-anchor="middle" class="svgt" font-size="13">${lab}</text>`;
+  });
+  svg.innerHTML = s;
+}
+
+/* ================= 初期化 ================= */
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "orbit") updateOrbit();
+  if (name === "opt") updateOpt();
+  if (name === "sar") updateSar();
+  if (name === "learn") drawDocFigures();
+}
+function debounce(fn, ms) { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; }
+function init() {
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  const uo = debounce(updateOrbit, 200), up = debounce(updateOpt, 120), us = debounce(updateSar, 120);
+  document.querySelectorAll("#tab-orbit input, #tab-orbit select").forEach(e => { if (e.id === "oPreset" || e.id === "oLoc") return; e.addEventListener("input", () => { if (["oH", "oI", "oLTAN", "oN", "oP", "oEta", "oIncMin", "oIncMax", "oSwath", "oSun"].includes(e.id)) $("oPreset").value = "custom"; if (e.id === "oLat" || e.id === "oLon") $("oLoc").value = "custom"; uo(); }); });
+  $("oI").addEventListener("input", () => { $("oSSO").checked = false; });
+  $("oPreset").onchange = e => { applyOrbitPreset(e.target.value); updateOrbit(); };
+  $("oLoc").onchange = e => { if (e.target.value !== "custom") { const [a, b] = e.target.value.split(","); $("oLat").value = a; $("oLon").value = b; } updateOrbit(); };
+  segInit("oSensor", () => { $("oPreset").value = "custom"; updateOrbit(); });
+  document.querySelectorAll("#tab-opt input, #tab-opt select").forEach(e => { if (e.id === "pPreset" || e.id === "pTgt") return; e.addEventListener("input", () => { if (["pD", "pF", "pPix", "pNpx", "pTDI", "pNETD"].includes(e.id)) $("pPreset").value = "custom"; if (e.id === "pL" || e.id === "pW") $("pTgt").value = "custom"; up(); }); });
+  $("pPreset").onchange = e => { applyOptPreset(e.target.value); updateOpt(); };
+  $("pTgt").onchange = e => { if (e.target.value !== "custom") { const [L, W, sh] = e.target.value.split(","); $("pL").value = L; $("pW").value = W; if (sh === "car" || sh === "plane") $("pBg").value = "urban" === $("pBg").value ? "urban" : "veg"; } updateOpt(); };
+  segInit("pBand", v => { $("pPreset").value = "custom"; if (BANDS[v].ir && num("pPix") < 10) { applyOptPreset(v === "mwir" ? "irm" : "irl"); $("pPreset").value = v === "mwir" ? "irm" : "irl"; } else if (!BANDS[v].ir && num("pPix") > 12) { applyOptPreset("hi"); segSet("pBand", v); $("pPreset").value = "custom"; } updateOpt(); });
+  document.querySelectorAll("#tab-sar input, #tab-sar select").forEach(e => e.addEventListener("input", us));
+  segInit("sBand", updateSar); segInit("sMode", v => { $("sB").value = { strip: 150, spot: 300, scan: 50 }[v]; updateSar(); });
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => showTab(document.querySelector(".tab.active").id.slice(4)), 150); });
+  updateOrbit();
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
