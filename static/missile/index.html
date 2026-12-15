@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ミサイル探知ツール（巡航・対艦・弾道・極超音速・空対空ミサイルの探知と警戒時間）</title>
+<meta name="claude:search" content="巡航ミサイル・亜音速/超音速対艦ミサイル（シースキマー）・短距離/中距離弾道ミサイル・極超音速滑空体・空対空/地対空ミサイルの飛翔経路を計算し、レーダー・赤外線・目視・電波傍受（ESM）・早期警戒衛星がいつ探知し、着弾まで何秒の警戒時間があるかを比較する日本語の学習用ツール。地球の丸みと水平線、海面マルチパスとクラッタ、弾道軌道の数値計算、空力加熱と噴射炎の赤外線、シーカー電波、天候・昼夜、図解解説と計算式・参考文献付き。">
+<meta name="claude:search" content="戦闘機・ステルス機・旅客機・ヘリコプター・無人機・ドローン・巡航ミサイルなどの航空機を、レーダー・赤外線・目視・音・電波傍受（ESM）でそれぞれ何kmで探知できるかを一画面で計算・比較する日本語の学習用ツール。水平線（地球の丸み）、天候・雲・雨、昼夜、目標の向き、RCSの4乗根則、赤外線の空力加熱と排気、目の閾値コントラスト、灯火のアラードの法則、ISO 9613-1の音の吸収、片道の電波傍受方程式、高度と探知範囲の断面図、図解解説と計算式・参考文献付き。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+</head>
+<body>
+<style>
+:root{--s-radar:#257de0;--s-ir:#d63b3b;--s-vis:#0a9a76;--s-esm:#e07a1f;--s-sat:#8b5cf6;--traj:#334155}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])){--s-radar:#4a9af0;--s-ir:#f06464;--s-vis:#2cc79c;--s-esm:#f0973f;--s-sat:#a78bfa;--traj:#cbd5e1}}
+:root[data-theme="dark"]{--s-radar:#4a9af0;--s-ir:#f06464;--s-vis:#2cc79c;--s-esm:#f0973f;--s-sat:#a78bfa;--traj:#cbd5e1}
+.sens{border:1px solid var(--border);border-radius:8px;padding:6px 8px;margin:6px 0;border-left:5px solid var(--c)}
+.sens .head{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.sens .head select{margin-left:auto;max-width:240px;padding:3px 4px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-family:inherit;font-size:12.5px}
+.sens.off{opacity:.55}
+.typebtns.t4{grid-template-columns:repeat(4,1fr)}
+.typebtns button{font-size:12px;line-height:1.25}
+.typebtns button .em{display:block;font-size:18px;line-height:1.2}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:4px;vertical-align:middle}
+td.lim{font-size:12px;color:var(--text-secondary)}
+.bigrow td{font-size:13.5px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;margin:4px 0}
+.tile .val.s{font-size:22px}
+.phase-boost{color:var(--s-ir)}.phase-term{color:var(--bad)}
+</style>
+<header>
+  <h1>🚀 ミサイル探知ツール</h1>
+  <p>巡航ミサイル・対艦ミサイル（シースキマー）・弾道ミサイル・極超音速滑空体・空対空ミサイルの<b>飛び方（飛翔経路）</b>を計算し、<b>レーダー・赤外線・目視・電波傍受・早期警戒衛星</b>がそれぞれ<b>いつ見つけるか</b>、着弾まで<b>何秒・何分の余裕（警戒時間）</b>があるかを比べます。地球の丸み（水平線）、海面の反射、天候、昼夜の違いを含みます。サーバー不要、このファイル1つで動作します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="calc" class="active">① 探知と警戒時間の計算</button>
+    <button data-tab="compare">② ミサイル・条件で比較</button>
+    <button data-tab="learn">③ やさしい解説（図解）</button>
+    <button data-tab="ref">④ 計算式・補正・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ===================== ① 計算 ===================== -->
+<section class="tab active" id="tab-calc">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>飛んでくるミサイル</h2>
+    <div class="typebtns t4" id="mslBtns"></div>
+    <div class="typedesc" id="mslDesc"></div>
+    <div class="row"><label>発射地点までの距離<span class="hint" id="dHint">着弾点（見張る側）から</span></label><div class="pair"><input id="mD" type="number" min="3" max="3500" step="10" value="100"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>飛び方（飛翔経路）</label><select id="mProf"></select></div>
+    <div class="row" id="hcWrap"><label>巡航高度<span class="hint">低空を飛ぶ区間の高さ</span></label><div class="pair"><input id="mHc" type="number" min="3" max="20000" step="1"><select disabled><option>m</option></select></div></div>
+    <div class="row" id="machWrap"><label>速度<span class="hint">マッハ数（音速の何倍か）</span></label><div class="pair"><input id="mMach" type="number" min="0.3" max="6" step="0.05"><select disabled><option>M</option></select></div></div>
+    <div class="derived" id="mslDerived"></div>
+    <details class="advanced"><summary>詳細：目標の値を手入力で上書き（空欄＝自動）</summary>
+      <div class="row"><label>レーダー反射断面積 RCS<span class="hint">m²（正面・弾頭／本体。他の向きは同じ比率で変わる）</span></label><input id="oRcs" type="number" step="any" placeholder="自動"></div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">2</span>見張る側（センサーの位置）</h2>
+    <div class="typebtns t4" id="platBtns"></div>
+    <div class="row"><label>センサーの高さ<span class="hint">アンテナ・目の高さ（地面・海面から）</span></label><div class="pair"><input id="oH" type="number" min="1" max="20000" step="1" value="25"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>地表の種類<span class="hint">海面の反射・地形の陰に影響</span></label><select id="surfSel"><option value="sea">海</option><option value="land">陸（平地）</option><option value="hill">陸（起伏・山地）</option></select></div>
+    <div class="row" id="ssWrap"><label>海況<span class="hint">波の高さ</span></label><select id="ssSel"><option value="0">0 鏡のような海</option><option value="1">1 さざ波</option><option value="2">2 小さな波</option><option value="3" selected>3 やや波がある</option><option value="4">4 波がやや高い</option><option value="5">5 波が高い</option><option value="6">6 しける</option></select></div>
+    <details class="advanced"><summary>詳細：センサーを着弾点から離して置く</summary>
+      <div class="row"><label>発射地点の方向へ前進<span class="hint">km（前方に配置したレーダー艦など）</span></label><input id="oFwd" type="number" step="any" value="0"></div>
+      <div class="row"><label>横方向へずらす<span class="hint">km（飛行経路から横に離れる）</span></label><input id="oLat" type="number" step="any" value="0"></div>
+      <p class="small">警戒時間は常に「着弾点（守りたい場所）への着弾まで」で計算します。空対空・地対空ミサイルでは、狙われているのが見張る側自身なので、この設定は使いません。</p>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">3</span>天候・時間帯</h2>
+    <div class="row"><label>天候</label><select id="wx"></select></div>
+    <div class="row"><label>時間帯（明るさ）</label><select id="lightSel">
+      <option value="day">昼</option><option value="twi">薄明（日の出・日没前後）</option><option value="moon">夜（月明かり）</option><option value="night">夜（星明かりのみ）</option></select></div>
+    <details class="advanced"><summary>詳細：気象の数値</summary>
+      <div class="row"><label>気温（地上）<span class="hint">℃</span></label><input id="eT" type="number" step="1" value="15"></div>
+      <div class="row"><label>湿度<span class="hint">%</span></label><input id="eRH" type="number" min="1" max="100" step="1" value="60"></div>
+      <div class="row"><label>もやの視程<span class="hint">km（雨を除いた見通し）</span></label><input id="eV" type="number" min="0.05" step="any" value="30"></div>
+      <div class="row"><label>降雨強度<span class="hint">mm/h</span></label><input id="eRain" type="number" min="0" step="any" value="0"></div>
+      <div class="row"><label>雨域の広さ<span class="hint">km（経路のうち雨の区間の上限）</span></label><input id="eCell" type="number" min="1" step="any" value="30"></div>
+      <div class="row"><label>雲底の高さ<span class="hint">m（空欄＝厚い雲なし）</span></label><input id="eCloud" type="number" min="0" step="any" placeholder="なし"></div>
+      <div class="derived" id="envDerived"></div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">4</span>使うセンサー</h2>
+    <div class="sens" id="sb_radar" style="--c:var(--s-radar)"><div class="head"><input type="checkbox" id="en_radar" checked>📡 レーダー<select id="ps_radar"></select></div>
+      <details class="advanced"><summary>詳細：レーダーの性能</summary>
+        <div class="row"><label>周波数<span class="hint">GHz</span></label><input id="r_f" type="number" step="any"></div>
+        <div class="row"><label>送信尖頭電力<span class="hint">kW</span></label><input id="r_pt" type="number" step="any"></div>
+        <div class="row"><label>アンテナ利得<span class="hint">dBi（送受同じ）</span></label><input id="r_g" type="number" step="any"></div>
+        <div class="row"><label>受信帯域幅<span class="hint">MHz（≒1/パルス幅）</span></label><input id="r_b" type="number" step="any"></div>
+        <div class="row"><label>雑音指数<span class="hint">dB</span></label><input id="r_nf" type="number" step="any"></div>
+        <div class="row"><label>システム損失<span class="hint">dB</span></label><input id="r_l" type="number" step="any"></div>
+        <div class="row"><label>積分パルス数<span class="hint">目標に当たる回数</span></label><input id="r_n" type="number" min="1" step="1"></div>
+        <div class="row"><label>クラッタ抑圧（改善係数）<span class="hint">dB（ドップラー処理で海面・地面の反射を抑える量）</span></label><input id="r_imp" type="number" step="any"></div>
+        <div class="row"><label>見られる仰角の上限<span class="hint">度（これより真上は見えない）</span></label><input id="r_el" type="number" min="1" max="90" step="1"></div>
+      </details></div>
+    <div class="sens" id="sb_ir" style="--c:var(--s-ir)"><div class="head"><input type="checkbox" id="en_ir" checked>🌡️ 赤外線<select id="ps_ir"></select></div>
+      <details class="advanced"><summary>詳細：赤外線センサーの性能</summary>
+        <div class="row"><label>波長帯</label><select id="i_band"><option value="mw">中赤外 MWIR（3〜5 µm）</option><option value="lw">遠赤外 LWIR（8〜12 µm）</option></select></div>
+        <div class="row"><label>雑音等価放射照度 NEI<span class="hint">W/cm²（小さいほど高感度）</span></label><input id="i_nei" type="number" step="any"></div>
+      </details></div>
+    <div class="sens" id="sb_vis" style="--c:var(--s-vis)"><div class="head"><input type="checkbox" id="en_vis" checked>👁️ 目視<select id="ps_vis"></select></div>
+      <details class="advanced"><summary>詳細：目・双眼鏡</summary>
+        <div class="row"><label>倍率<span class="hint">肉眼＝1</span></label><input id="v_mag" type="number" min="1" step="any"></div>
+        <div class="row"><label>対物レンズ径<span class="hint">mm（肉眼は0）</span></label><input id="v_d" type="number" min="0" step="any"></div>
+        <div class="row"><label>捜索の難しさ（視野係数）<span class="hint">1＝方向を知っている／3〜5＝広い空を捜す</span></label><input id="v_ff" type="number" min="1" step="any"></div>
+      </details></div>
+    <div class="sens" id="sb_esm" style="--c:var(--s-esm)"><div class="head"><input type="checkbox" id="en_esm" checked>📻 電波傍受<select id="ps_esm"></select></div>
+      <details class="advanced"><summary>詳細：受信機</summary>
+        <div class="row"><label>受信感度<span class="hint">dBm（小さいほど高感度）</span></label><input id="e_smin" type="number" step="any"></div>
+        <div class="row"><label>受信アンテナ利得<span class="hint">dBi</span></label><input id="e_gr" type="number" step="any"></div>
+      </details></div>
+    <div class="sens" id="sb_sat" style="--c:var(--s-sat)"><div class="head"><input type="checkbox" id="en_sat" checked>🛰️ 早期警戒衛星<select id="ps_sat"></select></div>
+      <details class="advanced"><summary>詳細：衛星による発射探知</summary>
+        <div class="row"><label>見えるようになる高さ<span class="hint">m（噴射炎が雲・水蒸気の層より上に出る高さ）</span></label><input id="s_hv" type="number" min="0" step="any"></div>
+        <div class="row"><label>探知・通報までの遅れ<span class="hint">秒（処理・確認・伝達）</span></label><input id="s_dl" type="number" min="0" step="any"></div>
+      </details></div>
+    <div class="row"><label>必要な反応時間<span class="hint">秒：探知してから迎撃・回避・避難を始めるまでに要する時間（目安として入力）</span></label><input id="dReact" type="number" min="0" step="1" value="30"></div>
+    <details class="advanced"><summary>詳細：探知の基準（全センサー共通）</summary>
+      <div class="row"><label>探知確率 Pd<span class="hint">0.1〜0.99（既定0.5）</span></label><input id="dPd" type="number" min="0.1" max="0.99" step="0.05" value="0.5"></div>
+      <div class="row"><label>誤警報確率 Pfa<span class="hint">レーダー・赤外線の判定基準</span></label><input id="dPfa" type="number" min="1e-10" max="1e-2" step="any" value="1e-6"></div>
+    </details>
+  </div>
+</div>
+
+<div>
+  <div class="hero">
+    <div class="tile main"><div class="lab">最初に見つけるセンサー</div><div class="val s" id="hBest">—</div><div class="sub" id="hBestSub"></div></div>
+    <div class="tile"><div class="lab">警戒時間（探知から着弾まで）</div><div class="val" id="hWarn">—</div><div class="sub" id="hWarnSub"></div></div>
+    <div class="tile"><div class="lab">飛翔時間（発射から着弾まで）</div><div class="val" id="hFlight">—</div><div class="sub" id="hFlightSub"></div></div>
+    <div class="tile"><div class="lab">反応に使える余裕</div><div class="val" id="hMargin">—</div><div class="sub" id="hMarginSub"></div></div>
+  </div>
+  <ul class="msgs" id="msgs"></ul>
+  <div class="panel">
+    <h2>横から見た飛翔経路と、各センサーが最初に見つける位置</h2>
+    <div class="legend" id="sideLeg"></div>
+    <div class="chartbox"><canvas id="cvSide" height="330"></canvas><div class="tooltip" id="ttSide"></div></div>
+    <p class="small">左が発射地点、右端の0が着弾点（守りたい場所）です。灰色の部分は、地球の丸みのためにセンサーから<b>電波でも見えない</b>領域（水平線の下）。●が各センサーで最初に探知する位置です。高さは縦に大きく引き伸ばしています。</p>
+  </div>
+  <div class="panel">
+    <h2>時間の流れ：いつからいつまで見えているか</h2>
+    <div class="chartbox"><canvas id="cvTime" height="300"></canvas><div class="tooltip" id="ttTime"></div></div>
+    <p class="small">横軸は着弾までの残り時間（右端＝着弾）。上の線はミサイルの高度、下の色の帯はそのセンサーで探知できている時間です。赤い点線より左で見つけないと、必要な反応時間が足りません。</p>
+  </div>
+  <div class="panel">
+    <h2>センサー別の結果</h2>
+    <table id="resTable"></table>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ② 比較 ===================== -->
+<section class="tab" id="tab-compare">
+  <div class="panel">
+    <h2>ミサイルの種類ごとの警戒時間 <span class="seg" id="cmpPlatSeg" style="margin-left:auto"><button data-v="typ" class="active">各ミサイルの典型的な状況</button><button data-v="cur">いまの見張る側で統一</button></span></h2>
+    <p class="small">各ミサイルの標準の距離・飛び方で計算します。天候・時間帯・探知の基準は①の設定を使います。「典型的な状況」では、対艦ミサイル＝艦艇、巡航・弾道ミサイル＝地上（弾道ミサイルには大型レーダー）、空対空＝戦闘機が見張ります。行をクリックすると①でそのミサイルを選びます。</p>
+    <table id="cmpType"></table>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>センサーの高さを変えると？（いまのミサイル）</h2>
+      <div class="legend" id="hLeg"></div>
+      <div class="chartbox"><canvas id="cvHeight" height="300"></canvas><div class="tooltip" id="ttHeight"></div></div>
+      <p class="small">低空を飛ぶミサイルほど、センサーを高い場所（マスト・山の上・航空機）に置く効果が大きくなります。</p>
+    </div>
+    <div class="panel">
+      <h2>発射地点までの距離を変えると？（いまのミサイル）</h2>
+      <div class="legend" id="rLeg"></div>
+      <div class="chartbox"><canvas id="cvRange" height="300"></canvas><div class="tooltip" id="ttRange"></div></div>
+      <p class="small">点線は飛翔時間（発射から着弾まで）、実線は各センサーの警戒時間です。</p>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>飛び方による違い（いまのミサイル）</h2>
+      <table id="cmpProf"></table>
+    </div>
+    <div class="panel">
+      <h2>天候・時間帯による違い（いまのミサイル）</h2>
+      <table id="cmpWx"></table>
+      <p class="small">レーダー・電波傍受は天候にほぼ影響されず、赤外線と目視は霧・雨・雲で大きく縮みます。衛星は厚い雲の上に噴射炎が出るまで見えません。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ③ 解説 ===================== -->
+<section class="tab" id="tab-learn"><div class="doc">
+<h2>ミサイルの探知は「いつ見つけるか」の勝負</h2>
+<p>航空機や艦艇の探知では「何km先で見つけるか」が大切でした。ミサイルはとても速く、見つけてから当たるまでの時間がわずかしかありません。そこでこのツールでは、ミサイルの<b>飛び方（飛翔経路）を時間の流れに沿って計算</b>し、各センサーが<b>いつ</b>最初に見つけるか、そして<b>着弾まで何秒・何分残っているか（警戒時間）</b>を求めます。</p>
+<figure><svg viewBox="0 0 900 300" role="img" aria-label="ミサイルの種類と飛び方">
+ <rect x="0" y="262" width="900" height="38" fill="#7fb3d5" opacity=".35"/>
+ <path d="M60,262 C200,-30 520,-30 660,262" fill="none" stroke="#8b5cf6" stroke-width="3"/>
+ <text x="360" y="108" text-anchor="middle" fill="#8b5cf6" font-size="13" font-weight="700">弾道ミサイル：宇宙まで上がり、真上近くから落ちてくる</text>
+ <path d="M60,262 C110,150 170,140 230,140 L560,175 C620,185 650,220 690,262" fill="none" stroke="#e07a1f" stroke-width="3"/>
+ <text x="400" y="200" text-anchor="middle" fill="#e07a1f" font-size="13" font-weight="700">極超音速滑空体：大気の上のほう（数十km）を滑空</text>
+ <path d="M60,262 Q80,250 120,250 L770,252 L800,258" fill="none" stroke="#257de0" stroke-width="3"/>
+ <text x="430" y="243" text-anchor="middle" fill="#257de0" font-size="13" font-weight="700">巡航ミサイル・対艦ミサイル：海面・地面すれすれを飛ぶ</text>
+ <g transform="translate(820,256)"><path d="M-30,0 L30,0 L22,10 L-24,10Z" fill="#555"/><rect x="-6" y="-16" width="10" height="16" fill="#555"/></g>
+ <text x="820" y="290" text-anchor="middle" class="svgt" font-size="12">守りたい場所</text>
+ <text x="60" y="290" text-anchor="middle" class="svgt" font-size="12">発射地点</text>
+</svg><figcaption>図1　ミサイルの代表的な飛び方（高さは大きく誇張）。高く飛ぶものは遠くから見えるが速い。低く飛ぶものは遅いが、水平線の陰に隠れて直前まで見えない。</figcaption></figure>
+<table><tr><th>種類</th><th>飛び方</th><th>速さ</th><th>見つけにくさの理由</th></tr>
+<tr><td>🚀 亜音速対艦ミサイル</td><td>海面上数〜20 m</td><td>音速の0.8〜0.9倍</td><td>水平線の下に隠れる。海面の反射に紛れる</td></tr>
+<tr><td>☄️ 超音速対艦ミサイル</td><td>低空、または高空から急降下</td><td>音速の2〜3倍</td><td>見つけてからの時間がとても短い</td></tr>
+<tr><td>🛩️ 対地巡航ミサイル</td><td>地形に沿って数十m</td><td>音速の0.7倍程度</td><td>山や谷の陰、小さなRCS、電波を出さない</td></tr>
+<tr><td>🎯 弾道ミサイル</td><td>宇宙まで上がる放物線</td><td>落下時は音速の数倍〜十倍以上</td><td>弾頭が小さく速い。真上から落ちてくる</td></tr>
+<tr><td>⚡ 極超音速滑空体</td><td>高度数十kmを滑空</td><td>音速の5倍以上</td><td>弾道ミサイルより低く、水平線に隠れる時間が長い。進路を変えられる</td></tr>
+<tr><td>💥 空対空・地対空ミサイル</td><td>自分の航空機へまっすぐ</td><td>音速の3〜4倍</td><td>数秒で燃え尽きた後は熱が少ない。数十秒で到達</td></tr></table>
+
+<h2>低空を飛ぶミサイルと水平線</h2>
+<p>地球は丸いので、海面すれすれを飛ぶミサイルは、遠くでは水平線の向こうに隠れます。電波でも光でも、見通せる距離はセンサーの高さ h₁ と目標の高さ h₂ で決まります。</p>
+<div class="eq">R ≈ 4.12 (√h₁ + √h₂) km　（電波、h は m）</div>
+<figure><svg viewBox="0 0 900 260" role="img" aria-label="シースキマーと水平線">
+ <path d="M0,260 Q450,150 900,260" fill="#7fb3d5" opacity=".45"/>
+ <g transform="translate(110,228)"><path d="M-40,0 L40,0 L30,14 L-30,14Z" fill="#555"/><rect x="-4" y="-38" width="8" height="38" fill="#555"/><circle cx="0" cy="-40" r="5" fill="var(--s-radar)"/></g>
+ <line x1="110" y1="188" x2="890" y2="96" stroke="var(--s-radar)" stroke-width="2" stroke-dasharray="6 4"/>
+ <text x="560" y="118" class="svgs" font-size="13" transform="rotate(-6.7 560 118)">レーダーの見通し線（水平線に接する）</text>
+ <g transform="translate(780,192)"><path d="M-22,0 L18,-3 L24,0 L18,3Z" fill="#c44"/></g><text x="780" y="214" text-anchor="middle" fill="#c44" font-size="13">シースキマー：まだ見えない</text>
+ <g transform="translate(380,180)"><path d="M-22,0 L18,-3 L24,0 L18,3Z" fill="#c44"/></g><text x="380" y="204" text-anchor="middle" fill="#c44" font-size="13">ここまで来て初めて見える</text>
+ <text x="110" y="256" text-anchor="middle" class="svgt" font-size="12">艦艇（レーダー高 25 m）</text>
+ <g transform="translate(250,40)"><path d="M-30,0 L22,-4 L30,0 L22,4Z" fill="#7a8899"/><path d="M-4,-3 L-14,-22 L-6,-22 L8,-3Z M-4,3 L-14,22 L-6,22 L8,3Z" fill="#7a8899"/></g>
+ <line x1="250" y1="40" x2="780" y2="190" stroke="var(--s-vis)" stroke-width="2"/>
+ <text x="560" y="64" fill="var(--s-vis)" font-size="13">早期警戒機（高度 9,000 m）からは遠くまで見える</text>
+</svg><figcaption>図2　高さ 25 m のレーダーと、高さ 10 m を飛ぶミサイルの見通し距離は約 34 km。音速の0.85倍なら約2分、音速の2.5倍なら約45秒で着弾します。空の上のレーダー（早期警戒機）なら見通しは 400 km近くに広がります。</figcaption></figure>
+
+<h2>海面の反射（マルチパス）と海面クラッタ</h2>
+<p>低空の目標には、まっすぐ届く電波と、<b>海面で反射して届く電波</b>の2つがあります。目標がとても低いと、2つの電波が<b>ほぼ逆の位相で打ち消し合い</b>、受信電力は距離の4乗どころか<b>8乗</b>で弱くなります。さらに、レーダーは海面からの反射（<b>海面クラッタ</b>）の中から小さなミサイルを見分けなければなりません。ミサイルが動いていることを利用した<b>ドップラー処理</b>で、海面の反射を抑えます。</p>
+<figure><svg viewBox="0 0 900 220" role="img" aria-label="マルチパス">
+ <rect x="0" y="170" width="900" height="50" fill="#7fb3d5" opacity=".45"/>
+ <g transform="translate(90,130)"><rect x="-4" y="0" width="8" height="40" fill="#555"/><circle cx="0" cy="0" r="6" fill="var(--s-radar)"/></g>
+ <g transform="translate(800,150)"><path d="M-22,0 L18,-3 L24,0 L18,3Z" fill="#c44"/></g>
+ <line x1="96" y1="130" x2="778" y2="150" stroke="var(--s-radar)" stroke-width="2.5"/>
+ <polyline points="96,132 520,170 778,152" fill="none" stroke="var(--s-radar)" stroke-width="2" stroke-dasharray="6 4"/>
+ <text x="430" y="125" text-anchor="middle" fill="var(--s-radar)" font-size="13" font-weight="700">直接届く電波</text>
+ <text x="520" y="200" text-anchor="middle" fill="var(--s-radar)" font-size="13">海面で反射した電波（上下が反転）</text>
+ <text x="450" y="30" text-anchor="middle" class="svgt" font-size="14">2つの電波の道のりの差がほとんどない → 打ち消し合って弱くなる</text>
+ <text x="450" y="52" text-anchor="middle" class="svgs" font-size="12">高い周波数（波長が短い）ほど、またセンサーが高いほど影響は小さくなる</text>
+</svg><figcaption>図3　低空目標のマルチパス。このツールでは、直接波と反射波の干渉（反射係数は波の高さで変化）と、海面クラッタ（ドップラー処理による抑圧量を設定可能）を計算に含めています。</figcaption></figure>
+
+<h2>弾道ミサイル：3つの段階と、それぞれの見張り役</h2>
+<p>弾道ミサイルの飛行は、ロケットが燃えている<b>発射・加速段階（ブースト段階）</b>、宇宙空間を慣性で飛ぶ<b>中間段階</b>、大気に再突入して落ちてくる<b>終末段階</b>に分けられます。段階ごとに得意なセンサーが変わります。</p>
+<figure><svg viewBox="0 0 900 330" role="img" aria-label="弾道ミサイルの3段階">
+ <rect x="0" y="290" width="900" height="40" fill="#8fbf7a" opacity=".35"/>
+ <path d="M80,290 C110,200 140,150 200,110" fill="none" stroke="var(--s-ir)" stroke-width="5"/>
+ <path d="M200,110 C330,20 560,20 690,130" fill="none" stroke="var(--traj)" stroke-width="3"/>
+ <path d="M690,130 C740,180 770,240 790,290" fill="none" stroke="#c44" stroke-width="3"/>
+ <text x="110" y="180" fill="var(--s-ir)" font-size="13" font-weight="700">① 発射・加速</text><text x="110" y="198" class="svgs" font-size="12">巨大な噴射炎</text>
+ <text x="440" y="100" text-anchor="middle" class="svgt" font-size="13" font-weight="700">② 中間段階（慣性飛行）</text><text x="440" y="118" text-anchor="middle" class="svgs" font-size="12">小さな弾頭が慣性で飛ぶ（長い時間）</text>
+ <text x="800" y="170" fill="#c44" font-size="13" font-weight="700">③ 終末段階</text><text x="800" y="188" class="svgs" font-size="12">大気に再突入</text><text x="800" y="204" class="svgs" font-size="12">高速・急角度</text>
+ <g transform="translate(140,20)"><rect x="-14" y="-8" width="28" height="16" fill="#8b5cf6"/><rect x="-40" y="-4" width="22" height="8" fill="#8b5cf6" opacity=".6"/><rect x="18" y="-4" width="22" height="8" fill="#8b5cf6" opacity=".6"/></g>
+ <line x1="140" y1="30" x2="110" y2="230" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="4 4"/>
+ <text x="170" y="24" fill="#8b5cf6" font-size="12">🛰️ 早期警戒衛星：噴射炎の熱で発射を探知</text>
+ <g transform="translate(830,280)"><rect x="-14" y="-24" width="28" height="24" fill="#555"/><path d="M-24,-26 L24,-26 L0,-46Z" fill="var(--s-radar)"/></g>
+ <path d="M830,240 C700,150 520,120 420,40" fill="none" stroke="var(--s-radar)" stroke-width="1.5" stroke-dasharray="6 4"/>
+ <text x="860" y="320" text-anchor="end" fill="var(--s-radar)" font-size="12">📡 地上の大型レーダー：水平線の上に出た弾頭を追尾</text>
+</svg><figcaption>図4　弾道ミサイルの3段階。衛星は噴射炎で「発射した」ことを早く知らせ、レーダーは弾頭が水平線の上に出てから正確な位置を追いかけます。中間段階が長いので、弾道ミサイルは種類の割に警戒時間を長く取れることが多い一方、弾頭は小さく速く、ほぼ真上から落ちてきます。</figcaption></figure>
+<p>このツールの弾道計算では、ロケットの燃焼を簡単なモデルで表し、燃焼終了後は<b>地球の引力（距離の2乗に反比例）だけを受けて飛ぶ</b>として数値計算しています。高く打ち上げる<b>ロフテッド軌道</b>は落下速度が大きく角度も急に、低く打つ<b>ディプレスト軌道</b>は飛翔時間が短く、レーダーに映る時間も短くなります。</p>
+
+<h2>極超音速滑空体：低く・速く・長く隠れる</h2>
+<p>極超音速滑空体は、ロケットで打ち上げられた後、大気の上のほう（高度数十km）をグライダーのように滑空します。弾道ミサイルの中間段階（数百km）よりずっと低いので、<b>地上のレーダーからは長い間水平線の下</b>に隠れます。一方、打ち上げのロケットの噴射炎は衛星から見え、また空気との摩擦で機体が非常に熱くなるため、宇宙や高い場所からの赤外線による監視が重要になると考えられています。</p>
+<figure><svg viewBox="0 0 900 230" role="img" aria-label="滑空体と弾道ミサイルの見え方の違い">
+ <path d="M0,230 Q450,160 900,230" fill="#8fbf7a" opacity=".4"/>
+ <path d="M60,215 C200,-40 560,-40 720,190" fill="none" stroke="#8b5cf6" stroke-width="2.5"/>
+ <path d="M60,215 C100,120 170,110 230,110 L600,150 C660,160 690,180 720,190" fill="none" stroke="#e07a1f" stroke-width="2.5"/>
+ <g transform="translate(760,190)"><rect x="-10" y="-20" width="20" height="20" fill="#555"/></g>
+ <line x1="760" y1="170" x2="120" y2="70" stroke="var(--s-radar)" stroke-width="1.5" stroke-dasharray="6 4"/>
+ <text x="300" y="60" fill="var(--s-radar)" font-size="12" transform="rotate(8.9 300 60)">レーダーの見通し線</text>
+ <text x="400" y="75" text-anchor="middle" fill="#8b5cf6" font-size="13">弾道ミサイル：早くから見通し線の上に出る</text>
+ <text x="330" y="190" fill="#e07a1f" font-size="13">滑空体：見通し線の下を長く飛ぶ</text>
+</svg><figcaption>図5　同じ距離から撃たれた場合の見え方の違い（模式図）。②の比較タブで、弾道ミサイルと滑空体の警戒時間を比べてみてください。</figcaption></figure>
+
+<h2>赤外線：噴射炎と空力加熱</h2>
+<p>ミサイルの赤外線の源は、主に<b>①ロケットやジェットの噴射炎（プルーム）</b>と<b>②空気との摩擦・圧縮で熱くなった機体（空力加熱）</b>です。ロケットの噴射炎は非常に明るい（弾道ミサイルでは数万〜数十万 W/sr）ので、宇宙の衛星からも見えますが、燃えているのは数秒〜数分だけです。燃え尽きた後は、速いミサイルほど機体が熱くなります。機体表面の温度の目安は次の式です。</p>
+<div class="eq">T<sub>s</sub> ≈ T<sub>a</sub> (1 + 0.2 r M²)　（M：マッハ数、r ≈ 0.85）</div>
+<figure><svg viewBox="0 0 900 230" role="img" aria-label="マッハ数と表面温度">
+ <g font-size="12">
+ <line x1="80" y1="190" x2="860" y2="190" stroke="currentColor"/><line x1="80" y1="190" x2="80" y2="20" stroke="currentColor"/>
+ <text x="470" y="222" text-anchor="middle" class="svgt">マッハ数</text>
+ <text x="30" y="105" class="svgt" transform="rotate(-90 30 105)" text-anchor="middle">表面温度（℃）</text>
+ <g class="svgs"><text x="80" y="206" text-anchor="middle">0</text><text x="236" y="206" text-anchor="middle">1</text><text x="392" y="206" text-anchor="middle">2</text><text x="548" y="206" text-anchor="middle">3</text><text x="704" y="206" text-anchor="middle">4</text><text x="860" y="206" text-anchor="middle">5</text>
+ <text x="72" y="190" text-anchor="end">0</text><text x="72" y="138" text-anchor="end">200</text><text x="72" y="86" text-anchor="end">400</text><text x="72" y="34" text-anchor="end">600</text></g>
+ <path d="M80,190 L158,183 L236,173 L314,157 L392,135 L470,107 L548,71 L626,30" fill="none" stroke="var(--s-ir)" stroke-width="3"/>
+ <circle cx="213" cy="177" r="5" fill="var(--s-radar)"/><text x="220" y="168" class="svgt">亜音速対艦（約 0.85）</text>
+ <circle cx="470" cy="107" r="5" fill="var(--s-radar)"/><text x="478" y="100" class="svgt">超音速対艦（約 2.5）</text>
+ <text x="640" y="40" class="svgt">マッハ 4.5 以上では 1,000 ℃ を超える</text>
+ </g>
+</svg><figcaption>図6　海面近く（気温15 ℃）を飛ぶ場合の表面温度の目安。超音速ミサイルは機体そのものが赤外線で明るく見えます。高空では空気が薄くなるので加熱は弱まります（このツールでは高度30 km以上で弱める補正）。</figcaption></figure>
+
+<h2>電波傍受：ミサイルのレーダー（シーカー）を聞く</h2>
+<p>多くの対艦ミサイルや一部の空対空ミサイルは、終末段階で<b>自分のレーダー（アクティブ・レーダー・シーカー）</b>を作動させて目標を捜します。電波は片道で届くので、作動した瞬間から電波傍受装置で気づくことができ、ミサイルの種類の推定にも使えます。ただし作動するのは着弾の直前（このツールでは残り15〜30 km）なので、警戒時間は数十秒程度です。</p>
+
+<h2>警戒時間と反応時間</h2>
+<p>探知しても、すぐに対処できるわけではありません。目標を確かめ（識別）、追尾し、迎撃や回避・避難を決めて実行するまでに時間がかかります。このツールでは、それを「必要な反応時間」として入力し、<b>警戒時間 − 反応時間 ＝ 余裕</b>として表示します。</p>
+<figure><svg viewBox="0 0 900 170" role="img" aria-label="警戒時間の内訳">
+ <g font-size="13">
+ <rect x="60" y="60" width="780" height="34" fill="var(--surface-2)" stroke="var(--border)"/>
+ <rect x="60" y="60" width="200" height="34" fill="var(--text-secondary)" opacity=".35"/><text x="160" y="82" text-anchor="middle" class="svgt">まだ見えない</text>
+ <rect x="260" y="60" width="380" height="34" fill="var(--s-radar)" opacity=".85"/><text x="450" y="82" text-anchor="middle" fill="#fff">余裕（迎撃・回避に使える時間）</text>
+ <rect x="640" y="60" width="200" height="34" fill="var(--bad)" opacity=".85"/><text x="740" y="82" text-anchor="middle" fill="#fff">必要な反応時間</text>
+ <text x="60" y="48" class="svgs">発射</text><text x="260" y="48" text-anchor="middle" class="svgt" font-weight="700">▼ 探知</text><text x="840" y="48" text-anchor="end" class="svgt" font-weight="700">着弾 ▼</text>
+ <path d="M260,110 L840,110" stroke="currentColor" marker-end="url(#ar2)"/><text x="550" y="130" text-anchor="middle" class="svgt">警戒時間</text>
+ <defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="currentColor"/></marker></defs>
+ </g>
+</svg><figcaption>図7　警戒時間の考え方。早く見つける（探知を左へ）か、反応を速くする（赤を短く）ほど余裕が増えます。</figcaption></figure>
+
+<h2>組み合わせて見張る</h2>
+<p>低く飛ぶミサイルには<b>高い場所のセンサー</b>（早期警戒機、マストの高いレーダー）、弾道ミサイルには<b>宇宙の衛星と大型レーダー</b>、終末段階の識別には<b>電波傍受と赤外線</b>、というように、ミサイルの種類と段階ごとに得意なセンサーを組み合わせることで、警戒時間を少しでも長くします。①の「時間の流れ」の図で、どのセンサーがどの時間を担当しているかを見比べてみてください。</p>
+<div class="callout">このツールの値は、教科書に載っている一般的な式と公開文献の概数による<b>学習用の目安</b>です。実在のミサイルやセンサーの性能・運用を示すものではありません。</div>
+</div></section>
+
+<!-- ===================== ④ 計算式 ===================== -->
+<section class="tab" id="tab-ref"><div class="doc">
+<h2>計算の流れ</h2>
+<ol>
+<li>ミサイルの種類・距離・飛び方から<b>飛翔経路</b>（時刻 t ごとの位置・高度・速度・進行方向・燃焼の有無）を計算する。</li>
+<li>経路を時間で500等分し、各時刻で、センサーから見た<b>斜距離・仰角・見通しの有無・ミサイルの向き</b>を求める。</li>
+<li>向きと飛行段階に応じた目標の特性（RCS・赤外線・見かけの大きさ・電波）を求め、センサーごとに<b>探知の余裕（マージン）</b>を計算する。</li>
+<li>余裕が初めて0以上になった時刻を<b>探知時刻</b>、着弾時刻との差を<b>警戒時間</b>とする。</li>
+</ol>
+
+<h3>1. 飛翔経路</h3>
+<p><b>巡航・対艦ミサイル</b>：地表に沿った距離 x ごとに高度を与える。発射後2 kmで巡航高度へ上昇、残り10 kmから終末高度へ降下（対艦）。ポップアップは残り8〜4 kmで高度600 mまで上昇してから急降下。高高度巡航は上昇後に一定高度（超音速対艦 14 km）、残り60〜30 kmで低空へ降下。速度はマッハ数×その高度の音速 a = 20.05√T。最初はブースターで一定加速（燃焼 3〜5 秒）。</p>
+<p><b>弾道ミサイル</b>：燃焼時間 t<sub>b</sub> の間は v(t) = v<sub>bo</sub>(t/t<sub>b</sub>)<sup>1.5</sup>、経路角は垂直から燃焼終了時の値 γ<sub>bo</sub> へ徐々に傾ける。燃焼終了後は空気抵抗を無視し、中心力場の運動方程式を4次のルンゲ＝クッタ法（0.5秒刻み）で解く。</p>
+<div class="eq">r̈ − r θ̇² = −μ/r²，　r θ̈ + 2 ṙ θ̇ = 0　（μ = 3.986×10¹⁴ m³/s²）</div>
+<p>γ<sub>bo</sub> は最小エネルギー軌道の近似 γ = (90° − ψ/2)/2（ψ：地心角＝射程/地球半径）、ロフテッドは +22°、ディプレストは −15°。v<sub>bo</sub> は着弾点が指定距離になるよう二分法で求める。地球の自転は無視。</p>
+<p><b>極超音速滑空体</b>：発射から150 kmで高度70 km・秒速2.7 kmに達し、300 kmまでに高度45 kmへ降下、その後高度30 kmまで直線的に下がりながら滑空（速度は秒速1.8 kmまで減少）、残り80 kmで急降下（着弾時 秒速1.0 km）。公開文献の概念図をもとにした模式的な経路です。</p>
+<p><b>空対空・地対空ミサイル</b>：発射点から見張る側（自機）へ向かう直線に、距離の8%（最大6 km）の山なりを加えた経路。燃焼 5 秒で最大マッハ数へ加速、その後は v = v<sub>max</sub> e<sup>−(t−t<sub>b</sub>)/35s</sup>（下限マッハ1.3）で減速。</p>
+
+<h3>2. 幾何（地球の丸み）</h3>
+<p>センサーとミサイルの地表上の距離 d、地心角 φ = d/R<sub>E</sub>、地心からの距離 a = R<sub>E</sub> + h₁, b = R<sub>E</sub> + h₂ として：</p>
+<div class="eq">R = √(a² + b² − 2ab cos φ)，　仰角 ε = atan[(b cos φ − a)/(b sin φ)]</div>
+<p>見通し：d ≤ kR<sub>E</sub>[arccos(kR<sub>E</sub>/(kR<sub>E</sub>+h₁)) + arccos(kR<sub>E</sub>/(kR<sub>E</sub>+h₂))]。k = 4/3（電波）、7/6（光・赤外）。陸（起伏）では地形の陰を表すため、目標の高さから40 mを差し引いて判定する。</p>
+<p>ミサイルの向き角 θ：ミサイルの進行方向と、ミサイルから見たセンサーの方向とのなす角（0°＝正面、180°＝後方）。RCSは正面・側面・後方の値を sin²θ で対数補間、面積と噴射炎の強さは線形補間。</p>
+
+<h3>3. レーダー</h3>
+<div class="eq">SNR = <span class="frac"><span>P<sub>t</sub> G² λ² σ F⁴</span><span>(4π)³ R⁴ k T₀ F<sub>n</sub> B L</span></span> 10<sup>−2A/10</sup>，　SINR = (1/SNR + 1/SCR)<sup>−1</sup> ≥ SNR<sub>必要</sub></div>
+<p>必要SNRは Albersheim の式にスワーリング1型の揺らぎ損失を加えたもの（Barton の近似）。A：気体吸収（ITU-R P.676 の概数）＋降雨減衰（ITU-R P.838-3）。</p>
+<p><b>マルチパス</b>（伝搬係数 F）：平面大地の2波モデルに地球の丸みによる実効高さ h' = h − d²/(2kR<sub>E</sub>) を用いる。</p>
+<div class="eq">F² = 1 + ρ² − 2ρ cos(4π h₁' h₂' / λd)，　ρ = ρ₀ exp[−2(2π σ<sub>h</sub> sinψ / λ)²]</div>
+<p>ρ₀：海0.99・平地0.5・山地0.3、σ<sub>h</sub>：波高のrms（海況0〜6で0.01〜1.3 m）。第1ローブより上（位相 &gt; π）ではローブの平均値 (1+ρ²)² + 2ρ² に近づける。目標の仰角がビーム幅より大きいと反射波の影響を弱める。</p>
+<p><b>海面・地面クラッタ</b>：目標がビーム幅の1.5倍以内の低い仰角にあり、センサー自身の水平線より近い場合、同じ距離セルのクラッタ σ<sub>c</sub> = σ⁰ R θ<sub>B</sub> (c/2B) と比べる。σ⁰：海は −52 + 4×海況 + 10log₁₀(ψ/0.01) dB（低い入射角の概数）、陸は一定γモデル σ⁰ = γ sinψ（平地 −15 dB、山地 −10 dB）。SCR = σF⁴/σ<sub>c</sub> × 改善係数（ドップラー処理）。</p>
+<p><b>仰角の上限</b>：レーダーが見上げられる角度を超えると探知できない（真上の死角）。</p>
+
+<h3>4. 赤外線</h3>
+<div class="eq">I = ε A(θ) [L<sub>Δλ</sub>(T<sub>s</sub>) − L<sub>Δλ</sub>(T<sub>b</sub>)] + I<sub>噴射</sub>(θ)</div>
+<p>T<sub>s</sub> = T<sub>a</sub> + (T<sub>a</sub>(1 + 0.2·0.85·M²) − T<sub>a</sub>) f<sub>ρ</sub>、f<sub>ρ</sub> = exp[−(h − 30 km)/7 km]（30 km以上）、上限1,800 K。ε = 0.8、T<sub>b</sub>：背景の空（気温 − 20 K、下限190 K）。I<sub>噴射</sub>：ロケット燃焼中は噴射炎の値（LWIRは0.3倍）、ジェット巡航中はエンジン排気の値（LWIRは0.15倍）。</p>
+<div class="eq">SNR = <span class="frac"><span>I τ / R²</span><span>NEI · K<sub>clutter</sub></span></span> ≥ Φ⁻¹(1−P<sub>fa</sub>) + Φ⁻¹(P<sub>d</sub>)</div>
+<p>透過率 τ：エアロゾル（Kim のモデル）、分子吸収（帯域平均の簡易成長曲線）、雨。K<sub>clutter</sub>：澄んだ空1、雲2、水平線付近の低い目標3、見下ろし5。厚い雲の層を挟むと探知不可。</p>
+
+<h3>5. 目視</h3>
+<p>見かけのコントラスト C = C₀/[1 + K(e<sup>τ</sup> − 1)]（Duntley、空背景 K = 1、見下ろし K = 4）と、ブラックウェルの閾値コントラストの近似式 C<sub>t</sub> = 0.006(1+√(0.15/L))(1+α<sub>c</sub>/α)² を比較。ミサイル本体（C₀ = 0.5）、昼間のロケット燃焼中は噴煙（面積は種類ごとの概数、C₀ = 0.3）、夜間・薄明のロケット燃焼中は噴射炎を点光源としてアラードの法則 E = I e<sup>−τ</sup>/R² ≥ E<sub>t</sub>（夜 2×10⁻⁷ lx）で評価。双眼鏡は実効倍率 M<sup>0.7</sup>、集光比 (D/瞳孔)²×0.85。</p>
+
+<h3>6. 電波傍受（ESM）</h3>
+<div class="eq">P<sub>r</sub>[dBm] = 10log₁₀P<sub>t</sub>[mW] + G<sub>t</sub> + G<sub>r</sub> + 20log₁₀(λ/4πR) − A − 3 dB ≥ S<sub>min</sub></div>
+<p>シーカーは残り距離（対艦 20〜30 km、空対空 15 km）から作動し、見張る側を向いているとする。センサーが着弾点から1.5 km以上離れている場合はサイドローブ（−25 dB）で受信。巡航ミサイル・弾道ミサイルは電波を出さないものとする（電波高度計などは無視）。</p>
+
+<h3>7. 早期警戒衛星</h3>
+<p>静止軌道などの赤外線衛星は、ロケットの噴射炎が<b>雲や水蒸気の層より上に出た時点</b>で発射を捉えられるとし、さらに処理・確認・通報の遅れを加えた時刻を「探知」とする。見えるようになる高さ（既定10 km、厚い雲があれば雲底 + 1.5 km 以上）と遅れ（既定30秒）は利用者が変更できる。対象は大型ロケットを使う弾道ミサイル・滑空体のみ。</p>
+
+<h3>8. ミサイルの値（公開文献の概数）</h3>
+<table id="mslRefTable"></table>
+<p class="small">値は教科書や公開論文で議論される桁の目安を丸めたもので、特定の実在ミサイルの値ではありません。RCSは周波数・角度で何桁も変わり、噴射炎の強さは推進剤・高度・波長帯で大きく変わります。</p>
+
+<h2>主な前提・省略していること</h2>
+<ul>
+<li>空気抵抗：弾道ミサイル・滑空体の終末段階の減速は（滑空体の模式的な減速を除き）無視。実際の着弾速度はより遅く、飛翔時間はやや長くなります。</li>
+<li>探知は「余裕が0以上になった最初の時刻」。実際には捜索の間隔、追尾の確立、識別に追加の時間がかかります（反応時間に含めて考えてください）。</li>
+<li>ミサイルの回避機動、おとり（デコイ）、電子妨害、レーダーの捜索範囲・覆域の形は扱いません。</li>
+<li>地形の陰は「目標の高さから一定値を差し引く」簡単な扱いです。実際の地形では見え方が場所ごとに大きく変わります。</li>
+<li>大気は標準大気・高さとともに指数関数的に薄くなるモデル（エアロゾル1.2 km、水蒸気2 km、空気8 km）。</li>
+</ul>
+
+<h2>参考文献</h2>
+<ol>
+<li>M. I. Skolnik, <i>Introduction to Radar Systems</i>, 3rd ed., McGraw-Hill, 2001；<i>Radar Handbook</i>, 3rd ed., 2008（レーダー方程式、マルチパス、海面クラッタ）.</li>
+<li>D. K. Barton, <i>Radar Equations for Modern Radar</i>, Artech House, 2013；L. V. Blake, <i>Radar Range-Performance Analysis</i>, 1980（伝搬係数）.</li>
+<li>W. J. Albersheim, "A closed-form approximation to Robertson's detection characteristics," <i>Proc. IEEE</i>, 69(7), 1981.</li>
+<li>M. W. Long, <i>Radar Reflectivity of Land and Sea</i>, 3rd ed., Artech House, 2001（σ⁰の概数）.</li>
+<li>ITU-R P.838-3 (降雨減衰)；ITU-R P.676 (気体吸収)；ITU-R P.453 (k = 4/3).</li>
+<li>G. M. Siouris, <i>Missile Guidance and Control Systems</i>, Springer, 2004；P. Zarchan, <i>Tactical and Strategic Missile Guidance</i>, AIAA（弾道・迎撃の基礎）.</li>
+<li>F. J. Regan, S. M. Anandakrishnan, <i>Dynamics of Atmospheric Re-Entry</i>, AIAA, 1993（ケプラー運動と再突入）.</li>
+<li>D. Wright, L. Grego, L. Gronlund, <i>The Physics of Space Security</i>, American Academy of Arts and Sciences, 2005（弾道軌道・早期警戒衛星の基礎）.</li>
+<li>APS Study Group, "Report on Boost-Phase Intercept Systems for National Missile Defense," <i>Rev. Mod. Phys.</i> 76, S1, 2004（ブースト段階と噴射炎）.</li>
+<li>C. L. Tracy, D. Wright, "Modeling the Performance of Hypersonic Boost-Glide Missiles," <i>Science &amp; Global Security</i> 28(3), 2020（滑空体の経路と加熱）.</li>
+<li>R. E. Ball, <i>The Fundamentals of Aircraft Combat Survivability Analysis and Design</i>, 2nd ed., AIAA, 2003（ミサイル接近警報・シグネチャ）.</li>
+<li>R. D. Hudson, <i>Infrared System Engineering</i>, Wiley, 1969；S. P. Mahulikar et al., "Infrared signature studies of aerospace vehicles," <i>Prog. Aerospace Sci.</i> 43, 2007.</li>
+<li>I. I. Kim et al., <i>Proc. SPIE</i> 4214, 2001（エアロゾルの波長依存）；S. Q. Duntley, <i>JOSA</i> 38, 1948；H. R. Blackwell, <i>JOSA</i> 36, 1946.</li>
+<li>IALA Recommendation E-200-2（アラードの法則と夜間の閾値照度）.</li>
+<li>D. Adamy, <i>EW 101: A First Course in Electronic Warfare</i>, Artech House, 2001（片道の受信方程式）.</li>
+</ol>
+</div></section>
+</main>
+<footer>ミサイル探知ツール — 学習用の簡易モデルです。実在の装備の性能・運用を示すものではありません。</footer>
+<script>
+"use strict";
+/* ================= 汎用ヘルパー ================= */
+const $ = id => document.getElementById(id);
+const log10 = Math.log10, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const DEG = Math.PI / 180;
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x); if (a === 0) return "0";
+  if (a >= 1e6 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtKm(km) { if (!isFinite(km)) return "—"; if (km <= 0) return "0"; if (km < 1) return fmtNum(km * 1000, 3) + " m"; return fmtNum(km, 3) + " km"; }
+function fmtAlt(m) { if (!isFinite(m)) return "—"; if (m >= 10000) return fmtNum(m / 1000, 3) + " km"; return fmtNum(Math.max(0, m), 3) + " m"; }
+function fmtTime(s) { if (!isFinite(s) || s <= 0) return "—"; if (s < 100) return fmtNum(s, 2) + " 秒"; if (s < 5400) { const mm = Math.floor(s / 60), ss = Math.round(s - mm * 60); return ss === 60 ? (mm + 1) + " 分" : mm + " 分 " + ss + " 秒"; } return fmtNum(s / 3600, 2) + " 時間"; }
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+// 標準正規分布の逆関数（Acklam）
+function qnorm(p) {
+  p = clamp(p, 1e-15, 1 - 1e-15);
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.3577518672690, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  const pl = 0.02425; let q, r;
+  if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - pl) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  q = p - 0.5; r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+const smooth = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+
+/* ================= 定数・プリセット ================= */
+const RE = 6371;               // km
+const REm = 6371000, MU = 3.986004418e14;
+const K_RF = 4 / 3, K_OPT = 7 / 6;
+const SENS = [
+  { k: "radar", name: "レーダー", icon: "📡", c: "--s-radar" },
+  { k: "ir", name: "赤外線", icon: "🌡️", c: "--s-ir" },
+  { k: "vis", name: "目視", icon: "👁️", c: "--s-vis" },
+  { k: "esm", name: "電波傍受", icon: "📻", c: "--s-esm" },
+  { k: "sat", name: "早期警戒衛星", icon: "🛰️", c: "--s-sat" },
+];
+/* ミサイル：rcs/area/plume/jet は [正面, 側面, 後方]。rcs/area は [発射段階, 分離・燃焼後] */
+const MSL = {
+  ascm: { name: "亜音速対艦ミサイル", short: "亜音速対艦", em: "🚀", kind: "cruise", D: 100, Dmin: 10, Dmax: 300, mach: 0.85, hc: 20, ht: 5, plat: "ship", surf: "sea",
+    profiles: { lo: "低空巡航（シースキミング）", popup: "終末ポップアップ（急上昇→急降下）", mid: "中高度巡航→終末低空" }, prof: "lo",
+    rcs: [[0.1, 1, 0.3], [0.1, 1, 0.3]], area: [[0.15, 2.5, 0.15], [0.12, 2.0, 0.12]], boost: { tb: 3, I: [300, 2000, 4000] }, jet: [1, 8, 30], cd: 2e4, trail: 500,
+    seeker: { on: 20, f: 10, pt: 0.1, g: 25 }, desc: "ジェットエンジンで音速より少し遅く飛び、海面から数m〜20 mほどの低空を這うように進む（シースキマー）。水平線の下に隠れて近づくため、艦艇のレーダーからは直前まで見えにくい。最後に自分のレーダー（シーカー）を作動させて目標を捜す。" },
+  ssm: { name: "超音速対艦ミサイル", short: "超音速対艦", em: "☄️", kind: "cruise", D: 120, Dmin: 20, Dmax: 400, mach: 2.3, hc: 15, ht: 10, hiAlt: 14000, hiMach: 2.8, plat: "ship", surf: "sea",
+    profiles: { lo: "低空巡航（シースキミング）", hilo: "高高度巡航→終末低空" }, prof: "lo",
+    rcs: [[0.3, 3, 0.8], [0.3, 3, 0.8]], area: [[0.4, 6, 0.4], [0.35, 5, 0.35]], boost: { tb: 5, I: [500, 3000, 6000] }, jet: [20, 200, 1000], cd: 5e4, trail: 800,
+    seeker: { on: 30, f: 10, pt: 0.2, g: 25 }, desc: "ラムジェットなどで音速の2〜3倍で飛ぶ大型の対艦ミサイル。見つけてから着弾までの時間がとても短い。空気との摩擦で機体が熱くなり、赤外線では明るく見える。" },
+  lacm: { name: "対地巡航ミサイル", short: "巡航", em: "🛩️", kind: "cruise", D: 500, Dmin: 30, Dmax: 2000, mach: 0.7, hc: 50, ht: 50, plat: "ground", surf: "hill",
+    profiles: { lo: "地形に沿った低空飛行", mid: "中高度巡航→終末低空" }, prof: "lo",
+    rcs: [[0.05, 0.5, 0.1], [0.05, 0.5, 0.1]], area: [[0.25, 3, 0.25], [0.2, 2.5, 0.2]], boost: { tb: 4, I: [300, 2000, 4000] }, jet: [0.5, 5, 20], cd: 2e4, trail: 500,
+    seeker: null, desc: "小型のジェットエンジンで旅客機より遅い速度で長距離を飛び、山や谷に隠れながら地面すれすれ（数十m）を進む。電波を出さず、小さく、熱も少ないので見つけにくい。" },
+  srbm: { name: "短距離弾道ミサイル", short: "短距離弾道", em: "🎯", kind: "ballistic", D: 300, Dmin: 60, Dmax: 1000, tb: 60, sep: false, plat: "ground", surf: "land",
+    profiles: { me: "最小エネルギー軌道（標準）", loft: "ロフテッド軌道（高く打ち上げる）", dep: "ディプレスト軌道（低く速く）" }, prof: "me",
+    rcs: [[1, 10, 2], [0.3, 3, 1]], area: [[0.8, 12, 0.8], [0.6, 10, 0.6]], plume: [1e4, 5e4, 8e4], cd: 1e6, trail: 2e4,
+    seeker: null, desc: "ロケットで打ち上げ、放物線（楕円軌道の一部）を描いて落ちてくる。射程数百km、高さは数十〜百km程度。落下時は音速の数倍。発射時の大きな噴射炎は宇宙からも見える。" },
+  mrbm: { name: "準中距離・中距離弾道ミサイル", short: "中距離弾道", em: "🎆", kind: "ballistic", D: 1300, Dmin: 500, Dmax: 3500, tb: 110, sep: true, plat: "ground", surf: "land",
+    profiles: { me: "最小エネルギー軌道（標準）", loft: "ロフテッド軌道（高く打ち上げる）", dep: "ディプレスト軌道（低く速く）" }, prof: "me",
+    rcs: [[2, 20, 4], [0.02, 0.2, 0.05]], area: [[1.5, 25, 1.5], [0.5, 2.5, 0.5]], plume: [3e4, 1.5e5, 2.5e5], cd: 3e6, trail: 5e4,
+    seeker: null, desc: "射程1,000〜3,000 km級。宇宙空間（高度数百km）まで上がり、ロケットを切り離した小さな弾頭（再突入体）が秒速3〜4 kmで落ちてくる。弾頭は小さく、正面からのRCSはとても小さい。" },
+  hgv: { name: "極超音速滑空体", short: "滑空体", em: "⚡", kind: "hgv", D: 1500, Dmin: 400, Dmax: 3000, plat: "ground", surf: "land",
+    profiles: { std: "標準（高度40〜30 kmを滑空）" }, prof: "std",
+    rcs: [[2, 20, 4], [0.05, 0.5, 0.1]], area: [[1.5, 25, 1.5], [0.4, 4, 0.4]], plume: [3e4, 1.5e5, 2.5e5], cd: 3e6, trail: 5e4,
+    seeker: null, desc: "ロケットで打ち上げた後、グライダーのような弾頭が高度数十kmを音速の5倍以上で滑空しながら進む。弾道ミサイルより低い高さを飛ぶため、地上のレーダーの水平線の下に長く隠れる。空気との摩擦でとても熱くなる。" },
+  aam: { name: "空対空・地対空ミサイル（自機を狙う）", short: "対空", em: "💥", kind: "aam", D: 20, Dmin: 3, Dmax: 120, mach: 3.5, tb: 5, plat: "fighter", surf: "sea",
+    profiles: { air: "同じ高度の航空機から（空対空）", sam: "地上・海上から（地対空）" }, prof: "air",
+    rcs: [[0.01, 0.1, 0.02], [0.01, 0.1, 0.02]], area: [[0.03, 0.6, 0.03], [0.03, 0.6, 0.03]], plume: [500, 3000, 5000], cd: 1e4, trail: 300,
+    seeker: { on: 15, f: 10, pt: 0.1, g: 25 }, desc: "見張る側（自分の航空機）を狙って飛んでくるミサイル。ロケットは数秒しか燃えず、その後は惰性で飛ぶ。ロケットが燃えている間の熱や紫外線を捉える「ミサイル接近警報装置」が代表的な対策。" },
+};
+const PLAT = {
+  ship: { name: "艦艇", em: "🚢", h: 25, sens: { radar: "ship_s", ir: "irst", vis: "b7x50", esm: "esm_s", sat: "geo" } },
+  ground: { name: "地上", em: "🏠", h: 15, sens: { radar: "gnd", ir: "irst", vis: "eye", esm: "esm_s", sat: "geo" } },
+  aew: { name: "早期警戒機", em: "🛰️", h: 9000, sens: { radar: "aew", ir: "irst", vis: "eye", esm: "esm_s", sat: "geo" } },
+  fighter: { name: "戦闘機", em: "✈️", h: 6000, sens: { radar: "fcr", ir: "maws", vis: "eye", esm: "rwr", sat: "geo" } },
+};
+const RADAR_P = {
+  ship_s: { name: "艦載の対空レーダー（S帯・大型）", f: 3.3, pt: 500, g: 38, b: 1, nf: 3, l: 8, n: 16, imp: 40, el: 90 },
+  ship_x: { name: "低空・水上警戒レーダー（X帯）", f: 9.4, pt: 50, g: 32, b: 5, nf: 4, l: 6, n: 20, imp: 35, el: 30 },
+  gnd: { name: "地上の防空レーダー（C帯）", f: 5.5, pt: 500, g: 38, b: 1, nf: 3, l: 8, n: 16, imp: 40, el: 70 },
+  bmd: { name: "大型の弾道ミサイル警戒レーダー（L帯）", f: 1.3, pt: 10000, g: 47, b: 1, nf: 2, l: 8, n: 64, imp: 40, el: 90 },
+  aew: { name: "早期警戒機のレーダー（S帯）", f: 3, pt: 1000, g: 38, b: 1, nf: 3, l: 9, n: 10, imp: 45, el: 30 },
+  fcr: { name: "戦闘機の火器管制レーダー（X帯）", f: 10, pt: 10, g: 35, b: 0.1, nf: 3, l: 5, n: 512, imp: 50, el: 60 },
+};
+const IR_P = {
+  irst: { name: "赤外線捜索追尾装置 IRST（MWIR）", band: "mw", nei: 5e-14 },
+  irst_lw: { name: "IRST（LWIR）", band: "lw", nei: 1e-13 },
+  maws: { name: "ミサイル接近警報装置（広視野）", band: "mw", nei: 1e-11 },
+  cam: { name: "小型赤外線カメラ（LWIR）", band: "lw", nei: 2e-12 },
+};
+const VIS_P = {
+  eye: { name: "肉眼（広い空を捜す）", mag: 1, d: 0, ff: 3 },
+  b7x50: { name: "双眼鏡 7×50", mag: 7, d: 50, ff: 3 },
+  b15: { name: "大型双眼鏡 15×80", mag: 15, d: 80, ff: 3 },
+};
+const ESM_P = {
+  esm_s: { name: "高感度電波傍受装置", smin: -85, gr: 5 },
+  esm: { name: "電波傍受装置（広帯域）", smin: -70, gr: 0 },
+  rwr: { name: "レーダー警報受信機（RWR）", smin: -65, gr: 0 },
+};
+const SAT_P = {
+  geo: { name: "静止軌道の早期警戒衛星（赤外線）", hv: 10000, dl: 30 },
+  slow: { name: "通報まで時間がかかる場合", hv: 15000, dl: 90 },
+};
+const PRESETS = { radar: RADAR_P, ir: IR_P, vis: VIS_P, esm: ESM_P, sat: SAT_P };
+const WX = {
+  clear: { name: "快晴（視程40 km）", V: 40, rain: 0, RH: 50, cloud: null, oc: false },
+  haze: { name: "薄もや（視程15 km）", V: 15, rain: 0, RH: 70, cloud: null, oc: false },
+  mist: { name: "もや（視程5 km）", V: 5, rain: 0, RH: 85, cloud: null, oc: false },
+  fog: { name: "霧（視程0.5 km）", V: 0.5, rain: 0, RH: 100, cloud: null, oc: true },
+  overcast: { name: "曇り（雲底1,500 m）", V: 20, rain: 0, RH: 75, cloud: 1500, oc: true },
+  lrain: { name: "弱い雨（2 mm/h・雲底800 m）", V: 20, rain: 2, RH: 95, cloud: 800, oc: true },
+  hrain: { name: "強い雨（16 mm/h・雲底500 m）", V: 15, rain: 16, RH: 100, cloud: 500, oc: true },
+};
+const LIGHT = { day: { L: 5000, pupil: 3 }, twi: { L: 10, pupil: 5 }, moon: { L: 0.01, pupil: 7 }, night: { L: 0.0005, pupil: 7 } };
+const SURF = { sea: { name: "海", rho0: 0.99 }, land: { name: "陸（平地）", rho0: 0.5, gam: -15, rough: 0.3, mask: 0 }, hill: { name: "陸（起伏・山地）", rho0: 0.3, gam: -10, rough: 3, mask: 40 } };
+const SEA_SH = [0.01, 0.03, 0.1, 0.25, 0.45, 0.8, 1.3]; // 波高のrms（m）海況0〜6
+// ITU-R P.838-3 水平偏波 (f GHz, k, alpha)
+const P838 = [[1, 0.0000259, 0.9691], [2, 0.0000847, 1.0664], [4, 0.0001071, 1.6009], [6, 0.0007056, 1.5900], [8, 0.004115, 1.3905], [10, 0.01217, 1.2571], [12, 0.02386, 1.1825], [15, 0.04481, 1.1233], [20, 0.09164, 1.0568], [35, 0.3374, 0.9047]];
+const GAS = [[0.5, 0.005], [1, 0.006], [3, 0.0075], [10, 0.012], [20, 0.06], [35, 0.07]];
+function interpLog(tab, f, col) {
+  f = clamp(f, tab[0][0], tab[tab.length - 1][0]);
+  for (let i = 0; i < tab.length - 1; i++) if (f <= tab[i + 1][0]) {
+    const u = (Math.log(f) - Math.log(tab[i][0])) / (Math.log(tab[i + 1][0]) - Math.log(tab[i][0]));
+    return col === 2 ? tab[i][2] + u * (tab[i + 1][2] - tab[i][2]) : Math.exp(Math.log(tab[i][col]) + u * (Math.log(tab[i + 1][col]) - Math.log(tab[i][col])));
+  }
+  return tab[tab.length - 1][col];
+}
+const rainSpecRF = (f, R) => R > 0 ? interpLog(P838, f, 1) * Math.pow(R, interpLog(P838, f, 2)) : 0;   // dB/km
+const rainSpecOpt = R => R > 0 ? 0.365 * Math.pow(R, 0.63) : 0;                                         // dB/km
+
+/* ================= 大気・物理 ================= */
+function stdTemp(h) { return Math.max(216.65, 288.15 - 0.0065 * Math.min(h, 20000)) + (h > 20000 ? 0.001 * (Math.min(h, 47000) - 20000) : 0); }
+const soundSpeed = h => 20.05 * Math.sqrt(stdTemp(h));
+function absHum(Tc, RH) { const es = 6.112 * Math.exp(17.67 * Tc / (Tc + 243.5)); return RH / 100 * 216.7 * es / (Tc + 273.15); } // g/m3
+// 地球の丸みを含む見通し距離（地表に沿った距離 km）
+const horizonGround = (h, k) => k * RE * Math.acos(k * RE / (k * RE + Math.max(0, h) / 1000));
+// 経路に沿った大気の量（R km の直線、端点の高さ m）
+function pathInt(h1, h2, R, k, env) {
+  const N = 24, ds = R / N, rho0 = env.rho0; let aer = 0, wv = 0, wv2 = 0, air = 0, gas = 0, rain = 0;
+  for (let i = 0; i < N; i++) {
+    const s = (i + 0.5) * ds;
+    const h = Math.max(0, h1 + (h2 - h1) * s / R - s * (R - s) / (2 * k * RE) * 1000);
+    aer += Math.exp(-h / 1200) * ds; const r = rho0 * Math.exp(-h / 2000); wv += r * ds; wv2 += r * r * ds;
+    air += Math.exp(-h / 8000) * ds; gas += Math.exp(-h / 4000) * ds; if (h < 3000) rain += ds;
+  }
+  return { aer, wv, wv2, air, gas, rain: Math.min(rain, env.cell) };
+}
+function bandRad(T, l1, l2) { // W/m2/sr
+  const c1 = 1.191042e8, c2 = 14387.77, N = 30, dl = (l2 - l1) / N; let s = 0;
+  for (let i = 0; i <= N; i++) { const l = l1 + i * dl, w = (i === 0 || i === N) ? 0.5 : 1; s += w * c1 / (Math.pow(l, 5) * (Math.exp(c2 / (l * T)) - 1)); }
+  return s * dl;
+}
+// Albersheim + Swerling1 揺らぎ損失（Barton）→ 必要SNR（dB）
+function reqSNRradar(Pd, Pfa, n) {
+  const alb = (pd, nn) => { const A = Math.log(0.62 / Pfa), B = Math.log(pd / (1 - pd)); return -5 * log10(nn) + (6.2 + 4.54 / Math.sqrt(nn + 0.44)) * log10(A + 0.12 * A * B + 1.7 * B); };
+  const s0n = alb(Pd, n), s01 = alb(Pd, 1), sw1 = 10 * log10(Math.log(Pfa) / Math.log(Pd) - 1);
+  return { dB: s0n + (sw1 - s01), Lf: sw1 - s01 };
+}
+
+/* ================= 飛翔経路 ================= */
+// 点：t[s], x[km]（着弾点＝0、発射点＝−D）, h[m], v[m/s], gam[rad], burn, jet, stage(0/1), ph（段階）
+function buildKin(D, hFun, vFun, opt) {
+  const N = 1400, pts = [];
+  let t = 0, L = 0, xp = -D, hp = hFun(-D);
+  for (let i = 0; i <= N; i++) {
+    const u = (1 - Math.cos(Math.PI * i / N)) / 2, x = -D + D * u, h = hFun(x);
+    if (i > 0) { const dL = Math.hypot((x - xp) * 1000, h - hp); const vm = Math.max(15, vFun(x, L + dL / 2, t)); t += dL / vm; L += dL; }
+    pts.push({ t, x, h, L, v: Math.max(0, vFun(x, L, t)) });
+    xp = x; hp = h;
+  }
+  for (let i = 0; i < pts.length; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; pts[i].gam = Math.atan2(b.h - a.h, (b.x - a.x) * 1000 || 1e-9); }
+  return pts;
+}
+function trajCruise(m, st) {
+  const D = st.D, prof = st.prof, mach = st.mach > 0 ? st.mach : m.mach, hc = st.hc > 0 ? st.hc : m.hc, ht = Math.min(m.ht, hc);
+  const tb = m.boost.tb, termS = m.kind === "cruise" && m === MSL.lacm ? 0 : 10;
+  const hiAlt = m === MSL.ssm ? m.hiAlt : m === MSL.lacm ? 3000 : 1500;
+  const hFun = x => {
+    const s = -x, l = D + x; // s：残り距離, l：発射からの距離
+    let h;
+    if (prof === "hilo" || prof === "mid") {
+      const cl = Math.min(D * 0.3, prof === "hilo" ? 40 : 15), d1 = prof === "hilo" ? 60 : (m === MSL.lacm ? 100 : 30), d2 = prof === "hilo" ? 30 : (m === MSL.lacm ? 70 : 15);
+      const dd1 = Math.min(d1, D * 0.6), dd2 = Math.min(d2, D * 0.4);
+      h = l < cl ? hiAlt * smooth(l / cl) : hiAlt;
+      if (s < dd1) h = hc + (hiAlt - hc) * smooth((s - dd2) / Math.max(0.1, dd1 - dd2));
+      if (s < dd2) h = hc;
+    } else {
+      h = hc * smooth(l / 2) + 2 * (1 - smooth(l / 2));
+    }
+    if (termS > 0 && s < termS && (prof === "lo" || prof === "hilo" || prof === "mid")) h = ht + (h - ht) * smooth(s / termS);
+    if (prof === "popup") {
+      const popH = 600;
+      if (s < 8 && s >= 4) h = ht + (popH - ht) * smooth((8 - s) / 4);
+      else if (s < 4) h = Math.max(2, popH * s / 4);
+      else if (s < termS) h = ht + (hc - ht) * smooth(s / termS);
+    }
+    return h;
+  };
+  const Lb = 0.5 * mach * 300 * tb;
+  const vFun = (x, L) => {
+    const h = hFun(x), M = (prof === "hilo" && h > 5000) ? m.hiMach * (h - 5000) / (m.hiAlt - 5000) + mach * (1 - (h - 5000) / (m.hiAlt - 5000)) : mach;
+    return M * soundSpeed(h) * Math.min(1, Math.sqrt(Math.max(L, 1) / Lb));
+  };
+  const pts = buildKin(D, hFun, vFun);
+  const tEnd = pts[pts.length - 1].t;
+  for (const p of pts) {
+    p.burn = p.L < Lb; p.jet = !p.burn; p.stage = p.burn ? 0 : 1;
+    const s = -p.x;
+    p.ph = p.burn ? "boost" : (m.seeker && s < m.seeker.on) ? "term" : (s < 10 ? "term" : "cruise");
+  }
+  return { pts, T: tEnd };
+}
+function trajHGV(m, st) {
+  const D = st.D, lb = 150, ld = 300, sDive = 80, vb = 2700, vg = 1800, vi = 1000;
+  const hFun = x => {
+    const s = -x, l = D + x;
+    if (s < sDive) return 30000 * Math.pow(Math.max(0, s) / sDive, 1.3);
+    if (l < lb) return 70000 * Math.sqrt(Math.sin(Math.PI / 2 * l / lb));
+    if (l < ld) return 70000 - 25000 * smooth((l - lb) / (ld - lb));
+    return 45000 - 15000 * clamp((l - ld) / Math.max(1, D - ld - sDive), 0, 1);
+  };
+  // 加速区間の経路長（ほぼ垂直に上がるため水平距離ではなく経路長で一定加速とする）
+  let Lb = 0; { const n = 600; let hp = hFun(-D); for (let i = 1; i <= n; i++) { const x = -D + lb * i / n, h = hFun(x); Lb += Math.hypot(lb / n * 1000, h - hp); hp = h; } }
+  const vFun = (x, L) => {
+    const s = -x, l = D + x;
+    if (l < lb) return vb * Math.sqrt(clamp(L / Lb, 1e-6, 1));
+    if (s < sDive) return vi + (vg - vi) * s / sDive;
+    return vb + (vg - vb) * clamp((l - lb) / Math.max(1, D - lb - sDive), 0, 1);
+  };
+  const pts = buildKin(D, hFun, vFun);
+  for (const p of pts) { const l = D + p.x, s = -p.x; p.burn = l < lb; p.jet = false; p.stage = p.burn ? 0 : 1; p.ph = p.burn ? "boost" : s < sDive ? "term" : "glide"; }
+  return { pts, T: pts[pts.length - 1].t };
+}
+function trajAAM(m, st) {
+  const D = st.D, hT = st.h1, hL = st.prof === "sam" ? 10 : hT, mach = st.mach > 0 ? st.mach : m.mach, tb = m.tb;
+  const loft = Math.min(0.08 * D, 6) * 1000;
+  const hFun = x => { const f = (x + D) / D; return hL + (hT - hL) * f + loft * Math.sin(Math.PI * f); };
+  const vFun = (x, L, t) => { const h = hFun(x), vmax = mach * soundSpeed(h); if (t < tb) return Math.max(30, vmax * t / tb); return Math.max(1.3 * soundSpeed(h), vmax * Math.exp(-(t - tb) / 35)); };
+  const pts = buildKin(D, hFun, vFun);
+  for (const p of pts) { p.burn = p.t < tb; p.jet = false; p.stage = 0; p.ph = p.burn ? "boost" : (-p.x < m.seeker.on ? "term" : "coast"); }
+  return { pts, T: pts[pts.length - 1].t };
+}
+function simBallistic(gbo, tb, vbo, keep) {
+  const dt = 0.5, pts = []; let x = 0, h = 0, t = 0, v = 0, g = Math.PI / 2;
+  const nb = Math.round(tb / dt);
+  if (keep) pts.push({ t: 0, xd: 0, h: 0, v: 0, gam: Math.PI / 2, burn: true });
+  for (let i = 0; i < nb; i++) {
+    const tm = (i + 0.5) * dt; v = vbo * Math.pow(tm / tb, 1.5);
+    g = tm < 0.08 * tb ? Math.PI / 2 : Math.PI / 2 - (Math.PI / 2 - gbo) * Math.pow((tm - 0.08 * tb) / (0.92 * tb), 0.8);
+    x += v * Math.cos(g) * dt; h += v * Math.sin(g) * dt; t = (i + 1) * dt;
+    if (keep) pts.push({ t, xd: x, h, v: vbo * Math.pow(t / tb, 1.5), gam: g, burn: true });
+  }
+  v = vbo;
+  let r = REm + h, th = x / REm, vr = v * Math.sin(g), w = v * Math.cos(g) / r;
+  const f = (r, th, vr, w) => [vr, w, -MU / (r * r) + r * w * w, -2 * vr * w / r];
+  let step = 0;
+  while (r >= REm && step < 20000) {
+    const k1 = f(r, th, vr, w), k2 = f(r + dt / 2 * k1[0], th + dt / 2 * k1[1], vr + dt / 2 * k1[2], w + dt / 2 * k1[3]);
+    const k3 = f(r + dt / 2 * k2[0], th + dt / 2 * k2[1], vr + dt / 2 * k2[2], w + dt / 2 * k2[3]), k4 = f(r + dt * k3[0], th + dt * k3[1], vr + dt * k3[2], w + dt * k3[3]);
+    const r0 = r, th0 = th, vr0 = vr, w0 = w;
+    r += dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); th += dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    vr += dt / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]); w += dt / 6 * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]);
+    t += dt; step++;
+    if (r < REm) { const u = (r0 - REm) / (r0 - r); th = th0 + u * (th - th0); t = t - dt + u * dt; r = REm; vr = vr0 + u * (vr - vr0); w = w0 + u * (w - w0); }
+    if (keep && (step % 2 === 0 || r <= REm)) pts.push({ t, xd: th * REm, h: r - REm, v: Math.hypot(vr, r * w), gam: Math.atan2(vr, r * w), burn: false });
+    if (r <= REm) break;
+  }
+  return { range: th * REm / 1000, pts, T: t };
+}
+function trajBallistic(m, st) {
+  const D = st.D, psi = D / RE;
+  let gbo = (Math.PI / 2 - psi / 2) / 2;
+  if (st.prof === "loft") gbo += 22 * DEG; if (st.prof === "dep") gbo -= 15 * DEG;
+  gbo = clamp(gbo, 10 * DEG, 75 * DEG);
+  let lo = 200, hi = 7600;
+  for (let i = 0; i < 44; i++) { const mid = (lo + hi) / 2; if (simBallistic(gbo, m.tb, mid, false).range < D) lo = mid; else hi = mid; }
+  const sim = simBallistic(gbo, m.tb, (lo + hi) / 2, true);
+  const pts = sim.pts.map(p => ({ t: p.t, x: p.xd / 1000 - sim.range, h: p.h, v: p.v, gam: p.gam, burn: p.burn, jet: false }));
+  for (const p of pts) { p.stage = p.burn ? 0 : (m.sep ? (p.t > m.tb + 5 ? 1 : 0) : 1); p.ph = p.burn ? "boost" : (p.gam < 0 && p.h < 60000 ? "term" : "mid"); }
+  pts[pts.length - 1].x = 0;
+  return { pts, T: sim.T, gbo, vbo: (lo + hi) / 2 };
+}
+const PHASE = { boost: "発射・加速段階", cruise: "巡航段階", term: "終末段階", mid: "中間段階（慣性飛行）", glide: "滑空段階", coast: "惰性飛行" };
+const trajCache = new Map();
+function trajectory(st) {
+  const m = MSL[st.type];
+  const key = [st.type, st.D, st.prof, st.mach, st.hc, m.kind === "aam" ? st.h1 : 0].join("|");
+  if (trajCache.has(key)) return trajCache.get(key);
+  const tr = m.kind === "cruise" ? trajCruise(m, st) : m.kind === "hgv" ? trajHGV(m, st) : m.kind === "aam" ? trajAAM(m, st) : trajBallistic(m, st);
+  // 時間で等間隔に並べ直す
+  const N = 500, src = tr.pts, out = []; let j = 0;
+  for (let i = 0; i <= N; i++) {
+    const t = tr.T * i / N; while (j < src.length - 2 && src[j + 1].t < t) j++;
+    const a = src[j], b = src[j + 1] || a, u = b.t > a.t ? clamp((t - a.t) / (b.t - a.t), 0, 1) : 0;
+    const near = u < 0.5 ? a : b;
+    out.push({ t, x: a.x + u * (b.x - a.x), h: Math.max(0, a.h + u * (b.h - a.h)), v: a.v + u * (b.v - a.v), gam: a.gam + u * (b.gam - a.gam), burn: a.burn, jet: near.jet, stage: near.stage, ph: near.ph });
+  }
+  out[N].x = 0;
+  const res = Object.assign({}, tr, { pts: out, T: tr.T, hmax: Math.max(...out.map(p => p.h)), vmax: Math.max(...out.map(p => p.v)), vimp: out[N].v });
+  if (trajCache.size > 400) trajCache.clear();
+  trajCache.set(key, res); return res;
+}
+
+/* ================= 目標の特性（向き・段階） ================= */
+function aspectMix(arr, th) { // arr=[正面,側面,後方]、th=向き角（0=正面）
+  const s2 = Math.sin(th) ** 2;
+  return th <= Math.PI / 2 ? Math.exp(Math.log(arr[0]) * (1 - s2) + Math.log(arr[1]) * s2) : Math.exp(Math.log(arr[2]) * (1 - s2) + Math.log(arr[1]) * s2);
+}
+function linMix(arr, th) { const s2 = Math.sin(th) ** 2; return th <= Math.PI / 2 ? arr[0] * (1 - s2) + arr[1] * s2 : arr[2] * (1 - s2) + arr[1] * s2; }
+function sigAt(st, m, p, th) {
+  const rcsScale = isFinite(st.oRcs) && st.oRcs > 0 ? st.oRcs / m.rcs[1][0] : 1;
+  const rcs = aspectMix(m.rcs[p.stage], th) * rcsScale, area = linMix(m.area[p.stage], th);
+  // 空力加熱（よどみ点温度、空気が薄いと弱まる）
+  const Ta = stdTemp(p.h), M = p.v / soundSpeed(p.h), Tst = Ta * (1 + 0.2 * 0.85 * M * M);
+  const fr = p.h > 30000 ? Math.exp(-(p.h - 30000) / 7000) : 1;
+  const Ts = Math.min(1800, Ta + (Tst - Ta) * fr);
+  const band = st.sens.ir.band, [l1, l2] = band === "lw" ? [8, 12] : [3, 5];
+  const Tb = Math.max(190, Ta - 20);
+  const Iskin = 0.8 * area * Math.max(0, bandRad(Ts, l1, l2) - bandRad(Tb, l1, l2));
+  let Ihot = 0;
+  if (p.burn) Ihot = linMix(m.plume || m.boost.I, th) * (band === "lw" ? 0.3 : 1);
+  else if (p.jet && m.jet) Ihot = linMix(m.jet, th) * (band === "lw" ? 0.15 : 1);
+  const I = Iskin + Ihot;
+  return { rcs, area, I, Iskin, Ihot, Ts, M };
+}
+function envOf(st) {
+  const e = st.env, L0 = LIGHT[e.light];
+  let L = L0.L; if (e.light === "day" && e.oc) L = 1000;
+  return Object.assign({}, e, { rho0: absHum(e.T, e.RH), L, pupil: L0.pupil });
+}
+
+/* ================= 幾何 ================= */
+function geomAt(st, p, m) {
+  const h1 = st.h1, dx = p.x - st.xs, dy = -st.ys, d = Math.hypot(dx, dy);
+  const surf = SURF[st.surf], mask = surf.mask || 0;
+  const hEff = Math.max(0, p.h - mask);
+  const a = RE + h1 / 1000, b = RE + p.h / 1000, phi = d / RE;
+  const R = Math.max(0.001, Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(phi)));
+  const el = Math.atan2(b * Math.cos(phi) - a, b * Math.sin(phi) + 1e-9);
+  const losRF = d <= horizonGround(h1, K_RF) + horizonGround(hEff, K_RF) || p.h - h1 > 0 && el > 0;
+  const losOpt = d <= horizonGround(h1, K_OPT) + horizonGround(hEff, K_OPT) || p.h - h1 > 0 && el > 0;
+  // 向き角：ミサイルの進行方向（+x、上昇角gam）とミサイルから見たセンサー方向
+  const dzc = (h1 - p.h) - d * d / (2 * RE) * 1000;
+  const vx = -dx * 1000, vy = -dy * 1000, vz = dzc, n = Math.hypot(vx, vy, vz) || 1;
+  const cth = (Math.cos(p.gam) * vx + Math.sin(p.gam) * vz) / n;
+  const th = Math.acos(clamp(cth, -1, 1));
+  return { d, R, el, losRF, losOpt, th, hEff };
+}
+
+/* ================= センサー（その時点の探知余裕 m≥0 で探知） ================= */
+function mpF4(st, g, p, lam, G) {
+  const surf = SURF[st.surf], thB = Math.sqrt(4 * Math.PI / Math.pow(10, G / 10));
+  const w = clamp(1 - g.el / thB, 0, 1); if (w <= 0) return 1;
+  const h1 = st.h1, h2 = Math.max(0.5, g.hEff);
+  const s1 = Math.sqrt(h1), s2 = Math.sqrt(h2), d1 = g.d * s1 / (s1 + s2), d2 = g.d - d1;
+  const he1 = Math.max(0.1, h1 - d1 * d1 / (2 * K_RF * RE) * 1000), he2 = Math.max(0.1, h2 - d2 * d2 / (2 * K_RF * RE) * 1000);
+  const dm = Math.max(1, g.d * 1000), psi = (he1 + he2) / dm;
+  const sh = st.surf === "sea" ? SEA_SH[st.ss] : surf.rough;
+  const rho = surf.rho0 * Math.exp(-2 * Math.pow(2 * Math.PI * sh * Math.sin(psi) / lam, 2));
+  const phi = 4 * Math.PI * he1 * he2 / (lam * dm);
+  let F4;
+  if (phi <= Math.PI) { const F2 = 1 + rho * rho - 2 * rho * Math.cos(phi); F4 = F2 * F2; }
+  else { const avg = (1 + rho * rho) ** 2 + 2 * rho * rho, pk = (1 + rho) ** 4; F4 = avg + (pk - avg) * Math.exp(-(phi - Math.PI) / Math.PI); }
+  return Math.pow(Math.max(F4, 1e-14), w);
+}
+function radarM(st, env, g, s, q) {
+  const p = st.sens.radar;
+  if (!g.losRF) return { m: -99, lim: "los" };
+  if (g.el / DEG > p.el) return { m: -99, lim: "elev" };
+  const lam = 0.299792458 / p.f, Rm = g.R * 1000;
+  const A = interpLog(GAS, p.f, 1) * q.gas + rainSpecRF(p.f, env.rain) * q.rain;
+  const base = p.pt * 1e3 * Math.pow(10, 2 * p.g / 10) * lam * lam / (Math.pow(4 * Math.PI, 3) * Math.pow(Rm, 4) * Math.pow(10, p.l / 10)) * Math.pow(10, -2 * A / 10);
+  const N = 1.380649e-23 * 290 * Math.pow(10, p.nf / 10) * p.b * 1e6;
+  const F4 = mpF4(st, g, s.pt, lam, p.g);
+  const snr = base * s.rcs * F4 / N;
+  let scr = Infinity;
+  const thB = Math.sqrt(4 * Math.PI / Math.pow(10, p.g / 10));
+  const dHs = horizonGround(st.h1, K_RF) * 1.0;
+  if (g.el < 1.5 * thB && g.R < dHs) {
+    const psiG = Math.max(1e-4, st.h1 / Rm + g.R / (2 * K_RF * RE));
+    const s0 = st.surf === "sea" ? Math.pow(10, (-52 + 4 * st.ss + 10 * log10(psiG / 0.01)) / 10) : Math.pow(10, SURF[st.surf].gam / 10) * Math.sin(psiG);
+    const sc = s0 * Rm * thB * (3e8 / (2 * p.b * 1e6));
+    scr = s.rcs * F4 / sc * Math.pow(10, p.imp / 10);
+  }
+  const sinr = 1 / (1 / snr + 1 / scr);
+  return { m: 10 * log10(sinr) - st.reqR.dB, lim: "sens", snr, scr, F4 };
+}
+function irM(st, env, g, s, q) {
+  const p = st.sens.ir;
+  if (!g.losOpt) return { m: -99, lim: "los" };
+  if (cloudBlocked(st.h1, s.pt.h, env)) return { m: -99, lim: "cloud" };
+  if (!(s.I > 0)) return { m: -99, lim: "sens" };
+  const lam = p.band === "lw" ? 10 : 4, V = env.V;
+  const qq = V > 50 ? 1.6 : V > 6 ? 1.3 : V > 1 ? 0.16 * V + 0.34 : V > 0.5 ? V - 0.5 : 0;
+  const sa = 3.912 / V * Math.pow(lam / 0.55, -qq), sr = rainSpecOpt(env.rain) / 4.343;
+  const mol = p.band === "lw" ? 0.0015 * q.wv2 + 0.05 * Math.sqrt(q.wv) : 0.10 * Math.sqrt(q.wv) + 0.18 * Math.sqrt(q.air);
+  const tau = Math.exp(-(sa * q.aer + mol + sr * q.rain));
+  const lookdown = g.el < -0.5 * DEG && s.pt.h < st.h1 - 300;
+  const kc = lookdown ? 5 : (Math.abs(g.el) < 1 * DEG && s.pt.h < 300) ? 3 : (env.oc ? 2 : 1);
+  const snr = s.I * tau / Math.pow(g.R * 1e5, 2) / (p.nei * kc);
+  return { m: Math.log(snr) - Math.log(st.snrIR), lim: "sens", tau, kc };
+}
+function visM(st, env, g, s, q, m) {
+  const p = st.sens.vis;
+  if (!g.losOpt) return { m: -99, lim: "los" };
+  if (cloudBlocked(st.h1, s.pt.h, env)) return { m: -99, lim: "cloud" };
+  const sv = 3.912 / env.V, sr = rainSpecOpt(env.rain) / 4.343, tv = sv * q.aer + sr * q.rain;
+  const binoc = p.mag > 1 && p.d > 0, exitP = binoc ? p.d / p.mag : env.pupil;
+  const Leff = env.L * (binoc ? 0.85 * Math.min(1, Math.pow(exitP / env.pupil, 2)) : 1);
+  const Ct = alpha => { const ac = 3 * (1 + Math.pow(0.1 / Leff, 0.25)); return 0.006 * (1 + Math.sqrt(0.15 / Leff)) * Math.pow(1 + ac / alpha, 2); };
+  const pdF = Math.pow(Math.log(1 - st.Pd) / Math.log(0.5), 1 / 3.5);
+  const lookdown = g.el < -0.5 * DEG && s.pt.h < st.h1 - 300, K = lookdown ? 4 : 1;
+  const ARC = 3437.75, Rm = g.R * 1000;
+  const shape = (area, c0) => { const C = c0 / (1 + K * (Math.exp(tv) - 1)); const al = Math.sqrt(area) / Rm * ARC * Math.pow(p.mag, 0.7); return Math.log(C) - Math.log(Ct(al) * p.ff * pdF); };
+  let best = { m: -99, lim: "sens", how: "" };
+  if (env.light !== "night" && env.light !== "moon") {
+    const v1 = shape(s.area, lookdown ? 0.3 : 0.5); if (v1 > best.m) best = { m: v1, lim: "sens", how: "機体" };
+    if (s.pt.burn && env.light === "day") { const v2 = shape(m.trail, 0.3); if (v2 > best.m) best = { m: v2, lim: "sens", how: "噴煙" }; }
+  }
+  if (s.pt.burn && env.light !== "day") {
+    const I = m.cd, Et0 = env.light === "twi" ? 2e-6 : 2e-7;
+    const gain = binoc ? Math.max(1, Math.pow(p.d / env.pupil, 2) * 0.85) : 1;
+    const v3 = Math.log(I * Math.exp(-tv) / (Rm * Rm)) - Math.log(Et0 * p.ff * pdF / gain);
+    if (v3 > best.m) best = { m: v3, lim: "sens", how: "噴射炎" };
+  }
+  return best;
+}
+function esmM(st, env, g, s, q, m) {
+  const p = st.sens.esm, sk = m.seeker;
+  if (!sk) return { m: -99, lim: "noemit" };
+  if (!(-s.pt.x < sk.on) || s.pt.burn) return { m: -99, lim: "silent" };
+  if (!g.losRF) return { m: -99, lim: "los" };
+  const off = Math.hypot(st.xs, st.ys) > 1.5, gt = sk.g - (off ? 25 : 0), lam = 0.299792458 / sk.f;
+  const A = interpLog(GAS, sk.f, 1) * q.gas + rainSpecRF(sk.f, env.rain) * q.rain;
+  const pr = 10 * log10(sk.pt * 1e6) + gt + p.gr + 20 * log10(lam / (4 * Math.PI * g.R * 1000)) - A - 3;
+  return { m: pr - p.smin, lim: "sens", pr, off };
+}
+function cloudBlocked(h1, h2, env) { return env.cloud != null && isFinite(env.cloud) && ((h1 < env.cloud) !== (h2 < env.cloud)); }
+
+/* ================= 全体の計算 ================= */
+function computeAll(st) {
+  const m = MSL[st.type], tr = trajectory(st), env = envOf(st);
+  st.reqR = reqSNRradar(st.Pd, st.Pfa, st.sens.radar.n);
+  st.snrIR = qnorm(1 - st.Pfa) + qnorm(st.Pd);
+  const series = {}; for (const s of SENS) series[s.k] = [];
+  const geo = [], sigs = [];
+  for (const p of tr.pts) {
+    const g = geomAt(st, p, m), s = sigAt(st, m, p, g.th); s.pt = p;
+    geo.push(g); sigs.push(s);
+    const qRF = pathInt(st.h1, p.h, g.R, K_RF, env), qO = pathInt(st.h1, p.h, g.R, K_OPT, env);
+    series.radar.push(st.sens.radar.on ? radarM(st, env, g, s, qRF) : { m: -99, lim: "off" });
+    series.ir.push(st.sens.ir.on ? irM(st, env, g, s, qO) : { m: -99, lim: "off" });
+    series.vis.push(st.sens.vis.on ? visM(st, env, g, s, qO, m) : { m: -99, lim: "off" });
+    series.esm.push(st.sens.esm.on ? esmM(st, env, g, s, qRF, m) : { m: -99, lim: "off" });
+    series.sat.push({ m: -99, lim: "off" });
+  }
+  // 早期警戒衛星：噴射中に雲・もやより上に出たら（遅れ時間の後に）通報
+  const sp = st.sens.sat;
+  let satT = NaN, satLim = "off";
+  if (sp.on) {
+    const big = m.kind === "ballistic" || m.kind === "hgv";
+    const hv = Math.max(sp.hv, env.cloud != null && isFinite(env.cloud) ? env.cloud + 1500 : 0);
+    satLim = big ? "noburn" : "small";
+    if (big) for (const p of tr.pts) if (p.burn && p.h >= hv) { satT = p.t + sp.dl; break; }
+    tr.pts.forEach((p, i) => { series.sat[i] = isFinite(satT) && p.t >= satT ? { m: 1, lim: "sens" } : { m: -99, lim: satLim }; });
+  }
+  const res = {};
+  for (const s of SENS) {
+    const ser = series[s.k]; let i0 = ser.findIndex((r, i) => r.m >= 0 && i < ser.length - 1);
+    const on = st.sens[s.k].on;
+    if (!on) { res[s.k] = { on: false, lim: "off" }; continue; }
+    if (i0 < 0) {
+      // 理由：最後の点（着弾直前）での理由、もしくは最多の理由
+      const cnt = {}; ser.forEach(r => cnt[r.lim] = (cnt[r.lim] || 0) + 1);
+      let lim = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0];
+      if (s.k === "sat") lim = satLim;
+      res[s.k] = { on: true, det: false, lim }; continue;
+    }
+    const p = tr.pts[i0], g = geo[i0];
+    res[s.k] = { on: true, det: true, i: i0, t: p.t, go: tr.T - p.t, R: g.R, s: -p.x, h: p.h, ph: p.ph, v: p.v, how: ser[i0].how, lim0: i0 > 0 ? ser[i0 - 1].lim : "start", r: ser[i0] };
+    if (s.k === "sat") { res[s.k].t = satT; res[s.k].go = tr.T - satT; }
+  }
+  return { m, tr, env, series, geo, sigs, res };
+}
+
+/* ================= 描画ヘルパー ================= */
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif"; return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12)); return t;
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const res = fn(e.clientX - r.left, e.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = e.clientX - r.left + 14; if (x + tw > r.width) x = e.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, e.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+
+/* ================= 状態の読み書き ================= */
+const S = { type: "ascm", plat: "ship" };
+const num = id => { const v = $(id).value.trim(); return v === "" ? NaN : parseFloat(v); };
+function readState() {
+  const m = MSL[S.type];
+  const st = { type: S.type, plat: S.plat, D: clamp(num("mD") || m.D, m.Dmin, m.Dmax), prof: $("mProf").value || m.prof, hc: num("mHc"), mach: num("mMach"), oRcs: num("oRcs"),
+    h1: Math.max(1, num("oH") || 1), surf: $("surfSel").value, ss: +$("ssSel").value,
+    xs: m.kind === "aam" ? 0 : -(num("oFwd") || 0), ys: m.kind === "aam" ? 0 : (num("oLat") || 0),
+    react: Math.max(0, isFinite(num("dReact")) ? num("dReact") : 30),
+    Pd: clamp(num("dPd") || 0.5, 0.1, 0.99), Pfa: clamp(num("dPfa") || 1e-6, 1e-10, 1e-2) };
+  if (!(m.kind === "cruise")) st.hc = NaN;
+  if (!(m.kind === "cruise" || m.kind === "aam")) st.mach = NaN;
+  if (isFinite(st.hc)) st.hc = clamp(st.hc, 3, 20000);
+  if (isFinite(st.mach)) st.mach = clamp(st.mach, 0.3, 6);
+  const cl = num("eCloud");
+  st.env = { T: isFinite(num("eT")) ? num("eT") : 15, RH: clamp(num("eRH") || 60, 1, 100), V: Math.max(0.05, num("eV") || 30), rain: Math.max(0, num("eRain") || 0), cell: Math.max(1, num("eCell") || 30), cloud: isFinite(cl) ? cl : null,
+    oc: WX[$("wx").value] ? WX[$("wx").value].oc || isFinite(cl) : isFinite(cl), light: $("lightSel").value };
+  st.sens = {
+    radar: { on: $("en_radar").checked, f: num("r_f") || 3, pt: num("r_pt") || 1, g: num("r_g") || 0, b: num("r_b") || 1, nf: num("r_nf") || 0, l: num("r_l") || 0, n: Math.max(1, Math.round(num("r_n") || 1)), imp: num("r_imp") || 0, el: clamp(num("r_el") || 90, 1, 90) },
+    ir: { on: $("en_ir").checked, band: $("i_band").value, nei: num("i_nei") || 1e-13 },
+    vis: { on: $("en_vis").checked, mag: Math.max(1, num("v_mag") || 1), d: num("v_d") || 0, ff: Math.max(1, num("v_ff") || 1) },
+    esm: { on: $("en_esm").checked, smin: isFinite(num("e_smin")) ? num("e_smin") : -70, gr: num("e_gr") || 0 },
+    sat: { on: $("en_sat").checked, hv: isFinite(num("s_hv")) ? num("s_hv") : 10000, dl: isFinite(num("s_dl")) ? num("s_dl") : 30 },
+  };
+  return st;
+}
+const FIELDS = { radar: { f: "r_f", pt: "r_pt", g: "r_g", b: "r_b", nf: "r_nf", l: "r_l", n: "r_n", imp: "r_imp", el: "r_el" }, ir: { band: "i_band", nei: "i_nei" }, vis: { mag: "v_mag", d: "v_d", ff: "v_ff" }, esm: { smin: "e_smin", gr: "e_gr" }, sat: { hv: "s_hv", dl: "s_dl" } };
+function applyPreset(k, key) {
+  const p = PRESETS[k][key]; if (!p) return; $("ps_" + k).value = key;
+  for (const [f, id] of Object.entries(FIELDS[k])) $(id).value = p[f];
+}
+function applyWx(key) { const w = WX[key]; $("eV").value = w.V; $("eRain").value = w.rain; $("eRH").value = w.RH; $("eCloud").value = w.cloud == null ? "" : w.cloud; }
+const isBM = m => m.kind === "ballistic" || m.kind === "hgv";
+function radarFor(plat, m) { return plat === "ground" && isBM(m) ? "bmd" : PLAT[plat].sens.radar; }
+function selectMissile(key, keepPlat) {
+  S.type = key; const m = MSL[key];
+  document.querySelectorAll("#mslBtns button").forEach(b => b.classList.toggle("active", b.dataset.t === key));
+  $("mslDesc").textContent = m.desc;
+  $("mD").value = m.D; $("mD").min = m.Dmin; $("mD").max = m.Dmax;
+  $("dHint").textContent = `${m.Dmin}〜${fmtNum(m.Dmax)} km（${m.kind === "aam" ? "自分の航空機から" : "着弾点＝見張る側から"}）`;
+  $("mProf").innerHTML = Object.entries(m.profiles).map(([k, n]) => `<option value="${k}">${n}</option>`).join(""); $("mProf").value = m.prof;
+  $("hcWrap").classList.toggle("hidden", m.kind !== "cruise"); $("mHc").value = m.hc || "";
+  $("machWrap").classList.toggle("hidden", !(m.kind === "cruise" || m.kind === "aam")); $("mMach").value = m.mach || "";
+  $("oRcs").value = "";
+  if (!keepPlat) { selectPlat(m.plat); $("surfSel").value = m.surf; }
+  else applyPreset("radar", radarFor(S.plat, m));
+  $("ssWrap").classList.toggle("hidden", $("surfSel").value !== "sea");
+}
+function selectPlat(key) {
+  S.plat = key; const p = PLAT[key];
+  document.querySelectorAll("#platBtns button").forEach(b => b.classList.toggle("active", b.dataset.p === key));
+  $("oH").value = p.h;
+  for (const k of Object.keys(p.sens)) applyPreset(k, p.sens[k]);
+  applyPreset("radar", radarFor(key, MSL[S.type]));
+}
+
+/* ================= 描画 ================= */
+const LIMTXT = { los: "水平線の下に隠れている", elev: "真上に近く、レーダーの仰角の範囲外", cloud: "雲にさえぎられる", off: "使わない", noemit: "ミサイルが電波を出さない", silent: "シーカー（電波）がまだ作動していない", sens: "信号が弱い（感度不足）", small: "噴射炎が小さく・短く、衛星の対象外", noburn: "雲の上で燃焼しない", start: "発射直後から" };
+const PHC = { boost: "発射・加速", cruise: "巡航", term: "終末", mid: "中間（慣性飛行）", glide: "滑空", coast: "惰性飛行" };
+let LAST = null;
+function bestOf(st, res) { let best = null; for (const s of SENS) { const r = res[s.k]; if (r.on && r.det && (!best || r.t < res[best.k].t)) best = s; } return best; }
+function render() {
+  const st = readState(), out = computeAll(st), { m, tr, env, res } = out; LAST = { st, out };
+  const T = tr.T;
+  $("mslDerived").innerHTML = `飛翔時間 ${fmtTime(T)} ／ 最高高度 ${fmtAlt(tr.hmax)}<br>最大速度 ${fmtNum(tr.vmax / 1000, 3)} km/s（マッハ ${fmtNum(tr.vmax / soundSpeed(0), 2)}）／ 着弾時 ${fmtNum(tr.vimp / 1000, 3)} km/s` + (m.kind === "ballistic" ? `<br>燃焼終了時 ${fmtNum(tr.vbo / 1000, 3)} km/s・経路角 ${fmtNum(tr.gbo / DEG, 3)}°` : "");
+  const Vtot = 3.912 / (3.912 / env.V + rainSpecOpt(env.rain) / 4.343);
+  $("envDerived").textContent = `実効視程 ${fmtNum(Vtot)} km ／ 地上の水蒸気 ${fmtNum(env.rho0)} g/m³ ／ 背景輝度 ${fmtNum(env.L)} cd/m²`;
+  for (const s of SENS) $("sb_" + s.k).classList.toggle("off", !st.sens[s.k].on);
+  $("ssWrap").classList.toggle("hidden", st.surf !== "sea");
+  const best = bestOf(st, res);
+  if (best) { const r = res[best.k]; $("hBest").textContent = `${best.icon} ${best.name}`; $("hBestSub").textContent = `発射から ${fmtTime(r.t) === "—" ? "0 秒" : fmtTime(r.t)} 後、${PHC[r.ph]}段階で探知`; }
+  else { $("hBest").textContent = "探知できない"; $("hBestSub").textContent = "着弾までどのセンサーでも見つけられません"; }
+  const warn = best ? res[best.k].go : 0;
+  $("hWarn").textContent = best ? fmtTime(warn) : "0"; $("hWarnSub").textContent = best ? `探知時の距離 ${fmtKm(res[best.k].R)}・高度 ${fmtAlt(res[best.k].h)}` : "";
+  $("hFlight").textContent = fmtTime(T); $("hFlightSub").textContent = `${fmtNum(st.D)} km を平均 ${fmtNum(st.D / T * 3600)} km/h`;
+  const mg = warn - st.react;
+  $("hMargin").textContent = best ? (mg >= 0 ? "+" : "−") + fmtTime(Math.abs(mg)).replace("—", "0 秒") : "—";
+  $("hMargin").style.color = best && mg >= 0 ? "var(--good)" : "var(--bad)";
+  $("hMarginSub").textContent = `必要な反応時間 ${fmtTime(st.react) === "—" ? "0 秒" : fmtTime(st.react)} を引いた残り`;
+  // メッセージ
+  const M = [], rr = res.radar, ri = res.ir, rv = res.vis, re = res.esm, rs = res.sat;
+  const lowFly = tr.pts.slice(Math.floor(tr.pts.length * 0.3)).every(p => p.h < 300);
+  if (rr.on && lowFly && rr.det) M.push(["warn", "⚠", `低空を飛ぶため、レーダーは水平線（見通し約 ${fmtKm(horizonGround(st.h1, K_RF) + horizonGround(Math.max(1, rr.h - (SURF[st.surf].mask || 0)), K_RF))}）より手前まで近づかないと探知できません。センサーを高くする（早期警戒機など）と警戒時間が大きく伸びます（②の比較を参照）。`]);
+  if (rr.on && rr.det && rr.r && rr.r.F4 < 0.2 && lowFly) M.push(["info", "ℹ", `海面・地面で反射した電波が直接の電波と打ち消し合い（マルチパス）、探知距離がさらに縮んでいます（探知時点で約 ${fmtNum(10 * log10(rr.r.F4), 2)} dB）。`]);
+  if (rs.on && rs.det) M.push(["info", "ℹ", `早期警戒衛星が噴射炎を捉え、発射の約 ${fmtTime(rs.t)} 後に通報されます（着弾の ${fmtTime(rs.go)} 前）。衛星は大まかな発射の事実と方向を知らせ、レーダーがその後の追尾を受け持ちます。`]);
+  if (re.on && re.det) M.push(["info", "ℹ", `ミサイルが終末段階で自分のレーダー（シーカー）を作動させたため、電波傍受で着弾の ${fmtTime(re.go)} 前に気づけます。種類の判別にも役立ちます。`]);
+  if (rr.on && !rr.det && rr.lim === "elev") M.push(["bad", "✕", "ミサイルがほぼ真上から落ちてくるため、このレーダーの仰角の範囲（見上げられる角度）から外れています。"]);
+  if (out.series.radar.some((r, i) => i > (rr.i || 0) && r.lim === "elev") && rr.det) M.push(["warn", "⚠", "終末段階でほぼ真上から落ちてくるため、途中でレーダーの仰角の範囲外に出ます（真上は見えない）。"]);
+  if (rr.on && rr.det) { const ser = out.series.radar; let lost = -1, back = -1; for (let i = rr.i + 1; i < ser.length; i++) { if (lost < 0 && ser[i].m < 0) lost = i; if (lost >= 0 && ser[i].m >= 0) { back = i; break; } } if (lost >= 0 && back > lost && tr.pts[back].t - tr.pts[lost].t > 5) M.push(["warn", "⚠", `レーダーは一度探知した後、約 ${fmtTime(tr.pts[back].t - tr.pts[lost].t)} のあいだ見失います（${PHC[tr.pts[lost].ph]}段階：${m.sep && tr.pts[lost].stage === 1 ? "ロケットを切り離した小さな弾頭は反射が弱い" : LIMTXT[ser[lost].lim]}）。着弾の ${fmtTime(tr.T - tr.pts[back].t)} 前に再び探知します。`]); }
+  if (m.kind === "hgv" && rr.on) M.push(["info", "ℹ", "滑空体は弾道ミサイルより低い高さ（数十km）を飛ぶため、地上レーダーからは水平線の下に長く隠れます。弾道ミサイル（同じ距離）と比べてみてください。"]);
+  if (m.kind === "ballistic" && tr.vimp > 2500) M.push(["info", "ℹ", `弾頭は秒速約 ${fmtNum(tr.vimp / 1000, 2)} km（マッハ約 ${fmtNum(tr.vimp / soundSpeed(0), 2)}）で落ちてきます。このツールは空気抵抗を無視しているので、実際の着弾速度はこれより遅くなります。`]);
+  if ((ri.on && ri.lim === "cloud" && !ri.det) || (rv.on && rv.lim === "cloud" && !rv.det)) M.push(["warn", "⚠", `雲（雲底 ${fmtNum(env.cloud)} m）をはさむため、目視・赤外線では見えません。`]);
+  if (best && mg < 0) M.push(["bad", "✕", `警戒時間（${fmtTime(warn)}）が必要な反応時間（${fmtTime(st.react)}）より短く、対応が間に合いません。`]);
+  if (m.kind === "aam" && ri.on && ri.det && ri.t < m.tb + 1) M.push(["info", "ℹ", `ロケットは約 ${m.tb} 秒で燃え尽きます。赤外線（ミサイル接近警報）は燃えている間の噴射炎で発射を捉えるのが主な役目です。`]);
+  if (rv.on && rv.det && rv.how && rv.how !== "機体") M.push(["info", "ℹ", `目視は${rv.how}によって見つかります（ミサイル本体はもっと近づかないと見えません）。`]);
+  $("msgs").innerHTML = M.map(([c, i, t]) => `<li class="${c}"><span class="ic">${i}</span>${t}</li>`).join("");
+  // テーブル
+  let h = `<tr><th>センサー</th><th class="n">警戒時間</th><th class="n">発射後</th><th class="n">探知距離</th><th class="n">そのときの高度</th><th>段階</th><th>決め手・理由</th></tr>`;
+  for (const s of SENS) {
+    const r = res[s.k];
+    if (!r.on) { h += `<tr class="bigrow"><td><span class="dot" style="--c:var(${s.c})"></span>${s.icon} ${s.name}</td><td class="n">—</td><td></td><td></td><td></td><td></td><td class="lim">使わない</td></tr>`; continue; }
+    if (!r.det) { h += `<tr class="bigrow"><td><span class="dot" style="--c:var(${s.c})"></span>${s.icon} ${s.name}</td><td class="n"><b>0</b></td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td>—</td><td class="lim">探知できない：${LIMTXT[r.lim] || r.lim}</td></tr>`; continue; }
+    let why = r.i === 0 ? "発射直後から探知" : `それまでは「${LIMTXT[r.lim0] || r.lim0}」`;
+    if (r.how) why = `${r.how}で探知。` + why;
+    if (s.k === "sat") why = `噴射炎が高さ ${fmtNum(st.sens.sat.hv)} m 以上に出てから ${fmtNum(st.sens.sat.dl)} 秒後に通報`;
+    h += `<tr class="bigrow"><td><span class="dot" style="--c:var(${s.c})"></span>${s.icon} ${s.name}</td><td class="n"><b>${fmtTime(r.go)}</b></td><td class="n">${fmtTime(r.t) === "—" ? "0 秒" : fmtTime(r.t)}</td><td class="n">${s.k === "sat" ? "—" : fmtKm(r.R)}</td><td class="n">${fmtAlt(r.h)}</td><td>${PHC[r.ph]}</td><td class="lim">${why}</td></tr>`;
+  }
+  $("resTable").innerHTML = h;
+  drawSide(st, out); drawTime(st, out);
+  if ($("tab-compare").classList.contains("active")) renderCompare();
+}
+function timeTicks(T) {
+  const steps = [1, 2, 5, 10, 15, 20, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 3600];
+  const st = steps.find(s => T / s <= 7) || 3600, t = [];
+  for (let v = 0; v <= T + 1e-9; v += st) t.push(v); return t;
+}
+function legendHTML(st) { return SENS.filter(s => st.sens[s.k].on).map(s => `<span style="--c:var(${s.c})">${s.icon} ${s.name}</span>`).join(""); }
+function drawSide(st, out) {
+  const { tr, res } = out, cv = $("cvSide"), { ctx, w, h } = setupCanvas(cv);
+  const pts = tr.pts, D = st.D, xsS = st.xs;
+  const xmin = Math.min(-D, xsS) * 1.02 - 1, xmax = Math.max(0, xsS) + D * 0.04 + 0.5;
+  let ymax = Math.max(tr.hmax * 1.25, st.h1 * 1.3, 60);
+  const box = { l: 64, r: w - 16, t: 14, b: h - 40 };
+  const X = x => box.l + (x - xmin) / (xmax - xmin) * (box.r - box.l), Y = v => box.b - v / ymax * (box.b - box.t);
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.lineWidth = 1;
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of niceTicks(0, ymax, 5)) { const y = Y(v); ctx.beginPath(); ctx.moveTo(box.l, y); ctx.lineTo(box.r, y); ctx.stroke(); ctx.fillText(fmtAlt(v), box.l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of niceTicks(xmin, xmax, 7)) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.fillText(fmtNum(-v), x, box.b + 5); }
+  ctx.fillText("着弾点までの距離（km）", (box.l + box.r) / 2, box.b + 22);
+  // 電波の見えない領域（地球の丸み）
+  const dh1 = horizonGround(st.h1, K_RF), mask = SURF[st.surf].mask || 0;
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  ctx.fillStyle = css("--text-secondary"); ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.moveTo(X(xmin), box.b);
+  const NS = 200;
+  for (let i = 0; i <= NS; i++) { const x = xmin + (xmax - xmin) * i / NS; const d = Math.hypot(x - xsS, st.ys); const e = Math.max(0, d - dh1); const hm = e * e / (2 * K_RF * RE) * 1000 + mask; ctx.lineTo(X(x), Y(hm)); }
+  ctx.lineTo(X(xmax), box.b); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  // 雲
+  if (out.env.cloud != null && isFinite(out.env.cloud) && out.env.cloud < ymax) { ctx.fillStyle = css("--text-secondary"); ctx.globalAlpha = 0.12; ctx.fillRect(box.l, Y(out.env.cloud + 1000), box.r - box.l, Y(out.env.cloud) - Y(out.env.cloud + 1000)); ctx.globalAlpha = 1; ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.fillText("雲", box.l + 4, Y(out.env.cloud)); }
+  // 経路
+  ctx.lineWidth = 2.5;
+  for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; ctx.strokeStyle = a.burn ? css("--s-ir") : css("--traj"); ctx.beginPath(); ctx.moveTo(X(a.x), Y(a.h)); ctx.lineTo(X(b.x), Y(b.h)); ctx.stroke(); }
+  ctx.restore();
+  // センサー
+  const sx = X(xsS), sy = Y(st.h1);
+  ctx.fillStyle = css("--accent"); ctx.beginPath(); ctx.moveTo(sx, sy - 9); ctx.lineTo(sx + 7, sy + 4); ctx.lineTo(sx - 7, sy + 4); ctx.fill();
+  ctx.fillStyle = css("--text-primary"); ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText(`${PLAT[S.plat].em} 見張る側`, sx - 6, sy - 8);
+  ctx.textAlign = "left"; ctx.fillText("🚀 発射", X(-D) + 4, box.b - 4);
+  // 探知点
+  const list = SENS.filter(s => st.sens[s.k].on && res[s.k].det && s.k !== "sat");
+  const dots = [];
+  list.forEach((s, j) => { const r = res[s.k], p = pts[r.i]; const x = X(p.x), y = Y(p.h); ctx.fillStyle = css(s.c); ctx.strokeStyle = css("--surface-1"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.stroke(); dots.push({ x, y, s, r }); ctx.fillStyle = css(s.c); ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillText(s.icon, x, y - 8 - (j % 2) * 14); ctx.font = "12px system-ui, sans-serif"; });
+  if (res.sat.on && res.sat.det) { const i = pts.findIndex(p => p.t >= res.sat.t); if (i >= 0) { const p = pts[i], x = X(p.x), y = Y(p.h); ctx.fillStyle = css("--s-sat"); ctx.beginPath(); ctx.rect(x - 5, y - 5, 10, 10); ctx.fill(); dots.push({ x, y, s: SENS[4], r: res.sat }); } }
+  $("sideLeg").innerHTML = legendHTML(st) + `<span style="--c:var(--s-ir)">噴射中の区間</span><span style="--c:var(--traj)">飛翔経路</span>`;
+  attachHover(cv, $("ttSide"), (mx, my) => {
+    const dd = dots.find(d => Math.hypot(d.x - mx, d.y - my) < 9);
+    if (dd) return `${dd.s.icon} ${dd.s.name}が最初に探知<br>着弾まで <b>${fmtTime(dd.r.go)}</b><br>距離 ${dd.s.k === "sat" ? "—" : fmtKm(dd.r.R)}・高度 ${fmtAlt(dd.r.h)}`;
+    if (mx < box.l || mx > box.r) return null;
+    const x = xmin + (mx - box.l) / (box.r - box.l) * (xmax - xmin); let i = 0; for (let j = 0; j < pts.length; j++) if (Math.abs(pts[j].x - x) < Math.abs(pts[i].x - x)) i = j;
+    const p = pts[i]; return `着弾点まで ${fmtKm(-p.x)}<br>高度 ${fmtAlt(p.h)}・速度 マッハ ${fmtNum(p.v / soundSpeed(p.h), 2)}<br>${PHASE[p.ph]}・着弾まで ${fmtTime(tr.T - p.t)}`;
+  });
+}
+function drawTime(st, out) {
+  const { tr, res, series } = out, cv = $("cvTime"), list0 = SENS.filter(s => st.sens[s.k].on);
+  cv.setAttribute("height", Math.max(220, 12 + 96 + list0.length * 26 + 46));
+  const { ctx, w, h } = setupCanvas(cv);
+  const pts = tr.pts, T = tr.T, list = list0;
+  const box = { l: 104, r: w - 16, t: 12, b: h - 40 };
+  const rowH = 20, top = box.t + 96;
+  const X = t => box.l + t / T * (box.r - box.l);
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const tick = timeTicks(T);
+  for (const v of tick) { const x = X(T - v); if (x < box.l - 1) continue; ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.fillText(fmtTime(v) === "—" ? "着弾" : fmtTime(v), x, box.b + 5); }
+  ctx.fillText("着弾までの残り時間", (box.l + box.r) / 2, box.b + 22);
+  // 高度
+  const hm = Math.max(1, tr.hmax), Yh = v => box.t + 80 - v / hm * 76;
+  ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillStyle = css("--text-secondary"); ctx.fillText("高度", box.l - 8, box.t + 40);
+  ctx.fillText(fmtAlt(hm), box.l - 8, box.t + 6);
+  ctx.lineWidth = 2;
+  for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; ctx.strokeStyle = a.burn ? css("--s-ir") : css("--traj"); ctx.beginPath(); ctx.moveTo(X(a.t), Yh(a.h)); ctx.lineTo(X(b.t), Yh(b.h)); ctx.stroke(); }
+  // 段階の境界
+  ctx.font = "11px system-ui, sans-serif"; let ph0 = null, t0 = 0;
+  const phEnd = (ph, a, b) => { if (!ph) return; ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "top"; const xm = (X(a) + X(b)) / 2; if (X(b) - X(a) > 40) ctx.fillText(PHC[ph], xm, box.t + 82); ctx.strokeStyle = css("--border"); ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(X(b), box.t); ctx.lineTo(X(b), box.b); ctx.stroke(); ctx.setLineDash([]); };
+  for (const p of pts) { if (p.ph !== ph0) { phEnd(ph0, t0, p.t); ph0 = p.ph; t0 = p.t; } }
+  ctx.fillStyle = css("--text-secondary"); if (X(T) - X(t0) > 40) { ctx.textAlign = "center"; ctx.fillText(PHC[ph0], (X(t0) + X(T)) / 2, box.t + 82); }
+  ctx.font = "12px system-ui, sans-serif";
+  // 帯
+  list.forEach((s, j) => {
+    const y = top + j * (rowH + 6), ser = series[s.k];
+    ctx.fillStyle = css("--text-primary"); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(`${s.icon} ${s.name}`, box.l - 8, y + rowH / 2);
+    ctx.fillStyle = css("--surface-2"); ctx.fillRect(box.l, y, box.r - box.l, rowH);
+    ctx.fillStyle = css(s.c);
+    for (let i = 0; i < pts.length - 1; i++) if (ser[i].m >= 0) ctx.fillRect(X(pts[i].t), y, Math.max(1, X(pts[i + 1].t) - X(pts[i].t) + 0.5), rowH);
+    const r = res[s.k];
+    if (r.det) { ctx.textAlign = "left"; ctx.font = "bold 12px system-ui, sans-serif"; let tx = X(r.t) + 4; if (box.r - tx < 80) { tx = X(r.t) - 4; ctx.textAlign = "right"; } ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.strokeText(fmtTime(r.go), tx, y + rowH / 2); ctx.fillStyle = "#fff"; ctx.fillText(fmtTime(r.go), tx, y + rowH / 2); ctx.font = "12px system-ui, sans-serif"; ctx.lineWidth = 1; }
+    else { ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.fillText(LIMTXT[r.lim] || "", box.l + 6, y + rowH / 2); }
+  });
+  // 反応時間の線
+  if (st.react > 0 && st.react < T) { const x = X(T - st.react); ctx.strokeStyle = css("--bad"); ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = css("--bad"); ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillText(`反応時間 ${fmtTime(st.react)}`, x - 3, box.t); }
+  attachHover(cv, $("ttTime"), (mx) => {
+    if (mx < box.l || mx > box.r) return null;
+    const t = (mx - box.l) / (box.r - box.l) * T; let i = Math.round(t / T * (pts.length - 1)); i = clamp(i, 0, pts.length - 1);
+    const p = pts[i], g = out.geo[i];
+    return `着弾まで <b>${fmtTime(T - p.t)}</b>（発射後 ${fmtTime(p.t) === "—" ? "0 秒" : fmtTime(p.t)}）<br>高度 ${fmtAlt(p.h)}・距離 ${fmtKm(g.R)}<br>` + list.map(s => `${s.icon} ${series[s.k][i].m >= 0 ? "探知中" : (LIMTXT[series[s.k][i].lim] || "—")}`).join("<br>");
+  });
+}
+
+/* ---- 比較タブ ---- */
+let cmpPlat = "typ";
+function stateFor(st0, type, platKey) {
+  const m = MSL[type], P = PLAT[platKey];
+  const sens = {};
+  for (const k of Object.keys(P.sens)) sens[k] = Object.assign({}, PRESETS[k][k === "radar" ? radarFor(platKey, m) : P.sens[k]], { on: st0.sens[k].on });
+  return Object.assign({}, st0, { type, plat: platKey, D: m.D, prof: m.prof, hc: NaN, mach: NaN, oRcs: NaN, h1: P.h, surf: m.surf, xs: 0, ys: 0, sens });
+}
+function renderCompare() {
+  const st0 = readState(), list = SENS.filter(s => st0.sens[s.k].on);
+  let h = `<tr><th>ミサイル</th><th>見張る側</th><th class="n">飛翔時間</th>` + list.map(s => `<th class="n">${s.icon} ${s.name}</th>`).join("") + `<th>最初に見つける</th><th class="n">反応の余裕</th></tr>`;
+  for (const [k, m] of Object.entries(MSL)) {
+    let st;
+    if (cmpPlat === "typ") st = stateFor(st0, k, m.plat);
+    else st = Object.assign({}, st0, { type: k, D: m.D, prof: m.prof, hc: NaN, mach: NaN, oRcs: NaN, surf: st0.surf, xs: m.kind === "aam" ? 0 : st0.xs, ys: m.kind === "aam" ? 0 : st0.ys });
+    const o = computeAll(st), best = bestOf(st, o.res), go = best ? o.res[best.k].go : 0;
+    const pn = cmpPlat === "typ" ? m.plat : st0.plat;
+    h += `<tr class="click" data-t="${k}"><td>${m.em} ${m.name}<br><span class="small">${fmtNum(st.D)} km・${m.profiles[st.prof]}</span></td><td>${PLAT[pn].em} ${PLAT[pn].name}</td><td class="n">${fmtTime(o.tr.T)}</td>` + list.map(s => { const r = o.res[s.k]; return `<td class="n"${best === s ? ' style="font-weight:700"' : ""}>${r.det ? fmtTime(r.go) : "—"}</td>`; }).join("") + `<td>${best ? best.icon + " " + best.name : "—"}</td><td class="n" style="color:var(${go - st0.react >= 0 ? "--good" : "--bad"})">${best ? fmtTime(Math.abs(go - st0.react)).replace("—", "0 秒").replace(/^/, go - st0.react >= 0 ? "+" : "−") : "—"}</td></tr>`;
+  }
+  $("cmpType").innerHTML = h;
+  $("cmpType").querySelectorAll("tr.click").forEach(tr => tr.onclick = () => { selectMissile(tr.dataset.t, cmpPlat === "cur"); switchTab("calc"); });
+  // 飛び方
+  const m0 = MSL[st0.type];
+  h = `<tr><th>飛び方</th><th class="n">飛翔時間</th><th class="n">最高高度</th>` + list.map(s => `<th class="n">${s.icon}</th>`).join("") + `</tr>`;
+  for (const [pk, pn] of Object.entries(m0.profiles)) {
+    const st = Object.assign({}, st0, { prof: pk }), o = computeAll(st);
+    h += `<tr><td>${pn}</td><td class="n">${fmtTime(o.tr.T)}</td><td class="n">${fmtAlt(o.tr.hmax)}</td>` + list.map(s => `<td class="n">${o.res[s.k].det ? fmtTime(o.res[s.k].go) : "—"}</td>`).join("") + `</tr>`;
+  }
+  $("cmpProf").innerHTML = h;
+  // 天候
+  const conds = [];
+  for (const [k, w] of Object.entries(WX)) conds.push([w.name + "・昼", { V: w.V, rain: w.rain, RH: w.RH, cloud: w.cloud, oc: w.oc, light: "day" }]);
+  conds.push(["快晴・夜（月明かり）", { V: 40, rain: 0, RH: 50, cloud: null, oc: false, light: "moon" }]);
+  conds.push(["快晴・夜（星明かり）", { V: 40, rain: 0, RH: 50, cloud: null, oc: false, light: "night" }]);
+  h = `<tr><th>天候・時間帯</th>` + list.map(s => `<th class="n">${s.icon}</th>`).join("") + `</tr>`;
+  for (const [nm, e] of conds) {
+    const st = Object.assign({}, st0, { env: Object.assign({}, st0.env, e) }), o = computeAll(st);
+    h += `<tr><td>${nm}</td>` + list.map(s => `<td class="n">${o.res[s.k].det ? fmtTime(o.res[s.k].go) : "—"}</td>`).join("") + `</tr>`;
+  }
+  $("cmpWx").innerHTML = h;
+  drawSweep("cvHeight", "ttHeight", "hLeg", st0, list, [3, 5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 7000, 9000, 12000], v => ({ h1: v }), "センサーの高さ（m、対数目盛）", true, v => fmtNum(v) + " m");
+  const m = MSL[st0.type], Ds = []; for (let i = 0; i <= 16; i++) Ds.push(+(m.Dmin * Math.pow(m.Dmax / m.Dmin, i / 16)).toPrecision(3));
+  drawSweep("cvRange", "ttRange", "rLeg", st0, list, Ds, v => ({ D: v }), "発射地点までの距離（km、対数目盛）", true, v => fmtNum(v) + " km", true);
+}
+function drawSweep(cid, tid, lid, st0, list, xs, mod, xlab, logx, fx, withT) {
+  const cv = $(cid), { ctx, w, h } = setupCanvas(cv);
+  const rows = xs.map(v => { const st = Object.assign({}, st0, mod(v)); const o = computeAll(st); const r = {}; for (const s of list) r[s.k] = o.res[s.k].det ? o.res[s.k].go : 0; r.T = o.tr.T; return r; });
+  let ymax = Math.max(10, ...rows.map(r => Math.max(withT ? r.T : 0, ...list.map(s => r[s.k])))) * 1.08;
+  const box = { l: 64, r: w - 16, t: 12, b: h - 40 };
+  const lx = v => logx ? log10(v) : v, x0 = lx(xs[0]), x1 = lx(xs[xs.length - 1]);
+  const X = v => box.l + (lx(v) - x0) / (x1 - x0) * (box.r - box.l), Y = v => box.b - v / ymax * (box.b - box.t);
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.lineWidth = 1;
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  const useMin = ymax > 300;
+  for (const v of niceTicks(0, useMin ? ymax / 60 : ymax, 6)) { const vv = useMin ? v * 60 : v; const y = Y(vv); ctx.beginPath(); ctx.moveTo(box.l, y); ctx.lineTo(box.r, y); ctx.stroke(); ctx.fillText(fmtNum(v) + (useMin ? " 分" : " 秒"), box.l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  const tk = []; for (let e = Math.floor(x0); e <= Math.ceil(x1); e++) for (const k of [1, 2, 5]) { const v = k * Math.pow(10, e); if (lx(v) >= x0 - 1e-9 && lx(v) <= x1 + 1e-9) tk.push(v); }
+  for (const v of tk) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.fillText(fmtNum(v), x, box.b + 5); }
+  ctx.fillText(xlab, (box.l + box.r) / 2, box.b + 22);
+  ctx.save(); ctx.translate(12, (box.t + box.b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText("警戒時間", 0, 0); ctx.restore();
+  const pl = (key, col, dash, wd) => { ctx.strokeStyle = col; ctx.setLineDash(dash); ctx.lineWidth = wd; ctx.beginPath(); rows.forEach((r, i) => i ? ctx.lineTo(X(xs[i]), Y(r[key])) : ctx.moveTo(X(xs[i]), Y(r[key]))); ctx.stroke(); ctx.setLineDash([]); };
+  if (withT) pl("T", css("--text-secondary"), [5, 4], 1.5);
+  for (const s of list) pl(s.k, css(s.c), [], 2.5);
+  // 現在値
+  const cur = mod === undefined ? null : null;
+  $(lid).innerHTML = legendHTML(st0) + (withT ? `<span class="dash" style="--c:var(--text-secondary)">飛翔時間</span>` : "");
+  attachHover(cv, $(tid), mx => {
+    if (mx < box.l || mx > box.r) return null; let i = 0; for (let j = 0; j < xs.length; j++) if (Math.abs(X(xs[j]) - mx) < Math.abs(X(xs[i]) - mx)) i = j;
+    const r = rows[i]; return `${fmtx(fx, xs[i])}<br>` + (withT ? `飛翔時間 ${fmtTime(r.T)}<br>` : "") + list.map(s => `${s.icon} ${s.name}：${r[s.k] > 0 ? fmtTime(r[s.k]) : "探知できない"}`).join("<br>");
+  });
+}
+const fmtx = (f, v) => f(v);
+
+/* ================= 初期化 ================= */
+function switchTab(k) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === k));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + k));
+  if (k === "compare") renderCompare();
+  if (k === "calc") render();
+}
+function init() {
+  $("mslBtns").innerHTML = Object.entries(MSL).map(([k, m]) => `<button data-t="${k}"><span class="em">${m.em}</span>${m.short}</button>`).join("");
+  $("platBtns").innerHTML = Object.entries(PLAT).map(([k, p]) => `<button data-p="${k}"><span class="em">${p.em}</span>${p.name}</button>`).join("");
+  $("wx").innerHTML = Object.entries(WX).map(([k, w]) => `<option value="${k}">${w.name}</option>`).join("");
+  for (const k of Object.keys(PRESETS)) $("ps_" + k).innerHTML = Object.entries(PRESETS[k]).map(([pk, p]) => `<option value="${pk}">${p.name}</option>`).join("") + `<option value="custom">手入力</option>`;
+  $("mslRefTable").innerHTML = `<tr><th>ミサイル</th><th class="n">標準の距離</th><th class="n">RCS 正/側/後 (m²)<br>発射時 → 燃焼後・分離後</th><th class="n">噴射炎 MWIR (W/sr)</th><th>電波</th></tr>` +
+    Object.values(MSL).map(m => `<tr><td>${m.em} ${m.name}</td><td class="n">${fmtNum(m.D)} km</td><td class="n">${m.rcs[0].join(" / ")}<br>→ ${m.rcs[1].join(" / ")}</td><td class="n">${(m.plume || m.boost.I).map(v => fmtNum(v)).join(" / ")}</td><td>${m.seeker ? `シーカー ${m.seeker.f} GHz（残り${m.seeker.on} kmから）` : "なし"}</td></tr>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  $("mslBtns").onclick = e => { const b = e.target.closest("button"); if (!b) return; selectMissile(b.dataset.t); render(); };
+  $("platBtns").onclick = e => { const b = e.target.closest("button"); if (!b) return; selectPlat(b.dataset.p); render(); };
+  $("cmpPlatSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; cmpPlat = b.dataset.v; document.querySelectorAll("#cmpPlatSeg button").forEach(x => x.classList.toggle("active", x === b)); renderCompare(); };
+  $("wx").onchange = () => { applyWx($("wx").value); render(); };
+  for (const k of Object.keys(PRESETS)) {
+    $("ps_" + k).onchange = () => { if ($("ps_" + k).value !== "custom") applyPreset(k, $("ps_" + k).value); render(); };
+    for (const id of Object.values(FIELDS[k])) $(id).addEventListener("input", () => { $("ps_" + k).value = "custom"; });
+  }
+  document.querySelectorAll("#tab-calc input, #tab-calc select").forEach(el => { if (!["wx"].includes(el.id) && !el.id.startsWith("ps_")) el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", render); });
+  ["eV", "eRain", "eRH", "eCloud"].forEach(id => $(id).addEventListener("input", () => { if (!$("wx").querySelector('option[value="custom"]')) $("wx").insertAdjacentHTML("beforeend", '<option value="custom">手入力</option>'); $("wx").value = "custom"; }));
+  let rt = null; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { render(); if ($("tab-compare").classList.contains("active")) renderCompare(); }, 120); });
+  applyWx("clear"); selectMissile("ascm"); render();
+}
+init();
+</script>
+</body></html>
