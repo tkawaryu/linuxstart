@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>情報戦 露出度計算ツール（ESM・無線・AIS・スマホ/SNS・衛星画像・公開情報から位置が漏れる度合い）</title>
+<meta name="claude:search" content="艦艇・艦隊・潜水艦・陸上部隊の位置や行動が、レーダー電波（ESM）・無線通信・AIS・乗員のスマートフォンや SNS・商用衛星画像・目撃・公開情報から相手に漏れる度合い（露出度）を、発生率・位置精度・遅れ（情報の鮮度）から計算する日本語の教育用ツール。OPSEC・EMCON の効果比較つき。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+<style>
+.btns3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.btns5{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.btns3 button,.btns5 button{padding:7px 2px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:12.5px;font-family:inherit;line-height:1.25}
+.btns3 button.active,.btns5 button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none;vertical-align:middle;margin-right:5px}
+td.na{color:var(--text-secondary)}
+#hero .val{font-size:26px}
+.panel h2{flex-wrap:wrap}.seg button{white-space:nowrap}
+.pill{display:inline-block;font-size:11px;border-radius:9px;padding:0 7px;margin-left:4px;background:var(--surface-2);color:var(--text-secondary);border:1px solid var(--border)}
+.bar{height:10px;border-radius:3px;background:var(--accent);display:inline-block;vertical-align:middle}
+.chk{display:inline-block;min-width:18px;text-align:center;font-weight:700}
+.note{font-size:12px;color:var(--text-secondary)}
+</style>
+</head>
+<body>
+<header>
+  <h1>📡 情報戦 露出度計算ツール <span class="pill">OPSEC・EMCON の効果を数字で見る</span></h1>
+  <p>部隊や艦艇の「いまどこにいて、何をしているか」は、レーダーの電波、無線、AIS、乗員のスマホや SNS、衛星画像、目撃、公開情報など、たくさんの経路から相手に漏れます。このツールは、それぞれの経路が「どのくらいの頻度で」「どのくらいの精度で」「どのくらい遅れて」相手に位置を伝えるかを積み上げ、<b>相手がこちらの位置をつかめている時間の割合（位置把握率）</b>を計算します。距離ではなく「情報の鮮度」で露出を測るのが特徴です。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="calc" class="active">① 露出度の計算</button>
+    <button data-tab="compare">② 対策の効果と比較</button>
+    <button data-tab="learn">③ やさしい解説（図解）</button>
+    <button data-tab="ref">④ 計算式・仮定値・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ===================== ① 計算 ===================== -->
+<section class="tab active" id="tab-calc">
+<div class="layout">
+  <div id="inputs">
+    <div class="panel">
+      <div class="full"><select id="preset"></select></div>
+      <div class="small" style="margin-top:4px">シナリオ例を選ぶと、下の値がまとめて入ります。<button class="btn ghost" id="btnReset" style="padding:1px 8px;font-size:12px">初期値に戻す</button></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="num">1</span>守る側の部隊（見られる側）</h2>
+      <div class="full"><select id="unitPick"></select></div>
+      <div class="typedesc" id="unitDesc"></div>
+      <div style="margin-top:8px;font-size:13px">いる場所</div>
+      <div class="btns5" id="areaBtns">
+        <button data-a="port">港内</button><button data-a="coast">沿岸<br><span class="small">〜20 km</span></button><button data-a="near">近海<br><span class="small">〜100 km</span></button><button data-a="ocean">外洋</button><button data-a="land">陸上</button>
+      </div>
+      <div class="typedesc" id="areaDesc"></div>
+      <div class="row"><label>速さ<span class="hint">止まっていると、一度見つかった位置がずっと有効（1 kn ≈ 1.85 km/h）</span></label><div class="pair"><input id="v" type="number" step="1" min="0" max="80"><select disabled><option>km/h</option></select></div></div>
+      <div class="row"><label>隻数・車両数（電波を出す数）<span class="hint">多いほど、どれかが電波を出す確率が上がる</span></label><div class="pair"><input id="n" type="number" step="1" min="1" max="50"><select disabled><option>隻/両</option></select></div></div>
+      <div class="row"><label>人数（乗員・隊員）</label><div class="pair"><input id="crew" type="number" step="10" min="0"><select disabled><option>人</option></select></div></div>
+      <div class="row"><label id="dLab">陸岸からの距離<span class="hint">相手の地上の収集局・携帯電話の基地局がありうる場所まで</span></label><div class="pair"><input id="d" type="number" step="5" min="0"><select disabled><option>km</option></select></div></div>
+      <details class="advanced"><summary>上級者向け：電波の諸元（仮定値）</summary>
+        <div class="row"><label>レーダーの実効放射電力 EIRP<span class="hint">主ビーム方向。艦載捜索レーダーで 80〜95 dBW 程度</span></label><div class="pair"><input id="eirp" type="number" step="1"><select disabled><option>dBW</option></select></div></div>
+        <div class="row"><label>レーダー周波数</label><div class="pair"><input id="fGHz" type="number" step="0.1" min="0.1"><select disabled><option>GHz</option></select></div></div>
+        <div class="row"><label>受信される方向<span class="hint">サイドローブだけで受けると逆探知距離が縮む</span></label><select id="lobe"><option value="0">主ビーム（回転して必ず向く）</option><option value="-25">サイドローブのみ（−25 dB）</option><option value="-40">低サイドローブ／LPI（−40 dB）</option></select></div>
+        <div class="row"><label>アンテナ高さ<span class="hint">見通し距離を決める</span></label><div class="pair"><input id="hAnt" type="number" step="1" min="1"><select disabled><option>m</option></select></div></div>
+      </details>
+    </div>
+
+    <div class="panel">
+      <h2><span class="num">2</span>守る側の情報管理（OPSEC・EMCON）</h2>
+      <div class="btns3" id="postBtns">
+        <button data-p="peace">平時<br><span class="small">制限なし</span></button><button data-p="alert">警戒<br><span class="small">一部制限</span></button><button data-p="strict">厳格<br><span class="small">電波管制・端末回収</span></button>
+      </div>
+      <div class="typedesc" id="postDesc"></div>
+      <div class="row"><label>レーダーを出している時間の割合<span class="hint">EMCON（電波管制）で減らす</span></label><div class="pair"><input id="radarDuty" type="number" step="5" min="0" max="100"><select disabled><option>%</option></select></div></div>
+      <div class="row"><label>無線の種類</label><select id="commBand"><option value="hf">HF（短波・遠くまで届く）</option><option value="vu">VHF/UHF（見通し内）</option><option value="sat">衛星通信（指向性が鋭い）</option></select></div>
+      <div class="row"><label>無線の送信回数<span class="hint">1 隻・1 両あたり。0 = 受信のみ</span></label><div class="pair"><input id="commRate" type="number" step="0.5" min="0"><select disabled><option>回/時</option></select></div></div>
+      <div class="row" id="rowAis"><label>AIS（船の位置自動通報）</label><select id="ais"><option value="on">出す（常時）</option><option value="part">ときどき出す</option><option value="off">止める</option></select></div>
+      <div class="row" id="rowAisF"><label>AIS を出している時間の割合</label><div class="pair"><input id="aisFrac" type="number" step="5" min="0" max="100"><select disabled><option>%</option></select></div></div>
+      <div class="row"><label>電源が入ったスマホの割合<span class="hint">人数に対する割合。回収・電源 OFF で減らす</span></label><div class="pair"><input id="phoneF" type="number" step="1" min="0" max="100"><select disabled><option>%</option></select></div></div>
+      <div class="row" id="rowWifi"><label>艦内のインターネット（Wi-Fi・衛星回線）</label><select id="wifi"><option value="on">使える</option><option value="off">止める</option></select></div>
+      <div class="row"><label>公開情報（訓練告知・寄港予定・報道発表など）<span class="hint">行き先や行動が推測できる情報の件数</span></label><div class="pair"><input id="pubRate" type="number" step="0.05" min="0"><select disabled><option>件/日</option></select></div></div>
+      <div class="row"><label>偽装・隠蔽<span class="hint">衛星画像・目撃で見つかりにくくする</span></label><select id="camo"><option value="none">なし</option><option value="part">一部（偽装網など）</option><option value="good">十分（分散・遮蔽）</option></select></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="num">3</span>相手の情報収集能力</h2>
+      <div class="btns3" id="advBtns">
+        <button data-r="low">低<br><span class="small">商用・公開情報のみ</span></button><button data-r="mid">中<br><span class="small">地上局＋哨戒機</span></button><button data-r="high">高<br><span class="small">大国級・多数の衛星</span></button>
+      </div>
+      <div class="typedesc" id="advDesc"></div>
+      <div class="row"><label>地上（陸岸）の電波収集局<span class="hint">ESM・方向探知（DF）局</span></label><select id="shore"><option value="1">ある</option><option value="0">ない</option></select></div>
+      <div class="row"><label>偵察機・哨戒機の出撃<span class="hint">1 回 8 時間の飛行と仮定</span></label><div class="pair"><input id="airSorties" type="number" step="0.5" min="0"><select disabled><option>回/日</option></select></div></div>
+      <div class="row"><label>偵察機と目標の距離<span class="hint">偵察機は離れた場所から聞く</span></label><div class="pair"><input id="airStand" type="number" step="10" min="0"><select disabled><option>km</option></select></div></div>
+      <div class="row"><label>電波収集衛星の上空通過</label><div class="pair"><input id="elint" type="number" step="1" min="0"><select disabled><option>回/日</option></select></div></div>
+      <div class="row"><label>画像衛星（光学）の撮影機会</label><div class="pair"><input id="imgOpt" type="number" step="1" min="0"><select disabled><option>回/日</option></select></div></div>
+      <div class="row"><label>画像衛星（SAR・夜や雲でも撮れる）</label><div class="pair"><input id="imgSar" type="number" step="1" min="0"><select disabled><option>回/日</option></select></div></div>
+      <div class="row"><label>雲量<span class="hint">光学衛星は雲の下が見えない</span></label><div class="pair"><input id="cloud" type="number" step="5" min="0" max="100"><select disabled><option>%</option></select></div></div>
+      <div class="row"><label>OSINT（公開情報分析）の力<span class="hint">SNS・報道・目撃情報を拾う速さと確率</span></label><select id="osint"><option value="low">低（遅い・見落としが多い）</option><option value="mid">中</option><option value="high">高（AI・専従チーム）</option></select></div>
+      <details class="advanced"><summary>上級者向け：収集側の性能（仮定値）</summary>
+        <div class="row"><label>地上局の感度</label><div class="pair"><input id="sGnd" type="number" step="1"><select disabled><option>dBm</option></select></div></div>
+        <div class="row"><label>偵察機の感度</label><div class="pair"><input id="sAir" type="number" step="1"><select disabled><option>dBm</option></select></div></div>
+        <div class="row"><label>衛星の感度</label><div class="pair"><input id="sSat" type="number" step="1"><select disabled><option>dBm</option></select></div></div>
+        <div class="row"><label>地上局のアンテナ高さ</label><div class="pair"><input id="hGnd" type="number" step="10" min="1"><select disabled><option>m</option></select></div></div>
+        <div class="row"><label>偵察機の高度</label><div class="pair"><input id="hAir" type="number" step="500" min="100"><select disabled><option>m</option></select></div></div>
+        <div class="row"><label>方向探知の誤差（地上局）<span class="hint">位置誤差 ≈ 距離 × 角度誤差</span></label><div class="pair"><input id="dfGnd" type="number" step="0.5" min="0.1"><select disabled><option>度</option></select></div></div>
+        <div class="row"><label>方向探知の誤差（偵察機）</label><div class="pair"><input id="dfAir" type="number" step="0.5" min="0.1"><select disabled><option>度</option></select></div></div>
+        <div class="row"><label>衛星による位置推定の誤差</label><div class="pair"><input id="satErr" type="number" step="1" min="0.1"><select disabled><option>km</option></select></div></div>
+        <div class="row"><label>衛星 AIS の受信機会</label><div class="pair"><input id="sAis" type="number" step="1" min="0"><select disabled><option>回/日</option></select></div></div>
+        <div class="row"><label>1 台のスマホから位置が漏れる頻度<span class="hint">位置つき投稿・アプリの位置データなど（OSINT「中」のとき）</span></label><div class="pair"><input id="leak" type="number" step="0.01" min="0"><select disabled><option>回/日</option></select></div></div>
+        <div class="row"><label>携帯電話の電波が届く距離（海上）</label><div class="pair"><input id="cellR" type="number" step="5" min="0"><select disabled><option>km</option></select></div></div>
+      </details>
+    </div>
+
+    <div class="panel">
+      <h2><span class="num">4</span>「位置を把握された」とみなす基準</h2>
+      <div class="row"><label>許せる位置誤差<span class="hint">相手の推定位置の誤差（1σ）がこれより小さいと「把握された」とする</span></label><div class="pair"><input id="sigTh" type="number" step="1" min="0.1"><select disabled><option>km</option></select></div></div>
+      <div class="row"><label>見積もる期間<span class="hint">「この期間に一度でも漏れる確率」の計算に使う</span></label><div class="pair"><input id="T" type="number" step="6" min="1"><select disabled><option>時間</option></select></div></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="hero" id="hero"></div>
+    <ul class="msgs" id="msgs"></ul>
+    <div class="panel">
+      <h2>相手の推定位置の誤差（時間の流れ・1 回のシミュレーション例）<button class="btn ghost" id="btnReroll" style="padding:1px 8px;font-size:12px;margin-left:auto">別の乱数で試す</button></h2>
+      <div class="legend" id="lgTime"></div>
+      <div class="chartbox"><canvas id="cvTime" height="320"></canvas><div class="tooltip" id="ttTime"></div></div>
+      <div class="small">位置情報が相手に届くたびに誤差が小さくなり、その後は部隊が動くので誤差が広がります（のこぎり形）。誤差が赤い破線（許せる誤差）より下にある時間が「位置を把握されている時間」です。下の印は、各経路から位置情報が届いた時刻。乱数による 1 つの例なので、平均の値は上の「位置把握率」を見てください。</div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h2>経路ごとの露出（1 日あたりの位置情報の数）</h2>
+        <div class="chartbox"><canvas id="cvBars" height="300"></canvas><div class="tooltip" id="ttBars"></div></div>
+        <div class="small">横軸は対数。棒の右の数字は「位置誤差／届くまでの遅れ」。数が多くても誤差が大きい経路は、位置把握にはあまり効きません。</div>
+      </div>
+      <div class="panel">
+        <h2>値を変えると位置把握率はどう変わる？</h2>
+        <div class="seg" id="tradeSeg">
+          <button data-k="radarDuty" class="active">レーダー時間</button><button data-k="commRate">無線回数</button><button data-k="phoneF">スマホ</button><button data-k="v">速さ</button><button data-k="sigTh">許せる誤差</button>
+        </div>
+        <div class="chartbox"><canvas id="cvTrade" height="270"></canvas><div class="tooltip" id="ttTrade"></div></div>
+        <div class="small">ほかの条件はそのままで、1 つの値だけを動かしたときの位置把握率。●がいまの値。</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>経路ごとの内訳</h2>
+      <div id="tbl" style="overflow-x:auto"></div>
+      <p class="small">「寄与」は、その経路 1 本だけを完全に止めたとき位置把握率がどれだけ下がるか。複数の経路が重なっていると、1 本止めても下がりにくくなります（ほかの経路がカバーするため）。</p>
+    </div>
+    <div class="panel">
+      <h2>見積もり期間内に相手に伝わりうる情報</h2>
+      <div id="tblInfo" style="overflow-x:auto"></div>
+      <p class="small">位置だけでなく「正体（艦名・部隊名）」や「行動・意図（行き先・訓練内容）」も漏れます。AIS・SNS・公開情報は正体や意図まで伝わりやすいのが特徴です。</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ===================== ② 比較 ===================== -->
+<section class="tab" id="tab-compare">
+  <div class="panel">
+    <h2>対策 1 つずつの効果（いまの条件から）</h2>
+    <p class="small">いまの設定から、対策を 1 つだけ実施したときの位置把握率。効果の大きい順に並べています。</p>
+    <div id="cmpCM" style="overflow-x:auto"></div>
+  </div>
+  <div class="panel">
+    <h2>対策の積み上げ（効果の大きいものから順に足していく）</h2>
+    <p class="small">毎回「残りの対策のうち、いちばん下がるもの」を選んで足していきます。どこまでやれば十分かの目安になります。</p>
+    <div class="chartbox"><canvas id="cvRoad" height="300"></canvas><div class="tooltip" id="ttRoad"></div></div>
+    <div id="tblRoad" style="overflow-x:auto"></div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>情報管理 × 相手の能力（いまの部隊・場所）</h2>
+      <div id="cmpPA" style="overflow-x:auto"></div>
+      <p class="small">数字は位置把握率。相手が強いほど、守る側の努力の差が大きく出ます。</p>
+    </div>
+    <div class="panel">
+      <h2>場所 × 情報管理（いまの部隊・相手）</h2>
+      <div id="cmpArea" style="overflow-x:auto"></div>
+      <p class="small">陸に近いほど、携帯電話・地上局・目撃・地上 AIS の経路が増えます。</p>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>部隊の種類 × 情報管理（いまの相手・各部隊の標準の場所と速さ）</h2>
+    <div id="cmpUnit" style="overflow-x:auto"></div>
+  </div>
+</section>
+
+<!-- ===================== ③ 解説 ===================== -->
+<section class="tab" id="tab-learn"><div class="doc">
+<h2>このツールで扱う「情報戦」</h2>
+<p>「情報戦」ということばは広く、ニュースでは偽情報やサイバー攻撃、世論への働きかけ（認知戦）まで含めて使われます。このツールが扱うのはその中でも<b>「自分たちの位置・正体・行動が、どこからどれだけ相手に漏れているか」</b>という、守る側の情報管理（<b>OPSEC</b>：作戦保全、<b>EMCON</b>：電波管制）の部分です。</p>
+<div class="callout">ほかの探知ツール（レーダー・ソーナーなど）は「何 km 先から見つかるか」という<b>距離</b>で考えます。情報戦の露出は距離では測れません。地球の裏側の分析者が SNS の写真から位置を割り出すこともあるからです。そこでこのツールは、<b>「どのくらいの頻度で」「どのくらいの精度の位置が」「どのくらい遅れて」相手に届くか</b>という<b>情報の鮮度</b>で露出を測ります。</div>
+
+<h2>位置が漏れる 8 つの経路</h2>
+<figure>
+<svg viewBox="0 0 900 430" role="img" aria-label="部隊から8つの経路で情報が漏れる図">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <rect x="0" y="300" width="900" height="130" fill="#257de0" opacity=".08"/>
+  <path d="M0 300 L250 300 L250 280 L0 280 Z" fill="#8a6d3b" opacity=".25"/>
+  <text x="20" y="274" class="svgs" font-size="13">陸</text><text x="830" y="325" class="svgs" font-size="13">海</text>
+  <!-- 部隊 -->
+  <path d="M390 300 L520 300 L505 320 L405 320 Z" fill="currentColor" opacity=".75"/><rect x="430" y="282" width="40" height="18" fill="currentColor" opacity=".75"/><line x1="452" y1="282" x2="452" y2="262" stroke="currentColor" stroke-width="2"/>
+  <text x="455" y="345" text-anchor="middle" class="svgt" font-size="14" font-weight="700">守る側の部隊</text>
+  <g font-size="12.5" class="svgt" color="#257de0">
+    <!-- 1 レーダー -->
+    <line x1="452" y1="262" x2="700" y2="60" stroke="#257de0" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="705" y="50" fill="#257de0" font-weight="700">① レーダー電波</text><text x="705" y="66" class="svgs">→ 電波収集衛星・偵察機・地上局（ESM）</text>
+  </g>
+  <g font-size="12.5" color="#7b4fd6">
+    <line x1="460" y1="270" x2="760" y2="170" stroke="#7b4fd6" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="700" y="150" fill="#7b4fd6" font-weight="700">② 無線通信</text><text x="700" y="166" class="svgs">→ 傍受・方向探知</text>
+  </g>
+  <g font-size="12.5" color="#0f9d8a">
+    <line x1="430" y1="268" x2="300" y2="40" stroke="#0f9d8a" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="180" y="30" fill="#0f9d8a" font-weight="700">③ AIS（位置・艦名を自動送信）</text><text x="180" y="46" class="svgs">→ 衛星・陸の受信局 → 公開サイト</text>
+  </g>
+  <g font-size="12.5" color="#e0457b">
+    <line x1="420" y1="290" x2="180" y2="200" stroke="#e0457b" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="40" y="180" fill="#e0457b" font-weight="700">④ スマホの電波</text><text x="40" y="196" class="svgs">→ 携帯基地局・収集機</text>
+  </g>
+  <g font-size="12.5" color="#f47230">
+    <line x1="410" y1="295" x2="170" y2="255" stroke="#f47230" stroke-width="2" marker-end="url(#ar)" stroke-dasharray="5 3"/>
+    <text x="20" y="240" fill="#f47230" font-weight="700">⑤ SNS・アプリ</text><text x="20" y="256" class="svgs">→ 位置つき投稿・運動記録</text>
+  </g>
+  <g font-size="12.5" color="#a07800">
+    <line x1="520" y1="110" x2="470" y2="270" stroke="#a07800" stroke-width="2" marker-end="url(#ar)"/>
+    <circle cx="530" cy="96" r="10" fill="#a07800"/><rect x="505" y="92" width="14" height="8" fill="#a07800"/><rect x="541" y="92" width="14" height="8" fill="#a07800"/>
+    <text x="560" y="110" fill="#a07800" font-weight="700">⑥ 衛星画像（光学・SAR）</text><text x="560" y="126" class="svgs">← 上から撮られる</text>
+  </g>
+  <g font-size="12.5" color="#6b7280">
+    <line x1="200" y1="285" x2="395" y2="300" stroke="#6b7280" stroke-width="2" marker-end="url(#ar)"/>
+    <circle cx="190" cy="270" r="6" fill="#6b7280"/><line x1="190" y1="276" x2="190" y2="292" stroke="#6b7280" stroke-width="3"/>
+    <text x="40" y="320" fill="#6b7280" font-weight="700">⑦ 目撃・地元の投稿</text>
+  </g>
+  <g font-size="12.5" color="#00838f">
+    <rect x="600" y="365" width="230" height="44" rx="6" fill="none" stroke="#00838f"/>
+    <text x="612" y="384" fill="#00838f" font-weight="700">⑧ 公開情報</text><text x="612" y="400" class="svgs">訓練告知・寄港予定・報道発表</text>
+    <line x1="510" y1="320" x2="598" y2="380" stroke="#00838f" stroke-width="2" marker-end="url(#ar)" stroke-dasharray="5 3"/>
+  </g>
+</svg>
+<figcaption>実線は電波や光など物理的に届く経路、破線は人が書いた情報を通じて漏れる経路。後者は距離に関係なく世界中から読まれます。</figcaption>
+</figure>
+<table>
+<tr><th>経路</th><th>何が漏れるか</th><th>特徴</th></tr>
+<tr><td>① レーダー電波（ESM）</td><td>位置（方向）・艦種</td><td>レーダーは「往復」で目標を探すが、聞く側は「片道」で済むので、レーダーの探知距離よりずっと遠くから気づかれる。電波の特徴から艦種まで推定される。</td></tr>
+<tr><td>② 無線通信</td><td>位置（方向）・活動の度合い</td><td>中身が暗号でも、送信した場所と回数（通信量の増減）が手がかりになる。短波（HF）は数千 km 先まで届く。</td></tr>
+<tr><td>③ AIS</td><td>正確な位置・艦名・行き先</td><td>船どうしの衝突防止のため、数秒〜数分ごとに自動で位置を送信する仕組み。陸と衛星の受信網があり、だれでも公開サイトで見られる。</td></tr>
+<tr><td>④ スマホの電波</td><td>位置</td><td>電源が入っていれば、使っていなくても基地局と定期的に通信する。前線では相手の収集機にも拾われる。</td></tr>
+<tr><td>⑤ SNS・アプリ</td><td>位置・部隊名・行動</td><td>写真の位置情報、運動記録アプリ、背景に写った景色などから、遅れて（数時間〜数日）見つかる。</td></tr>
+<tr><td>⑥ 衛星画像</td><td>位置・艦種</td><td>商用の高解像度衛星が増え、だれでも買える。光学は雲と夜に弱く、SAR（レーダー衛星）は天気に関係なく撮れる。外洋では「どこを撮るか」が分からないので見つかりにくい。</td></tr>
+<tr><td>⑦ 目撃</td><td>位置・艦名</td><td>港や沿岸では、見物人やライブカメラの映像がすぐ SNS に流れる。</td></tr>
+<tr><td>⑧ 公開情報</td><td>正体・予定・意図</td><td>訓練海域の航行警報、寄港予定、報道発表など。正確な位置ではないが「いつ・どこへ・何をしに」がわかる。</td></tr>
+</table>
+
+<h2>「情報の鮮度」で露出を測る</h2>
+<p>相手が一度こちらの位置をつかんでも、部隊が動き続けていれば、その情報は時間とともに古くなり、使えなくなります。誤差は次のように広がります。</p>
+<figure>
+<svg viewBox="0 0 900 300" role="img" aria-label="時間とともに位置の誤差が広がる図">
+  <g transform="translate(220,150)">
+    <circle r="125" fill="none" stroke="#c62828" stroke-width="2" stroke-dasharray="7 5"/>
+    <circle r="100" fill="#257de0" opacity=".08" stroke="#257de0"/>
+    <circle r="60" fill="#257de0" opacity=".12" stroke="#257de0"/>
+    <circle r="22" fill="#257de0" opacity=".2" stroke="#257de0"/>
+    <circle r="4" fill="currentColor"/>
+    <text x="0" y="-8" text-anchor="middle" font-size="12" class="svgt">報告された位置</text>
+    <text x="24" y="16" font-size="11.5" fill="#257de0">直後（測った誤差 σ₀）</text>
+    <text x="40" y="58" font-size="11.5" fill="#257de0">1 時間後</text>
+    <text x="62" y="92" font-size="11.5" fill="#257de0">2 時間後</text>
+    <text x="-205" y="-100" font-size="12" fill="#c62828">許せる誤差</text><text x="-205" y="-84" font-size="12" fill="#c62828">（例 20 km）</text>
+  </g>
+  <g font-size="14" class="svgt">
+    <text x="430" y="70">報告から t 時間たったときの誤差</text>
+    <text x="460" y="115" font-size="22" font-family="Times New Roman,serif">σ(t) = √( σ₀² + (v·t)² )</text>
+    <text x="430" y="160" class="svgs" font-size="13">σ₀：報告そのものの誤差（AIS なら数十 m、方向探知なら数 km）</text>
+    <text x="430" y="182" class="svgs" font-size="13">v：部隊の速さ。止まっていれば誤差は広がらない</text>
+    <text x="430" y="214" font-size="13">→ 誤差が「許せる誤差」に達するまでの時間だけ、その情報は「使える」。</text>
+    <text x="430" y="236" font-size="13">→ 報告が届くまでの「遅れ」があると、使える時間はその分短くなる。</text>
+  </g>
+</svg>
+<figcaption>速く動くほど情報は早く古くなります。逆に、港や駐屯地のように動かない目標は、一度位置が漏れると守りようがありません。</figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 900 250" role="img" aria-label="のこぎり形の誤差の時間変化">
+  <line x1="60" y1="200" x2="870" y2="200" stroke="currentColor"/><line x1="60" y1="20" x2="60" y2="200" stroke="currentColor"/>
+  <text x="850" y="220" font-size="12" class="svgs">時間</text><text x="66" y="30" font-size="12" class="svgs">誤差</text>
+  <rect x="140" y="20" width="110" height="180" fill="#c62828" opacity=".1"/><rect x="420" y="20" width="60" height="180" fill="#c62828" opacity=".1"/><rect x="600" y="20" width="160" height="180" fill="#c62828" opacity=".1"/>
+  <line x1="60" y1="120" x2="870" y2="120" stroke="#c62828" stroke-dasharray="7 5" stroke-width="1.5"/>
+  <text x="868" y="114" text-anchor="end" font-size="12" fill="#c62828">許せる誤差</text>
+  <path d="M60 30 L140 30 L140 185 C180 170 220 140 250 120 C300 90 360 60 420 45 L420 160 C440 140 465 125 480 120 C520 100 560 80 600 70 L600 188 C650 170 700 150 720 140 L720 175 C740 160 755 130 760 120 C800 95 840 80 870 72" fill="none" stroke="currentColor" stroke-width="2.2"/>
+  <g font-size="12"><text x="140" y="240" text-anchor="middle" fill="#0f9d8a">AIS</text><line x1="140" y1="200" x2="140" y2="228" stroke="#0f9d8a" stroke-width="3"/>
+  <text x="420" y="240" text-anchor="middle" fill="#257de0">ESM</text><line x1="420" y1="200" x2="420" y2="228" stroke="#257de0" stroke-width="3"/>
+  <text x="600" y="240" text-anchor="middle" fill="#a07800">衛星画像</text><line x1="600" y1="200" x2="600" y2="228" stroke="#a07800" stroke-width="3"/>
+  <text x="720" y="240" text-anchor="middle" fill="#f47230">SNS</text><line x1="720" y1="200" x2="720" y2="228" stroke="#f47230" stroke-width="3"/></g>
+</svg>
+<figcaption>位置情報が届くたびに誤差が下がり、その後また広がる「のこぎり形」。赤く塗った時間が「位置を把握されている時間」で、その割合が<b>位置把握率</b>です。</figcaption>
+</figure>
+<p>どの経路から、いつ情報が届くかは偶然に左右されます。このツールは、それぞれの経路が平均して一定の割合でランダムに情報を出す（ポアソン過程）と考えて、位置把握率の<b>平均値</b>を式で計算しています。①タブのグラフは、その 1 回分の例を乱数で描いたものです。</p>
+
+<h2>なぜレーダーは遠くから聞かれるのか</h2>
+<figure>
+<svg viewBox="0 0 900 220" role="img" aria-label="レーダーの往復と逆探知の片道">
+  <path d="M60 140 L140 140 L130 155 L70 155 Z" fill="currentColor" opacity=".7"/><line x1="105" y1="140" x2="105" y2="120" stroke="currentColor" stroke-width="2"/>
+  <text x="100" y="180" text-anchor="middle" font-size="12.5" class="svgt">レーダーを出す艦</text>
+  <line x1="110" y1="120" x2="380" y2="120" stroke="#257de0" stroke-width="2" marker-end="url(#ar)" color="#257de0"/>
+  <line x1="380" y1="132" x2="115" y2="132" stroke="#257de0" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar)" color="#257de0"/>
+  <rect x="385" y="115" width="20" height="10" fill="currentColor" opacity=".6"/>
+  <text x="250" y="105" text-anchor="middle" font-size="12.5" fill="#257de0">往復：電波は距離の 4 乗で弱まる</text>
+  <text x="395" y="150" text-anchor="middle" font-size="12" class="svgs">探知できる目標</text>
+  <line x1="110" y1="60" x2="820" y2="60" stroke="#e0457b" stroke-width="2" marker-end="url(#ar)" color="#e0457b"/>
+  <text x="460" y="50" text-anchor="middle" font-size="12.5" fill="#e0457b">片道：距離の 2 乗でしか弱まらない → 何倍も遠くで気づかれる</text>
+  <path d="M820 70 l20 -20 l20 20 z" fill="#e0457b"/><text x="840" y="88" text-anchor="middle" font-size="12" class="svgs">相手の ESM</text>
+  <path d="M20 200 Q450 150 880 200" fill="none" stroke="currentColor" opacity=".4"/>
+  <text x="450" y="200" text-anchor="middle" font-size="12" class="svgs">実際は、地球の丸み（見通し距離）で届く範囲が決まることが多い</text>
+</svg>
+<figcaption>だから「必要なときだけ電波を出す」（EMCON）が基本になります。電波を出さなければ、ESM には何も見えません。</figcaption>
+</figure>
+
+<h2>実際に起きた例</h2>
+<ul>
+<li><b>運動記録アプリ（2018 年）</b>：運動記録アプリ Strava が公開した世界の「ヒートマップ」に、各国の基地内でジョギングする兵士の経路が浮かび上がり、基地の位置や内部の配置、巡回路がわかってしまった（参考文献 8）。一人ひとりは悪気のない記録でも、集めると重要な情報になる例。</li>
+<li><b>携帯電話と前線の部隊（2023 年）</b>：ウクライナ東部マキイフカでの攻撃で多数の死傷者が出た件について、ロシア国防省は兵士の携帯電話の使用が位置特定の主因だったと説明した（参考文献 9）。実際の原因には異論もあるが、前線での端末使用の危険を示す例として広く議論された。</li>
+<li><b>AIS を止める船</b>：漁業や制裁逃れの船が AIS を切る（「ダーク」になる）ことはよく知られ、逆に衛星画像や SAR で「AIS を出していない船」を探す分析が商用サービスになっている（参考文献 7）。AIS を止めるだけでは十分でなく、ほかの経路との組み合わせで考える必要がある。</li>
+</ul>
+
+<h2>守り方：OPSEC の 5 段階</h2>
+<figure>
+<svg viewBox="0 0 900 140" role="img" aria-label="OPSECの5段階">
+  <g font-size="13" text-anchor="middle">
+    <rect x="10" y="30" width="160" height="70" rx="10" fill="#257de0" opacity=".12" stroke="#257de0"/><text x="90" y="60" class="svgt" font-weight="700">① 守る情報を決める</text><text x="90" y="80" class="svgs" font-size="11.5">位置？予定？能力？</text>
+    <rect x="190" y="30" width="160" height="70" rx="10" fill="#257de0" opacity=".12" stroke="#257de0"/><text x="270" y="60" class="svgt" font-weight="700">② 相手を知る</text><text x="270" y="80" class="svgs" font-size="11.5">どんな収集手段があるか</text>
+    <rect x="370" y="30" width="160" height="70" rx="10" fill="#257de0" opacity=".12" stroke="#257de0"/><text x="450" y="60" class="svgt" font-weight="700">③ 弱点を探す</text><text x="450" y="80" class="svgs" font-size="11.5">どこから漏れるか</text>
+    <rect x="550" y="30" width="160" height="70" rx="10" fill="#257de0" opacity=".12" stroke="#257de0"/><text x="630" y="60" class="svgt" font-weight="700">④ 危険度を見積もる</text><text x="630" y="80" class="svgs" font-size="11.5">← このツールの役目</text>
+    <rect x="730" y="30" width="160" height="70" rx="10" fill="#257de0" opacity=".12" stroke="#257de0"/><text x="810" y="60" class="svgt" font-weight="700">⑤ 対策をとる</text><text x="810" y="80" class="svgs" font-size="11.5">効果と代償を比べて</text>
+  </g>
+  <g stroke="currentColor" stroke-width="1.5"><line x1="170" y1="65" x2="188" y2="65"/><line x1="350" y1="65" x2="368" y2="65"/><line x1="530" y1="65" x2="548" y2="65"/><line x1="710" y1="65" x2="728" y2="65"/></g>
+</svg>
+<figcaption>米軍などの OPSEC の手順（参考文献 1）。対策には必ず代償があります（AIS を止めると航行の安全が下がる、レーダーを止めると自分も周りが見えない、スマホを回収すると士気に響く）。このツールの「②対策の効果と比較」タブで、どの対策がいちばん効くかを見て、代償とのつり合いを考えます。</figcaption>
+</figure>
+
+<h2>使い方のこつ</h2>
+<ul>
+<li>まず「いちばん効いている漏れ経路」を見る。<b>1 本だけ大きな穴があると、ほかをいくら塞いでも位置把握率は下がりません</b>（例：AIS を出したままのレーダー管制）。</li>
+<li>経路が何本も重なっているときは、1 本止めても下がりにくい。②タブの「積み上げ」で、何をどこまでやれば効くかを確かめる。</li>
+<li>「許せる誤差」は守る側の事情で決める値です。相手が大まかな位置さえわかればよいなら大きく、正確な位置が必要なら小さく設定します。</li>
+</ul>
+
+<h2>このツールの限界</h2>
+<ul>
+<li>数値はすべて公開資料にもとづく一般的な仮定値で、実在の装備や部隊の能力を表すものではありません。</li>
+<li>相手がわざと流す偽情報や、こちらの欺瞞（おとり・偽の電波）は扱いません。相手が複数の経路の情報を組み合わせて精度を上げる効果も入れていません（ここでは「いちばん新しく正確な 1 本」で判断）。</li>
+<li>人の判断や世論に働きかける「認知戦」は、物理的な露出とは尺度が違うため、このツールの対象外です。</li>
+</ul>
+</div></section>
+
+<!-- ===================== ④ 計算式 ===================== -->
+<section class="tab" id="tab-ref"><div class="doc">
+<h2>計算の流れ</h2>
+<ol>
+<li>8 つの経路それぞれについて、相手の収集手段ごとに「位置情報が届く割合 λ [回/時]」「位置の誤差 σ₀ [km]」「届くまでの遅れ τ [時間]」を求める（これを 1 つの「情報源」とよぶ）。</li>
+<li>各情報源は独立なポアソン過程で情報を出すとする。</li>
+<li>部隊の速さ v と許せる誤差 σ<sub>th</sub> から、各情報源の情報が「使える」時間幅 w を求め、位置把握率 F を計算する。</li>
+</ol>
+
+<h2>1. 位置把握率（情報の鮮度）</h2>
+<p>時刻 t₀ に測られ、τ 遅れて届いた位置情報の、時刻 t での誤差（1σ）：</p>
+<div class="eq">σ(t) = √( σ₀² + v²(t − t₀)² )</div>
+<p>これが σ<sub>th</sub> 以下である間だけ「位置を把握されている」とする。σ(t) ≤ σ<sub>th</sub> となる経過時間の上限は a<sub>max</sub> = √(σ<sub>th</sub>² − σ₀²) / v。届くまでに τ かかるので、使える時間幅は</p>
+<div class="eq">w = max( 0, √(σ<sub>th</sub>² − σ₀²) / v − τ ) &nbsp;&nbsp;（σ₀ ≥ σ<sub>th</sub> なら w = 0、v = 0 なら w = ∞）</div>
+<p>ある時刻 t に把握されているのは、どれかの情報源 i が時刻 [t − τ<sub>i</sub> − w<sub>i</sub>, t − τ<sub>i</sub>] の間に 1 回以上測定したとき。ポアソン過程では、長さ w の区間に 1 回もない確率は e<sup>−λw</sup> なので、独立な情報源の重ね合わせで</p>
+<div class="eq">F = 1 − exp( − Σ<sub>i</sub> λ<sub>i</sub> w<sub>i</sub> )</div>
+<p>これは通信工学の「情報の鮮度（Age of Information）」の考え方（参考文献 6）と同じで、平均の時間割合（定常状態）を表します。</p>
+<ul>
+<li>期間 T の間に 1 回以上漏れる確率：P<sub>T</sub> = 1 − exp(−T Σλ<sub>i</sub>)（「使える」位置に限るときは σ₀ &lt; σ<sub>th</sub> の情報源だけで和をとる）</li>
+<li>使える位置情報の平均間隔：1 / Σ<sub>σ₀&lt;σth</sub> λ<sub>i</sub></li>
+<li>寄与：経路 k の情報源をすべて除いたときの F との差 F − F<sub>−k</sub></li>
+<li>①タブの時間グラフは、同じ λ でポアソン乱数を発生させ（開始前 48 時間分を含む）、各時刻で σ(t) が最小になる情報を採用した 1 例。</li>
+</ul>
+
+<h2>2. レーダー電波の逆探知（ESM）</h2>
+<p>片道の電波伝搬（フリスの式）。主ビームが受信機を向いたときの受信電力が感度 S<sub>min</sub> に等しくなる距離：</p>
+<div class="eq">R<sub>link</sub> = <span class="frac"><span>λ</span><span>4π</span></span> · 10<sup>(EIRP + L<sub>lobe</sub> + G<sub>r</sub> − S<sub>min</sub>)/20</sup></div>
+<p>（EIRP [dBW]、S<sub>min</sub> [dBW]、G<sub>r</sub>：地上局 10・偵察機 6・衛星 15 dBi の仮定、L<sub>lobe</sub>：サイドローブのみで受けるときの減衰）。実際に届く距離は見通し距離との小さい方：</p>
+<div class="eq">R<sub>LOS</sub> ≈ 4.12 ( √h₁ + √h₂ ) [km]（h は m、等価地球半径 4/3 倍）</div>
+<ul>
+<li>地上局：陸岸の距離 d ≤ min(R<sub>link</sub>, R<sub>LOS</sub>) なら常時監視。位置報告の割合 λ = 12 回/時 × P<sub>emit</sub>（5 分ごとに 1 回の方向探知報告と仮定）。</li>
+<li>偵察機：1 回 8 時間の飛行で、飛んでいる時間の割合 f<sub>air</sub> = min(1, 出撃回数 × 8/24)。λ = 12 × P<sub>emit</sub> × f<sub>air</sub>。</li>
+<li>電波収集衛星：R<sub>link</sub> ≥ 1500 km（斜め距離）なら、通過 1 回につき 1 回。λ = P<sub>emit</sub> × 通過回数 / 24。</li>
+<li>P<sub>emit</sub> = 1 − (1 − レーダー時間割合)<sup>n</sup>（n 隻のうち 1 隻でも出している確率）。</li>
+<li>位置誤差：方向探知は σ₀ = 距離 × 角度誤差（地上局 1.5°・偵察機 3°、最小 0.3 km）。衛星は 5 km。遅れは地上局 6 分・偵察機 15 分・衛星 1 時間。</li>
+</ul>
+
+<h2>3. 無線通信</h2>
+<ul>
+<li>送信 1 回ごとに傍受・方向探知の機会があるとする。λ = min(送信回数 × n, 60) [回/時]（地上局）、× f<sub>air</sub>（偵察機）、衛星は通過 1 回あたり 10 分間だけ聞けるとして λ = 送信回数 × n × 通過回数 × (10/60) / 24。</li>
+<li>届く範囲：HF は電離層反射で地上局 3000 km・偵察機 1000 km（角度誤差 2 倍）、VHF/UHF は見通し距離、衛星通信は指向性が鋭いため地上局 20 km・偵察機 40 km 以内のみ（衛星では聞けない）。</li>
+</ul>
+
+<h2>4. AIS</h2>
+<ul>
+<li>ITU-R M.1371 の規定で、航行中の Class A 局は 2〜10 秒ごとに位置を送る（参考文献 3）。陸の受信網は約 40 海里（74 km）まで届くとし、公開サイトに 1 分ごとに反映されると仮定（λ = 60 回/時・誤差 20 m・遅れ 3 分）。</li>
+<li>衛星 AIS は 1 日 48 回の受信機会（商用の衛星群を想定）・遅れ 30 分と仮定。</li>
+<li>「ときどき出す」は出している時間の割合を λ に掛ける。</li>
+</ul>
+
+<h2>5. スマホ・SNS</h2>
+<ul>
+<li>電源の入った端末数 A = 人数 × 割合。端末は使っていなくても位置登録などで送信するので、1 台あたり平均 2 回/時の送信機会とし、部隊全体の方向探知の機会を 12 × (1 − e<sup>−A/6</sup>) 回/時（12 回/時で頭打ち）とした。</li>
+<li>電波：陸岸の距離 30 km 以内なら地上局で、偵察機が 100 km 以内なら偵察機で、それぞれレーダーと同じ方法で方向探知される（携帯電話の電波が届かない場所では送信が減るとして 0.2 倍）。</li>
+<li>SNS・アプリ：ネットにつながる（陸上、陸岸から携帯電話の届く距離以内、または艦内インターネットあり）とき、λ = A × 漏れる頻度（0.03 回/日・台）× OSINT 係数 / 24。誤差 0.2 km、遅れ 12 時間 × OSINT の遅れ係数。</li>
+<li>OSINT の力：低（頻度 ×0.3・遅れ ×2）、中（×1・×1）、高（×2.5・×0.4）。目撃・公開情報にも同じ係数を使う。</li>
+</ul>
+
+<h2>6. 衛星画像・目撃・公開情報</h2>
+<ul>
+<li>衛星画像：λ = 撮影機会 / 24 × 撮影範囲に入る確率 × 画像で見つかる確率。光学は (1 − 雲量) を掛ける。撮影範囲に入る確率は港 1・沿岸 0.6・近海 0.3・外洋 0.1・陸上 0.3（外洋ではどこを撮るか分からないため）。画像で見つかる確率は 1 − (1 − p<sub>u</sub> × 偽装係数)<sup>n</sup>（p<sub>u</sub>：水上艦 0.9・艦隊 0.95・潜水艦 0.05・陸上部隊 0.6、偽装係数 なし 1・一部 0.5・十分 0.15）。誤差 50〜100 m、遅れ 3 時間 × OSINT の遅れ係数。</li>
+<li>目撃：港 1 回/時・沿岸（20 km 以内）0.15・近海 0.01・陸上 0.3 回/時。誤差 1 km（港内は 0.1 km）、遅れ 2 時間。</li>
+<li>公開情報：件数/日 をそのまま λ に。誤差 50 km（訓練海域・寄港地の粒度）、遅れ 24 時間。</li>
+</ul>
+
+<h2>7. 標準の仮定値</h2>
+<table>
+<tr><th>情報管理</th><th>レーダー時間</th><th>無線</th><th>AIS</th><th>スマホ</th><th>艦内ネット</th><th>公開情報</th><th>偽装</th></tr>
+<tr><td>平時</td><td>100%</td><td>VHF/UHF 4 回/時</td><td>常時</td><td>80%</td><td>あり</td><td>0.5 件/日</td><td>なし</td></tr>
+<tr><td>警戒</td><td>30%</td><td>衛星通信 2 回/時</td><td>停止</td><td>15%</td><td>なし</td><td>0.1 件/日</td><td>一部</td></tr>
+<tr><td>厳格</td><td>2%</td><td>衛星通信 0.1 回/時</td><td>停止</td><td>1%</td><td>なし</td><td>0.02 件/日</td><td>十分</td></tr>
+</table>
+<p class="small">潜水艦はレーダー時間を 0.1 倍で AIS なし、停泊中の艦はレーダー時間 0.3 倍。陸上部隊はレーダーなし・無線は VHF/UHF。</p>
+<table>
+<tr><th>相手の能力</th><th>地上局</th><th>偵察機</th><th>電波収集衛星</th><th>光学衛星</th><th>SAR 衛星</th><th>OSINT</th></tr>
+<tr><td>低</td><td>なし</td><td>なし</td><td>0</td><td>4 回/日</td><td>1 回/日</td><td>中</td></tr>
+<tr><td>中</td><td>あり</td><td>1 回/日・150 km</td><td>2 回/日</td><td>6 回/日</td><td>3 回/日</td><td>中</td></tr>
+<tr><td>高</td><td>あり</td><td>3 回/日・150 km</td><td>12 回/日</td><td>20 回/日</td><td>12 回/日</td><td>高</td></tr>
+</table>
+<p class="small">感度：地上局 −70 dBm・偵察機 −65 dBm・衛星 −75 dBm。地上局のアンテナ高 100 m、偵察機の高度 8000 m。衛星 AIS 48 回/日、携帯電話の届く距離（海上）25 km、雲量 50%。商用の画像衛星は近年急増しており（参考文献 7）、「低」でも 1 日数回の撮影機会があると仮定した。</p>
+
+<h2>8. 補正・注意</h2>
+<ul>
+<li>独立なポアソン過程の仮定：実際には訓練の時刻表、衛星の軌道、偵察機の飛行計画で情報は「まとまって」届く。平均の時間割合（位置把握率）はこの仮定でもほぼ変わらないが、①タブの乱数の例は実際の時系列とは異なる。</li>
+<li>相手は複数の情報を組み合わせて誤差を小さくしたり、航路の予測で誤差の広がりを抑えたりできる（追尾フィルタ）。このツールの値は「相手が予測を使わない」場合で、位置把握率を低めに見積もる方向。</li>
+<li>止まっている目標（v = 0）では、使える時間幅が無限大になり、一度でも使える情報が漏れていれば F = 1 となる。</li>
+<li>位置以外の情報（正体・意図）は、期間 T の間に 1 回以上伝わる確率で表した。</li>
+</ul>
+
+<h2>参考文献</h2>
+<ol>
+<li>U.S. Joint Chiefs of Staff, <i>Joint Publication 3-13.3, Operations Security</i>, 2016.（OPSEC の 5 段階）</li>
+<li>D. Adamy, <i>EW 101: A First Course in Electronic Warfare</i>, Artech House, 2001.／R. G. Wiley, <i>ELINT: The Interception and Analysis of Radar Signals</i>, Artech House, 2006.（片道伝搬・方向探知の誤差・見通し距離）</li>
+<li>ITU-R, <i>Recommendation M.1371-5 / M.1371-6, Technical characteristics for an automatic identification system using time division multiple access in the VHF maritime mobile frequency band</i>.（AIS の送信間隔）<a href="https://www.itu.int/rec/R-REC-M.1371" target="_blank" rel="noopener">itu.int</a></li>
+<li>M. I. Skolnik, <i>Introduction to Radar Systems</i>, 3rd ed., McGraw-Hill, 2001.（レーダー方程式・電波の見通し距離）</li>
+<li>B. O. Koopman, <i>Search and Screening</i>, Pergamon, 1980.（ポアソン的な探知機会のモデル）</li>
+<li>S. Kaul, R. Yates, M. Gruteser, “Real-time status: How often should one update?,” <i>Proc. IEEE INFOCOM</i>, 2012.（情報の鮮度 Age of Information）</li>
+<li>Planet Labs, “Vessel Detection” analytic feed documentation.（商用衛星画像による船舶検出）<a href="https://docs.planet.com/data/analytic-feeds/vessel-detection/" target="_blank" rel="noopener">docs.planet.com</a></li>
+<li>DFRLab, “Data and Defense: The Case of Strava,” 2018.<a href="https://dfrlab.org/2018/02/02/data-and-defense-the-case-of-strava/" target="_blank" rel="noopener">dfrlab.org</a>／Bellingcat, “How to Use and Interpret Data from Strava’s Activity Map,” 2018.<a href="https://bellingcat.com/resources/how-tos/2018/01/29/strava-interpretation-guide" target="_blank" rel="noopener">bellingcat.com</a></li>
+<li>CEPA, “Makiivka: News From Thin Air,” 2023.<a href="https://cepa.org/article/makiivka-news-from-thin-air/" target="_blank" rel="noopener">cepa.org</a>／Council on Foreign Relations, “Why Military Leaders Need to Rethink Battlefield Intelligence in the Smartphone Era.”<a href="https://www.cfr.org/blog/why-military-leaders-need-rethink-battlefield-intelligence-smartphone-era" target="_blank" rel="noopener">cfr.org</a></li>
+<li>防衛省『防衛白書』（各年版）：情報戦・認知領域を含む情報戦への対応に関する記述。</li>
+</ol>
+</div></section>
+</main>
+<footer>情報戦 露出度計算ツール — 教育・学習用の簡易モデルです。数値は公開資料にもとづく一般的な仮定値で、実在の部隊・装備の能力を表すものではありません。守る側の情報管理（OPSEC・EMCON）を考えるためのものです。</footer>
+<script>
+"use strict";
+/* ================= 基本 ================= */
+const DEG = Math.PI / 180;
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const log10 = Math.log10;
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x);
+  if (a === 0) return "0";
+  if (a >= 1e6 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+const fmtKm = k => !isFinite(k) ? "—" : k < 1 ? fmtNum(k * 1000, 2) + " m" : fmtNum(k, 3) + " km";
+function fmtH(h) { if (!isFinite(h)) return "—"; if (h < 1 / 60) return fmtNum(h * 3600, 2) + " 秒"; if (h < 1.5) return fmtNum(h * 60, 2) + " 分"; if (h < 72) return fmtNum(h, 2) + " 時間"; return fmtNum(h / 24, 2) + " 日"; }
+const pct = x => !isFinite(x) ? "—" : x >= 0.9995 ? "100%" : x < 0.0005 ? (x > 0 ? "<0.1%" : "0%") : (x * 100 < 10 ? (x * 100).toFixed(1) : Math.round(x * 100)) + "%";
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const LOS = (h1, h2) => 4.12 * (Math.sqrt(Math.max(h1, 0)) + Math.sqrt(Math.max(h2, 0))); // km（4/3 地球）
+
+/* ================= データ ================= */
+const CH = {
+  radar: { n: "レーダー電波（ESM）", c: "#257de0", info: ["pos", "id"], cm: "EMCON（レーダーを止める・時間を絞る）、低サイドローブ／LPI レーダー" },
+  comm:  { n: "無線通信（傍受・方向探知）", c: "#7b4fd6", info: ["pos", "act"], cm: "送信回数を減らす、衛星通信・指向性の鋭い回線、短く送る" },
+  ais:   { n: "AIS（位置自動通報）", c: "#0f9d8a", info: ["pos", "id", "act"], cm: "AIS を止める（航行安全とのかね合いを判断）" },
+  phone: { n: "スマホの電波", c: "#e0457b", info: ["pos"], cm: "端末の回収・電源 OFF、電波を遮る保管" },
+  sns:   { n: "SNS・アプリの位置データ", c: "#f47230", info: ["pos", "id", "act"], cm: "投稿・位置情報アプリの規制、艦内インターネットの停止、教育" },
+  img:   { n: "衛星画像（光学・SAR）", c: "#a07800", info: ["pos", "id"], cm: "偽装・分散、雲や夜の利用、衛星の通過時刻を避けた行動" },
+  obs:   { n: "目撃・地元の投稿", c: "#6b7280", info: ["pos", "id"], cm: "出入港・移動の時刻をずらす、遮蔽、偽装" },
+  pub:   { n: "公開情報（告知・報道）", c: "#00838f", info: ["id", "act"], cm: "公表の時期と粒度の管理（安全上必要な告知とのかね合い）" },
+};
+const CHK = Object.keys(CH);
+const INFO = { pos: "位置", id: "正体（艦名・部隊名・艦種）", act: "行動・意図（行き先・訓練内容）" };
+const AREAS = {
+  port:  { n: "港内", d: 0, cover: 1, obs: 1.0, desc: "岸壁や港の見物人・ライブカメラ・商用衛星から丸見え。携帯電話の電波も届く。" },
+  coast: { n: "沿岸", d: 15, cover: 0.6, obs: 0.15, desc: "陸から見える距離。携帯電話・地上 AIS 受信局・地上の電波収集局が届く。" },
+  near:  { n: "近海", d: 80, cover: 0.3, obs: 0.01, desc: "陸から見えないが、地上 AIS や見通しの良い地上局には届くことがある。" },
+  ocean: { n: "外洋", d: 400, cover: 0.1, obs: 0, desc: "陸上の手段はほぼ届かない。衛星と偵察機が主な手段。画像衛星もどこを撮ればよいか分からない。" },
+  land:  { n: "陸上", d: 30, cover: 0.3, obs: 0.3, desc: "距離は前線（相手の地上の収集局）まで。携帯電話の基地局はどこにでもあり、住民の目もある。" },
+};
+const UNITS = [
+  { key: "ship", name: "水上艦（1 隻・護衛艦級）", desc: "乗員 200 人ほどの艦。捜索レーダーと各種無線を持ち、平時は AIS も出す。", sea: true, v: 30, n: 1, crew: 200, area: "near", eirp: 85, fGHz: 3, hAnt: 25, imgDet: 0.9, radarScale: 1 },
+  { key: "fleet", name: "艦隊（5 隻の部隊）", desc: "数隻で行動する部隊。電波を出す艦が増え、乗員（スマホ）も多い。大きく目立つ。", sea: true, v: 30, n: 5, crew: 1200, area: "ocean", eirp: 88, fGHz: 3, hAnt: 30, imgDet: 0.95, radarScale: 1 },
+  { key: "sub", name: "潜水艦（ときどき露頂）", desc: "ふだんは潜航していて電波も画像も届かない。通信・充電でアンテナやシュノーケルを出すときだけ露出する（レーダーは最小限）。", sea: true, v: 10, n: 1, crew: 70, area: "ocean", eirp: 70, fGHz: 9.4, hAnt: 6, imgDet: 0.05, radarScale: 0.1, noWifi: true, noAis: true },
+  { key: "land", name: "陸上部隊（中隊規模・移動中）", desc: "車両 10 両・隊員 150 人ほど。無線は VHF/UHF 中心で、レーダーは持たない想定。携帯電話の電波はどこにでもある。", sea: false, v: 15, n: 10, crew: 150, area: "land", eirp: 70, fGHz: 9, hAnt: 4, imgDet: 0.6, radarScale: 0, band: "vu" },
+  { key: "port", name: "港に停泊中の艦", desc: "岸壁に止まっている艦。動かないので、一度見つかった位置はずっと正しい。", sea: true, v: 0, n: 1, crew: 200, area: "port", eirp: 85, fGHz: 3, hAnt: 25, imgDet: 0.95, radarScale: 0.3 },
+];
+const POSTS = {
+  peace:  { n: "平時", desc: "電波・スマホ・AIS の制限なし。訓練や寄港の予定も公表。", radarDuty: 100, commBand: "vu", commRate: 4, ais: "on", aisFrac: 100, phoneF: 80, wifi: "on", pubRate: 0.5, camo: "none" },
+  alert:  { n: "警戒", desc: "AIS を止め、レーダーは必要な時だけ。無線は衛星通信中心。スマホは一部制限。", radarDuty: 30, commBand: "sat", commRate: 2, ais: "off", aisFrac: 0, phoneF: 15, wifi: "off", pubRate: 0.1, camo: "part" },
+  strict: { n: "厳格", desc: "EMCON（電波管制）：レーダーほぼ停止、送信は最小限。端末は回収、公表もしない。偽装・分散を徹底。", radarDuty: 2, commBand: "sat", commRate: 0.1, ais: "off", aisFrac: 0, phoneF: 1, wifi: "off", pubRate: 0.02, camo: "good" },
+};
+const ADVS = {
+  low:  { n: "低", desc: "軍の収集手段はなく、商用の衛星画像・衛星 AIS・SNS・報道など、だれでも手に入る情報だけを使う相手。", shore: "0", airSorties: 0, airStand: 200, elint: 0, imgOpt: 4, imgSar: 1, osint: "mid" },
+  mid:  { n: "中", desc: "陸岸の電波収集局と、1 日 1 回の偵察機。電波収集衛星も少しある。", shore: "1", airSorties: 1, airStand: 150, elint: 2, imgOpt: 6, imgSar: 3, osint: "mid" },
+  high: { n: "高", desc: "大国級。偵察機がほぼ常時飛び、電波収集衛星・画像衛星が多数。OSINT 専従チームと AI で素早く分析。", shore: "1", airSorties: 3, airStand: 150, elint: 12, imgOpt: 20, imgSar: 12, osint: "high" },
+};
+const OSI = { low: { m: 0.3, t: 2 }, mid: { m: 1, t: 1 }, high: { m: 2.5, t: 0.4 } };
+const CAMO = { none: 1, part: 0.5, good: 0.15 };
+const ADVDEF = { sGnd: -70, sAir: -65, sSat: -75, hGnd: 100, hAir: 8000, dfGnd: 1.5, dfAir: 3, satErr: 5, sAis: 48, leak: 0.03, cellR: 25, cloud: 50, lobe: "0" };
+const PRESETS = [
+  { name: "平時の水上艦が近海を航行（相手：中）", u: 0, post: "peace", adv: "mid" },
+  { name: "警戒態勢の艦隊が外洋を航行（相手：高）", u: 1, post: "alert", adv: "high" },
+  { name: "厳格な電波管制の艦隊が外洋を航行（相手：高）", u: 1, post: "strict", adv: "high" },
+  { name: "潜水艦が外洋で露頂（相手：高）", u: 2, post: "alert", adv: "high" },
+  { name: "陸上部隊が前線近くを移動・スマホ制限なし（相手：中）", u: 3, post: "peace", adv: "mid" },
+  { name: "陸上部隊が前線近くを移動・端末回収（相手：中）", u: 3, post: "strict", adv: "mid" },
+  { name: "港に停泊中の艦（相手：低＝商用・公開情報のみ）", u: 4, post: "peace", adv: "low" },
+];
+const NUMS = ["v", "n", "crew", "d", "eirp", "fGHz", "hAnt", "radarDuty", "commRate", "aisFrac", "phoneF", "pubRate", "airSorties", "airStand", "elint", "imgOpt", "imgSar", "cloud", "sGnd", "sAir", "sSat", "hGnd", "hAir", "dfGnd", "dfAir", "satErr", "sAis", "leak", "cellR", "sigTh", "T"];
+const SELS = ["lobe", "commBand", "ais", "wifi", "camo", "shore", "osint"];
+const KEY = "iw-exposure-v1";
+
+/* ================= モデル ================= */
+function rlink(eirp, lobe, fGHz, gr, smin) { // 片道（逆探知）の電波が届く距離 km
+  const lam = 0.3 / fGHz;
+  return lam / (4 * Math.PI) * Math.pow(10, (eirp + lobe + gr - (smin - 30)) / 20) / 1000;
+}
+function unitOf(p) { return UNITS[p.u] || UNITS[0]; }
+function model(p) {
+  const U = unitOf(p), A = AREAS[p.area], land = p.area === "land", sea = U.sea && !land;
+  const os = OSI[p.osint] || OSI.mid, camo = CAMO[p.camo] ?? 1;
+  const d = Math.max(p.d, 0), n = Math.max(1, Math.round(p.n));
+  const airFrac = Math.min(1, p.airSorties * 8 / 24);
+  const shore = p.shore === "1";
+  const src = [], why = {};
+  const add = (ch, via, lam, sig, tau, extra) => { if (lam > 0) src.push(Object.assign({ ch, via, lam, sig, tau }, extra || {})); };
+  /* レーダー */
+  const duty = clamp(p.radarDuty / 100, 0, 1), pEmit = 1 - Math.pow(1 - duty, n), lobe = +p.lobe;
+  const Rg = rlink(p.eirp, lobe, p.fGHz, 10, p.sGnd), Ra = rlink(p.eirp, lobe, p.fGHz, 6, p.sAir), Rs = rlink(p.eirp, lobe, p.fGHz, 15, p.sSat);
+  const losG = LOS(p.hAnt, p.hGnd), losA = LOS(p.hAnt, p.hAir);
+  const rad = { Rg, Ra, Rs, losG, losA, effG: Math.min(Rg, losG), effA: Math.min(Ra, losA) };
+  if (pEmit > 0) {
+    if (shore && d <= rad.effG) add("radar", "地上の電波収集局", 12 * pEmit, Math.max(0.3, d * p.dfGnd * DEG), 0.1);
+    if (p.airSorties > 0 && p.airStand <= rad.effA) add("radar", "偵察機", 12 * pEmit * airFrac, Math.max(0.3, p.airStand * p.dfAir * DEG), 0.25);
+    if (p.elint > 0 && Rs >= 1500) add("radar", "電波収集衛星", pEmit * p.elint / 24, p.satErr, 1);
+  }
+  /* 無線 */
+  const rate = Math.max(0, p.commRate) * n, hf = p.commBand === "hf";
+  const reach = p.commBand === "hf" ? { g: 3000, a: 1000, s: true } : p.commBand === "vu" ? { g: losG, a: losA, s: true } : { g: 20, a: 40, s: false };
+  if (rate > 0) {
+    const k = hf ? 2 : 1;
+    if (shore && d <= reach.g) add("comm", "地上の傍受・方向探知局", Math.min(rate, 60), Math.max(0.3, d * p.dfGnd * k * DEG), 0.1);
+    if (p.airSorties > 0 && p.airStand <= reach.a) add("comm", "偵察機", Math.min(rate, 60) * airFrac, Math.max(0.3, p.airStand * p.dfAir * k * DEG), 0.25);
+    if (reach.s && p.elint > 0) add("comm", "電波収集衛星", rate * p.elint * (10 / 60) / 24, p.satErr * 2, 1);
+  }
+  /* AIS */
+  const a = !sea ? 0 : p.ais === "on" ? 1 : p.ais === "part" ? clamp(p.aisFrac / 100, 0, 1) : 0;
+  if (a > 0) {
+    if (d <= 74) add("ais", "地上の AIS 受信局（公開サイト）", a * 60, 0.02, 0.05);
+    add("ais", "衛星 AIS", a * p.sAis / 24, 0.02, 0.5);
+  }
+  /* スマホ */
+  const Aon = Math.max(0, p.crew) * clamp(p.phoneF / 100, 0, 1), pOn = 1 - Math.exp(-Aon / 6); // 1 台あたり平均 2 回/時の送信（位置登録・通信）を想定し、12 回/時で頭打ち
+  const netCov = land || d <= p.cellR || (sea && !U.noWifi && p.wifi === "on");
+  const cellCov = land || d <= p.cellR;
+  if (Aon > 0) {
+    if (netCov) add("sns", "SNS 投稿・アプリの位置データ（OSINT）", Aon * p.leak * os.m / 24, 0.2, 12 * os.t);
+    const f = cellCov ? 1 : 0.2;
+    if (shore && d <= 30) add("phone", "地上の電波収集局", 12 * pOn * f, Math.max(0.1, d * p.dfGnd * DEG), 0.1);
+    if (p.airSorties > 0 && p.airStand <= 100) add("phone", "偵察機", 12 * pOn * f * airFrac, Math.max(0.3, p.airStand * p.dfAir * DEG), 0.25);
+  }
+  /* 衛星画像 */
+  const pDet = 1 - Math.pow(1 - clamp(U.imgDet * camo, 0, 1), n);
+  add("img", "光学衛星", p.imgOpt * (1 - clamp(p.cloud / 100, 0, 1)) / 24 * A.cover * pDet, 0.05, 3 * os.t);
+  add("img", "SAR 衛星", p.imgSar / 24 * A.cover * pDet, 0.1, 3 * os.t);
+  /* 目撃 */
+  const obs = p.area === "coast" ? (d <= 20 ? A.obs : 0) : A.obs;
+  add("obs", "目撃・地元の投稿", obs * Math.min(1, camo * 1.3) * os.m, p.area === "port" ? 0.1 : 1, 2 * os.t);
+  /* 公開情報 */
+  add("pub", "訓練告知・寄港予定・報道", p.pubRate * os.m / 24, 50, 24 * os.t);
+  return evalSrc(src, p, { rad, netCov, Aon, a, sea, land, pDet, reach });
+}
+function windowH(s, v, th) { // この経路の位置情報が「使える」時間幅 [h]
+  if (s.sig >= th) return 0;
+  if (v <= 0) return Infinity;
+  return Math.max(0, Math.sqrt(th * th - s.sig * s.sig) / v - s.tau);
+}
+function fracKnown(src, v, th) {
+  let S = 0;
+  for (const s of src) { const w = windowH(s, v, th); if (w === Infinity) return 1; S += s.lam * w; }
+  return 1 - Math.exp(-S);
+}
+function evalSrc(src, p, aux) {
+  const th = Math.max(p.sigTh, 0.01), v = Math.max(p.v, 0), T = Math.max(p.T, 0.1);
+  const F = fracKnown(src, v, th);
+  const lamAll = src.reduce((a, s) => a + s.lam, 0);
+  const lamUse = src.filter(s => s.sig < th).reduce((a, s) => a + s.lam, 0);
+  const byCh = {};
+  for (const k of CHK) {
+    const ss = src.filter(s => s.ch === k);
+    const lam = ss.reduce((a, s) => a + s.lam, 0);
+    const Fw = fracKnown(src.filter(s => s.ch !== k), v, th);
+    byCh[k] = { k, ss, lam, sig: ss.length ? Math.min(...ss.map(s => s.sig)) : NaN, tau: ss.length ? Math.min(...ss.map(s => s.tau)) : NaN, dF: F - Fw, Falone: fracKnown(ss, v, th), PT: 1 - Math.exp(-lam * T) };
+  }
+  const info = {};
+  for (const ik of Object.keys(INFO)) {
+    const ss = src.filter(s => CH[s.ch].info.includes(ik) && (ik !== "pos" || s.sig < th));
+    const lam = ss.reduce((a, s) => a + s.lam, 0);
+    const chs = [...new Set(ss.map(s => s.ch))].sort((x, y) => byCh[y].lam - byCh[x].lam);
+    info[ik] = { P: 1 - Math.exp(-lam * T), chs };
+  }
+  const dom = CHK.map(k => byCh[k]).filter(c => c.lam > 0).sort((a, b) => (b.dF - a.dF) || (b.Falone - a.Falone))[0];
+  return { src, F, PT: 1 - Math.exp(-lamAll * T), PTuse: 1 - Math.exp(-lamUse * T), gap: lamUse > 0 ? 1 / lamUse : Infinity, byCh, info, dom, aux, th, v, T };
+}
+
+/* ================= 入出力 ================= */
+let cur = null, timer = null, seed = 1, tradeKey = "radarDuty";
+function readParams() {
+  const p = { u: cur ? cur.u : 0, area: cur ? cur.area : "near", post: cur ? cur.post : "", adv: cur ? cur.adv : "" };
+  NUMS.forEach(id => { const x = parseFloat($(id).value); p[id] = isFinite(x) ? x : 0; });
+  SELS.forEach(id => p[id] = $(id).value);
+  return p;
+}
+function writeParams(p) { NUMS.forEach(id => { if (p[id] !== undefined) $(id).value = p[id]; }); SELS.forEach(id => { if (p[id] !== undefined) $(id).value = p[id]; }); }
+function postParams(post, U) {
+  const P = Object.assign({}, POSTS[post]); delete P.n; delete P.desc;
+  P.radarDuty = Math.round(P.radarDuty * U.radarScale * 10) / 10;
+  if (U.band) { P.commBand = U.band; }
+  if (!U.sea) { P.ais = "off"; P.wifi = "off"; }
+  if (U.noWifi) P.wifi = "off";
+  if (U.noAis) P.ais = "off";
+  if (U.key === "port" && post === "peace") P.ais = "on";
+  return P;
+}
+function advParams(adv) { const A = Object.assign({}, ADVS[adv]); delete A.n; delete A.desc; return A; }
+function unitParams(i) { const U = UNITS[i]; return { u: i, v: U.v, n: U.n, crew: U.crew, area: U.area, d: AREAS[U.area].d, eirp: U.eirp, fGHz: U.fGHz, hAnt: U.hAnt }; }
+function buildP(i, post, adv, base) { return Object.assign({}, ADVDEF, { sigTh: 20, T: 24 }, base || {}, unitParams(i), postParams(post, UNITS[i]), advParams(adv), { post, adv }); }
+function syncUI(p) {
+  const U = unitOf(p);
+  $("unitPick").value = String(p.u); $("unitDesc").textContent = U.desc;
+  document.querySelectorAll("#areaBtns button").forEach(b => { b.classList.toggle("active", b.dataset.a === p.area); const ok = U.sea ? b.dataset.a !== "land" : b.dataset.a === "land"; b.disabled = !ok; b.style.opacity = ok ? 1 : 0.4; });
+  $("areaDesc").textContent = AREAS[p.area].desc;
+  $("dLab").firstChild.textContent = p.area === "land" ? "前線（相手の地上局）までの距離" : "陸岸からの距離";
+  document.querySelectorAll("#postBtns button").forEach(b => b.classList.toggle("active", b.dataset.p === p.post));
+  $("postDesc").textContent = p.post ? POSTS[p.post].desc : "（個別に設定中）";
+  document.querySelectorAll("#advBtns button").forEach(b => b.classList.toggle("active", b.dataset.r === p.adv));
+  $("advDesc").textContent = p.adv ? ADVS[p.adv].desc : "（個別に設定中）";
+  const sea = U.sea && p.area !== "land";
+  $("rowAis").classList.toggle("hidden", !sea); $("rowAisF").classList.toggle("hidden", !sea || p.ais !== "part");
+  $("rowWifi").classList.toggle("hidden", !sea || !!U.noWifi);
+}
+function applyP(p) { cur = p; writeParams(p); syncUI(p); }
+function loadPreset(i) { const P = PRESETS[i]; applyP(buildP(P.u, P.post, P.adv)); $("preset").value = String(i); update(); }
+function schedule() { clearTimeout(timer); timer = setTimeout(() => { const keep = cur; cur = Object.assign({}, keep, readParams()); syncUI(cur); update(); }, 80); }
+function update() {
+  const p = Object.assign({}, cur, readParams()); cur = p;
+  const r = model(p);
+  hero(r); messages(r, p); drawTime(r, p); drawBars(r); drawTrade(p); table(r); infoTable(r);
+  try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
+}
+
+/* ================= 描画ユーティリティ ================= */
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function logTicks(lo, hi) { const t = []; for (let e = Math.ceil(log10(lo) - 1e-9); e <= log10(hi) + 1e-9; e++) t.push(Math.pow(10, e)); return t; }
+function axes(ctx, box, xr, yr, xt, yt, xfmt, yfmt, xlabel, ylabel, logx, logy) {
+  const { l, t, r, b } = box;
+  const X = logx ? v => l + (log10(v) - log10(xr[0])) / (log10(xr[1]) - log10(xr[0])) * (r - l) : v => l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l);
+  const Y = logy ? v => b - (log10(v) - log10(yr[0])) / (log10(yr[1]) - log10(yr[0])) * (b - t) : v => b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t);
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1; ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yt) { const y = Y(v); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); ctx.fillText(yfmt(v), l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, b); ctx.stroke(); ctx.fillText(xfmt(v), x, b + 5); }
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  if (xlabel) ctx.fillText(xlabel, (l + r) / 2, b + 22);
+  if (ylabel) { ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(ylabel, 0, 0); ctx.restore(); }
+  return { X, Y };
+}
+function line(ctx, pts, color, width = 2, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) { if (!isFinite(x) || !isFinite(y)) { started = false; continue; } if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const res = fn(e.clientX - r.left, e.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = e.clientX - r.left + 14; if (x + tw > r.width) x = e.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, e.clientY - r.top - 10) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+function legend(id, items) { $(id).innerHTML = items.map(([n, c, d]) => `<span class="${d ? "dash" : ""}" style="--c:${c}">${n}</span>`).join(""); }
+const sw = c => `<span class="sw" style="background:${c}"></span>`;
+
+/* ================= ① 表示 ================= */
+function level(F) { return F >= 0.5 ? ["bad", "高い"] : F >= 0.15 ? ["warn", "中くらい"] : ["good", "低い"]; }
+function hero(r) {
+  const [cls, w] = level(r.F);
+  const d = r.dom;
+  $("hero").innerHTML = `
+  <div class="tile main"><div class="lab">位置把握率（相手が誤差 ${fmtKm(r.th)} 以内でつかめている時間の割合）</div><div class="val" style="color:var(--${cls})">${pct(r.F)}</div><div class="sub">露出度：${w}</div></div>
+  <div class="tile"><div class="lab">${fmtH(r.T)} の間に何か 1 つでも漏れる確率</div><div class="val">${pct(r.PT)}</div><div class="sub">誤差 ${fmtKm(r.th)} 以内の位置が漏れる確率 ${pct(r.PTuse)}</div></div>
+  <div class="tile"><div class="lab">使える位置情報が届く平均間隔</div><div class="val">${r.gap === Infinity ? "なし" : fmtH(r.gap)}</div><div class="sub">誤差が基準より小さい情報だけを数える</div></div>
+  <div class="tile"><div class="lab">いちばん効いている漏れ経路</div><div class="val" style="font-size:18px">${d ? sw(CH[d.k].c) + CH[d.k].n : "なし"}</div><div class="sub">${d ? "これを止めると位置把握率 −" + pct(Math.max(0, d.dF)) : "—"}</div></div>`;
+}
+function messages(r, p) {
+  const m = [], a = r.aux, U = unitOf(p);
+  if (a.a >= 1) m.push(["bad", p.d <= 74 ? "AIS を常時出していて、陸の AIS 受信局（約 74 km）の範囲内です。だれでも（無料の公開サイトでも）数分遅れで正確な位置・艦名・行き先がわかり、ほかの対策をしても位置把握率はほぼ 100% のままです。" : "AIS を常時出しています。陸の受信局からは遠いものの、衛星 AIS で 1 日に何十回も正確な位置・艦名・行き先が伝わります。"]);
+  else if (a.a > 0) m.push(["warn", `AIS を時間の ${pct(a.a)} 出しています。出している間の位置は正確に伝わります。`]);
+  if (r.v <= 0) m.push(["warn", "止まっている目標は、一度位置が漏れるとその情報が古くなりません（誤差が広がらない）。港・駐屯地は「見つからない」より「正体や中の動きを悟らせない」工夫が中心になります。"]);
+  if (p.radarDuty > 0 && U.radarScale > 0) {
+    const R = a.rad;
+    m.push(["info", `レーダー電波の届く距離（逆探知）：地上局 ${fmtKm(R.Rg)}・偵察機 ${fmtKm(R.Ra)} ですが、実際は地球の丸みによる見通し距離（地上局 ${fmtKm(R.losG)}・偵察機 ${fmtKm(R.losA)}）で決まります。レーダー自身の探知距離よりずっと遠くから聞かれます。`]);
+  }
+  if (a.Aon >= 1 && a.netCov) m.push(["warn", `電源の入ったスマホが約 ${fmtNum(a.Aon, 2)} 台あり、${a.land ? "携帯電話の電波が届く" : p.d <= p.cellR ? "陸の携帯電話の電波が届く" : "艦内インターネットにつながる"}状態です。1 人の位置つき投稿でも部隊全体の位置がわかります。`]);
+  if (r.F < 0.05) m.push(["info", "位置把握率は低く、相手は「だいたいこのあたり」程度しかわかっていない状態です。ただし行動・意図が漏れていないかは下の表も確認してください。"]);
+  if (!r.src.length) m.push(["info", "漏れる経路がありません（すべての経路が止まっているか、相手の手段が届かない）。"]);
+  $("msgs").innerHTML = m.map(([c, t]) => `<li class="${c}"><span class="ic">${c === "bad" ? "⚠" : c === "warn" ? "！" : "ℹ"}</span>${t}</li>`).join("");
+}
+function simulate(r, H, sd) {
+  const R = rng(sd), pre = 48, ev = [];
+  const per = r.src.map(s => {
+    const arr = []; let t = -pre; const cap = 20000;
+    while (arr.length < cap) { t += -Math.log(1 - R()) / s.lam; if (t > H) break; arr.push(t); }
+    return { s, arr };
+  });
+  for (const q of per) for (const t of q.arr) if (t + q.s.tau >= 0 && t + q.s.tau <= H) ev.push({ t: t + q.s.tau, ch: q.s.ch, s: q.s });
+  const N = 700, pts = [], ptr = per.map(() => -1);
+  let known = 0;
+  for (let i = 0; i <= N; i++) {
+    const t = H * i / N; let best = Infinity, bch = null;
+    per.forEach((q, j) => {
+      while (ptr[j] + 1 < q.arr.length && q.arr[ptr[j] + 1] + q.s.tau <= t) ptr[j]++;
+      if (ptr[j] >= 0) { const age = t - q.arr[ptr[j]]; const e = Math.sqrt(q.s.sig * q.s.sig + Math.pow(r.v * age, 2)); if (e < best) { best = e; bch = q.s.ch; } }
+    });
+    pts.push([t, best, bch]); if (best <= r.th && i > 0) known++;
+  }
+  return { pts, ev, known: known / N };
+}
+let lastSim = null;
+function drawTime(r, p) {
+  const cv = $("cvTime"), { ctx, w, h } = setupCanvas(cv);
+  const H = clamp(Math.max(r.T, 24), 24, 168);
+  const sim = simulate(r, H, seed); lastSim = sim;
+  const chs = [...new Set(sim.ev.map(e => e.ch))];
+  const rowH = 9, evH = chs.length * rowH + 6;
+  const box = { l: 62, t: 10, r: w - 12, b: h - 34 - evH };
+  const yr = [0.01, 2000];
+  const { X, Y } = axes(ctx, box, [0, H], yr, niceTicks(0, H, 8), logTicks(0.01, 1000), v => v + " h", v => v >= 1 ? fmtNum(v) + " km" : fmtNum(v * 1000) + " m", "", "推定位置の誤差", false, true);
+  // 把握されている区間を塗る
+  ctx.fillStyle = "rgba(198,40,40,.10)";
+  for (let i = 1; i < sim.pts.length; i++) { const [t0] = sim.pts[i - 1], [t1, e] = sim.pts[i]; if (e <= r.th) ctx.fillRect(X(t0), box.t, X(t1) - X(t0) + 0.5, box.b - box.t); }
+  // 誤差の線
+  const seg = []; let prev = null;
+  for (const [t, e, ch] of sim.pts) { const ee = Math.min(e, yr[1]); seg.push([X(t), Y(ee)]); }
+  line(ctx, seg, css("--text-primary"), 1.8);
+  ctx.strokeStyle = css("--bad"); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(box.l, Y(r.th)); ctx.lineTo(box.r, Y(r.th)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = css("--bad"); ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText("許せる誤差 " + fmtKm(r.th), box.r - 4, Y(r.th) - 2);
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("上端 = まだ一度も位置情報が届いていない", box.l + 4, box.t + 2);
+  // 事象の印
+  ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = css("--text-secondary"); ctx.fillText("経過時間", (box.l + box.r) / 2, h - 14);
+  chs.forEach((ch, i) => {
+    const y = box.b + 22 + i * rowH; ctx.fillStyle = CH[ch].c; let cnt = 0, lastX = -9;
+    for (const e of sim.ev) if (e.ch === ch) { const x = X(e.t); if (x - lastX < 1.5) continue; lastX = x; ctx.fillRect(x - 0.75, y, 1.5, rowH - 2); if (++cnt > 1500) break; }
+  });
+  legend("lgTime", [["推定位置の誤差", css("--text-primary")], ["許せる誤差", css("--bad"), true]].concat(chs.map(c => [CH[c].n, CH[c].c])).concat([[`この例で把握されていた時間 ${pct(sim.known)}（平均の期待値 ${pct(r.F)}）`, "rgba(198,40,40,.35)"]]));
+  attachHover(cv, $("ttTime"), (x, y) => {
+    if (x < box.l || x > box.r) return null;
+    const t = (x - box.l) / (box.r - box.l) * H; const i = clamp(Math.round(t / H * (sim.pts.length - 1)), 0, sim.pts.length - 1); const q = sim.pts[i];
+    return `${fmtNum(q[0], 3)} 時間後<br>誤差 ${q[1] === Infinity ? "不明" : fmtKm(q[1])}${q[2] ? "<br>最新の情報源：" + CH[q[2]].n : ""}`;
+  });
+}
+function drawBars(r) {
+  const cv = $("cvBars"), { ctx, w, h } = setupCanvas(cv);
+  const rows = CHK.map(k => r.byCh[k]);
+  const box = { l: 178, t: 8, r: w - 120, b: h - 30 };
+  const xr = [0.01, 1e4];
+  const { X } = axes(ctx, box, xr, [0, rows.length], logTicks(xr[0], xr[1]), [], v => (Math.round(log10(v)) % 2 === 0 ? fmtNum(v) : ""), v => "", "1 日あたりの位置情報の数（回/日）", "", true, false);
+  const bh = (box.b - box.t) / rows.length;
+  rows.forEach((c, i) => {
+    const y = box.t + i * bh + bh * 0.18, hh = bh * 0.64, perDay = c.lam * 24;
+    ctx.fillStyle = css("--text-primary"); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(CH[c.k].n, box.l - 6, y + hh / 2);
+    if (perDay > 0) {
+      ctx.fillStyle = CH[c.k].c; ctx.fillRect(box.l, y, Math.max(2, X(clamp(perDay, xr[0], xr[1])) - box.l), hh);
+      ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left";
+      ctx.fillText(`${fmtNum(perDay, 2)}・${fmtKm(c.sig)}／${fmtH(c.tau)}`, Math.min(X(clamp(perDay, xr[0], xr[1])) + 4, box.r + 2), y + hh / 2);
+    } else { ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.fillText("0（経路なし）", box.l + 4, y + hh / 2); }
+  });
+  attachHover(cv, $("ttBars"), (x, y) => {
+    const i = Math.floor((y - box.t) / bh); if (i < 0 || i >= rows.length) return null; const c = rows[i];
+    if (!c.ss.length) return `<b>${CH[c.k].n}</b><br>いまの条件では漏れない`;
+    return `<b>${CH[c.k].n}</b><br>` + c.ss.map(s => `${s.via}：${fmtNum(s.lam * 24, 3)} 回/日・誤差 ${fmtKm(s.sig)}・遅れ ${fmtH(s.tau)}`).join("<br>");
+  });
+}
+const TRADE = {
+  radarDuty: { n: "レーダーを出している時間の割合 [%]", lo: 0, hi: 100 },
+  commRate: { n: "無線の送信回数 [回/時]", lo: 0, hi: 20 },
+  phoneF: { n: "電源が入ったスマホの割合 [%]", lo: 0, hi: 100 },
+  v: { n: "速さ [km/h]", lo: 0, hi: 80 },
+  sigTh: { n: "許せる位置誤差 [km]", lo: 1, hi: 100 },
+};
+function drawTrade(p) {
+  const cv = $("cvTrade"), { ctx, w, h } = setupCanvas(cv), T = TRADE[tradeKey];
+  const box = { l: 52, t: 10, r: w - 12, b: h - 40 };
+  const pts = [];
+  for (let i = 0; i <= 60; i++) { const x = T.lo + (T.hi - T.lo) * i / 60; const q = Object.assign({}, p, { [tradeKey]: x }); pts.push([x, model(q).F]); }
+  const { X, Y } = axes(ctx, box, [T.lo, T.hi], [0, 1], niceTicks(T.lo, T.hi, 6), [0, 0.25, 0.5, 0.75, 1], v => fmtNum(v), v => Math.round(v * 100) + "%", T.n, "位置把握率", false, false);
+  line(ctx, pts.map(([x, y]) => [X(x), Y(y)]), css("--accent"), 2.2);
+  const x0 = clamp(p[tradeKey], T.lo, T.hi), y0 = model(p).F;
+  ctx.fillStyle = css("--accent"); ctx.beginPath(); ctx.arc(X(x0), Y(y0), 5, 0, 2 * Math.PI); ctx.fill();
+  attachHover(cv, $("ttTrade"), (x) => { if (x < box.l || x > box.r) return null; const i = clamp(Math.round((x - box.l) / (box.r - box.l) * 60), 0, 60); return `${fmtNum(pts[i][0], 3)} → ${pct(pts[i][1])}`; });
+}
+function table(r) {
+  const rows = CHK.map(k => r.byCh[k]);
+  $("tbl").innerHTML = `<table><tr><th>経路</th><th>相手の手段</th><th class="n">回/日</th><th class="n">位置誤差</th><th class="n">遅れ</th><th class="n">これだけの位置把握率</th><th class="n">寄与</th><th>主な対策</th></tr>` +
+    rows.map(c => {
+      if (!c.ss.length) return `<tr><td>${sw(CH[c.k].c)}${CH[c.k].n}</td><td class="na" colspan="6">いまの条件では漏れない</td><td class="small">${CH[c.k].cm}</td></tr>`;
+      return c.ss.map((s, j) => `<tr>${j === 0 ? `<td rowspan="${c.ss.length}">${sw(CH[c.k].c)}${CH[c.k].n}</td>` : ""}<td>${s.via}</td><td class="n">${fmtNum(s.lam * 24, 3)}</td><td class="n">${fmtKm(s.sig)}${s.sig >= r.th ? " <span class='small'>(基準外)</span>" : ""}</td><td class="n">${fmtH(s.tau)}</td>` +
+        (j === 0 ? `<td class="n" rowspan="${c.ss.length}">${pct(c.Falone)}</td><td class="n" rowspan="${c.ss.length}">${c.dF < 0.0005 ? "ほぼ 0" : "−" + pct(c.dF)}</td><td class="small" rowspan="${c.ss.length}">${CH[c.k].cm}</td>` : "") + `</tr>`).join("");
+    }).join("") + `</table>`;
+}
+function infoTable(r) {
+  $("tblInfo").innerHTML = `<table><tr><th>情報の種類</th><th class="n">${fmtH(r.T)} 以内に伝わる確率</th><th>主な経路</th></tr>` +
+    Object.keys(INFO).map(k => { const x = r.info[k]; return `<tr><td>${INFO[k]}${k === "pos" ? `<span class="small">（誤差 ${fmtKm(r.th)} 以内）</span>` : ""}</td><td class="n" style="background:${heat(x.P)}">${pct(x.P)}</td><td>${x.chs.length ? x.chs.map(c => sw(CH[c].c) + CH[c].n).join("、") : "—"}</td></tr>`; }).join("") + `</table>`;
+}
+function heat(F) { return `rgba(198,40,40,${(0.05 + 0.5 * clamp(F, 0, 1)).toFixed(3)})`; }
+
+/* ================= ② 比較 ================= */
+function countermeasures(p) {
+  const U = unitOf(p), sea = U.sea && p.area !== "land", L = [];
+  if (sea && p.ais !== "off") L.push({ n: "AIS を止める", f: q => ({ ais: "off" }) });
+  if (p.phoneF > 1) L.push({ n: "スマホを回収・電源 OFF（残り 1%）", f: q => ({ phoneF: 1 }) });
+  if (sea && !U.noWifi && p.wifi === "on") L.push({ n: "艦内インターネットを止める", f: q => ({ wifi: "off" }) });
+  if (p.radarDuty > 2) L.push({ n: "レーダーを止める（EMCON・時間 2%）", f: q => ({ radarDuty: 2 }) });
+  if (p.radarDuty > 0 && p.lobe === "0") L.push({ n: "低サイドローブ／LPI レーダーにする", f: q => ({ lobe: "-40" }) });
+  if (p.commBand !== "sat") L.push({ n: "無線を衛星通信（指向性）に切り替える", f: q => ({ commBand: "sat" }) });
+  if (p.commRate > 0.1) L.push({ n: "無線の送信を最小限にする（0.1 回/時）", f: q => ({ commRate: 0.1 }) });
+  if (p.pubRate > 0.02) L.push({ n: "公開情報を絞る（0.02 件/日）", f: q => ({ pubRate: 0.02 }) });
+  if (p.camo !== "good") L.push({ n: "偽装・分散を十分にする", f: q => ({ camo: "good" }) });
+  if (sea && p.area !== "ocean" && p.area !== "port") L.push({ n: "陸岸から 200 km 以上離れる", f: q => ({ area: "ocean", d: Math.max(200, q.d) }) });
+  return L;
+}
+function compareAll() {
+  const p = Object.assign({}, cur, readParams()), F0 = model(p).F;
+  const L = countermeasures(p).map(c => { const q = Object.assign({}, p, c.f(p)); return Object.assign(c, { F: model(q).F }); }).sort((a, b) => a.F - b.F);
+  $("cmpCM").innerHTML = L.length ? `<table><tr><th>対策</th><th class="n">位置把握率</th><th class="n">下がる量</th><th style="width:35%"></th></tr><tr><td>（いまの設定）</td><td class="n">${pct(F0)}</td><td class="n">—</td><td><span class="bar" style="width:${(F0 * 100).toFixed(1)}%;background:var(--text-secondary)"></span></td></tr>` +
+    L.map(c => `<tr><td>${c.n}</td><td class="n" style="background:${heat(c.F)}">${pct(c.F)}</td><td class="n">${F0 - c.F < 0.0005 ? "ほぼ 0" : "−" + pct(F0 - c.F)}</td><td><span class="bar" style="width:${(c.F * 100).toFixed(1)}%"></span></td></tr>`).join("") + `</table>` : "<p class='small'>追加できる対策はありません。</p>";
+  // 積み上げ
+  let q = Object.assign({}, p), left = countermeasures(p), road = [{ n: "（いまの設定）", F: F0 }];
+  while (left.length) {
+    let best = null;
+    for (const c of left) { const qq = Object.assign({}, q, c.f(q)); const F = model(qq).F; if (!best || F < best.F) best = { c, F, qq }; }
+    if (road[road.length - 1].F - best.F < 1e-4 && road.length > 1) { road.push({ n: "（以降は効果なし）", F: best.F, stop: true }); break; }
+    road.push({ n: best.c.n, F: best.F }); q = best.qq; left = left.filter(c => c !== best.c);
+  }
+  const cv = $("cvRoad"), { ctx, w, h } = setupCanvas(cv), box = { l: 52, t: 10, r: w - 12, b: h - 30 };
+  const nR = road.filter(x => !x.stop).length;
+  const { X, Y } = axes(ctx, box, [-0.5, nR - 0.5], [0, 1], [], [0, 0.25, 0.5, 0.75, 1], v => "", v => Math.round(v * 100) + "%", "対策の数（左から順に足す）", "位置把握率", false, false);
+  const bw = (box.r - box.l) / nR * 0.6;
+  road.filter(x => !x.stop).forEach((x, i) => { ctx.fillStyle = i === 0 ? css("--text-secondary") : css("--accent"); ctx.fillRect(X(i) - bw / 2, Y(x.F), bw, box.b - Y(x.F)); ctx.fillStyle = css("--text-primary"); ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(pct(x.F), X(i), Y(x.F) - 2); ctx.textBaseline = "top"; ctx.fillStyle = css("--text-secondary"); ctx.fillText(i === 0 ? "いま" : String(i), X(i), box.b + 4); });
+  attachHover(cv, $("ttRoad"), x => { const i = Math.round((x - box.l) / (box.r - box.l) * nR - 0.5); const r = road.filter(z => !z.stop)[i]; return r ? `${i === 0 ? "" : i + ". "}${r.n}<br>→ ${pct(r.F)}` : null; });
+  $("tblRoad").innerHTML = `<table><tr><th class="n">順</th><th>足す対策</th><th class="n">位置把握率</th></tr>` + road.map((x, i) => `<tr><td class="n">${x.stop ? "" : i === 0 ? "—" : i}</td><td>${x.n}</td><td class="n">${x.stop ? "" : pct(x.F)}</td></tr>`).join("") + `</table>`;
+  // マトリクス
+  const keepAdv = { sGnd: p.sGnd, sAir: p.sAir, sSat: p.sSat, hGnd: p.hGnd, hAir: p.hAir, dfGnd: p.dfGnd, dfAir: p.dfAir, satErr: p.satErr, sAis: p.sAis, leak: p.leak, cellR: p.cellR, cloud: p.cloud, lobe: p.lobe, sigTh: p.sigTh, T: p.T };
+  const U = unitOf(p);
+  const PK = Object.keys(POSTS), AK = Object.keys(ADVS);
+  const mk = q => model(q).F;
+  const cell = F => `<td class="n" style="background:${heat(F)}">${pct(F)}</td>`;
+  $("cmpPA").innerHTML = `<table><tr><th>情報管理 ＼ 相手</th>${AK.map(a => `<th class="n">${ADVS[a].n}</th>`).join("")}</tr>` +
+    PK.map(pk => `<tr><td>${POSTS[pk].n}</td>${AK.map(ak => cell(mk(Object.assign({}, p, postParams(pk, U), advParams(ak), keepAdv)))).join("")}</tr>`).join("") + `</table>`;
+  const areas = U.sea ? ["port", "coast", "near", "ocean"].map(a => [a, AREAS[a].d, AREAS[a].n]) : [10, 30, 60, 100].map(d => ["land", d, "前線から"]);
+  const advCur = { shore: p.shore, airSorties: p.airSorties, airStand: p.airStand, elint: p.elint, imgOpt: p.imgOpt, imgSar: p.imgSar, osint: p.osint };
+  $("cmpArea").innerHTML = `<table><tr><th>場所 ＼ 情報管理</th>${PK.map(k => `<th class="n">${POSTS[k].n}</th>`).join("")}</tr>` +
+    areas.map(([a, d, nm]) => `<tr><td>${nm}（${d} km）</td>${PK.map(pk => cell(mk(Object.assign({}, p, postParams(pk, U), advCur, keepAdv, { area: a, d, v: a === "port" ? 0 : (p.v || U.v || 20) })))).join("")}</tr>`).join("") + `</table>`;
+  $("cmpUnit").innerHTML = `<table><tr><th>部隊 ＼ 情報管理</th><th>標準の場所・速さ</th>${PK.map(k => `<th class="n">${POSTS[k].n}</th>`).join("")}</tr>` +
+    UNITS.map((u, i) => `<tr><td>${u.name}</td><td class="small">${AREAS[u.area].n}・${u.v} km/h</td>${PK.map(pk => cell(mk(Object.assign({}, p, unitParams(i), postParams(pk, u), advCur, keepAdv)))).join("")}</tr>`).join("") + `</table>`;
+}
+
+/* ================= 初期化 ================= */
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "calc") update();
+  if (name === "compare") compareAll();
+}
+function init() {
+  const opt = (arr, f, blank) => (blank ? `<option value="">（選択してください）</option>` : "") + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
+  $("preset").innerHTML = opt(PRESETS, x => x.name, true);
+  $("unitPick").innerHTML = opt(UNITS, x => x.name, false);
+  $("preset").onchange = e => { if (e.target.value !== "") loadPreset(+e.target.value); };
+  $("unitPick").onchange = e => {
+    const i = +e.target.value, p = Object.assign({}, cur, readParams(), unitParams(i));
+    if (p.post) Object.assign(p, postParams(p.post, UNITS[i]));
+    applyP(p); $("preset").value = ""; update();
+  };
+  document.querySelectorAll("#areaBtns button").forEach(b => b.onclick = () => { const p = Object.assign({}, cur, readParams(), { area: b.dataset.a, d: AREAS[b.dataset.a].d }); if (b.dataset.a === "port") p.v = 0; else if (p.v === 0) p.v = unitOf(p).v || 20; applyP(p); $("preset").value = ""; update(); });
+  document.querySelectorAll("#postBtns button").forEach(b => b.onclick = () => { const p = Object.assign({}, cur, readParams()); Object.assign(p, postParams(b.dataset.p, unitOf(p)), { post: b.dataset.p }); applyP(p); $("preset").value = ""; update(); });
+  document.querySelectorAll("#advBtns button").forEach(b => b.onclick = () => { const p = Object.assign({}, cur, readParams(), advParams(b.dataset.r), { adv: b.dataset.r }); applyP(p); $("preset").value = ""; update(); });
+  document.querySelectorAll("#tradeSeg button").forEach(b => b.onclick = () => { tradeKey = b.dataset.k; document.querySelectorAll("#tradeSeg button").forEach(x => x.classList.toggle("active", x === b)); drawTrade(cur); });
+  $("btnReroll").onclick = () => { seed = (seed * 16807 + 7) % 2147483647; update(); };
+  $("btnReset").onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} loadPreset(0); };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  const POSTK = ["radarDuty", "commBand", "commRate", "ais", "aisFrac", "phoneF", "wifi", "pubRate", "camo"], ADVK = ["shore", "airSorties", "airStand", "elint", "imgOpt", "imgSar", "osint"];
+  document.querySelectorAll("#inputs input, #inputs select").forEach(e => {
+    if (e.id === "preset" || e.id === "unitPick") return;
+    const f = () => { if (cur) { if (POSTK.includes(e.id)) cur.post = ""; if (ADVK.includes(e.id)) cur.adv = ""; } $("preset").value = ""; schedule(); };
+    e.addEventListener("input", f); e.addEventListener("change", f);
+  });
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => showTab(document.querySelector(".tab.active").id.slice(4)), 200); });
+  let st = null; try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (st && st.area && UNITS[st.u]) { applyP(Object.assign(buildP(st.u, "peace", "mid"), st)); update(); } else loadPreset(0);
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
