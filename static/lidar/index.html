@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>レーザー・ライダー探知計算ツール</title>
+<meta name="claude:search" content="青緑色レーザーの航空ライダーで潜水艦・機雷などの水中目標を何mの深さまで探知できるかを計算する日本語のインタラクティブ計算ツール。Jerlovの水の種類（拡散減衰係数Kd・ビーム減衰係数c）、Gordonのライダー減衰係数、水面屈折、後方散乱、昼夜の太陽背景光、多重散乱によるスポットの広がり、撮像型の画素、沈底機雷のコントラスト、捜索速度。レーザー測距儀の測距距離とレーザー警報受信機の検知距離、目の安全距離（NOHD）。初心者向けの図解解説と計算式・参考文献付き。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+</head>
+<body>
+
+<style>
+:root{--s-sig:#e07a1f;--s-vol:#257de0;--s-bg:#8a8f98;--s-req:#c62828;--s-ok:#0a9a76;--s-lwr:#9c27b0}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])){--s-sig:#f0973f;--s-vol:#4a9af0;--s-lwr:#c56cf0;--s-ok:#2cc79c}}
+.typebtns.t3{grid-template-columns:repeat(3,1fr)}
+.typebtns button .em{display:block;font-size:18px;line-height:1.2}
+.typebtns button{font-size:12px;line-height:1.25}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;margin:4px 0}
+.ok{color:var(--good)}.ng{color:var(--bad)}
+tr.hl td,td.hl{background:var(--accent-weak);font-weight:700}
+.heat td.n{color:#fff;text-shadow:0 0 2px rgba(0,0,0,.6)}
+.wbar{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:middle;margin-right:4px}
+</style>
+
+<header>
+  <h1>🔦 レーザー・ライダー探知計算ツール</h1>
+  <p>青緑色のレーザーで海の中の潜水艦や機雷を何mの深さまで見つけられるか、また、レーザー測距儀がどこまで届き、警報受信機がどこで照射に気づけるかを計算します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="uw" class="active">① 水中ライダー（潜水艦・機雷）</button>
+    <button data-tab="lrf">② レーザー測距と警報受信機</button>
+    <button data-tab="compare">③ 比較（水の種類・目標・昼夜）</button>
+    <button data-tab="learn">④ やさしい解説（図解）</button>
+    <button data-tab="ref">⑤ 計算式・補正・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ===================== ① 水中ライダー ===================== -->
+<section class="tab active" id="tab-uw">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>ライダーを積んだ機体</h2>
+    <div class="typebtns t3" id="plBtns"></div>
+    <div class="typedesc" id="plDesc"></div>
+    <div class="row"><label>飛行高度<span class="hint">m（衛星は 705000 m）</span></label><input id="pH" type="number" min="5" step="any"></div>
+    <div class="row"><label>レーザーの斜め角<span class="hint">度（真下＝0）。走査型は15〜20度</span></label><input id="pTh" type="number" min="0" max="40" step="any"></div>
+    <div class="derived" id="plDerived"></div>
+    <details class="advanced"><summary>詳細：レーザーと受信器の性能（教科書的な値・自由に変更可）</summary>
+      <div class="row"><label>パルスのエネルギー<span class="hint">mJ（1発あたり）</span></label><input id="pE" type="number" min="0" step="any"></div>
+      <div class="row"><label>パルス幅<span class="hint">ns</span></label><input id="pTp" type="number" min="0.1" step="any"></div>
+      <div class="row"><label>繰り返し<span class="hint">回/秒（Hz）</span></label><input id="pPrf" type="number" min="1" step="any"></div>
+      <div class="row"><label>ビームの広がり<span class="hint">mrad（全角）。1 mrad＝1 km先で1 m</span></label><input id="pDiv" type="number" min="0.01" step="any"></div>
+      <div class="row"><label>受信望遠鏡の口径<span class="hint">m</span></label><input id="pDr" type="number" min="0.005" step="any"></div>
+      <div class="row"><label>受信視野<span class="hint">mrad（全角）。広いと深くまで届くが昼の背景光が増える</span></label><input id="pFov" type="number" min="0.01" step="any"></div>
+      <div class="row"><label>受信画素の視野<span class="hint">mrad（撮像型のみ。0＝単一の検出器で視野全体を見る）</span></label><input id="pPix" type="number" min="0" step="any"></div>
+      <div class="row"><label>干渉フィルターの幅<span class="hint">nm（狭いほど太陽光を除ける）</span></label><input id="pDl" type="number" min="0.01" step="any"></div>
+      <div class="row"><label>光学系の透過率<span class="hint">0〜1</span></label><input id="pEo" type="number" min="0.01" max="1" step="any"></div>
+      <div class="row"><label>検出器の量子効率<span class="hint">0〜1（光電子増倍管で0.1〜0.3）</span></label><input id="pEq" type="number" min="0.01" max="1" step="any"></div>
+      <div class="row"><label>距離ゲートの幅<span class="hint">ns（同時に受ける時間の幅）</span></label><input id="pGate" type="number" min="0.5" step="any"></div>
+      <div class="row"><label>過剰雑音係数<span class="hint">検出器の増倍で増える雑音（1〜2）</span></label><input id="pF" type="number" min="1" step="any"></div>
+      <div class="row"><label>1つの目標に重ねる発数<span class="hint">回（多いほど確実）</span></label><input id="pN" type="number" min="1" step="1"></div>
+      <div class="row"><label>飛行速度<span class="hint">ノット（捜索の速さの計算用）</span></label><input id="pV" type="number" min="0" step="any"></div>
+      <div class="row"><label>走査の片側角<span class="hint">度（捜索幅＝2×高度×tan角）</span></label><input id="pSw" type="number" min="0" max="60" step="any"></div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">2</span>探す相手（水中の目標）</h2>
+    <div class="typebtns t3" id="tgBtns"></div>
+    <div class="typedesc" id="tgDesc"></div>
+    <div class="row"><label>目標の深さ<span class="hint">m（この深さで見つかるかを判定）</span></label><input id="tZ" type="number" min="0.5" step="any"></div>
+    <div class="row"><label>上から見た面積<span class="hint">m²</span></label><input id="tA" type="number" min="0.01" step="any"></div>
+    <div class="row"><label>目標の反射率<span class="hint">0〜1（黒い塗装 0.03、灰色 0.15、白 0.5）</span></label><input id="tRho" type="number" min="0" max="1" step="any"></div>
+    <div class="row" id="rowRhoB"><label>周りの海底の反射率<span class="hint">0〜1（泥 0.05、砂 0.15〜0.3）</span></label><input id="tRhoB" type="number" min="0" max="1" step="any"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">3</span>海と空の状態</h2>
+    <div class="row"><label>水の種類（濁り）<span class="hint">Jerlov の分類</span></label><select id="wSel"></select></div>
+    <div class="row"><label>明るさ（背景光）</label><select id="lSel"></select></div>
+    <div class="row"><label>大気の視程<span class="hint">km（もや・霧でレーザーが弱まる）</span></label><select id="vSel"><option value="50">50 km（非常に澄んだ空）</option><option value="23" selected>23 km（標準）</option><option value="10">10 km（薄いもや）</option><option value="5">5 km（もや）</option><option value="2">2 km（濃いもや）</option></select></div>
+    <details class="advanced"><summary>詳細：水の性質・雑音の補正</summary>
+      <div class="row"><label>拡散減衰係数 K<sub>d</sub><span class="hint">1/m（空欄＝水の種類から）</span></label><input id="wKd" type="number" min="0.02" step="any" placeholder="自動"></div>
+      <div class="row"><label>ビーム減衰係数 c<span class="hint">1/m（空欄＝水の種類から）</span></label><input id="wC" type="number" min="0.02" step="any" placeholder="自動"></div>
+      <label class="chk"><input type="checkbox" id="glint"> 太陽のぎらつき（サングリント）の方向を見る（昼の背景光×5）</label>
+      <div class="row"><label>水の後方散乱の揺らぎ<span class="hint">%（波・濁りのむら。目標の見分けにくさ）</span></label><input id="kap" type="number" min="0" step="any" value="10"></div>
+      <div class="row"><label>海底の明るさのむら<span class="hint">%（沈底物の見分けにくさ）</span></label><input id="kapB" type="number" min="0" step="any" value="5"></div>
+      <div class="row"><label>探知確率<span class="hint">%</span></label><input id="pd" type="number" min="10" max="99.9" step="any" value="90"></div>
+      <div class="row"><label>誤警報確率<span class="hint">1つの区画あたり（例 1e-6）</span></label><input id="pfa" type="number" min="1e-12" max="0.1" step="any" value="1e-6"></div>
+      <div class="derived" id="envDerived"></div>
+    </details>
+  </div>
+  <div class="small"><button class="btn ghost" id="resetBtn">初期値に戻す</button> 設定はこのブラウザに自動保存されます。</div>
+</div>
+
+<div>
+  <div class="hero">
+    <div class="tile main"><div class="lab">見つけられる最も深い深さ</div><div class="val" id="hMax">—</div><div class="sub" id="hMaxSub"></div></div>
+    <div class="tile"><div class="lab">指定した深さの目標は？</div><div class="val" id="hAt">—</div><div class="sub" id="hAtSub"></div></div>
+    <div class="tile"><div class="lab">水の濁り（目で見える深さ）</div><div class="val" id="hWater">—</div><div class="sub" id="hWaterSub"></div></div>
+    <div class="tile"><div class="lab">捜索の速さ</div><div class="val" id="hRate">—</div><div class="sub" id="hRateSub"></div></div>
+  </div>
+  <ul class="msgs" id="msgs"></ul>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>横から見た図（深さの目安）</h2>
+      <div class="chartbox"><canvas id="cvSide" height="360"></canvas></div>
+      <p class="small">水の色は選んだ水の種類。<span style="color:var(--s-ok)">緑の線</span>より浅ければ見つかり、深ければ見つかりません。白い円錐がレーザーの照らす範囲で、水中では濁りで横に広がります。</p>
+    </div>
+    <div class="panel">
+      <h2>深さと「見分けやすさ」（S/N）</h2>
+      <div class="legend"><span style="--c:var(--s-sig)">目標のS/N</span><span class="dash" style="--c:var(--s-req)">必要なS/N</span></div>
+      <div class="chartbox"><canvas id="cvSnr" height="360"></canvas><div class="tooltip" id="ttSnr"></div></div>
+      <p class="small">深くなるほど、行きと帰りの2回、水に光を吸われて急に弱まります（縦軸は対数目盛）。赤い点線を下回る深さでは見つかりません。</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>受け取る光の量（光電子の数）― 何が探知を邪魔しているか</h2>
+    <div class="legend"><span style="--c:var(--s-sig)">目標からの反射</span><span style="--c:var(--s-vol)">水そのものの反射（後方散乱）</span><span class="dash" style="--c:var(--s-bg)">太陽などの背景光</span><span style="--c:#8d6e63" id="lgBot">海底の反射</span></div>
+    <div class="chartbox"><canvas id="cvPe" height="300"></canvas><div class="tooltip" id="ttPe"></div></div>
+    <p class="small">1発・1ゲートで受け取る光の粒（光電子）の数です。目標の線が背景光の線を大きく下回ると、昼間は背景光の揺らぎに埋もれます。小さな目標は照らした範囲の一部しか占めないので、水の反射（青）との差が小さくなります。</p>
+  </div>
+
+  <div class="panel">
+    <h2>計算の内訳（目標の深さでの値）</h2>
+    <table id="budget"></table>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ② LRF / LWR ===================== -->
+<section class="tab" id="tab-lrf">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>レーザー装置</h2>
+    <div class="typebtns t3" id="lzBtns"></div>
+    <div class="typedesc" id="lzDesc"></div>
+    <div class="row"><label>波長<span class="hint">nm</span></label><select id="lLam"><option value="532">532（緑）</option><option value="905">905（近赤外）</option><option value="1064">1064（近赤外）</option><option value="1550">1550（アイセーフ）</option><option value="1570">1570（アイセーフ）</option></select></div>
+    <div class="row"><label>パルスのエネルギー<span class="hint">mJ</span></label><input id="lE" type="number" min="0" step="any"></div>
+    <div class="row"><label>ビームの広がり<span class="hint">mrad（全角）</span></label><input id="lDiv" type="number" min="0.01" step="any"></div>
+    <details class="advanced"><summary>詳細：送受信の性能</summary>
+      <div class="row"><label>パルス幅<span class="hint">ns</span></label><input id="lTp" type="number" min="0.1" step="any"></div>
+      <div class="row"><label>送信口の直径<span class="hint">mm</span></label><input id="lD0" type="number" min="1" step="any"></div>
+      <div class="row"><label>受信レンズの口径<span class="hint">mm</span></label><input id="lDr" type="number" min="1" step="any"></div>
+      <div class="row"><label>光学系の透過率<span class="hint">0〜1</span></label><input id="lEo" type="number" min="0.01" max="1" step="any"></div>
+      <div class="row"><label>受信器の最小検出電力<span class="hint">nW（尖頭。S/Nを含む）</span></label><input id="lPmin" type="number" min="0.01" step="any"></div>
+      <div class="row"><label>装置の高さ<span class="hint">m（地平線の計算用）</span></label><input id="lH1" type="number" min="0" step="any" value="10"></div>
+    </details>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>照らされる目標</h2>
+    <div class="typebtns t3" id="ltBtns"></div>
+    <div class="row"><label>見えている面積<span class="hint">m²</span></label><input id="ltA" type="number" min="0.0001" step="any"></div>
+    <div class="row"><label>反射率<span class="hint">0〜1（その波長で）</span></label><input id="ltRho" type="number" min="0" max="1" step="any"></div>
+    <div class="row"><label>面の傾き<span class="hint">度（正面＝0）</span></label><input id="ltAng" type="number" min="0" max="85" step="any" value="45"></div>
+    <div class="row"><label>レンズのキャッツアイ反射<span class="hint">m²（レンズ付き光学機器だけ。0＝なし）</span></label><input id="ltRetro" type="number" min="0" step="any"></div>
+    <div class="row"><label>目標の高さ<span class="hint">m</span></label><input id="ltH2" type="number" min="0" step="any" value="5"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>大気と警報受信機</h2>
+    <div class="row"><label>大気の視程</label><select id="lV"><option value="50">50 km（非常に澄んだ空）</option><option value="23" selected>23 km（標準）</option><option value="10">10 km（薄いもや）</option><option value="5">5 km（もや）</option><option value="2">2 km（濃いもや）</option><option value="0.5">0.5 km（霧）</option></select></div>
+    <div class="row"><label>警報受信機の感度<span class="hint">W/m²（尖頭照度。0.01〜10程度）</span></label><input id="lwTh" type="number" min="1e-6" step="any" value="1"></div>
+    <div class="row"><label>双眼鏡の倍率×口径<span class="hint">目の安全距離（光学機器使用時）の計算用</span></label><select id="bino"><option value="7,50">7×50</option><option value="10,42">10×42</option><option value="8,30">8×30</option><option value="15,80">15×80</option></select></div>
+  </div>
+</div>
+<div>
+  <div class="hero">
+    <div class="tile main"><div class="lab">測距できる最大距離</div><div class="val" id="lhR">—</div><div class="sub" id="lhRSub"></div></div>
+    <div class="tile"><div class="lab">警報受信機が照射に気づく距離</div><div class="val" id="lhW">—</div><div class="sub" id="lhWSub"></div></div>
+    <div class="tile"><div class="lab">目の安全距離（裸眼）</div><div class="val" id="lhN">—</div><div class="sub" id="lhNSub"></div></div>
+    <div class="tile"><div class="lab">目の安全距離（双眼鏡）</div><div class="val" id="lhNb">—</div><div class="sub" id="lhNbSub"></div></div>
+  </div>
+  <ul class="msgs" id="lmsgs"></ul>
+  <div class="panel">
+    <h2>距離と「余裕」 ― 0 dBより上なら届く・気づく</h2>
+    <div class="legend"><span style="--c:var(--s-sig)">測距（往復）</span><span style="--c:var(--s-lwr)">警報受信機（片道）</span><span class="dash" style="--c:var(--s-req)">目の安全距離（裸眼）</span><span class="dash" style="--c:var(--s-bg)">見通し（地平線）</span></div>
+    <div class="chartbox"><canvas id="cvLrf" height="330"></canvas><div class="tooltip" id="ttLrf"></div></div>
+    <p class="small">測距は目標で反射して戻る<b>往復</b>の光を受けるので距離とともに急に弱まり、警報受信機は<b>片道</b>の光を受けるので、ずっと遠くでも照射に気づけます（ESMとレーダーの関係と同じ）。</p>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>目標ごとの測距距離</h2>
+      <table id="ltTable"></table>
+    </div>
+    <div class="panel">
+      <h2>天候（視程）による違い</h2>
+      <table id="lvTable"></table>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ③ 比較 ===================== -->
+<section class="tab" id="tab-compare">
+  <div class="panel">
+    <h2>水の種類 × 目標：見つけられる最大深度（m） <span class="seg" id="cmpSeg" style="margin-left:auto"><button data-v="day" class="active">昼（晴れ）</button><button data-v="night">夜（闇夜）</button></span></h2>
+    <p class="small">①で選んだ機体の性能で計算しています。色が濃いほど深くまで見つかります。「×」は海面近くでも見つかりません。</p>
+    <div style="overflow-x:auto"><table id="cmpTable" class="heat"></table></div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>機体 × 水の種類（①で選んだ目標）</h2>
+      <div style="overflow-x:auto"><table id="cmpPl" class="heat"></table></div>
+      <p class="small">昼の値／夜の値（m）。</p>
+    </div>
+    <div class="panel">
+      <h2>目標の反射率を下げると？（シグネチャ低減）</h2>
+      <div class="legend"><span style="--c:var(--s-sig)">昼</span><span style="--c:var(--s-vol)">夜</span></div>
+      <div class="chartbox"><canvas id="cvRho" height="300"></canvas><div class="tooltip" id="ttRho"></div></div>
+      <p class="small">①の機体・目標・水で、反射率だけを変えたときの最大探知深度。反射率を半分にしても、浅くなるのは約 ln2/(2K) ≈ 0.35/K m（澄んだ外洋で約5 m）だけです。深く潜るか、濁った水を選ぶ方が効果的です。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ④ 解説 ===================== -->
+<section class="tab" id="tab-learn"><div class="doc">
+<h2>ライダーってなに？</h2>
+<p><b>ライダー（LIDAR）</b>は「光のレーダー」です。電波の代わりにレーザー光の短いパルス（10億分の数秒）を出し、物に当たって戻ってくるまでの時間で距離を測ります。光は電波よりずっと波長が短いので、細いビームで細かい形まで測れます。</p>
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="ライダーの原理">
+  <rect x="0" y="0" width="760" height="250" fill="none"/>
+  <g transform="translate(40,60)"><rect x="0" y="0" width="80" height="50" rx="8" fill="var(--accent)"/><text x="40" y="30" text-anchor="middle" fill="#fff" font-size="14">ライダー</text></g>
+  <line x1="120" y1="78" x2="560" y2="78" stroke="#16a34a" stroke-width="3" marker-end="url(#ar1)"/>
+  <line x1="560" y1="96" x2="120" y2="96" stroke="#16a34a" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ar1)"/>
+  <defs><marker id="ar1" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker></defs>
+  <rect x="570" y="40" width="40" height="90" fill="#9ca3af"/><text x="590" y="150" text-anchor="middle" class="svgs" font-size="13">目標</text>
+  <text x="340" y="68" text-anchor="middle" class="svgt" font-size="13">① 光のパルスを出す</text>
+  <text x="340" y="118" text-anchor="middle" class="svgt" font-size="13">② 反射が戻るまでの時間 t を測る</text>
+  <text x="380" y="190" text-anchor="middle" class="svgt" font-size="16">距離 = 光の速さ × t ÷ 2</text>
+  <text x="380" y="216" text-anchor="middle" class="svgs" font-size="12.5">（1 µs で 150 m。水中では光が1.34倍遅くなるので、そのぶん補正します）</text>
+</svg>
+<figcaption>図1 ライダーの原理。レーダーと同じく「往復の時間」で距離を測ります。</figcaption>
+</figure>
+
+<h2>なぜ「青緑色」なのか</h2>
+<p>水は赤い光や赤外線をすぐに吸収してしまいます。赤外線のレーザーは海面で止まり、水中を見ることができません。いちばん遠くまで届くのは、澄んだ外洋では<b>青色（約480 nm）</b>、植物プランクトンや泥の多い沿岸では<b>緑色（約530〜550 nm）</b>です。そこで、作りやすく強力な<b>532 nm（緑）のレーザー</b>（Nd:YAGレーザーの2倍波）が水中ライダーの標準になっています。</p>
+<figure>
+<svg viewBox="0 0 760 290" role="img" aria-label="海水の光の減衰と波長">
+  <g id="specAxes"></g>
+</svg>
+<figcaption>図2 光の色（波長）と、光が1/e（約37%）に弱まるまでの深さ（概略）。澄んだ外洋では青、沿岸では緑がいちばん遠くまで届きます。赤や赤外線は数mで消えてしまいます。</figcaption>
+</figure>
+
+<h2>海の中からはどんな反射が返ってくるか</h2>
+<p>空から真下にパルスを打つと、戻ってくる光は時間順に ① 海面の強い反射、② 水そのもの（プランクトンや泥の粒）からのぼんやりした反射、③ 目標（潜水艦・機雷）の反射、④ 海底の反射、の順に届きます。目標の反射が、②の「水の反射」や昼間の太陽光より目立てば見つかります。</p>
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="戻ってくる光の波形">
+  <line x1="60" y1="250" x2="720" y2="250" stroke="currentColor" stroke-width="1.2"/>
+  <line x1="60" y1="250" x2="60" y2="30" stroke="currentColor" stroke-width="1.2"/>
+  <text x="390" y="285" text-anchor="middle" class="svgs" font-size="13">時間（＝深さ）→</text>
+  <text x="22" y="140" class="svgs" font-size="13" transform="rotate(-90 22 140)" text-anchor="middle">受け取る光の強さ（対数）</text>
+  <path d="M60,240 L100,240 L108,40 L116,120 C200,150 300,185 420,212 C500,226 560,232 600,236 L720,240" fill="none" stroke="var(--s-vol)" stroke-width="2.5"/>
+  <path d="M300,182 L305,120 L315,186" fill="none" stroke="var(--s-sig)" stroke-width="2.5"/>
+  <path d="M560,231 L566,175 L576,236" fill="none" stroke="#8d6e63" stroke-width="2.5"/>
+  <line x1="60" y1="225" x2="720" y2="225" stroke="var(--s-bg)" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="122" y="44" class="svgt" font-size="13">① 海面の反射（とても強い）</text>
+  <text x="170" y="168" class="svgt" font-size="13" fill="var(--s-vol)">② 水の反射（深いほど弱まる）</text>
+  <text x="318" y="116" class="svgt" font-size="13">③ 目標</text>
+  <text x="580" y="170" class="svgt" font-size="13">④ 海底</text>
+  <text x="600" y="218" class="svgs" font-size="12">太陽などの背景光</text>
+</svg>
+<figcaption>図3 1発のパルスで戻ってくる光の波形（模式図）。縦軸が対数なので、水中では深さとともにまっすぐ下がって見えます（指数関数的に弱まる）。</figcaption>
+</figure>
+
+<h2>深くなると急に見えなくなる理由</h2>
+<p>水中の光は、1 m進むごとに一定の割合で弱まります。この割合を<b>減衰係数 K</b>といいます。光は「行き」と「帰り」で2回水を通るので、深さ z での弱まり方は <b>e<sup>−2Kz</sup></b> です。たとえば K＝0.1 /m（やや澄んだ外洋）なら、10 m深くなるごとに光は e<sup>−2</sup>＝約1/7.4 に弱まります。レーザーの出力を10倍にしても、見える深さは 1.15/K＝約12 m しか深くなりません。</p>
+<div class="callout">💡 目安：海底まで測れる深さは、昼で K<sub>d</sub> × 深さ ≈ 3〜4、夜で 4〜5 です。透明度（白い板が見えなくなる深さ）の 2〜3倍 ともいわれます。澄んだ外洋なら数十m、濁った沿岸では数m〜十数mです。</div>
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="水の種類と見える深さ"><g id="waterBars"></g></svg>
+<figcaption>図4 水の種類ごとの「透明度」（白い円板が見えなくなる深さ、≈1.7/K<sub>d</sub>）。現在の①の機体と目標で見つけられる深さを重ねて表示しています（▲）。</figcaption>
+</figure>
+
+<h2>昼と夜、視野の広さ</h2>
+<p>昼は太陽の光が海面で反射して受信器に入り、これが雑音になります。夜はこの雑音がほぼゼロになるので、同じ装置でも深くまで見えます（多くの場合 1.2〜1.5倍）。受信器の<b>視野</b>を広くすると、水中で散らばった光も集められて見かけの減衰が小さくなり（Kがビーム減衰係数 c から拡散減衰係数 K<sub>d</sub> に近づく）、深くまで見えますが、昼の背景光も増えます。</p>
+
+<h2>潜水艦・機雷にとっての意味（防御の観点）</h2>
+<ul>
+<li><b>深さがいちばんの防御</b>：光は指数関数的に弱まるので、探知深度より少し深いだけで急に安全になります。濁った沿岸では十数m、澄んだ外洋でも数十m潜れば、ほとんどのライダーから隠れられます。</li>
+<li><b>暗い色・吸音タイル</b>：反射率を下げると見つかる深さが浅くなりますが、効果は「半分にして約0.35/K m」と限られます（③タブの図）。</li>
+<li><b>沈底機雷はライダーが苦手</b>：海底も光を反射するので、機雷と海底の明るさの差しか使えません。照らす範囲（スポット）より機雷が小さいと、さらに見分けにくくなります。そのため機雷対策では、ライダーで浅い所（係維・浮遊機雷）を広く速く調べ、深い所や海底はソーナーで調べる、という分担が一般的です。</li>
+<li><b>捜索の速さ</b>：ライダーは航空機から1時間に数十〜数百 km² を調べられ、ソーナーより何十倍も速いのが強みです。</li>
+</ul>
+
+<h2>空気中のレーザー：測距儀と警報受信機</h2>
+<p>戦車・艦艇・航空機などの<b>レーザー測距儀</b>は、目標までの距離を測るために近赤外線のパルスを当てます。<b>レーザー警報受信機</b>は、自分が照らされたことに気づいて警報を出す装置です。測距儀は目標で反射して戻る弱い光（往復）を受けますが、警報受信機は直接届く強い光（片道）を受けるので、多くの場合、警報受信機の方が遠くから気づけます。これはレーダーとESM（逆探知）の関係と同じです。</p>
+<figure>
+<svg viewBox="0 0 760 210" role="img" aria-label="測距儀と警報受信機">
+  <defs><marker id="ar2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e11d48"/></marker></defs>
+  <text x="70" y="40" font-size="34" text-anchor="middle">🔭</text><text x="70" y="70" text-anchor="middle" class="svgt" font-size="13">測距儀</text>
+  <text x="680" y="40" font-size="34" text-anchor="middle">🚙</text><text x="680" y="70" text-anchor="middle" class="svgt" font-size="13">警報受信機つき車両</text>
+  <path d="M110,32 L640,22 L640,46 Z" fill="#e11d48" opacity="0.15"/>
+  <line x1="110" y1="34" x2="640" y2="34" stroke="#e11d48" stroke-width="2.5" marker-end="url(#ar2)"/>
+  <line x1="640" y1="52" x2="115" y2="52" stroke="#e11d48" stroke-width="1.2" stroke-dasharray="4 5" marker-end="url(#ar2)"/>
+  <text x="380" y="98" text-anchor="middle" class="svgt" font-size="13">片道：照度 ∝ 1/R²（警報受信機が受ける）</text>
+  <text x="380" y="122" text-anchor="middle" class="svgt" font-size="13">往復：受信電力 ∝ 1/R²（大きな目標）〜 1/R⁴（小さな目標）（測距儀が受ける）</text>
+  <text x="380" y="160" text-anchor="middle" class="svgs" font-size="12.5">さらに大気（もや・霧）で行きと帰りの両方が弱まるので、悪天候では測距距離がより大きく縮みます。</text>
+</svg>
+<figcaption>図5 測距儀と警報受信機。警報受信機は「照らされた」ことには気づけますが、ビームが自分に当たっていなければ気づけません。</figcaption>
+</figure>
+
+<h2>目の安全（レーザー安全距離）</h2>
+<p>強いレーザーは遠くからでも目を傷めます。1064 nm や 905 nm の近赤外線は目に見えないのに網膜まで届くため、特に危険です。<b>公称眼障害距離（NOHD）</b>は、それより遠ければ裸眼で見ても安全な距離です。双眼鏡で見ると光を集めてしまうので、安全距離はさらに何倍も遠くなります。1.5 µm帯の「アイセーフ」波長は角膜や水晶体で吸収されて網膜に届かないため、安全距離がとても短くなります。②タブで計算できます（1発のパルスだけの簡略計算です。実際の安全管理は IEC 60825-1 / JIS C 6802 に従ってください）。</p>
+
+<h2>このツールの使い方</h2>
+<ol>
+<li>①タブで機体（ライダー）・目標・水の種類・昼夜を選ぶと、見つけられる最大深度が出ます。</li>
+<li>「目標の深さ」を入れると、その深さで見つかるかが分かります。</li>
+<li>③タブで、水の種類や目標、機体を一覧で比べられます。</li>
+<li>②タブでは、レーザー測距儀の届く距離と、警報受信機が気づく距離、目の安全距離を計算します。</li>
+</ol>
+</div></section>
+
+<!-- ===================== ⑤ 式・文献 ===================== -->
+<section class="tab" id="tab-ref"><div class="doc">
+<h2>計算に用いた式</h2>
+<h3>1. 水中目標からの信号（航空ライダー方程式）</h3>
+<div class="eq">N<sub>s</sub> = <span class="frac"><span>E</span><span>hν</span></span> η<sub>o</sub>η<sub>q</sub> T<sub>a</sub><sup>2</sup> T<sub>s</sub><sup>2</sup> · <span class="frac"><span>ρ cosθ<sub>w</sub></span><span>π</span></span> · f · <span class="frac"><span>A<sub>r</sub></span><span>(n H' + z')<sup>2</sup></span></span> · e<sup>−2Kz'</sup></div>
+<p>N<sub>s</sub>：1発で得られる目標の光電子数。E：パルスエネルギー、hν：光子1個のエネルギー（532 nm で 3.73×10<sup>−19</sup> J）、η<sub>o</sub>・η<sub>q</sub>：光学系の透過率・量子効率、T<sub>a</sub>：大気の片道透過率、T<sub>s</sub>：海面のフレネル透過率、ρ：目標のランバート反射率、θ<sub>w</sub>：水中の光線の角度（スネルの法則 sinθ = n sinθ<sub>w</sub>）、A<sub>r</sub>：受信口径の面積、n = 1.34、H' = H/cosθ：空気中の斜め距離、z' = z/cosθ<sub>w</sub>：水中の経路長。分母の (nH' + z')<sup>2</sup> は、水面での屈折で光の広がり方が変わることを表します（Guenther 2000）。f = min(A<sub>t</sub>, A<sub>cell</sub>)/A<sub>spot</sub>：照射エネルギーのうち、目標に当たり、かつ1つの受信画素（解像セル）に入る割合。A<sub>spot</sub>：照らす範囲、A<sub>cell</sub>：1画素が見る範囲（単一検出器では A<sub>cell</sub> = A<sub>spot</sub>）。</p>
+<h3>2. ライダーの減衰係数（視野の効果, Gordon 1982）</h3>
+<div class="eq">K = K<sub>d</sub> + (c − K<sub>d</sub>) exp(−0.85 c D)</div>
+<p>K<sub>d</sub>：拡散減衰係数、c：ビーム減衰係数、D：海面での受信視野の直径。視野が狭いと、散乱した光を受け取れずKはcに近づき、広いと多重散乱の光も受け取れてK<sub>d</sub>に近づきます。</p>
+<h3>3. 水の後方散乱（体積散乱）と背景光</h3>
+<div class="eq">N<sub>v</sub> = <span class="frac"><span>E</span><span>hν</span></span> η<sub>o</sub>η<sub>q</sub> T<sub>a</sub><sup>2</sup>T<sub>s</sub><sup>2</sup> β(π) Δz <span class="frac"><span>A<sub>r</sub></span><span>(nH'+z')<sup>2</sup></span></span> e<sup>−2Kz'</sup>　、　N<sub>b</sub> = <span class="frac"><span>L<sub>b</sub> Δλ A<sub>r</sub> Ω τ<sub>g</sub> η<sub>o</sub>η<sub>q</sub></span><span>hν</span></span></div>
+<p>撮像型では N<sub>v</sub>・海底反射に A<sub>cell</sub>/A<sub>spot</sub>、背景光の立体角 Ω に画素の視野を使います（画素が細かいほど、目標と水・背景との差がはっきりする）。β(π)：180°方向の体積散乱関数。純水 1.8×10<sup>−4</sup> m<sup>−1</sup>sr<sup>−1</sup> と粒子分 b<sub>bp</sub>/2π（b<sub>bp</sub> = 0.015 b<sub>p</sub>）の和で近似。Δz = c<sub>0</sub>max(τ<sub>g</sub>, τ<sub>p</sub>)/(2n)：ゲートの厚さ。L<sub>b</sub>：海面方向の背景放射輝度（晴天昼 0.03、曇天昼 0.012、薄明 10<sup>−3</sup>、月夜 2×10<sup>−6</sup> W m<sup>−2</sup>sr<sup>−1</sup>nm<sup>−1</sup>）、Ω = π(θ<sub>FOV</sub>/2)<sup>2</sup>：視野の立体角、τ<sub>g</sub>：ゲート幅。吸収 a・散乱 b は K<sub>d</sub> ≈ (a + b<sub>b</sub>)/0.85、c = a + b から逆算しています。</p>
+<h3>4. 照らす範囲の広がり</h3>
+<div class="eq">r<sub>spot</sub><sup>2</sup> = (½H'θ<sub>div</sub> + z' tan(θ<sub>div</sub>/2n) + ½D<sub>r</sub>)<sup>2</sup> + 2σ<sub>ms</sub><sup>2</sup>　、　σ<sub>ms</sub> = 0.15 z' √(b z'/3)</div>
+<p>幾何学的なビームの広がりに、前方への小角多重散乱（散乱角のRMS 約0.15 rad）による広がりを加えた近似です。1画素が見る範囲 r<sub>cell</sub> も同じ形で、θ<sub>div</sub> を画素の視野に置き換え、多重散乱のぼやけを加えます。</p>
+<h3>5. 探知の判定</h3>
+<div class="eq">SNR = <span class="frac"><span>n N<sub>s</sub></span><span>√( F n (N<sub>s</sub> + N<sub>v</sub> + N<sub>b</sub> + N<sub>bot</sub>) + (κ n N<sub>v</sub>)<sup>2</sup> + (κ<sub>b</sub> n N<sub>bot</sub>)<sup>2</sup> )</span></span>　≥　Q<sup>−1</sup>(P<sub>fa</sub>) + Q<sup>−1</sup>(1 − P<sub>d</sub>)</div>
+<p>n：重ねる発数、F：検出器の過剰雑音係数（光子のショット雑音を増やす）、κ：水の後方散乱の揺らぎ（波や濁りのむらで、発数を重ねても消えない雑音）。沈底目標は信号を |ρ<sub>t</sub> − ρ<sub>b</sub>| とし、海底の反射 N<sub>bot</sub> とその揺らぎ κ<sub>b</sub> を雑音に加えます。必要S/Nはガウス近似（P<sub>d</sub> = 90%、P<sub>fa</sub> = 10<sup>−6</sup> で約6.0）。最大探知深度は、海面エコーに隠れる深さ（パルス幅の2倍＋0.5 m）から400 mまでを格子で調べ、S/Nが必要値を超える最も深い深さを二分法で詰めます。</p>
+<h3>6. 大気の透過率（Kim モデル）</h3>
+<div class="eq">σ(λ) = <span class="frac"><span>3.912</span><span>V</span></span>(λ/550 nm)<sup>−q</sup>　[1/km]</div>
+<p>q = 1.6（V &gt; 50 km）、1.3（6〜50 km）、0.16V + 0.34（1〜6 km）、V − 0.5（0.5〜1 km）、0（V &lt; 0.5 km）。水中ライダーの鉛直経路では、エアロゾル分をスケールハイト 1.2 km、レイリー散乱分を 8 km で高度方向に積分します。</p>
+<h3>7. レーザー測距（大気中）と警報受信機</h3>
+<div class="eq">P<sub>r</sub> = P<sub>t</sub> T<sup>2</sup> η<sub>o</sub> [ <span class="frac"><span>ρ cosφ · min(A<sub>t</sub>, A<sub>b</sub>)</span><span>A<sub>b</sub></span></span> · <span class="frac"><span>A<sub>r</sub></span><span>πR<sup>2</sup></span></span> + <span class="frac"><span>σ<sub>retro</sub></span><span>A<sub>b</sub></span></span> · <span class="frac"><span>A<sub>r</sub></span><span>4πR<sup>2</sup></span></span> ]　、　A<sub>b</sub> = π(D<sub>0</sub>/2 + Rθ/2)<sup>2</sup></div>
+<p>第1項：ランバート面（目標がビームより大きければ R<sup>−2</sup>、小さければ R<sup>−4</sup> で弱まる）。第2項：レンズのキャッツアイ反射（再帰反射の断面積 σ<sub>retro</sub>）。T = exp(−σR)：大気の片道透過率。測距できる条件 P<sub>r</sub> ≥ P<sub>min</sub>。警報受信機：目標での尖頭照度 E = P<sub>t</sub>T/A<sub>b</sub> ≥ E<sub>th</sub>。見通し距離 d = 3.83(√h<sub>1</sub> + √h<sub>2</sub>) km（光の屈折 k ≈ 1.16）。</p>
+<h3>8. 目の安全距離（NOHD）</h3>
+<div class="eq">H(R) = <span class="frac"><span>E T(R)</span><span>π(D<sub>0</sub>/2 + Rθ/2)<sup>2</sup></span></span> ≤ <span class="frac"><span>MPE</span><span>G<sub>opt</sub></span></span></div>
+<p>1パルスの最大許容露光量 MPE（角膜, 1 ns〜18 µs）：400〜700 nm 5×10<sup>−3</sup> J/m²、700〜1050 nm 5×10<sup>−3</sup>·10<sup>0.002(λ−700)</sup> J/m²、1050〜1400 nm 5×10<sup>−2</sup> J/m²、1500〜1800 nm 10<sup>4</sup> J/m²（IEC 60825-1 の簡略形）。双眼鏡の集光率 G<sub>opt</sub> = 0.7 ×（対物口径/7 mm）<sup>2</sup>（1400 nm 未満のみ）。繰り返しパルスの補正は入れていません。</p>
+
+<h2>単純なモデルに加えた補正（まとめ）</h2>
+<table>
+<tr><th>補正</th><th>根拠</th><th>効く場面</th></tr>
+<tr><td>受信視野によるライダー減衰係数の変化</td><td>Gordon (1982)</td><td>狭視野の昼間装置、濁った水</td></tr>
+<tr><td>水面の屈折（nH + z）とフレネル透過</td><td>Guenther (2000)、スネル則</td><td>斜め入射・高高度</td></tr>
+<tr><td>水そのものの後方散乱と、その揺らぎ</td><td>Churnside (2014) の単散乱ライダー方程式</td><td>小さな目標・濁った水</td></tr>
+<tr><td>照らす範囲の広がり（多重散乱）</td><td>小角近似</td><td>小さな目標を深い所で探す場合</td></tr>
+<tr><td>太陽背景光（昼夜・サングリント）</td><td>海面放射輝度の代表値</td><td>昼間・広視野</td></tr>
+<tr><td>沈底目標は海底との明るさの差</td><td>コントラスト探知</td><td>沈底機雷</td></tr>
+<tr><td>大気の消散（波長・視程・高度）</td><td>Kim (2001)、スケールハイト</td><td>もや・霧・高高度・衛星</td></tr>
+<tr><td>海面エコーの不感帯</td><td>パルス幅</td><td>ごく浅い目標</td></tr>
+</table>
+
+<h2>検証（目安との比較）</h2>
+<table id="valTable"></table>
+<p class="small">「航空測深ライダー」の初期値で、砂の海底を測れる最大水深 × K<sub>d</sub> を計算した値。文献の目安（昼 約3〜4、夜 約4〜5、透明度の2〜3倍）とおおむね一致します。モデルはやや楽観的な側にあり、実際には波・泡・海底の色のむらで浅くなることがあります。</p>
+
+<h2>参考文献・資料</h2>
+<ol>
+<li>G. C. Guenther, "Airborne Lidar Bathymetry," in <i>Digital Elevation Model Technologies and Applications: The DEM Users Manual</i>, ASPRS, 2007（航空測深ライダーの方程式・最大深度の目安）.</li>
+<li>G. C. Guenther et al., "Meeting the accuracy challenge in airborne lidar bathymetry," <i>EARSeL eProceedings</i>, 2000.</li>
+<li>H. R. Gordon, "Interpretation of airborne oceanic lidar: effects of multiple scattering," <i>Applied Optics</i>, 21(16), 2996–3001, 1982.</li>
+<li>J. H. Churnside, "Review of profiling oceanographic lidar," <i>Optical Engineering</i>, 53(5), 051405, 2014.</li>
+<li>J. H. Churnside, J. J. Wilson, V. V. Tatarskii, "Airborne lidar for fisheries applications," <i>Optical Engineering</i>, 40(3), 406–414, 2001（532 nm・100 mJ・口径17 cm・高度300 m、昼約20 m／夜約36 mまで信号）.</li>
+<li>N. G. Jerlov, <i>Marine Optics</i>, Elsevier, 1976（水の種類の分類）.</li>
+<li>R. W. Austin, T. J. Petzold, "Spectral dependence of the diffuse attenuation coefficient of light in ocean waters," <i>Optical Engineering</i>, 25(3), 1986.</li>
+<li>J. H. Smart, 海洋光学と水中・航空の電気光学センサーへの影響に関する解説, <i>Johns Hopkins APL Technical Digest</i>, 25(2), 2004.</li>
+<li>C. D. Mobley, <i>Light and Water: Radiative Transfer in Natural Waters</i>, Academic Press, 1994.</li>
+<li>R. W. Preisendorfer, "Secchi disk science," <i>Limnology and Oceanography</i>, 31(5), 1986；Z. Lee et al., "Secchi disk depth: A new theory and mechanistic model," <i>Remote Sensing of Environment</i>, 169, 2015.</li>
+<li>I. I. Kim, B. McArthur, E. Korevaar, "Comparison of laser beam propagation at 785 nm and 1550 nm in fog and haze for optical wireless communications," <i>Proc. SPIE</i> 4214, 2001.</li>
+<li>C. G. Bachman, <i>Laser Radar Systems and Techniques</i>, Artech House, 1979；A. V. Jelalian, <i>Laser Radar Systems</i>, Artech House, 1992.</li>
+<li>R. D. Richmond, S. C. Cain, <i>Direct-Detection LADAR Systems</i>, SPIE Press, 2010.</li>
+<li>IEC 60825-1:2014 / JIS C 6802「レーザ製品の安全」；ANSI Z136.1-2022.</li>
+</ol>
+<p class="small">本ツールは教育・概算用です。装置のプリセットは教科書・公開資料に示される一般的な範囲の値で、特定の実在装置の性能を示すものではありません。</p>
+</div></section>
+</main>
+<footer>レーザー・ライダー探知計算ツール — 教育・概算用。単一HTMLファイル、外部通信なし。</footer>
+
+<script>
+"use strict";
+/* ================= 定数・ユーティリティ ================= */
+const C0 = 299792458, HPL = 6.62607e-34;
+const dB = x => 10 * Math.log10(x), lin = x => Math.pow(10, x / 10);
+const DEG = Math.PI / 180;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const NW = 1.34;               // 海水の屈折率（532 nm）
+const LAM_UW = 532e-9;         // 水中ライダーの波長
+const EPH532 = HPL * C0 / LAM_UW;
+
+/* ---- 水の種類（Jerlov 分類, 532 nm 付近の代表値） ----
+   Kd：拡散減衰係数, c：ビーム減衰係数（いずれも 1/m） */
+const WATERS = [
+  { id: "I",   name: "外洋 I（最も澄んだ）",   short: "I",   Kd: 0.052, c: 0.08, col: "#1f5fbf", where: "熱帯・亜熱帯の外洋中央部" },
+  { id: "IA",  name: "外洋 IA",               short: "IA",  Kd: 0.057, c: 0.10, col: "#2167bf", where: "外洋（やや生物が多い）" },
+  { id: "IB",  name: "外洋 IB",               short: "IB",  Kd: 0.065, c: 0.13, col: "#236fbd", where: "外洋（黒潮の沖合など）" },
+  { id: "II",  name: "外洋 II",               short: "II",  Kd: 0.085, c: 0.20, col: "#2679b4", where: "外洋（中緯度・やや緑がかる）" },
+  { id: "III", name: "外洋 III（濁った外洋）", short: "III", Kd: 0.13,  c: 0.38, col: "#2a87a6", where: "高緯度・湧昇域の外洋" },
+  { id: "C1",  name: "沿岸 1（澄んだ沿岸）",   short: "沿岸1", Kd: 0.18, c: 0.55, col: "#2f9590", where: "澄んだ沿岸・島しょ周辺" },
+  { id: "C3",  name: "沿岸 3",                 short: "沿岸3", Kd: 0.25, c: 0.85, col: "#3a9a78", where: "一般的な沿岸" },
+  { id: "C5",  name: "沿岸 5",                 short: "沿岸5", Kd: 0.33, c: 1.2,  col: "#4f9a5f", where: "内湾の入口・大陸棚" },
+  { id: "C7",  name: "沿岸 7",                 short: "沿岸7", Kd: 0.45, c: 1.8,  col: "#6b944a", where: "内湾・河口の沖" },
+  { id: "C9",  name: "沿岸 9（濁った沿岸）",   short: "沿岸9", Kd: 0.60, c: 2.6,  col: "#7f8a3e", where: "河口付近・濁った内湾" },
+  { id: "HB",  name: "港内・河口（強い濁り）", short: "港内", Kd: 1.0,  c: 4.5,  col: "#8a7a3a", where: "港の中・大雨のあとの河口" },
+];
+
+/* 吸収 a・散乱 b・後方散乱 β(π) を Kd と c から推定 */
+function iop(Kd, c) {
+  const bw = 0.0017;                 // 純水の散乱係数 (532 nm)
+  let a = 0.85 * Kd, b = Math.max(bw, c - a);
+  for (let i = 0; i < 4; i++) {
+    const bp = Math.max(0, b - bw), bb = bw / 2 + 0.015 * bp;
+    a = Math.max(0.04, 0.85 * Kd - bb);
+    b = Math.max(bw, c - a);
+  }
+  const bp = Math.max(0, b - bw);
+  const betaPi = 1.95e-4 * 0.9 + 0.0024 * bp;   // 純水 + 粒子（b_bp/2π 近似）
+  return { a, b, bp, betaPi };
+}
+function secchi(Kd) { return 1.7 / Kd; }      // Poole–Atkins
+
+/* ---- 大気の消散（Kim モデル, 視程 V km） ---- */
+function kimQ(V) { return V > 50 ? 1.6 : V > 6 ? 1.3 : V > 1 ? 0.16 * V + 0.34 : V > 0.5 ? V - 0.5 : 0; }
+function sigmaAtm(V, lamNm) { return 3.912 / V * Math.pow(lamNm / 550, -kimQ(V)); } // 1/km（地表付近）
+/* 鉛直方向（高度 H m, 天頂角 θ）の片道透過率：エアロゾルのスケールハイト 1.2 km */
+function tAtmSlant(V, lamNm, Hm, thetaRad) {
+  const s0 = sigmaAtm(V, lamNm) - 0.0116 * Math.pow(lamNm / 550, -4); // レイリー分を除いた分
+  const ray = 0.0116 * Math.pow(lamNm / 550, -4);                       // レイリー（スケールハイト 8 km）
+  const Hk = Hm / 1000;
+  const tau = (Math.max(0, s0) * 1.2 * (1 - Math.exp(-Hk / 1.2)) + ray * 8 * (1 - Math.exp(-Hk / 8))) / Math.cos(thetaRad);
+  return Math.exp(-tau);
+}
+
+/* フレネル透過率（非偏光） */
+function fresnelT(thi, n) {
+  const st = Math.sin(thi) / n, tht = Math.asin(st);
+  if (thi < 1e-6) { const r = ((n - 1) / (n + 1)) ** 2; return 1 - r; }
+  const rs = (Math.sin(thi - tht) / Math.sin(thi + tht)) ** 2;
+  const rp = (Math.tan(thi - tht) / Math.tan(thi + tht)) ** 2;
+  return 1 - (rs + rp) / 2;
+}
+
+/* ---- 水中の目標 ---- */
+const TARGETS = [
+  { id: "sub",   em: "🛥️", name: "潜水艦の船体", A: 500, rho: 0.06, bottom: false, desc: "全長70 m級の船体を上から見た面積。黒い吸音タイルで反射率は低め（約6%）。ビームより大きいので照らした分すべてが返る。" },
+  { id: "moor",  em: "⚫", name: "係維機雷",     A: 0.8, rho: 0.15, bottom: false, desc: "直径1 m程度の球形。鎖で海底につながれ、中層に浮かぶ。塗装・付着物で反射率は10〜20%。" },
+  { id: "float", em: "🛟", name: "浮遊物・浅い機雷", A: 1.0, rho: 0.25, bottom: false, desc: "海面近くを漂う物体。明るい塗装なら反射率が高い。" },
+  { id: "uuv",   em: "🐟", name: "UUV（無人潜水機）", A: 1.2, rho: 0.2, bottom: false, desc: "長さ3 m・直径0.5 m程度。黄色やオレンジの塗装が多い。" },
+  { id: "bmine", em: "🧱", name: "沈底機雷",     A: 1.0, rho: 0.05, bottom: true, rhoB: 0.2, desc: "海底に置かれた円筒形（暗い色・反射率5%）。周りの海底（砂 20%）との明るさの差でしか見分けられないので難しい。" },
+  { id: "sea",   em: "🏝️", name: "海底（水深測量）", A: 1e6, rho: 0.15, bottom: false, desc: "砂の海底（反射率15%）。航空測深ライダーが水深を測れる限界の目安になる。" },
+];
+
+/* ---- 搭載機（教科書的な代表値） ---- */
+const PLATFORMS = [
+  { id: "bathy", em: "🛩️", name: "航空測深ライダー", H: 400, th: 20, E: 3, tp: 7, prf: 3000, div: 5, Dr: 0.2, fov: 40, pix: 0, dl: 1.0, eo: 0.5, eq: 0.2, gate: 20, F: 1.3, n: 1, v: 140, sw: 20,
+    desc: "海図づくり用。円錐状に走査し、広い視野で深い所まで測る。" },
+  { id: "mcm", em: "🚁", name: "ヘリの機雷探知ライダー", H: 300, th: 10, E: 20, tp: 5, prf: 500, div: 20, Dr: 0.1, fov: 25, pix: 1.0, dl: 1.0, eo: 0.5, eq: 0.15, gate: 15, F: 1.3, n: 4, v: 60, sw: 15,
+    desc: "浅い海の機雷を帯状に撮像する。1つの目標に数発を重ねて確かめる。" },
+  { id: "asw", em: "✈️", name: "哨戒機の対潜ライダー（概念）", H: 300, th: 15, E: 100, tp: 10, prf: 50, div: 15, Dr: 0.3, fov: 30, pix: 0, dl: 1.0, eo: 0.5, eq: 0.2, gate: 30, F: 1.3, n: 1, v: 180, sw: 20,
+    desc: "大出力・大口径で深い所を狙う研究段階の構想。潜水艦の船体は大きいので1発で全面を照らす。" },
+  { id: "drone", em: "🛸", name: "小型ドローンのライダー", H: 50, th: 0, E: 0.05, tp: 2, prf: 20000, div: 10, Dr: 0.05, fov: 15, pix: 0, dl: 2.0, eo: 0.5, eq: 0.25, gate: 10, F: 1.3, n: 20, v: 30, sw: 30,
+    desc: "低空から浅い海を調べる小型装置。出力は小さいが近いので浅海では有効。" },
+  { id: "sat", em: "🛰️", name: "地球観測衛星のライダー", H: 705000, th: 0, E: 110, tp: 20, prf: 20, div: 0.1, Dr: 1.0, fov: 0.13, pix: 0, dl: 0.04, eo: 0.3, eq: 0.1, gate: 50, F: 1.3, n: 1, v: 14600, sw: 0,
+    desc: "大気観測用の衛星ライダー（高度705 km）。海の表層20〜30 mの濁りが測れる程度。" },
+];
+
+/* 昼夜の背景光（海面からの上向き放射輝度, W m⁻² sr⁻¹ nm⁻¹） */
+const LIGHT = [
+  { v: 0.03, name: "晴れた昼" },
+  { v: 0.012, name: "曇りの昼" },
+  { v: 0.001, name: "朝夕（薄明）" },
+  { v: 2e-6, name: "月夜" },
+  { v: 2e-8, name: "闇夜" },
+];
+
+/* 検出に必要な S/N（ガウス近似：しきい値 + 目標の揺らぎ） */
+function invQ(p) { // 標準正規分布の上側確率 p に対応する z
+  // Acklam の近似（逆正規分布関数）
+  const a = [-3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2, 1.383577518672690e2, -3.066479806614716e1, 2.506628277459239];
+  const b = [-5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2, 6.680131188771972e1, -1.328068155288572e1];
+  const c = [-7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996, 3.754408661907416];
+  const q0 = 1 - p; // 下側確率
+  let q, r;
+  if (q0 < 0.02425) { q = Math.sqrt(-2 * Math.log(q0)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (q0 > 1 - 0.02425) { q = Math.sqrt(-2 * Math.log(1 - q0)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  q = q0 - 0.5; r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+function snrReq(pd, pfa) { return Math.max(1, invQ(pfa) + invQ(1 - pd)); }
+
+/* ---- 水中ライダーの1深度での計算 ----
+   p：搭載機, w：{Kd,c}, t：目標, env：{L, V, kappa, glint}, z：深さ m */
+function uwGeom(p, w, env) {
+  const th = p.th * DEG, thw = Math.asin(Math.sin(th) / NW);
+  const Ha = p.H / Math.cos(th);                       // 空気中の斜め距離
+  const fovD = 2 * Ha * Math.tan(p.fov * 1e-3 / 2);   // 海面での受信視野の直径
+  const io = iop(w.Kd, w.c);
+  const K = w.Kd + (w.c - w.Kd) * Math.exp(-0.85 * w.c * fovD); // Gordon (1982)
+  const Tatm = tAtmSlant(env.V, 532, p.H, th);
+  const Ts = fresnelT(th, NW);
+  const Nph = p.E * 1e-3 / EPH532;
+  const Ar = Math.PI * p.Dr * p.Dr / 4;
+  const eta = p.eo * p.eq;
+  const dz = Math.max(p.gate, p.tp) * 1e-9 * C0 / (2 * NW); // ゲートの厚さ（水中, m）
+  const Lbg = env.L * (env.glint && env.L > 1e-3 ? 5 : 1);
+  const pix = (p.pix > 0 ? Math.min(p.pix, p.fov) : p.fov) * 1e-3; // 受信画素（解像セル）の視野
+  const Omega = Math.PI * (pix / 2) ** 2;
+  const Nb = Lbg * p.dl * Ar * Omega * p.gate * 1e-9 * eta / EPH532; // 背景光の光電子数（1ゲート）
+  const zmin = 2 * p.tp * 1e-9 * C0 / (2 * NW) + 0.5;   // 海面エコーに隠れる深さ
+  return { th, thw, Ha, fovD, io, K, Tatm, Ts, Nph, Ar, eta, dz, Nb, zmin, pix };
+}
+function spotRadius(p, g, w, z) {
+  const zp = z / Math.cos(g.thw);
+  const rg = 0.5 * g.Ha * p.div * 1e-3 + zp * Math.tan(p.div * 1e-3 / (2 * NW)) + 0.5 * p.Dr;
+  const sms = 0.15 * zp * Math.sqrt(g.io.b * zp / 3);  // 小角多重散乱による広がり
+  return Math.sqrt(rg * rg + 2 * sms * sms);
+}
+function cellRadius(p, g, w, z) {
+  const zp = z / Math.cos(g.thw);
+  const rg = 0.5 * g.Ha * g.pix + zp * Math.tan(g.pix / (2 * NW));
+  const sms = 0.15 * zp * Math.sqrt(g.io.b * zp / 3);
+  return Math.sqrt(rg * rg + 2 * sms * sms);
+}
+function uwAt(p, w, t, env, z, g) {
+  g = g || uwGeom(p, w, env);
+  const zp = z / Math.cos(g.thw);
+  const R2 = (NW * g.Ha + zp) ** 2;
+  const att = Math.exp(-2 * g.K * zp);
+  const common = g.Nph * g.eta * g.Tatm * g.Tatm * g.Ts * g.Ts * g.Ar * att / R2;
+  const r = spotRadius(p, g, w, z), Aspot = Math.PI * r * r;
+  const rc = cellRadius(p, g, w, z), Acell = Math.min(Aspot, Math.PI * rc * rc);
+  const cellF = Acell / Aspot;                          // 1画素が受け持つ照射範囲の割合
+  const fill = Math.min(t.A, Acell) / Aspot;            // 照射エネルギーのうち、目標に当たってその画素に入る割合
+  const cosI = Math.cos(g.thw);
+  let Ns, Nbot = 0;
+  if (t.bottom) {
+    Ns = common * Math.abs(t.rho - t.rhoB) / Math.PI * cosI * fill;
+    Nbot = common * t.rhoB / Math.PI * cosI * cellF;
+  } else Ns = common * t.rho / Math.PI * cosI * fill;
+  const Nv = common * g.io.betaPi * g.dz * cellF;              // 同じゲート内の水からの後方散乱
+  const n = p.n;
+  const shot = p.F * n * (Ns + Nv + g.Nb + Nbot);
+  const clut = (env.kappa * n * Nv) ** 2 + (env.kappaB * n * Nbot) ** 2;
+  const snr = n * Ns / Math.sqrt(shot + clut + 1e-30);
+  return { z, Ns, Nv, Nb: g.Nb, Nbot, snr, fill, r, rc: Math.sqrt(Acell / Math.PI), cellF, att, zmin: g.zmin };
+}
+/* 探知できる最も深い深さ（浅い側から格子で探し、最後に二分法） */
+function uwMaxDepth(p, w, t, env, req) {
+  const g = uwGeom(p, w, env);
+  const f = z => uwAt(p, w, t, env, z, g).snr - req;
+  const zs = []; for (let z = g.zmin; z <= 400; z *= 1.03) zs.push(z);
+  let last = -1;
+  for (let i = 0; i < zs.length; i++) if (f(zs[i]) >= 0) last = i;
+  if (last < 0) return { z: 0, g, none: true };
+  if (last === zs.length - 1) return { z: 400, g, cap: true };
+  let lo = zs[last], hi = zs[last + 1];
+  for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (f(m) >= 0) lo = m; else hi = m; }
+  return { z: lo, g };
+}
+
+/* ---- レーザー測距（大気中）と警報受信機 ---- */
+const LASERS = [
+  { id: "hand", em: "🔭", name: "手持ち測距儀（905 nm）", lam: 905, E: 1.5e-3, tp: 15, div: 1.5, D0: 25, Dr: 25, eo: 0.7, Pmin: 3, desc: "ゴルフや狩猟用と同じ半導体レーザー。目に安全なクラス1が多い。" },
+  { id: "mil", em: "🎯", name: "軍用測距儀（1064 nm）", lam: 1064, E: 15, tp: 10, div: 0.5, D0: 40, Dr: 50, eo: 0.6, Pmin: 30, desc: "Nd:YAGレーザー。遠くまで届くが目に危険（クラス3B〜4）。" },
+  { id: "safe", em: "👁️", name: "アイセーフ測距儀（1.57 µm）", lam: 1570, E: 10, tp: 5, div: 0.6, D0: 40, Dr: 50, eo: 0.6, Pmin: 50, desc: "目の奥まで届かない波長。最近の軍用測距儀の主流。" },
+  { id: "auto", em: "🚗", name: "車載ライダー（1550 nm）", lam: 1550, E: 0.01, tp: 5, div: 1.0, D0: 20, Dr: 25, eo: 0.6, Pmin: 20, desc: "自動運転用。弱いパルスを高速に繰り返す。" },
+  { id: "desig", em: "🔦", name: "レーザー目標指示器（1064 nm）", lam: 1064, E: 100, tp: 15, div: 0.2, D0: 60, Dr: 60, eo: 0.6, Pmin: 30, desc: "誘導兵器のために目標を照らし続ける装置。警報受信機が主に警戒する相手。" },
+];
+const LTARGETS = [
+  { id: "veh",  em: "🚙", name: "車両（側面）", A: 12, rho: 0.2, retro: 0 },
+  { id: "ship", em: "🚢", name: "艦船", A: 400, rho: 0.3, retro: 0 },
+  { id: "heli", em: "🚁", name: "ヘリコプター", A: 8, rho: 0.1, retro: 0 },
+  { id: "uav",  em: "🛸", name: "小型ドローン", A: 0.15, rho: 0.3, retro: 0 },
+  { id: "man",  em: "🧍", name: "人", A: 0.7, rho: 0.3, retro: 0 },
+  { id: "opt",  em: "🔍", name: "双眼鏡・カメラのレンズ", A: 0.002, rho: 0.04, retro: 200 },
+];
+/* 1パルスの最大許容露光量 MPE（J/m², 角膜, 1 ns〜18 µs, IEC 60825-1 の簡略形） */
+function mpe(lam) {
+  if (lam < 700) return 5e-3;
+  if (lam < 1050) return 5e-3 * Math.pow(10, 0.002 * (lam - 700));
+  if (lam < 1400) return 5e-2;
+  if (lam >= 1500 && lam <= 1800) return 1e4;
+  return 1e2;
+}
+function lrfAt(L, T, atm, R) {
+  const Ej = L.E * 1e-3, Pk = Ej / (L.tp * 1e-9);
+  const tr = Math.exp(-sigmaAtm(atm.V, L.lam) * R / 1000);
+  const rb = L.D0 * 1e-3 / 2 + R * L.div * 1e-3 / 2, Ab = Math.PI * rb * rb;
+  const Ar = Math.PI * (L.Dr * 1e-3) ** 2 / 4;
+  const fill = Math.min(1, T.A / Ab);
+  let Pr = Pk * tr * tr * L.eo * T.rho * T.cos * fill * Ar / (Math.PI * R * R);
+  if (T.retro > 0) Pr += Pk * tr * tr * L.eo * T.retro / Ab * Ar / (4 * Math.PI * R * R);
+  const Eirr = Pk * tr / Ab;                  // 目標での放射照度 W/m²
+  const H = Ej * tr / Ab;                    // 目標での1パルス露光量 J/m²
+  return { Pr, Eirr, H, fill, Ab };
+}
+function farthest(fn, lo = 1, hi = 2e6) {
+  // fn(R) >= 0 となる最も遠い R（対数格子 + 二分法）
+  const rs = []; for (let r = lo; r <= hi; r *= 1.04) rs.push(r);
+  let last = -1; for (let i = 0; i < rs.length; i++) if (fn(rs[i]) >= 0) last = i;
+  if (last < 0) return 0; if (last === rs.length - 1) return hi;
+  let a = rs[last], b = rs[last + 1];
+  for (let k = 0; k < 50; k++) { const m = Math.sqrt(a * b); if (fn(m) >= 0) a = m; else b = m; }
+  return a;
+}
+function nohd(L, atm, gainOpt) {
+  const M = mpe(L.lam) / gainOpt;
+  return farthest(R => -M + lrfAt(L, { A: 1, rho: 0, cos: 1, retro: 0 }, atm, R).H, 0.01, 1e7);
+}
+
+
+/* ================= 表示ユーティリティ ================= */
+const $ = id => document.getElementById(id);
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x);
+  if (a < 1e-12) return "0";
+  if (a >= 1e6 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtM(m) { return m >= 1000 ? fmtNum(m / 1000) + " km" : fmtNum(m, m >= 100 ? 3 : 2) + " m"; }
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function logTicks(lo, hi, all) { const t = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const m of (all ? [1, 2, 5] : [1])) { const v = m * Math.pow(10, e); if (v >= lo * 0.999 && v <= hi * 1.001) t.push(v); } return t; }
+function axes(ctx, box, xr, yr, xt, yt, xfmt, yfmt, xlabel, ylabel, logx, logy) {
+  const { l, t, r, b } = box;
+  const X = logx ? v => l + (Math.log10(v) - Math.log10(xr[0])) / (Math.log10(xr[1]) - Math.log10(xr[0])) * (r - l) : v => l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l);
+  const Y = logy ? v => b - (Math.log10(v) - Math.log10(yr[0])) / (Math.log10(yr[1]) - Math.log10(yr[0])) * (b - t) : v => b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t);
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1; ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yt) { const y = Y(v); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); ctx.fillText(yfmt(v), l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, b); ctx.stroke(); ctx.fillText(xfmt(v), x, b + 5); }
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillText(xlabel, (l + r) / 2, b + 22);
+  ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { X, Y };
+}
+function line(ctx, pts, color, width = 2, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) { if (!isFinite(x) || !isFinite(y)) { started = false; continue; } if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = ev => { const r = cv.getBoundingClientRect(); const res = fn(ev.clientX - r.left, ev.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = ev.clientX - r.left + 14; if (x + tw > r.width) x = ev.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, ev.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+function powFmt(v) { const e = Math.round(Math.log10(v)); return e === 0 ? "1" : e === 1 ? "10" : "10^" + e; }
+function supFmt(v) { const e = Math.round(Math.log10(v)); if (e >= 0 && e <= 3) return String(Math.pow(10, e)); const s = String(e).replace("-", "⁻").replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]); return "10" + s; }
+
+/* ================= 入力 ================= */
+const STORE = "lidar-tool-v1";
+const num = id => parseFloat($(id).value);
+let curPl = "mcm", curTg = "moor", curLz = "mil", curLt = "veh";
+const PL_FIELDS = { pH: "H", pTh: "th", pE: "E", pTp: "tp", pPrf: "prf", pDiv: "div", pDr: "Dr", pFov: "fov", pPix: "pix", pDl: "dl", pEo: "eo", pEq: "eq", pGate: "gate", pF: "F", pN: "n", pV: "v", pSw: "sw" };
+function setPl(id, fill = true) {
+  curPl = id; const p = PLATFORMS.find(x => x.id === id);
+  document.querySelectorAll("#plBtns button").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+  $("plDesc").textContent = p.desc;
+  if (fill) for (const k in PL_FIELDS) $(k).value = p[PL_FIELDS[k]];
+}
+function setTg(id, fill = true) {
+  curTg = id; const t = TARGETS.find(x => x.id === id);
+  document.querySelectorAll("#tgBtns button").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+  $("tgDesc").textContent = t.desc;
+  $("rowRhoB").classList.toggle("hidden", !t.bottom);
+  if (fill) { $("tA").value = t.A; $("tRho").value = t.rho; $("tRhoB").value = t.rhoB || 0.15; if (!$("tZ").value || fill === "z") $("tZ").value = id === "sub" ? 50 : id === "sea" ? 30 : id === "float" ? 3 : 15; }
+}
+function readPl() { const p = { id: curPl }; for (const k in PL_FIELDS) p[PL_FIELDS[k]] = num(k); p.n = Math.max(1, Math.round(p.n || 1)); return p; }
+function readTg() { const t = TARGETS.find(x => x.id === curTg); return { ...t, A: num("tA"), rho: num("tRho"), rhoB: num("tRhoB") }; }
+function readWater() {
+  const w0 = WATERS.find(x => x.id === $("wSel").value) || WATERS[3];
+  const Kd = parseFloat($("wKd").value), c = parseFloat($("wC").value);
+  const w = { ...w0 };
+  if (isFinite(Kd) && Kd > 0) w.Kd = Kd;
+  if (isFinite(c) && c > 0) w.c = Math.max(c, w.Kd * 1.05);
+  return w;
+}
+function readEnv() { return { L: parseFloat($("lSel").value), V: num("vSel"), glint: $("glint").checked, kappa: (num("kap") || 0) / 100, kappaB: (num("kapB") || 0) / 100 }; }
+function req() { return snrReq(clamp(num("pd") / 100, 0.1, 0.999), clamp(num("pfa"), 1e-12, 0.1)); }
+
+const LZ_FIELDS = { lLam: "lam", lE: "E", lDiv: "div", lTp: "tp", lD0: "D0", lDr: "Dr", lEo: "eo", lPmin: "Pmin" };
+function setLz(id, fill = true) {
+  curLz = id; const L = LASERS.find(x => x.id === id);
+  document.querySelectorAll("#lzBtns button").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+  $("lzDesc").textContent = L.desc;
+  if (fill) for (const k in LZ_FIELDS) $(k).value = L[LZ_FIELDS[k]];
+}
+function setLt(id, fill = true) {
+  curLt = id; const T = LTARGETS.find(x => x.id === id);
+  document.querySelectorAll("#ltBtns button").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+  if (fill) { $("ltA").value = T.A; $("ltRho").value = T.rho; $("ltRetro").value = T.retro; $("ltAng").value = T.retro ? 0 : 45; }
+}
+function readLz() { const L = { id: curLz }; for (const k in LZ_FIELDS) L[LZ_FIELDS[k]] = num(k); return L; }
+function readLt() { return { A: num("ltA"), rho: num("ltRho"), cos: Math.cos(clamp(num("ltAng") || 0, 0, 85) * DEG), retro: num("ltRetro") || 0 }; }
+
+const SAVE_IDS = ["pH", "pTh", "pE", "pTp", "pPrf", "pDiv", "pDr", "pFov", "pPix", "pDl", "pEo", "pEq", "pGate", "pF", "pN", "pV", "pSw", "tZ", "tA", "tRho", "tRhoB", "wSel", "lSel", "vSel", "wKd", "wC", "kap", "kapB", "pd", "pfa",
+  "lLam", "lE", "lDiv", "lTp", "lD0", "lDr", "lEo", "lPmin", "lH1", "ltA", "ltRho", "ltAng", "ltRetro", "ltH2", "lV", "lwTh", "bino"];
+function saveState() {
+  const s = { curPl, curTg, curLz, curLt, glint: $("glint").checked };
+  for (const id of SAVE_IDS) s[id] = $(id).value;
+  try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {}
+}
+function loadState() {
+  let s; try { s = JSON.parse(localStorage.getItem(STORE)); } catch (e) { return false; }
+  if (!s) return false;
+  setPl(s.curPl || "mcm", false); setTg(s.curTg || "moor", false); setLz(s.curLz || "mil", false); setLt(s.curLt || "veh", false);
+  for (const id of SAVE_IDS) if (s[id] !== undefined) $(id).value = s[id];
+  $("glint").checked = !!s.glint;
+  $("rowRhoB").classList.toggle("hidden", !TARGETS.find(x => x.id === curTg).bottom);
+  return true;
+}
+
+/* ================= ① 水中ライダー ================= */
+let UW = null;
+function update() {
+  const p = readPl(), t = readTg(), w = readWater(), env = readEnv(), R = req();
+  const md = uwMaxDepth(p, w, t, env, R), g = md.g;
+  const zT = Math.max(0.5, num("tZ") || 10);
+  const at = uwAt(p, w, t, env, zT, g);
+  const envN = { ...env, L: 2e-8 }, mdN = uwMaxDepth(p, w, t, envN, R);
+  UW = { p, t, w, env, R, md, g, zT, at, mdN };
+  // タイル
+  $("hMax").textContent = md.none ? "×" : (md.cap ? "400 m超" : fmtNum(md.z, 3) + " m");
+  $("hMaxSub").innerHTML = md.none ? "海面近くでも見つかりません" : `これより深ければ見つかりません。${env.L > 1e-4 ? "夜なら " + (mdN.none ? "×" : fmtNum(mdN.z, 3) + " m") : "（夜の条件）"}`;
+  const ok = at.snr >= R && zT >= g.zmin;
+  $("hAt").innerHTML = zT < g.zmin ? '<span class="warn">海面の反射に隠れる</span>' : ok ? '<span class="ng">見つかる</span>' : '<span class="ok">見つからない</span>';
+  $("hAtSub").textContent = `深さ ${fmtNum(zT)} m で S/N ${fmtNum(at.snr)}（必要 ${fmtNum(R)}）`;
+  $("hWater").textContent = fmtNum(secchi(w.Kd), 2) + " m";
+  $("hWaterSub").textContent = `透明度。Kd ${fmtNum(w.Kd)} /m、ライダーのK ${fmtNum(g.K)} /m`;
+  const swath = p.sw > 0 ? 2 * p.H * Math.tan(p.sw * DEG) : 2 * spotRadius(p, g, w, 0.01);
+  const rate = swath * p.v * 1852 / 1e6;
+  $("hRate").textContent = fmtNum(rate, 3) + " km²/時";
+  $("hRateSub").textContent = `捜索幅 ${fmtM(swath)} × ${fmtNum(p.v)} ノット`;
+  $("plDerived").innerHTML = `海面での照射径 ${fmtM(2 * spotRadius(p, g, w, 0.001))}、受信視野の径 ${fmtM(g.fovD)}<br>1発の光子数 ${fmtNum(g.Nph)} 個、尖頭出力 ${fmtNum(p.E * 1e-3 / (p.tp * 1e-9) / 1e6)} MW、平均出力 ${fmtNum(p.E * 1e-3 * p.prf)} W`;
+  $("envDerived").innerHTML = `吸収 a ${fmtNum(g.io.a)} /m、散乱 b ${fmtNum(g.io.b)} /m、β(π) ${fmtNum(g.io.betaPi)} /m/sr<br>大気の片道透過率 ${fmtNum(g.Tatm)}、海面透過率 ${fmtNum(g.Ts)}、必要S/N ${fmtNum(R)}`;
+  // メッセージ
+  const msgs = [];
+  const atMax = md.none ? null : uwAt(p, w, t, env, md.z, g);
+  if (atMax) {
+    const lim = atMax.Nb > atMax.Ns * 5 && env.L > 1e-4 ? "bg" : (env.kappa * p.n * atMax.Nv > Math.sqrt(p.F * p.n * (atMax.Ns + atMax.Nv + atMax.Nb))) ? "vol" : t.bottom ? "bot" : "shot";
+    const why = { bg: "昼間の背景光（太陽）の揺らぎ。夜間や狭いフィルターで深くなります。", vol: "水そのものの反射（後方散乱）との区別。目標が1つの受信器（画素）の見る範囲より小さいほど不利です。発数を重ねても改善しにくく、画素を細かくするのが有効です。", bot: "海底との明るさの差が小さいこと。", shot: "受け取る光の粒の数そのもの（光子の数が足りない）。出力や口径を上げると少し深くなります。" }[lim];
+    msgs.push(["info", "🔎", `最大深度を決めている主な要因：${why}`]);
+  }
+  if (t.A < Math.PI * at.rc * at.rc) msgs.push(["info", "🎯", `深さ ${fmtNum(zT)} m では、1つの受信${at.cellF < 0.999 ? "画素" : "器"}が見る範囲の直径が約 ${fmtM(2 * at.rc)} に広がり（水の濁りでぼやける）、目標はその ${fmtNum(t.A / (Math.PI * at.rc * at.rc) * 100, 2)}% しか占めません。`]);
+  if (t.bottom) msgs.push(["warn", "⚠️", "沈底物は海底との明るさの差でしか見分けられません。機雷対策では、ライダーは浅い海の浮遊・係維機雷を広く調べ、海底はソーナーで調べる分担が一般的です。"]);
+  if (p.H > 1e5) msgs.push(["info", "🛰️", "衛星からは距離が遠すぎ、照らす範囲も数十mと広いため、小さな目標は見えません。海の表層の濁りや植物プランクトンの観測に使われます。"]);
+  if (env.L > 1e-4 && !md.none && !mdN.none && mdN.z > md.z * 1.15) msgs.push(["info", "🌙", `夜は背景光が消えるため ${fmtNum(mdN.z, 3)} m まで深くなります。`]);
+  $("msgs").innerHTML = msgs.map(m => `<li class="${m[0]}"><span class="ic">${m[1]}</span>${m[2]}</li>`).join("");
+  // 内訳
+  const rows = [
+    ["パルスの光子数", fmtNum(g.Nph), "個"],
+    ["大気の往復透過率 T<sub>a</sub>²", fmtNum(g.Tatm ** 2), ""],
+    ["海面の往復透過率 T<sub>s</sub>²", fmtNum(g.Ts ** 2), ""],
+    ["受信効率 η<sub>o</sub>η<sub>q</sub>", fmtNum(g.eta), ""],
+    ["距離の広がり A<sub>r</sub>/(nH'+z')²", fmtNum(g.Ar / (NW * g.Ha + zT / Math.cos(g.thw)) ** 2), "sr相当"],
+    ["水の往復減衰 e<sup>−2Kz'</sup>", fmtNum(at.att), `${fmtNum(-dB(at.att))} dB`],
+    ["照らす範囲の直径", fmtM(2 * at.r), ""],
+    ["1画素が見る範囲の直径", fmtM(2 * at.rc), at.cellF < 0.999 ? "撮像型：画素ごとに見分ける" : "単一検出器：照射範囲全体"],
+    ["目標が占める割合 f", fmtNum(at.fill), ""],
+    ["目標の光電子数 N<sub>s</sub>（1発）", fmtNum(at.Ns), "個"],
+    ["水の後方散乱 N<sub>v</sub>（1発・1ゲート）", fmtNum(at.Nv), "個"],
+    ["背景光 N<sub>b</sub>（1ゲート）", fmtNum(at.Nb), "個"],
+  ];
+  if (t.bottom) rows.push(["海底の反射 N<sub>bot</sub>", fmtNum(at.Nbot), "個"]);
+  rows.push(["重ねる発数 n", String(p.n), ""], ["S/N", fmtNum(at.snr), `必要 ${fmtNum(R)}`]);
+  $("budget").innerHTML = "<tr><th>項目</th><th class='n'>値</th><th>単位・備考</th></tr>" + rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="small">${r[2]}</td></tr>`).join("");
+  drawSide(); drawSnr(); drawPe();
+  saveState();
+  if ($("tab-compare").classList.contains("active")) updateCompare();
+  drawWaterBars();
+}
+function zPlotMax() { const z = UW.md.none ? 10 : UW.md.z; return Math.max(10, Math.min(400, Math.max(z * 1.6, UW.zT * 1.2))); }
+function drawSide() {
+  const { ctx, w, h } = setupCanvas($("cvSide"));
+  const { p, md, zT, at, w: wat } = UW;
+  const zMax = zPlotMax(), top = 80, bot = h - 20, sea = top;
+  const Y = z => sea + z / zMax * (bot - sea);
+  // 空
+  ctx.fillStyle = css("--surface-2"); ctx.fillRect(0, 0, w, sea);
+  // 水（深いほど暗く）
+  const gr = ctx.createLinearGradient(0, sea, 0, bot);
+  gr.addColorStop(0, wat.col); gr.addColorStop(1, "#06121f");
+  ctx.fillStyle = gr; ctx.fillRect(0, sea, w, bot - sea);
+  // 機体
+  const cx = w * 0.42;
+  ctx.font = "24px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(PLATFORMS.find(x => x.id === p.id)?.em || "✈️", cx, 22);
+  ctx.font = "12px system-ui"; ctx.fillStyle = css("--text-secondary");
+  ctx.fillText(`高度 ${fmtM(p.H)}`, cx + 70, 22);
+  // ビーム
+  const zs = []; for (let i = 0; i <= 60; i++) zs.push(i / 60 * zMax);
+  const rPx = r => Math.min(w * 0.4, 8 + r / zMax * (bot - sea) * 1.0);
+  ctx.fillStyle = "rgba(120,255,160,0.18)";
+  ctx.beginPath(); ctx.moveTo(cx - 3, 36); ctx.lineTo(cx - rPx(spotRadius(p, UW.g, wat, 0.001)), sea);
+  for (const z of zs) ctx.lineTo(cx - rPx(spotRadius(p, UW.g, wat, Math.max(0.001, z))), Y(z));
+  for (const z of zs.slice().reverse()) ctx.lineTo(cx + rPx(spotRadius(p, UW.g, wat, Math.max(0.001, z))), Y(z));
+  ctx.lineTo(cx + rPx(spotRadius(p, UW.g, wat, 0.001)), sea); ctx.lineTo(cx + 3, 36); ctx.closePath(); ctx.fill();
+  // 光の強さ（往復減衰）を帯で
+  ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, sea); ctx.lineTo(w, sea); ctx.stroke();
+  // 深さ目盛
+  ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  for (const z of niceTicks(0, zMax, 6)) { const y = Y(z); ctx.fillRect(0, y, 8, 1); ctx.fillText(z + " m", 12, y); }
+  // 探知深度
+  if (!md.none) {
+    const y = Y(Math.min(md.z, zMax));
+    ctx.strokeStyle = css("--s-ok"); ctx.lineWidth = 2.5; ctx.setLineDash([8, 5]);
+    ctx.beginPath(); ctx.moveTo(50, y); ctx.lineTo(w, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.fillText(`ここまで見つかる：${fmtNum(md.z, 3)} m`, w - 8, y - 10);
+    ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(0, y, w, bot - y);
+    ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.textAlign = "right"; ctx.fillText("ここより深ければ見つからない", w - 8, Math.min(bot - 10, y + 16));
+  }
+  // 目標
+  const yt = Y(Math.min(zT, zMax)), ok = at.snr >= UW.R && zT >= UW.g.zmin;
+  const sz = clamp(Math.sqrt(UW.t.A) / zMax * (bot - sea), 6, w * 0.35);
+  ctx.fillStyle = ok ? "#ef4444" : "#9ca3af";
+  if (UW.t.id === "sub") { ctx.beginPath(); ctx.ellipse(cx + 30, yt, Math.max(sz, 40), 7, 0, 0, 2 * Math.PI); ctx.fill(); ctx.fillRect(cx + 22, yt - 14, 10, 8); }
+  else { ctx.beginPath(); ctx.arc(cx, yt, Math.max(4, sz / 2), 0, 2 * Math.PI); ctx.fill(); }
+  ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText(`${UW.t.name} ${fmtNum(zT)} m：${ok ? "見つかる" : "見つからない"}`, cx + (UW.t.id === "sub" ? Math.max(sz, 40) + 40 : Math.max(6, sz / 2) + 8), yt);
+  ctx.textAlign = "left"; ctx.fillStyle = css("--text-secondary"); ctx.fillText("水：" + wat.name, 8, 16);
+}
+function drawSnr() {
+  const cv = $("cvSnr"), { ctx, w, h } = setupCanvas(cv);
+  const { p, t, w: wat, env, R, g } = UW, zMax = zPlotMax();
+  const pts = []; for (let i = 0; i <= 200; i++) { const z = g.zmin + (zMax - g.zmin) * i / 200; pts.push([z, uwAt(p, wat, t, env, z, g).snr]); }
+  const ys = pts.map(q => q[1]).filter(v => v > 0);
+  const yHi = Math.pow(10, Math.ceil(Math.log10(Math.max(R * 10, ...ys)))), yLo = Math.max(1e-3, Math.pow(10, Math.floor(Math.log10(Math.max(1e-3, Math.min(R / 100, ...ys))))));
+  const box = { l: 56, t: 12, r: w - 12, b: h - 40 };
+  const A = axes(ctx, box, [0, zMax], [yLo, yHi], niceTicks(0, zMax), logTicks(yLo, yHi), v => v, supFmt, "目標の深さ (m)", "S/N（1回の判定）", false, true);
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  line(ctx, [[A.X(0), A.Y(R)], [A.X(zMax), A.Y(R)]], css("--s-req"), 1.5, [6, 4]);
+  line(ctx, pts.map(([z, s]) => [A.X(z), s > 0 ? A.Y(Math.max(s, yLo * 0.5)) : NaN]), css("--s-sig"), 2.5);
+  if (!UW.md.none) { ctx.fillStyle = css("--s-ok"); ctx.beginPath(); ctx.arc(A.X(UW.md.z), A.Y(R), 5, 0, 7); ctx.fill(); }
+  ctx.restore();
+  attachHover(cv, $("ttSnr"), (x) => { if (x < box.l || x > box.r) return null; const z = (x - box.l) / (box.r - box.l) * zMax; const s = uwAt(p, wat, t, env, Math.max(g.zmin, z), g).snr; return `深さ ${fmtNum(z)} m：S/N ${fmtNum(s)}`; });
+}
+function drawPe() {
+  const cv = $("cvPe"), { ctx, w, h } = setupCanvas(cv);
+  const { p, t, w: wat, env, g } = UW, zMax = zPlotMax();
+  const S = [], V = [], B = [], Bo = [];
+  for (let i = 0; i <= 200; i++) { const z = g.zmin + (zMax - g.zmin) * i / 200, a = uwAt(p, wat, t, env, z, g); S.push([z, a.Ns]); V.push([z, a.Nv]); B.push([z, a.Nb]); Bo.push([z, a.Nbot]); }
+  const all = [...S, ...V, ...(env.L > 1e-7 ? B : []), ...(t.bottom ? Bo : [])].map(q => q[1]).filter(v => v > 0);
+  const yHi = Math.pow(10, Math.ceil(Math.log10(Math.max(...all)))), yLo = Math.max(1e-6, Math.pow(10, Math.floor(Math.log10(Math.min(...all)))));
+  const box = { l: 56, t: 12, r: w - 12, b: h - 40 };
+  const A = axes(ctx, box, [0, zMax], [yLo, yHi], niceTicks(0, zMax), logTicks(yLo, yHi), v => v, supFmt, "深さ (m)", "光電子の数（1発）", false, true);
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  const P = arr => arr.map(([z, v]) => [A.X(z), v > 0 ? A.Y(v) : NaN]);
+  if (B[0][1] > 0) line(ctx, P(B), css("--s-bg"), 2, [6, 4]);
+  line(ctx, P(V), css("--s-vol"), 2);
+  if (t.bottom) line(ctx, P(Bo), "#8d6e63", 2);
+  line(ctx, P(S), css("--s-sig"), 2.5);
+  ctx.restore();
+  $("lgBot").classList.toggle("hidden", !t.bottom);
+  attachHover(cv, $("ttPe"), (x) => { if (x < box.l || x > box.r) return null; const z = Math.max(g.zmin, (x - box.l) / (box.r - box.l) * zMax), a = uwAt(p, wat, t, env, z, g); return `深さ ${fmtNum(z)} m<br>目標 ${fmtNum(a.Ns)}／水 ${fmtNum(a.Nv)}／背景 ${fmtNum(a.Nb)}${t.bottom ? "／海底 " + fmtNum(a.Nbot) : ""}`; });
+}
+
+/* ================= ② 測距・警報 ================= */
+let LR = null;
+function updateLrf() {
+  const L = readLz(), T = readLt(), atm = { V: num("lV") };
+  const h1 = Math.max(0, num("lH1") || 0), h2 = Math.max(0, num("ltH2") || 0);
+  const los = 3830 * (Math.sqrt(h1) + Math.sqrt(h2));
+  const Rr = farthest(R => lrfAt(L, T, atm, R).Pr - L.Pmin * 1e-9);
+  const Eth = Math.max(1e-9, num("lwTh"));
+  const Rw = farthest(R => lrfAt(L, T, atm, R).Eirr - Eth);
+  const [mag, ap] = $("bino").value.split(",").map(Number);
+  const gOpt = L.lam < 1400 ? Math.max(1, 0.7 * (ap / 7) ** 2) : 1;
+  const N0 = nohd(L, atm, 1), Nb = nohd(L, atm, gOpt);
+  LR = { L, T, atm, Rr, Rw, Eth, N0, Nb, los, gOpt };
+  const lim = (R) => R > los ? `（ただし地平線 ${fmtM(los)} で遮られる）` : "";
+  $("lhR").textContent = fmtM(Math.min(Rr, los)); $("lhRSub").textContent = Rr > los ? `光の届く限界は ${fmtM(Rr)}。地平線で制限` : "受信電力が最小検出電力になる距離";
+  $("lhW").textContent = fmtM(Math.min(Rw, los)); $("lhWSub").textContent = Rw > los ? `光としては ${fmtM(Rw)} 先から検知可。地平線で制限` : "照度が警報受信機の感度になる距離";
+  $("lhN").textContent = N0 < 0.1 ? "0（安全）" : fmtM(N0); $("lhNSub").textContent = N0 < 0.1 ? "出口の直前でも裸眼で安全な強さ" : "これより近くで直接見ると目を傷める";
+  $("lhNb").textContent = Nb < 0.1 ? "0（安全）" : fmtM(Nb); $("lhNbSub").textContent = L.lam < 1400 ? `${mag}×${ap} 双眼鏡（集光 約${fmtNum(gOpt, 2)}倍）` : "1.4 µm より長い波長は網膜に届かない";
+  const msgs = [];
+  if (Rw > Rr) msgs.push(["info", "🚨", `光の強さだけで比べると、警報受信機は測距できる距離の約 ${fmtNum(Rw / Math.max(1, Rr), 2)} 倍先から照射に気づけます（片道と往復の差）。ただしビームが受信機に当たらないと気づけません。`]);
+  if (Math.min(Rr, Rw) > los) msgs.push(["info", "🌏", `この高さでは地平線（${fmtM(los)}）が先に効きます。高い所に置くほど遠くまで見通せます。`]);
+  if (T.retro > 0) msgs.push(["warn", "🔍", "レンズは入ってきた光を元の方向へ返す（キャッツアイ反射）ので、小さくても遠くから強い反射が返ります。"]);
+  if (N0 > 0.1) msgs.push(["bad", "👁️", `裸眼で ${fmtM(N0)}、双眼鏡では ${fmtM(Nb)} 以内でビームを直接見ると目を傷めるおそれがあります（1パルスの簡略計算）。`]);
+  if (atm.V <= 2) msgs.push(["info", "🌫️", "もや・霧では往復で光が弱まるため、測距距離が大きく縮みます。"]);
+  $("lmsgs").innerHTML = msgs.map(m => `<li class="${m[0]}"><span class="ic">${m[1]}</span>${m[2]}</li>`).join("");
+  // 目標表
+  $("ltTable").innerHTML = "<tr><th>目標</th><th class='n'>測距距離</th><th class='n'>警報</th></tr>" + LTARGETS.map(x => {
+    const T2 = { ...x, cos: x.retro ? 1 : Math.cos(45 * DEG) };
+    const r = farthest(R => lrfAt(L, T2, atm, R).Pr - L.Pmin * 1e-9);
+    return `<tr class="${x.id === curLt ? "hl" : ""}"><td>${x.em} ${x.name}</td><td class="n">${fmtM(Math.min(r, los))}</td><td class="n">${fmtM(Math.min(Rw, los))}</td></tr>`;
+  }).join("") + `<tr><td colspan="3" class="small">面の傾き45度（レンズは正面）で計算。地平線 ${fmtM(los)} を上限としています。</td></tr>`;
+  $("lvTable").innerHTML = "<tr><th>視程</th><th class='n'>測距距離</th><th class='n'>警報</th><th class='n'>目の安全距離</th></tr>" + [50, 23, 10, 5, 2, 0.5].map(V => {
+    const a = { V };
+    const r = farthest(R => lrfAt(L, T, a, R).Pr - L.Pmin * 1e-9), rw = farthest(R => lrfAt(L, T, a, R).Eirr - Eth), n0 = nohd(L, a, 1);
+    return `<tr class="${V == atm.V ? "hl" : ""}"><td>${V} km</td><td class="n">${fmtM(Math.min(r, los))}</td><td class="n">${fmtM(Math.min(rw, los))}</td><td class="n">${n0 < 0.1 ? "0" : fmtM(n0)}</td></tr>`;
+  }).join("");
+  drawLrf(); saveState();
+}
+function drawLrf() {
+  const cv = $("cvLrf"), { ctx, w, h } = setupCanvas(cv);
+  const { L, T, atm, Eth, N0, los, Rr, Rw } = LR;
+  const rHi = Math.pow(10, Math.ceil(Math.log10(Math.max(Rr, Rw, los, 1000) * 1.5))), rLo = 10;
+  const pts = []; for (let i = 0; i <= 300; i++) pts.push(rLo * Math.pow(rHi / rLo, i / 300));
+  const mL = pts.map(R => [R, dB(lrfAt(L, T, atm, R).Pr / (L.Pmin * 1e-9))]), mW = pts.map(R => [R, dB(lrfAt(L, T, atm, R).Eirr / Eth)]);
+  const yHi = 100, yLo = -40;
+  const box = { l: 56, t: 12, r: w - 12, b: h - 40 };
+  const A = axes(ctx, box, [rLo, rHi], [yLo, yHi], logTicks(rLo, rHi, true), niceTicks(yLo, yHi, 7), v => v >= 1000 ? v / 1000 + "k" : v, v => v, "距離 (m, 対数目盛)", "余裕 (dB)", true, false);
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  line(ctx, [[box.l, A.Y(0)], [box.r, A.Y(0)]], css("--text-secondary"), 1);
+  line(ctx, [[A.X(los), box.t], [A.X(los), box.b]], css("--s-bg"), 1.5, [6, 4]);
+  if (N0 > rLo) line(ctx, [[A.X(N0), box.t], [A.X(N0), box.b]], css("--s-req"), 1.5, [6, 4]);
+  line(ctx, mW.map(([R, m]) => [A.X(R), A.Y(clamp(m, yLo - 5, yHi + 5))]), css("--s-lwr"), 2.5);
+  line(ctx, mL.map(([R, m]) => [A.X(R), A.Y(clamp(m, yLo - 5, yHi + 5))]), css("--s-sig"), 2.5);
+  ctx.restore();
+  attachHover(cv, $("ttLrf"), (x) => { if (x < box.l || x > box.r) return null; const R = rLo * Math.pow(rHi / rLo, (x - box.l) / (box.r - box.l)); const q = lrfAt(L, T, atm, R); return `${fmtM(R)}<br>測距 ${fmtNum(dB(q.Pr / (L.Pmin * 1e-9)))} dB／警報 ${fmtNum(dB(q.Eirr / Eth))} dB`; });
+}
+
+/* ================= ③ 比較 ================= */
+let cmpMode = "day";
+function heatColor(z, zmax) { if (!(z > 0)) return "#9ca3af"; const f = clamp(Math.log(1 + z) / Math.log(1 + zmax), 0, 1); const l = 70 - f * 45; return `hsl(205,70%,${l}%)`; }
+function updateCompare() {
+  if (!UW) return;
+  const { p, t, env, R } = UW;
+  const envC = cmpMode === "day" ? { ...env, L: 0.03 } : { ...env, L: 2e-8 };
+  const mx = 120;
+  let hd = "<tr><th>目標＼水</th>" + WATERS.map(w => `<th class="n"><span class="wbar" style="background:${w.col}"></span>${w.short}</th>`).join("") + "</tr>";
+  hd += TARGETS.map(tt => {
+    const T = tt.id === t.id ? t : tt;
+    return `<tr><td>${tt.em} ${tt.name}</td>` + WATERS.map(w => { const r = uwMaxDepth(p, w, T, envC, R); const z = r.none ? 0 : r.z; return `<td class="n" style="background:${heatColor(z, mx)}">${r.none ? "×" : fmtNum(z, 2)}</td>`; }).join("") + "</tr>";
+  }).join("");
+  $("cmpTable").innerHTML = hd;
+  const ws = WATERS.filter(w => ["I", "IB", "II", "III", "C1", "C3", "C5", "C9"].includes(w.id));
+  let h2 = "<tr><th>機体＼水</th>" + ws.map(w => `<th class="n">${w.short}</th>`).join("") + "</tr>";
+  h2 += PLATFORMS.map(pp => {
+    const P = pp.id === p.id ? p : pp;
+    return `<tr><td>${pp.em} ${pp.name}</td>` + ws.map(w => { const a = uwMaxDepth(P, w, t, { ...env, L: 0.03 }, R), b = uwMaxDepth(P, w, t, { ...env, L: 2e-8 }, R); const za = a.none ? 0 : a.z, zb = b.none ? 0 : b.z; return `<td class="n" style="background:${heatColor(za, mx)}">${a.none ? "×" : fmtNum(za, 2)}／${b.none ? "×" : fmtNum(zb, 2)}</td>`; }).join("") + "</tr>";
+  }).join("");
+  $("cmpPl").innerHTML = h2;
+  drawRho();
+}
+function drawRho() {
+  const cv = $("cvRho"), { ctx, w, h } = setupCanvas(cv);
+  const { p, t, w: wat, env, R } = UW;
+  const rs = []; for (let i = 0; i <= 60; i++) rs.push(0.01 * Math.pow(60, i / 60));
+  const f = (rho, L) => { const r = uwMaxDepth(p, wat, { ...t, rho }, { ...env, L }, R); return r.none ? 0 : r.z; };
+  const D = rs.map(r => [r, f(r, 0.03)]), N = rs.map(r => [r, f(r, 2e-8)]);
+  const zHi = Math.max(5, ...N.map(q => q[1])) * 1.1;
+  const box = { l: 50, t: 12, r: w - 12, b: h - 40 };
+  const A = axes(ctx, box, [0.01, 0.6], [0, zHi], [0.01, 0.02, 0.05, 0.1, 0.2, 0.5], niceTicks(0, zHi), v => v, v => v, "目標の反射率（対数目盛）", "最大探知深度 (m)", true, false);
+  line(ctx, D.map(([r, z]) => [A.X(r), A.Y(z)]), css("--s-sig"), 2.5);
+  line(ctx, N.map(([r, z]) => [A.X(r), A.Y(z)]), css("--s-vol"), 2.5);
+  const x0 = A.X(clamp(t.rho, 0.01, 0.6)); line(ctx, [[x0, box.t], [x0, box.b]], css("--text-secondary"), 1, [4, 4]);
+  attachHover(cv, $("ttRho"), x => { if (x < box.l || x > box.r) return null; const r = 0.01 * Math.pow(60, (x - box.l) / (box.r - box.l)); return `反射率 ${fmtNum(r)}：昼 ${fmtNum(f(r, 0.03))} m／夜 ${fmtNum(f(r, 2e-8))} m`; });
+}
+
+/* ================= ④ 解説の図 ================= */
+function buildSpectrum() {
+  // 純水の吸収（Pope & Fry 1997 の概略）＋ 外洋・沿岸の追加減衰（概略）
+  const lams = [400, 425, 450, 475, 500, 525, 550, 575, 600, 625, 650, 675, 700, 750, 800, 850, 900];
+  const aw = [0.0066, 0.0048, 0.0092, 0.0114, 0.0204, 0.0477, 0.0565, 0.0894, 0.2224, 0.2834, 0.34, 0.425, 0.624, 2.47, 2.07, 4.3, 6.8];
+  const ocean = lams.map((l, i) => aw[i] + 0.02 * Math.exp(-0.014 * (l - 440)) + 0.012 * (550 / l));
+  const coast = lams.map((l, i) => aw[i] + 0.35 * Math.exp(-0.014 * (l - 440)) + 0.15 * (550 / l));
+  const W = 760, H = 290, l = 70, r = 730, t = 20, b = 240;
+  const X = v => l + (v - 400) / 500 * (r - l), Y = d => t + (Math.log10(d) - Math.log10(200)) / (Math.log10(0.1) - Math.log10(200)) * (b - t);
+  let s = "";
+  for (let v = 400; v <= 700; v += 5) { s += `<rect x="${X(v)}" y="${b}" width="${X(v + 5) - X(v) + 0.5}" height="10" fill="hsl(${270 - (v - 400) * 0.9},90%,50%)"/>`; }
+  s += `<rect x="${X(700)}" y="${b}" width="${X(900) - X(700)}" height="10" fill="#555"/>`;
+  for (const d of [0.1, 1, 10, 100]) s += `<line x1="${l}" x2="${r}" y1="${Y(d)}" y2="${Y(d)}" stroke="var(--grid)"/><text x="${l - 6}" y="${Y(d) + 4}" text-anchor="end" class="svgs" font-size="12">${d} m</text>`;
+  for (const v of [400, 500, 532, 600, 700, 800, 900]) s += `<text x="${X(v)}" y="${b + 26}" text-anchor="middle" class="svgs" font-size="12">${v}</text>`;
+  s += `<text x="${(l + r) / 2}" y="${b + 44}" text-anchor="middle" class="svgs" font-size="12">波長 (nm)　　（700 nm より右は目に見えない赤外線）</text>`;
+  s += `<text x="18" y="${(t + b) / 2}" class="svgs" font-size="12" transform="rotate(-90 18 ${(t + b) / 2})" text-anchor="middle">光が1/eに弱まる深さ</text>`;
+  const path = arr => "M" + lams.map((v, i) => `${X(v).toFixed(1)},${Y(1 / arr[i]).toFixed(1)}`).join(" L");
+  s += `<path d="${path(ocean)}" fill="none" stroke="#2563eb" stroke-width="3"/><path d="${path(coast)}" fill="none" stroke="#65a30d" stroke-width="3"/>`;
+  s += `<line x1="${X(532)}" x2="${X(532)}" y1="${t}" y2="${b}" stroke="#16a34a" stroke-dasharray="5 4" stroke-width="2"/><text x="${X(532) + 6}" y="${t + 12}" class="svgt" font-size="12.5">532 nm（緑のレーザー）</text>`;
+  s += `<text x="${X(455)}" y="${Y(1 / ocean[2]) - 10}" fill="#2563eb" font-size="13" text-anchor="middle">澄んだ外洋</text><text x="${X(470)}" y="${Y(1 / coast[3]) + 20}" fill="#65a30d" font-size="13" text-anchor="middle">沿岸</text>`;
+  s += `<text x="${X(800)}" y="${Y(4)}" class="svgs" font-size="12.5" text-anchor="middle">赤外線は数十cmで消える</text>`;
+  document.querySelector("#specAxes").innerHTML = s;
+}
+function drawWaterBars() {
+  const g = document.querySelector("#waterBars"); if (!g || !UW) return;
+  const l = 110, r = 740, t = 20, rowH = 24;
+  const mx = Math.max(...WATERS.map(w => secchi(w.Kd))) * 1.6;
+  let s = "";
+  WATERS.forEach((w, i) => {
+    const y = t + i * rowH, sd = secchi(w.Kd), md = uwMaxDepth(UW.p, w, UW.t, UW.env, UW.R);
+    const X = v => l + Math.min(v, mx) / mx * (r - l);
+    s += `<text x="${l - 6}" y="${y + 15}" text-anchor="end" class="svgt" font-size="12">${w.short}</text>`;
+    s += `<rect x="${l}" y="${y + 4}" width="${X(sd) - l}" height="15" rx="3" fill="${w.col}"/>`;
+    s += `<text x="${X(sd) + 4}" y="${y + 15}" class="svgs" font-size="11">${fmtNum(sd, 2)} m</text>`;
+    if (!md.none) s += `<path d="M${X(md.z)},${y + 2} l-6,-8 h12 z" fill="var(--s-sig)" transform="translate(0,10)"/>`;
+  });
+  s += `<text x="${l}" y="${t + WATERS.length * rowH + 18}" class="svgs" font-size="12">棒：透明度（m）　▲：①の設定（${UW.p.id ? PLATFORMS.find(x => x.id === UW.p.id).name : ""}・${UW.t.name}）で見つかる最大深度</text>`;
+  g.innerHTML = s;
+  g.parentNode.setAttribute("viewBox", `0 0 760 ${t + WATERS.length * rowH + 30}`);
+}
+function buildValidation() {
+  const p = PLATFORMS.find(x => x.id === "bathy"), t = TARGETS.find(x => x.id === "sea");
+  const env = { L: 0.03, V: 23, glint: false, kappa: 0.1, kappaB: 0.1 }, envN = { ...env, L: 2e-8 }, R = snrReq(0.9, 1e-6);
+  $("valTable").innerHTML = "<tr><th>水の種類</th><th class='n'>K<sub>d</sub></th><th class='n'>透明度</th><th class='n'>最大水深（昼）</th><th class='n'>K<sub>d</sub>×深さ（昼）</th><th class='n'>最大水深（夜）</th><th class='n'>K<sub>d</sub>×深さ（夜）</th></tr>" +
+    WATERS.filter(w => ["I", "II", "III", "C1", "C3", "C5", "C9"].includes(w.id)).map(w => {
+      const d = uwMaxDepth(p, w, t, env, R).z, n = uwMaxDepth(p, w, t, envN, R).z;
+      return `<tr><td>${w.name}</td><td class="n">${w.Kd}</td><td class="n">${fmtNum(secchi(w.Kd), 2)} m</td><td class="n">${fmtNum(d, 3)} m</td><td class="n">${fmtNum(w.Kd * d, 2)}</td><td class="n">${fmtNum(n, 3)} m</td><td class="n">${fmtNum(w.Kd * n, 2)}</td></tr>`;
+    }).join("");
+}
+
+/* ================= 初期化 ================= */
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "uw" && UW) { drawSide(); drawSnr(); drawPe(); }
+  if (name === "lrf") updateLrf();
+  if (name === "compare") updateCompare();
+}
+function resetAll() {
+  try { localStorage.removeItem(STORE); } catch (e) {}
+  setPl("mcm"); setTg("moor", "z"); setLz("mil"); setLt("veh");
+  $("wSel").value = "II"; $("lSel").value = "0.03"; $("vSel").value = "23"; $("wKd").value = ""; $("wC").value = ""; $("glint").checked = false;
+  $("kap").value = 10; $("kapB").value = 5; $("pd").value = 90; $("pfa").value = "1e-6";
+  $("lH1").value = 10; $("ltH2").value = 5; $("lV").value = "23"; $("lwTh").value = 1; $("bino").value = "7,50";
+}
+function init() {
+  $("plBtns").innerHTML = PLATFORMS.map(p => `<button data-id="${p.id}"><span class="em">${p.em}</span>${p.name}</button>`).join("");
+  $("tgBtns").innerHTML = TARGETS.map(p => `<button data-id="${p.id}"><span class="em">${p.em}</span>${p.name}</button>`).join("");
+  $("lzBtns").innerHTML = LASERS.map(p => `<button data-id="${p.id}"><span class="em">${p.em}</span>${p.name}</button>`).join("");
+  $("ltBtns").innerHTML = LTARGETS.map(p => `<button data-id="${p.id}"><span class="em">${p.em}</span>${p.name}</button>`).join("");
+  $("wSel").innerHTML = WATERS.map(w => `<option value="${w.id}">${w.name}：${w.where}</option>`).join("");
+  $("lSel").innerHTML = LIGHT.map(x => `<option value="${x.v}">${x.name}</option>`).join("");
+  $("plBtns").onclick = ev => { const b = ev.target.closest("button"); if (b) { setPl(b.dataset.id); update(); } };
+  $("tgBtns").onclick = ev => { const b = ev.target.closest("button"); if (b) { setTg(b.dataset.id, "z"); update(); } };
+  $("lzBtns").onclick = ev => { const b = ev.target.closest("button"); if (b) { setLz(b.dataset.id); updateLrf(); } };
+  $("ltBtns").onclick = ev => { const b = ev.target.closest("button"); if (b) { setLt(b.dataset.id); updateLrf(); } };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll("#cmpSeg button").forEach(b => b.onclick = () => { cmpMode = b.dataset.v; document.querySelectorAll("#cmpSeg button").forEach(x => x.classList.toggle("active", x === b)); updateCompare(); });
+  if (!loadState()) resetAll();
+  document.querySelectorAll("#tab-uw input, #tab-uw select").forEach(el => el.addEventListener("input", update));
+  document.querySelectorAll("#tab-lrf input, #tab-lrf select").forEach(el => el.addEventListener("input", updateLrf));
+  $("resetBtn").onclick = () => { resetAll(); update(); updateLrf(); };
+  buildSpectrum(); buildValidation();
+  update(); updateLrf();
+  window.addEventListener("resize", () => { if (UW) { drawSide(); drawSnr(); drawPe(); } if (LR && $("tab-lrf").classList.contains("active")) drawLrf(); if ($("tab-compare").classList.contains("active")) drawRho(); });
+}
+document.addEventListener("DOMContentLoaded", init);
+
+</script>
+</body>
+</html>
