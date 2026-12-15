@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>飛行機雲・排気煙 探知計算ツール</title>
+<meta name="claude:search" content="飛行機雲（コントレイル）ができる条件をシュミット＝アップルマン基準で計算し、雲が残る時間・幅・光学的厚さ、肉眼・双眼鏡・カメラ・衛星で何km先から見つかるかを機体本体と比べる日本語の計算ツール。艦船の煙突の煙（ブリッグスの煙上昇・拡散）と寒冷時の白い水蒸気、旧式ジェットやミサイル（固体ロケット）の煙の尾の発見距離も計算。図解の解説、計算式、参考文献付き。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+<style>
+:root{--s-main:#e07a1f;--s-side:#b8860b;--s-radar:#257de0;--s-hor:#8a8f98;--s-ok:#0a9a76}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])){--s-main:#f0973f;--s-side:#d9a521;--s-radar:#4a9af0;--s-ok:#2cc79c}}
+.typebtns.t4{grid-template-columns:repeat(4,1fr)}
+.typebtns button .em{display:block;font-size:18px;line-height:1.2}
+.typebtns button{font-size:12px;line-height:1.25}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;margin:4px 0}
+.modebtns.m3{grid-template-columns:1fr 1fr 1fr}
+.modebtns button{font-size:12.5px;line-height:1.3}
+td.best{font-weight:700}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-secondary);margin-left:4px}
+.ok{color:var(--good)}.ng{color:var(--bad)}
+.cell-main{color:var(--s-main);font-weight:600}.cell-side{color:var(--s-side)}.cell-radar{color:var(--s-radar)}
+</style>
+
+</head>
+<body>
+<header>
+  <h1>飛行機雲・排気煙 探知計算ツール</h1>
+  <p>飛行機雲ができる条件（シュミット＝アップルマン基準）、雲が残る時間と見える距離、艦船の煙突の煙・白い水蒸気、ミサイルや旧式ジェットの煙の尾を計算します。どれも「本体より先に見つかる目印」になるかを比べます。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="t-con" class="active">① 飛行機雲</button>
+    <button data-tab="t-ship">② 艦船の煙</button>
+    <button data-tab="t-trail">③ 排気煙の尾</button>
+    <button data-tab="t-cmp">④ 比較</button>
+    <button data-tab="t-guide">⑤ 図解でわかる解説</button>
+    <button data-tab="t-theory">⑥ 計算式・補正・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ================= ① 飛行機雲 ================= -->
+<section class="tab active" id="t-con">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>航空機</h2>
+    <div class="full"><select id="c-ac"></select></div>
+    <div class="typedesc" id="c-acdesc"></div>
+    <div class="row"><label>飛行高度<span class="hint">海面からの高さ</span></label><div class="pair"><input id="c-z" type="number" step="0.1"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>燃料</label><select id="c-fuel"></select></div>
+    <details class="advanced"><summary>機体の詳しい値（ふつうは変えなくてよい）</summary>
+      <div class="row"><label>速度<span class="hint">対気速度</span></label><div class="pair"><input id="c-v" type="number"><select disabled><option>m/s</option></select></div></div>
+      <div class="row"><label>燃料流量<span class="hint">全エンジン合計</span></label><div class="pair"><input id="c-mf" type="number" step="0.05"><select disabled><option>kg/s</option></select></div></div>
+      <div class="row"><label>推進効率 η<span class="hint">新しいエンジンほど大きい（0.25〜0.45）</span></label><input id="c-eta" type="number" step="0.01"></div>
+      <div class="row"><label>翼幅<span class="hint">後流の初めの幅を決める</span></label><div class="pair"><input id="c-b" type="number"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>機体の見える面積<span class="hint">横から見た面積</span></label><div class="pair"><input id="c-A" type="number"><select disabled><option>m²</option></select></div></div>
+    </details>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>大気（気温と湿度）</h2>
+    <div class="row"><label>季節・地域</label><select id="c-atm"></select></div>
+    <div class="row"><label>気温のずれ<span class="hint">標準よりどれだけ暖かいか</span></label><div class="pair"><input id="c-dT" type="number" step="1" value="0"><select disabled><option>℃</option></select></div></div>
+    <div class="row"><label>上空の湿度<span class="hint">氷に対する相対湿度。ふつう40〜80%</span></label><div class="pair"><input id="c-rh" type="number" step="5"><select disabled><option>%</option></select></div></div>
+    <div class="row"><label>氷過飽和層（雲が残る層）<span class="hint">湿度100%を超える薄い層</span></label><select id="c-issr"><option value="1">あり</option><option value="0">なし</option></select></div>
+    <div id="c-issrbox">
+      <div class="row"><label>その層の湿度</label><div class="pair"><input id="c-issrRH" type="number" step="5" value="120"><select disabled><option>%</option></select></div></div>
+      <div class="row"><label>層の中心高度</label><div class="pair"><input id="c-issrZ" type="number" step="0.1" value="11"><select disabled><option>km</option></select></div></div>
+      <div class="row"><label>層の厚さ<span class="hint">観測では平均0.5 km前後</span></label><div class="pair"><input id="c-issrD" type="number" step="0.1" value="0.6"><select disabled><option>km</option></select></div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>見る側</h2>
+    <div class="row"><label>観測者の高さ<span class="hint">地上・艦上なら0〜30 m、機上なら飛行高度</span></label><div class="pair"><input id="c-hobs" type="number" value="10"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>地上の視程<span class="hint">かすみ具合。快晴30〜50 km</span></label><div class="pair"><input id="c-V" type="number" value="30"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>太陽との位置関係</label><select id="c-sun"></select></div>
+    <div class="row"><label>探し方<span class="hint">方向が分かっていると見つけやすい</span></label><select id="c-F"><option value="1">方向が分かっている</option><option value="2" selected>空を見回して探す</option><option value="3">何となく見ている</option></select></div>
+    <div class="row"><label>衛星</label><select id="c-sat"></select></div>
+    <div class="row"><label>衛星から見た背景</label><select id="c-bg"></select></div>
+    <div class="row"><label>時間帯</label><select id="c-day"><option value="1">昼</option><option value="0">夜（可視は使えない）</option></select></div>
+    <details class="advanced"><summary>雲の広がり方（上級）</summary>
+      <div class="row"><label>乱流拡散係数 K<span class="hint">横への広がり。5〜30</span></label><div class="pair"><input id="c-K" type="number" value="15"><select disabled><option>m²/s</option></select></div></div>
+      <div class="row"><label>風のシア<span class="hint">高さによる風速差。0.002〜0.01</span></label><div class="pair"><input id="c-shear" type="number" step="0.001" value="0.003"><select disabled><option>1/s</option></select></div></div>
+    </details>
+  </div>
+</div>
+<div>
+  <div class="hero" id="c-hero"></div>
+  <ul class="msgs" id="c-msgs"></ul>
+  <div class="grid2">
+    <div class="panel"><h2>高さごとの「できる・残る」（アップルマン図）</h2>
+      <div class="legend"><span style="--c:var(--series-1)">周りの気温</span><span style="--c:var(--series-2)">できる限界の温度 T<sub>LC</sub></span><span class="dash" style="--c:var(--series-3)">湿度（氷, 上の目盛）</span></div>
+      <div class="chartbox"><canvas id="c-ch1" height="340"></canvas></div>
+      <div class="small">青線が橙線より左（寒い）高さで飛行機雲ができます。水色の帯はできる高さ、濃い帯は「残る」（湿度100%超）高さ。黒い横線は飛行高度です。</div>
+    </div>
+    <div class="panel"><h2>雲の年齢と見え方</h2>
+      <div class="legend"><span style="--c:var(--series-1)">光学的厚さ τ（左）</span><span class="dash" style="--c:var(--series-2)">幅（右, m）</span><span class="dash" style="--c:var(--bad)">真下から肉眼で見える限界</span></div>
+      <div class="chartbox"><canvas id="c-ch2" height="340"></canvas></div>
+      <div class="small">横軸は機体が通ってからの時間（対数）。τが赤線より上なら見えます。τ≈0.02 より薄いと「見えない雲」です。</div>
+    </div>
+  </div>
+  <div class="panel"><h2>何km先から見つかるか（同じ観測者・同じ天気）</h2>
+    <div class="chartbox"><canvas id="c-ch3" height="230"></canvas></div>
+    <div class="small" id="c-note3"></div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ================= ② 艦船の煙 ================= -->
+<section class="tab" id="t-ship">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>船</h2>
+    <div class="full"><select id="s-ship"></select></div>
+    <div class="row"><label>機関の出力<span class="hint">いま出している出力</span></label><div class="pair"><input id="s-P" type="number" step="0.5"><select disabled><option>MW</option></select></div></div>
+    <div class="row"><label>運転の状態</label><select id="s-load"></select></div>
+    <div class="row"><label>船の速さ</label><div class="pair"><input id="s-spd" type="number"><select disabled><option>kn</option></select></div></div>
+    <details class="advanced"><summary>煙突と排ガスの詳しい値</summary>
+      <div class="row"><label>すすなどの排出係数<span class="hint">定常運転のときの値</span></label><div class="pair"><input id="s-EF" type="number" step="0.05"><select disabled><option>g/kWh</option></select></div></div>
+      <div class="row"><label>質量消散係数<span class="hint">すす 6〜9, 硫酸塩まじり 3〜4</span></label><div class="pair"><input id="s-MEC" type="number" step="0.5"><select disabled><option>m²/g</option></select></div></div>
+      <div class="row"><label>煙突の高さ（海面から）</label><div class="pair"><input id="s-Hs" type="number"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>煙突の直径</label><div class="pair"><input id="s-Ds" type="number" step="0.1"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>マスト頂部の高さ<span class="hint">船体の見え方の比較用</span></label><div class="pair"><input id="s-Hm" type="number"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>全長</label><div class="pair"><input id="s-Lh" type="number"><select disabled><option>m</option></select></div></div>
+    </details>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>天気</h2>
+    <div class="row"><label>風速</label><div class="pair"><input id="s-wind" type="number" value="10"><select disabled><option>kn</option></select></div></div>
+    <div class="row"><label>風の向き（船から見て）</label><select id="s-dir"><option value="0">向かい風</option><option value="90" selected>横風</option><option value="180">追い風</option></select></div>
+    <div class="row"><label>大気の安定度<span class="hint">海上はふつうD</span></label><select id="s-stab">
+      <option value="A">A 非常に不安定（真夏の日中）</option><option value="B">B 不安定</option><option value="C">C やや不安定</option>
+      <option value="D" selected>D 中立（海上・曇り・風あり）</option><option value="E">E やや安定（夜）</option><option value="F">F 安定（夜・風弱い）</option></select></div>
+    <div class="row"><label>気温</label><div class="pair"><input id="s-Ta" type="number" value="15"><select disabled><option>℃</option></select></div></div>
+    <div class="row"><label>湿度</label><div class="pair"><input id="s-RH" type="number" value="75"><select disabled><option>%</option></select></div></div>
+    <div class="row"><label>視程</label><div class="pair"><input id="s-V" type="number" value="30"><select disabled><option>km</option></select></div></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>見る側</h2>
+    <div class="row"><label>観測者の高さ<span class="hint">艦橋 15 m、ヘリ 300 m など</span></label><div class="pair"><input id="s-hobs" type="number" value="15"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>観測手段</label><select id="s-sens"></select></div>
+    <div class="row"><label>太陽との位置関係<span class="hint">白い水蒸気の明るさ</span></label><select id="s-sun"></select></div>
+    <div class="row"><label>探し方</label><select id="s-F"><option value="1">方向が分かっている</option><option value="2" selected>水平線を見回して探す</option><option value="3">何となく見ている</option></select></div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="s-hero"></div>
+  <ul class="msgs" id="s-msgs"></ul>
+  <div class="panel"><h2>横から見た煙の形（風下方向）</h2>
+    <div class="legend"><span style="--c:#555">黒い煙（濃さを色で表示）</span><span style="--c:#9cc9f0">白い水蒸気</span><span class="dash" style="--c:var(--bad)">見える限界の位置</span></div>
+    <div class="chartbox"><canvas id="s-ch1" height="300"></canvas></div>
+    <div class="small">煙突から出た煙は浮力で上がりながら広がり、薄くなっていきます（ブリッグスの上昇式と拡散幅）。</div>
+  </div>
+  <div class="panel"><h2>何km先から見つかるか</h2>
+    <div class="chartbox"><canvas id="s-ch2" height="210"></canvas></div>
+    <div class="small" id="s-note"></div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ================= ③ 排気煙の尾 ================= -->
+<section class="tab" id="t-trail">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>煙を出すもの</h2>
+    <div class="full"><select id="r-type"></select></div>
+    <div class="typedesc" id="r-desc"></div>
+    <div class="row"><label>高度</label><div class="pair"><input id="r-z" type="number"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>速度</label><div class="pair"><input id="r-v" type="number"><select disabled><option>m/s</option></select></div></div>
+    <details class="advanced"><summary>排気の詳しい値</summary>
+      <div class="row"><label>燃料・推進剤の流量</label><div class="pair"><input id="r-mf" type="number" step="0.05"><select disabled><option>kg/s</option></select></div></div>
+      <div class="row"><label>煙の排出指数<span class="hint">燃料1 kgあたりの粒子</span></label><div class="pair"><input id="r-EI" type="number" step="0.01"><select disabled><option>g/kg</option></select></div></div>
+      <div class="row"><label>質量消散係数</label><div class="pair"><input id="r-MEC" type="number" step="0.1"><select disabled><option>m²/g</option></select></div></div>
+      <div class="row"><label>初めの幅</label><div class="pair"><input id="r-W0" type="number" step="0.5"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>乱流拡散係数</label><div class="pair"><input id="r-K" type="number" step="0.1"><select disabled><option>m²/s</option></select></div></div>
+      <div class="row"><label>本体の見える面積</label><div class="pair"><input id="r-A" type="number" step="0.5"><select disabled><option>m²</option></select></div></div>
+    </details>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>見る側</h2>
+    <div class="row"><label>観測者の高さ</label><div class="pair"><input id="r-hobs" type="number" value="10"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>視程</label><div class="pair"><input id="r-V" type="number" value="30"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>観測手段</label><select id="r-sens"></select></div>
+    <div class="row"><label>太陽との位置関係</label><select id="r-sun"></select></div>
+    <div class="row"><label>探し方</label><select id="r-F"><option value="1">方向が分かっている</option><option value="2" selected>空を見回して探す</option><option value="3">何となく見ている</option></select></div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="r-hero"></div>
+  <ul class="msgs" id="r-msgs"></ul>
+  <div class="panel"><h2>煙の尾の濃さと幅（通過してからの時間）</h2>
+    <div class="legend"><span style="--c:var(--series-1)">光学的厚さ τ（左）</span><span class="dash" style="--c:var(--series-2)">幅（右, m）</span><span class="dash" style="--c:var(--bad)">1 km先から見える限界</span></div>
+    <div class="chartbox"><canvas id="r-ch1" height="300"></canvas></div>
+  </div>
+  <div class="panel"><h2>全種類の比較（同じ観測条件）</h2>
+    <div class="chartbox"><canvas id="r-ch2" height="300"></canvas></div>
+    <div class="small">濃い棒が煙の尾、薄い棒が本体（機体・ミサイル）の発見距離です。</div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ================= ④ 比較 ================= -->
+<section class="tab" id="t-cmp">
+  <div class="panel"><h2>燃料とエンジン効率で変わる「できる限界の温度」</h2>
+    <div class="row" style="max-width:520px"><label>比べる大気</label><select id="m-atm"></select></div>
+    <div class="legend" id="m-leg1"></div>
+    <div class="chartbox"><canvas id="m-ch1" height="380"></canvas></div>
+    <div class="small">湿度0%（いちばん厳しい条件）の限界温度。周りの気温（黒線）がこれより低い高さでは、乾いた空気でも必ず飛行機雲ができます。効率の良いエンジンや水素燃料は、より低い（暖かい）高度から雲を作ります。</div>
+  </div>
+  <div class="panel"><h2>機種 × 大気：飛行機雲ができる高さの帯</h2>
+    <div class="small">各大気の背景湿度で計算（氷過飽和層なし）。「巡航高度で」はプリセットの巡航高度での判定です。</div>
+    <div id="m-tab1" style="overflow-x:auto"></div>
+  </div>
+  <div class="panel"><h2>艦船：煙・水蒸気・船体の発見距離（肉眼, 艦橋15 m, 視程30 km, 横風10 kn）</h2>
+    <div id="m-tab2" style="overflow-x:auto"></div>
+  </div>
+  <div class="panel"><h2>排気煙の尾：尾と本体の発見距離（肉眼, 地上, 視程30 km）</h2>
+    <div id="m-tab3" style="overflow-x:auto"></div>
+  </div>
+</section>
+
+<!-- ================= ⑤ 解説 ================= -->
+<section class="tab" id="t-guide"><div class="doc">
+<h2>このツールでわかること</h2>
+<p>飛行機や船は、本体よりずっと大きな「跡」を空に残すことがあります。飛行機雲、煙突の煙、寒い日の白い水蒸気、ロケットの煙の尾です。跡は本体より何倍も大きいので、本体が見えない遠くからでも見つかります。このツールは、跡ができるかどうかと、何km先から見つかるかを計算します。</p>
+<div class="callout"><b>使い方：</b>①〜③のタブで、機体や船を選んで天気を入れると、上のタイルに「できる・できない」と発見距離が出ます。④では機種や船をまとめて比べられます。</div>
+
+<h2>1. 飛行機雲はなぜできるのか</h2>
+<p>ジェット燃料が燃えると、燃料1 kgから約1.25 kgの水蒸気が出ます。排気は熱く湿っています。それが−40 ℃以下の冷たい空気と混ざると、温度は下がるのに水蒸気はまだ多い状態になり、空気が抱えきれない水が小さな水滴になって、すぐ凍ります。寒い日に吐く息が白くなるのと同じしくみです。</p>
+<figure>
+<svg viewBox="0 0 760 270" role="img" aria-label="排気と冷たい空気が混ざって水滴になる図">
+  <rect x="0" y="0" width="760" height="270" fill="#dcecff" opacity=".35"/>
+  <g transform="translate(40,95)">
+    <path d="M0 30 L120 22 L135 30 L120 38 Z" fill="#8a96a8"/><path d="M50 26 L80 -20 L92 -20 L78 27 Z" fill="#6f7b8c"/><path d="M50 34 L80 80 L92 80 L78 33 Z" fill="#6f7b8c"/>
+    <path d="M5 28 L-10 12 L0 12 L15 28Z" fill="#6f7b8c"/>
+  </g>
+  <g>
+    <ellipse cx="200" cy="125" rx="25" ry="8" fill="#ff9a5c" opacity=".8"/>
+    <ellipse cx="260" cy="125" rx="35" ry="13" fill="#ffc29a" opacity=".6"/>
+    <ellipse cx="350" cy="125" rx="50" ry="20" fill="#ffffff" stroke="#9cb3cc"/>
+    <ellipse cx="480" cy="125" rx="70" ry="26" fill="#ffffff" stroke="#9cb3cc"/>
+    <ellipse cx="640" cy="125" rx="90" ry="34" fill="#ffffff" stroke="#9cb3cc" opacity=".8"/>
+  </g>
+  <text x="185" y="175" class="svgt" font-size="13">① 熱く湿った排気</text>
+  <text x="300" y="175" class="svgt" font-size="13">② 冷たい空気と混ざる</text>
+  <text x="300" y="192" class="svgs" font-size="12">→ 空気が抱えきれず水滴に</text>
+  <text x="440" y="175" class="svgt" font-size="13">③ 凍って氷の粒</text>
+  <text x="580" y="185" class="svgt" font-size="13">④ 湿度しだいで消える／残る</text>
+  <text x="40" y="40" class="svgt" font-size="15" font-weight="700">気温がおよそ −40 ℃ より低いと飛行機雲ができる</text>
+  <text x="40" y="60" class="svgs" font-size="13">（高度 8〜12 km の典型的な気温。正確な境目は気圧・湿度・エンジン効率で変わる）</text>
+</svg>
+<figcaption>図1 飛行機雲ができるまで。排気が周りの空気と混ざる途中で、水に対して飽和を超えると雲になります。</figcaption>
+</figure>
+<p>どのくらい寒ければできるかは、<b>シュミット＝アップルマン基準</b>で決まります。排気と空気が混ざるとき、水蒸気の量と温度は図2の直線（混合線）に沿って変わります。この直線が飽和の曲線より上に出れば雲ができます。</p>
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="混合線と飽和曲線の図">
+  <line x1="70" y1="260" x2="720" y2="260" stroke="currentColor"/><line x1="70" y1="260" x2="70" y2="20" stroke="currentColor"/>
+  <text x="395" y="290" class="svgs" font-size="13" text-anchor="middle">温度 →（右ほど暖かい）</text>
+  <text x="20" y="140" class="svgs" font-size="13" transform="rotate(-90 20 140)" text-anchor="middle">水蒸気の量 →</text>
+  <path d="M70 255 C 250 250, 400 225, 500 170 S 660 40, 700 20" fill="none" stroke="#257de0" stroke-width="3"/>
+  <text x="600" y="60" fill="#257de0" font-size="13">水の飽和曲線</text>
+  <text x="600" y="76" fill="#257de0" font-size="12">（これより上は水滴になる）</text>
+  <line x1="120" y1="258" x2="700" y2="95" stroke="#f47230" stroke-width="2.5"/>
+  <circle cx="120" cy="258" r="6" fill="#00b894"/><text x="130" y="245" class="svgt" font-size="13">周りの空気（寒い）</text>
+  <text x="560" y="120" fill="#f47230" font-size="13">混合線（傾き G）</text>
+  <path d="M235 221 L 420 172 C 380 205, 300 215, 235 221 Z" fill="#257de0" opacity=".18"/>
+  <text x="280" y="205" class="svgt" font-size="13">ここで雲ができる</text>
+  <line x1="120" y1="252" x2="700" y2="95" stroke="none"/>
+  <circle cx="380" cy="260" r="0"/>
+  <text x="80" y="40" class="svgt" font-size="13">空気が暖かくなる（緑の点が右へ動く）と、直線が曲線の下に入り、雲はできない</text>
+</svg>
+<figcaption>図2 混合線の考え方。傾き G は「燃料が出す水蒸気÷捨てる熱」に比例します。水素燃料（水蒸気が多い）や効率の良いエンジン（捨てる熱が少ない）は G が大きく、より暖かい高度でも雲ができます。</figcaption>
+</figure>
+
+<h2>2. すぐ消える雲と、何時間も残る雲</h2>
+<p>できた氷の粒が残るかどうかは、周りの空気の湿度（<b>氷に対する相対湿度</b>）で決まります。</p>
+<ul>
+<li><b>100%未満</b>：氷は昇華して数秒〜数十秒で消えます。機体の後ろに短い雲が付いて動いて見えます。</li>
+<li><b>100%以上（氷過飽和）</b>：周りの水蒸気を取り込んで氷が育ち、雲は消えずに広がります。数時間残り、幅は数kmの巻雲になります。</li>
+</ul>
+<figure>
+<svg viewBox="0 0 760 200" role="img" aria-label="短い飛行機雲と残る飛行機雲">
+  <rect x="0" y="0" width="370" height="200" fill="#9ec9f3" opacity=".45" rx="8"/>
+  <rect x="390" y="0" width="370" height="200" fill="#9ec9f3" opacity=".45" rx="8"/>
+  <text x="185" y="26" text-anchor="middle" class="svgt" font-size="14" font-weight="700">湿度 70%：短い雲</text>
+  <text x="575" y="26" text-anchor="middle" class="svgt" font-size="14" font-weight="700">湿度 120%：残って広がる</text>
+  <path d="M300 100 L 230 100" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  <path d="M230 100 L 190 100" stroke="#fff" stroke-width="4" opacity=".5" stroke-linecap="round"/>
+  <path d="M310 100 l14 -3 l0 6 z" fill="#555"/>
+  <text x="185" y="150" text-anchor="middle" class="svgs" font-size="12">長さ数百m〜数km。機体についてくる</text>
+  <path d="M700 80 L 420 80" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M700 80 L 560 80" stroke="#fff" stroke-width="4"/>
+  <path d="M560 72 C 500 66, 460 64, 420 60 L 420 104 C 460 98, 500 92, 560 88 Z" fill="#fff" opacity=".7"/>
+  <path d="M710 80 l14 -3 l0 6 z" fill="#555"/>
+  <text x="575" y="150" text-anchor="middle" class="svgs" font-size="12">数時間残り、風のずれで幅数kmに広がる</text>
+</svg>
+<figcaption>図3 湿度のちがい。湿度100%を超える層（氷過飽和層）は厚さ数百mと薄いことが多く、高度を少し変えるだけで抜けられます。</figcaption>
+</figure>
+
+<h2>3. なぜ飛行機雲は遠くから見えるのか</h2>
+<p>旅客機を真横から見た面積は200 m²ほどです。高度10 kmで40 km離れると、点にしか見えません。ところが飛行機雲は幅100 m以上、長さは数km〜数百kmあります。目は細い線でも長ければ見つけられる（電線が遠くでも見えるのと同じ）ので、雲は機体の2〜4倍遠くから見えます。雲の先端に機体がいるので、方向と進む向きもわかります。</p>
+<figure>
+<svg viewBox="0 0 760 220" role="img" aria-label="観測者と機体と飛行機雲の距離">
+  <path d="M0 200 Q 380 185 760 200" fill="none" stroke="currentColor"/>
+  <circle cx="40" cy="195" r="6" fill="#00b894"/><text x="20" y="215" class="svgt" font-size="12">観測者</text>
+  <line x1="40" y1="195" x2="270" y2="60" stroke="#257de0" stroke-dasharray="4 4"/>
+  <line x1="40" y1="195" x2="620" y2="60" stroke="#f47230" stroke-dasharray="4 4"/>
+  <circle cx="270" cy="60" r="3" fill="#555"/><text x="230" y="48" class="svgt" font-size="12">機体はここまで（約40 km）</text>
+  <path d="M620 60 L 740 58" stroke="#888" stroke-width="5" stroke-linecap="round"/><path d="M610 60 l-10 -3 l0 6 z" fill="#555"/>
+  <text x="540" y="40" class="svgt" font-size="12">飛行機雲はここまで（100 km以上）</text>
+</svg>
+<figcaption>図4 同じ観測者でも、雲を引いていると数倍遠くから見つかります（④タブの数値）。</figcaption>
+</figure>
+<div class="callout"><b>歴史の例：</b>第二次大戦の欧州上空では、爆撃機の編隊が引く飛行機雲で接近が知られ、戦闘機もそれを目印に向かいました。冷戦期の高高度偵察機も、飛行機雲が出る高度を避けて飛ぶ運用が取られました。ステルス爆撃機には、飛行機雲の発生を乗員に知らせるライダー（レーザーの検出器）を積んだと報じられた機種があります。</div>
+
+<h2>4. 飛行機雲を避けるには</h2>
+<ul>
+<li><b>高度を変える</b>：雲が残る層は薄いので、数百m〜1 kmの上下で避けられることが多いです（①タブに最寄りの高度を表示）。</li>
+<li><b>もっと低く飛ぶ</b>：気温が限界より高い高度では雲はできません。燃料は多く使います。</li>
+<li><b>もっと高く飛ぶ</b>：成層圏の乾いた空気では、雲ができても残りません。ただし寒い成層圏ではできる場合があります。</li>
+<li><b>燃料を変える</b>：すすの少ない燃料（SAFなど）は氷の粒の数が減り、雲は薄く短くなります。水素は逆に雲ができやすくなります。</li>
+</ul>
+<p>最近は気候対策（飛行機雲の温室効果）のために、民間航空でも「残る雲を避ける高度変更」が研究されています。全便の数%の高度を変えるだけで、飛行機雲による温暖化効果を大きく減らせるという試算があります。</p>
+
+<h2>5. 船の煙：水平線の向こうから見える</h2>
+<p>船体は地球の丸みで水平線の下に隠れます。でも煙は浮力で数十〜数百m上がるので、船体が隠れても見えることがあります。石炭で走った時代の軍艦や輸送船は、煙で何十km先から見つかりました。今のガスタービン艦や軽油を使うディーゼル艦は、ふだんの煙はごく薄いです。ただし加速や始動のときは数倍濃くなります。</p>
+<figure>
+<svg viewBox="0 0 760 230" role="img" aria-label="水平線の向こうの船と煙">
+  <path d="M0 210 Q 380 150 760 210" fill="#3a78b5" opacity=".25" stroke="#3a78b5"/>
+  <circle cx="40" cy="195" r="5" fill="#00b894"/><text x="15" y="225" class="svgt" font-size="12">観測者</text>
+  <line x1="40" y1="192" x2="740" y2="120" stroke="#888" stroke-dasharray="5 4"/>
+  <text x="400" y="138" class="svgs" font-size="12">見通しの線</text>
+  <path d="M600 172 l60 0 l-6 10 l-50 0 z" fill="#555"/><rect x="630" y="158" width="6" height="14" fill="#555"/>
+  <path d="M633 156 C 640 120, 600 100, 560 80 C 530 66, 480 60, 440 58" stroke="#444" stroke-width="16" fill="none" opacity=".45" stroke-linecap="round"/>
+  <text x="430" y="45" class="svgt" font-size="13">煙は線より上に出ているので見える</text>
+  <text x="560" y="200" class="svgt" font-size="12">船体は水平線の下</text>
+</svg>
+<figcaption>図5 煙が上がる高さは、ブリッグスの式（浮力と風速で決まる）で計算します。風が弱いほど高く上がります。</figcaption>
+</figure>
+
+<h2>6. 寒い日の白い水蒸気</h2>
+<p>黒い煙が出なくても、気温が低いと排気の水蒸気が白い霧になります。しくみは飛行機雲と同じで、②タブでは地上の気圧で同じ基準を使って判定します。ガスタービンは排気を大量の空気で薄めて熱く出すので、ディーゼルより低い気温にならないと白くなりません。蒸気タービンのボイラーは排気の温度が低いので、0 ℃前後でも白くなりやすいです。</p>
+
+<h2>7. ミサイル・ロケットの煙の尾</h2>
+<p>アルミ粉を混ぜた固体ロケットは、燃えると白い酸化アルミの粒を大量に出し、太い煙の尾を引きます。尾は数分残るので、発射地点が数十km先から分かります。そのため軍用ミサイルでは、アルミを減らした「低煙」や「最小煙」の推進剤が使われます。昔のターボジェット戦闘機も黒い煙を引き、空中戦で不利になりました。</p>
+
+<h2>8. 数字の読み方と注意</h2>
+<ul>
+<li><b>光学的厚さ τ</b>：雲や煙の濃さ。τ=0.02 くらいから目に見え、τ=1 で向こうがほぼ見えません。</li>
+<li><b>発見距離</b>：その距離で「探していれば見つかる」目安です。天気・太陽の向き・背景の雲で大きく変わります。</li>
+<li>高度ごとの湿度は天気予報でも正確には分かりません。「氷過飽和層」の入力は「もしこういう層があったら」の想定として使ってください。</li>
+</ul>
+
+</div></section>
+
+<!-- ================= ⑥ 計算式 ================= -->
+<section class="tab" id="t-theory"><div class="doc">
+<h2>1. 飛行機雲ができる条件（シュミット＝アップルマン基準）</h2>
+<p>排気と周りの空気が混ざるとき、水蒸気分圧 e と温度 T は直線（混合線）に沿って変わります。傾きは</p>
+<div class="eq">G = <span class="frac"><span>EI<sub>H2O</sub> · c<sub>p</sub> · p</span><span>ε · Q · (1 − η)</span></span></div>
+<p>EI<sub>H2O</sub>：燃料1 kgあたりの水蒸気（ケロシン 1.25、水素 8.94 kg/kg）、c<sub>p</sub>=1004 J/kg/K、p：気圧、ε=0.622、Q：発熱量（43.2 MJ/kg）、η：推進効率。</p>
+<p>混合線が水の飽和曲線 e<sub>w</sub>(T) に接する温度 T<sub>LM</sub> は de<sub>w</sub>/dT = G を数値的に解いて求めます（近似式 T<sub>LM</sub> ≈ −46.46 + 9.43 ln(G−0.053) + 0.72 ln²(G−0.053) ℃ と ±0.1 ℃で一致することを確認）。周りの水に対する相対湿度 U のときの限界温度 T<sub>LC</sub> は</p>
+<div class="eq">e<sub>w</sub>(T<sub>LM</sub>) − U · e<sub>w</sub>(T<sub>LC</sub>) = G · (T<sub>LM</sub> − T<sub>LC</sub>)</div>
+<p>を二分法で解きます。気温 T &lt; T<sub>LC</sub> で飛行機雲ができ、さらに氷に対する相対湿度 RHi ≥ 100% なら残ります。飽和水蒸気圧は Murphy &amp; Koop (2005) の式（水・氷）を使います。</p>
+<p><b>検算</b>：250 hPa、η=0.3 のケロシンで G = 1.67 Pa/K、T<sub>LM</sub> = −41.7 ℃（Schumann 1996 の近似式 −41.8 ℃）。湿度0%の限界は −51.2 ℃。</p>
+
+<h2>2. 大気モデル</h2>
+<ul>
+<li>気温：地上気温から一定の減率で下がり、圏界面より上は一定（熱帯は+2 K/km）。5種類のプリセットに温度オフセットを加えます。</li>
+<li>気圧：静水圧の式を10 m刻みで積分。</li>
+<li>湿度（氷に対する）：圏界面より下は一様、上は高さ1.5 kmごとに 1/e で乾燥。氷過飽和層（中心・厚さ・湿度）を滑らかな台形で重ねます。観測による氷過飽和層の厚さは平均0.5 km前後（Spichtinger ほか 2003）。</li>
+</ul>
+
+<h2>3. 飛行機雲の時間発展</h2>
+<h3>3.1 すぐ消える雲の寿命</h3>
+<p>排気の希釈は Schumann ほか (1998) の経験則 N(t) = 7000 (t/1 s)<sup>0.8</sup>（燃料1 kgと混ざる空気の質量）を使います。年齢 t での水蒸気の上乗せと温度上昇は</p>
+<div class="eq">Δe = <span class="frac"><span>EI<sub>H2O</sub> · p</span><span>ε · N</span></span>, &nbsp; ΔT = <span class="frac"><span>Q (1 − η)</span><span>c<sub>p</sub> · N</span></span></div>
+<p>e<sub>a</sub> + Δe &lt; e<sub>i</sub>(T + ΔT) となった時点で氷は消え始めると考え、さらに氷粒（半径1.5 µm）の昇華時間 t = r²/(2 G<sub>k</sub> (1 − S<sub>i</sub>)) を足します（G<sub>k</sub> = D · ρ<sub>v,sat</sub> / ρ<sub>ice</sub>）。</p>
+<h3>3.2 幅・厚さ・光学的厚さ</h3>
+<div class="eq">W(t) = √(W<sub>0</sub>² + 8 K t) + s · D(t) · t, &nbsp; D(t) = min(D<sub>max</sub>, D<sub>0</sub> + 0.03 t)</div>
+<p>W<sub>0</sub>=1.5×翼幅（後流の渦）、D<sub>0</sub>=max(30 m, 4×翼幅)、K：乱流拡散係数（既定 15 m²/s）、s：風の鉛直シア（既定 0.003 s⁻¹）、D<sub>max</sub>：氷過飽和層の厚さ。</p>
+<p>氷の量（1 mあたり）は、排気の水 EI·ṁ/v に、氷過飽和のときは周りの過剰な水蒸気 ρ(q − q<sub>si</sub>)·(π/4)WD·(1−e<sup>−t/300 s</sup>) を加えます。氷粒の数は燃料1 kgあたり 10<sup>15</sup> 個（ケロシン）× 後流での生残率 0.5〜0.7、2時間で 1/e に減少。粒の半径 r は量と数から求め、</p>
+<div class="eq">τ = <span class="frac"><span>2 π r² N<sub>L</sub></span><span>W</span></span> &nbsp;（消散効率 Q<sub>ext</sub> = 2）</div>
+<p>旅客機・氷過飽和120%・−56 ℃で τ ≈ 0.14〜0.2（1分〜1時間）、幅 3 km（1時間）となり、観測値（τ 0.1〜0.5、幅 1〜数km）の範囲に入ります。τ &lt; 0.02 は「見えない雲」（Kärcher ほか 2009）。</p>
+
+<h2>4. 目・カメラで見つかる距離</h2>
+<h3>4.1 大気によるコントラスト低下</h3>
+<p>観測者から雲までの斜めの経路を60分割し、地球の丸み（実効半径 k=1.16）による経路の高さを考えて減衰を積分します。消散係数は β(z) = (3.912/V − 0.0116) e<sup>−z/1.2 km</sup> + 0.0116 e<sup>−z/8 km</sup> [1/km]（V：地上の視程、第2項はレイリー散乱）。空を背景に見るので、見かけのコントラストは C = C<sub>0</sub> · T（T：透過率）。</p>
+<h3>4.2 飛行機雲の固有コントラスト</h3>
+<div class="eq">C<sub>0</sub> = k<sub>sun</sub> · (1 − e<sup>−τ</sup>)</div>
+<p>k<sub>sun</sub>：氷の粒が太陽光を散らす強さの目安（太陽を背に 0.8、横 1.5、前方散乱 4.0、夕方 3.0）。τ=0.02 が真上でちょうど見える程度になるよう決めています。</p>
+<h3>4.3 目の閾値（Blackwell 型）</h3>
+<div class="eq">線：C<sub>t</sub> = C<sub>∞</sub> (1 + a<sub>line</sub>/α), &nbsp; 点：C<sub>t</sub> = C<sub>∞</sub> (1 + a<sub>c</sub>/α)²</div>
+<p>C<sub>∞</sub> = 0.006(1 + √(0.15/L))、昼空の輝度 L = 3000 cd/m²、a<sub>line</sub> = 1′、a<sub>c</sub> = 3′(1 + (0.1/L)<sup>0.25</sup>)。α は幅（線）または等価直径（点）の見かけの角度。探し方の係数 F（1〜3）を C<sub>t</sub> に掛けます。線の式は「電線が0.5″の太さでも見える」経験と合うように a<sub>line</sub> を選んでいます。双眼鏡は角度を倍率倍。</p>
+<p>雲は年齢ごとに太さ・濃さが違うので、年齢0.5秒〜4時間の各部分について見つかるかを調べ、いちばん見つけやすい部分で発見距離を決めます。</p>
+<h3>4.4 カメラ</h3>
+<p>画素の視野 IFOV に対する充填率 f = min(1, α/IFOV)、線に沿った画素数 n（最大200）で積分して SNR = C·f·√n / σ<sub>c</sub>、SNR ≥ 5 で検出。σ<sub>c</sub> は画素ごとのコントラスト雑音（0.004〜0.006）。</p>
+
+<h2>5. 衛星</h2>
+<ul>
+<li>赤外：輝度温度の低下 ΔT<sub>b</sub> = (T<sub>背景</sub> − T<sub>雲</sub>)(1 − e<sup>−τ/2</sup>)（赤外の光学的厚さは可視の約半分）。雑音は √(NEΔT² + 背景のばらつき²)（海 0.6 K、陸 1.5 K、雲 1.0 K）。</li>
+<li>可視：反射率の増加 ΔR = 0.10 (1 − e<sup>−τ</sup>)(1 − R<sub>背景</sub>)。雑音は √(NEΔR² + 背景のばらつき²)。</li>
+<li>画素より細い雲は充填率 f = min(1, W/GSD) で薄まります。信号/雑音 ≥ 1.5 を検出としました。これは MODIS・AVHRR 級（1 km）で τ 0.05〜0.1 の雲の半分程度を見逃すという評価（Kärcher ほか 2009）に合わせた値です。</li>
+</ul>
+
+<h2>6. 艦船の煙と水蒸気</h2>
+<h3>6.1 排出と煙突出口</h3>
+<p>燃料消費 ṁ = P/(η<sub>機関</sub>·Q)、粒子の排出 Q<sub>p</sub> = P · EF · 負荷係数。EF は定常運転の値（重油の低速ディーゼル 1.4 g/kWh、軽油 0.2 g/kWh、ガスタービン 0.05 g/kWh：IMO 第4次GHG調査などの範囲）。負荷係数は低負荷 2.5、加速・始動 6、スートブロー 12。煙突出口の不透明度は 1 − exp(−MEC·Q<sub>p</sub>/(v·A)·D)（出口速度 20 m/s）、20%ごとにリンゲルマン1度。</p>
+<h3>6.2 煙の上昇と拡散（Briggs, Pasquill-Gifford）</h3>
+<div class="eq">F = <span class="frac"><span>g · Q<sub>H</sub></span><span>π c<sub>p</sub> ρ T<sub>a</sub></span></span>, &nbsp; Δh = 1.6 F<sup>1/3</sup> x<sup>2/3</sup> / u</div>
+<p>Q<sub>H</sub>：排気が運ぶ熱。中立では x* = 34 F<sup>0.4</sup>（F≥55）または 14 F<sup>0.625</sup> の 3.5 倍で上昇が止まり、安定（E, F）では 2.6 (F/(u s))<sup>1/3</sup> で頭打ち。拡散幅 σ<sub>y</sub>, σ<sub>z</sub> は Briggs の開けた土地の式に、浮力による広がり Δh/3.5 と煙突半径を二乗和で加えます。u は風と船の速度を合成した相対風速（最小 1 m/s）。</p>
+<h3>6.3 煙の濃さ</h3>
+<div class="eq">τ(x) = <span class="frac"><span>MEC · Q<sub>p</sub></span><span>√(2π) · σ<sub>z</sub>(x) · u</span></span></div>
+<p>横から見たときに煙の中心を通る光の減衰（ガウス型の煙を視線方向に積分）。MEC：質量消散係数（すす 6〜9 m²/g、硫酸塩まじり 3.5 m²/g）。</p>
+<h3>6.4 白い水蒸気</h3>
+<p>1. と同じ基準を地上の気圧で使います。G = EI·c<sub>p</sub>·p/(ε·Q·f<sub>排気</sub>)。f<sub>排気</sub> は燃料の熱のうち排気に出る割合（ディーゼル 0.25〜0.32、ガスタービン 0.62、ボイラー 0.12〜0.15）。煙の希釈 N(x) = ρ u 2π σ<sub>y</sub> σ<sub>z</sub> / ṁ を混合線上の位置に対応させ、混合線が飽和曲線の上にある間の凝結水 q<sub>l</sub> = ε·(e − e<sub>w</sub>)/p から τ を出します（水滴半径 6 µm）。</p>
+<h3>6.5 発見距離</h3>
+<p>観測者からの距離 R で水平線の下に隠れる高さ h<sub>hid</sub> = (R − √(2kR<sub>e</sub>h<sub>o</sub>))²/(2kR<sub>e</sub>) より上にある煙の部分を面積として、目の点目標の閾値で判定します。黒い煙の固有コントラスト 0.85(1−e<sup>−τ</sup>)、水蒸気は k<sub>sun</sub>·0.8(1−e<sup>−τ</sup>)。船体は見えている面積 0.35·L·H·(H<sub>v</sub>/H)<sup>1.5</sup>、コントラスト 0.4。</p>
+
+<h2>7. 排気煙の尾（航空機・ミサイル）</h2>
+<div class="eq">λ = <span class="frac"><span>EI<sub>soot</sub> · ṁ</span><span>v</span></span>, &nbsp; W(t) = √(W<sub>0</sub>² + 8 K t), &nbsp; τ = <span class="frac"><span>MEC · λ</span><span>W</span></span></div>
+<p>EI<sub>soot</sub>：旧式ターボジェット 3 g/kg、現代のターボファン 0.04 g/kg（ICAO の煙数とFOA3 換算の範囲）、アルミ入り固体推進剤は酸化アルミ約 33%（330 g/kg、MEC 0.8 m²/g）、低煙推進剤 15 g/kg、最小煙 1 g/kg。見え方は飛行機雲と同じ線目標の式で計算します。</p>
+
+<h2>8. この計算の限界</h2>
+<ul>
+<li>飛行機雲の幅・濃さは平均的な値です。実際には風のシア、上昇・下降流、雲の重なりで大きくばらつきます。</li>
+<li>湿度の高度分布は予報でも不確かです。とくに氷過飽和層は数値予報でも当てにくいことが知られています。</li>
+<li>夜間の目視（月明かり）、背景が雲の場合の目視は扱っていません。</li>
+<li>煙の濃さは燃料・整備状態・運転操作で数倍以上変わります。</li>
+<li>このツールは教科書・公開論文の値による概算で、特定の装備の性能を示すものではありません。</li>
+</ul>
+
+<h2>9. 参考文献</h2>
+<ol>
+<li>Schumann, U. (1996): On conditions for contrail formation from aircraft exhausts. <i>Meteorologische Zeitschrift</i> 5, 4–23.</li>
+<li>Appleman, H. (1953): The formation of exhaust condensation trails by jet aircraft. <i>Bull. Amer. Meteor. Soc.</i> 34, 14–20.</li>
+<li>Schumann, U., Schlager, H., Arnold, F., et al. (1998): Dilution of aircraft exhaust plumes at cruise altitudes. <i>Atmospheric Environment</i> 32, 3097–3103.</li>
+<li>Murphy, D. M. and Koop, T. (2005): Review of the vapour pressures of ice and supercooled water for atmospheric applications. <i>Q. J. R. Meteorol. Soc.</i> 131, 1539–1565.</li>
+<li>Kärcher, B., Burkhardt, U., Unterstrasser, S., Minnis, P. (2009): Factors controlling contrail cirrus optical depth. <i>Atmos. Chem. Phys.</i> 9, 6229–6254.</li>
+<li>Schumann, U. (2012): A contrail cirrus prediction model (CoCiP). <i>Geosci. Model Dev.</i> 5, 543–580.</li>
+<li>Kärcher, B. (2018): Formation and radiative forcing of contrail cirrus. <i>Nature Communications</i> 9, 1824.</li>
+<li>Spichtinger, P., Gierens, K., Meyer, U., Read, W. (2003): Ice supersaturation in the tropopause region over Lindenberg, Germany. <i>Meteorologische Zeitschrift</i> 12, 143–156.</li>
+<li>Mannstein, H., Meyer, R., Wendling, P. (1999): Operational detection of contrails from NOAA-AVHRR data. <i>Int. J. Remote Sensing</i> 20, 1641–1660.</li>
+<li>Teoh, R., Schumann, U., Majumdar, A., Stettler, M. E. J. (2020): Mitigating the climate forcing of aircraft contrails by small-scale diversions and technology adoption. <i>Environ. Sci. Technol.</i> 54, 2941–2950.</li>
+<li>Briggs, G. A. (1975): Plume rise predictions. In <i>Lectures on Air Pollution and Environmental Impact Analyses</i>, AMS.</li>
+<li>Turner, D. B. (1994): <i>Workbook of Atmospheric Dispersion Estimates</i>, 2nd ed. CRC Press.</li>
+<li>IMO (2020): <i>Fourth IMO Greenhouse Gas Study</i>（船舶の排出係数）.</li>
+<li>Bond, T. C. and Bergstrom, R. W. (2006): Light absorption by carbonaceous particles. <i>Aerosol Sci. Technol.</i> 40, 27–67.</li>
+<li>Middleton, W. E. K. (1952): <i>Vision Through the Atmosphere</i>. Univ. of Toronto Press.</li>
+<li>Blackwell, H. R. (1946): Contrast thresholds of the human eye. <i>J. Opt. Soc. Am.</i> 36, 624–643.</li>
+<li>Sutton, G. P. and Biblarz, O.: <i>Rocket Propulsion Elements</i>（固体推進剤と排気の煙）.</li>
+<li>Wayson, R. L. et al. (2009): Development of a first-order approximation (FOA3) for aircraft PM emissions. <i>J. Air &amp; Waste Manage. Assoc.</i> 59, 91–100.</li>
+</ol>
+
+</div></section>
+</main>
+<footer>教科書・公開論文の値による概算です。実際の装備の性能や運用を表すものではありません。ローカルでそのまま動きます（外部通信なし）。</footer>
+
+<script>
+// ===== 計算エンジン（飛行機雲・排気煙） =====
+const C = {
+  g: 9.80665, Rd: 287.05, Rv: 461.5, eps: 0.622, cp: 1004, rhoIce: 917, rhoW: 1000,
+  Re: 6371e3, kRef: 1.16
+};
+// --- 飽和水蒸気圧 (Murphy & Koop 2005) [Pa], T[K]
+function ew(T){ // 水（過冷却を含む）
+  const lnT = Math.log(T);
+  return Math.exp(54.842763 - 6763.22/T - 4.21*lnT + 0.000367*T +
+    Math.tanh(0.0415*(T-218.8))*(53.878 - 1331.22/T - 9.44523*lnT + 0.014025*T));
+}
+function ei(T){ // 氷
+  return Math.exp(9.550426 - 5723.265/T + 3.53068*Math.log(T) - 0.00728332*T);
+}
+function dew(T){ return (ew(T+0.01)-ew(T-0.01))/0.02; }
+
+// --- 大気モデル（プリセット＋温度オフセット）
+const ATMOS = {
+  isa:   {name:'標準大気（ISA）', T0:15, lapse:6.5, ztp:11.0, strat:0.0, rhBg:60},
+  win:   {name:'中緯度・冬', T0:2, lapse:6.2, ztp:9.5, strat:0.0, rhBg:65},
+  sum:   {name:'中緯度・夏', T0:25, lapse:6.5, ztp:12.5, strat:0.0, rhBg:55},
+  trop:  {name:'熱帯', T0:28, lapse:6.3, ztp:16.5, strat:2.0, rhBg:60},
+  polar: {name:'極域・冬', T0:-22, lapse:4.8, ztp:8.5, strat:0.0, rhBg:70},
+};
+function makeAtmos(o){
+  // o: {preset, dT, rhBg(%RHi), issrOn, issrRHi(%), issrZ(km), issrD(km)}
+  const P = ATMOS[o.preset] || ATMOS.isa;
+  const dT = o.dT||0;
+  const Tz = z => { // z[m] -> K
+    const zk = z/1000;
+    let t;
+    if (zk <= P.ztp) t = P.T0 - P.lapse*zk;
+    else t = P.T0 - P.lapse*P.ztp + P.strat*(zk-P.ztp) + (zk>20 ? (zk-20)*1.0 : 0);
+    return t + 273.15 + dT;
+  };
+  // 静水圧平衡で気圧表 (10 m 刻み, 0-25 km)
+  const dz = 10, n = 2501, pTab = new Float64Array(n);
+  pTab[0] = 101325;
+  for (let i=1;i<n;i++){ const zm=(i-0.5)*dz; pTab[i] = pTab[i-1]*Math.exp(-C.g*dz/(C.Rd*Tz(zm))); }
+  const pz = z => { const f=Math.max(0,Math.min(n-1.001,z/dz)); const i=Math.floor(f); return pTab[i]*Math.pow(pTab[i+1]/pTab[i], f-i); };
+  const rhBg = (o.rhBg!=null?o.rhBg:P.rhBg)/100;
+  const ztp = P.ztp*1000;
+  const RHi = z => { // 氷に対する相対湿度（比）
+    let r = z <= ztp ? rhBg : rhBg*Math.max(0.15, Math.exp(-(z-ztp)/1500));
+    if (o.issrOn){
+      const zc=o.issrZ*1000, hd=o.issrD*500, edge=80;
+      const w = 1/(1+Math.exp((Math.abs(z-zc)-hd)/edge*4));
+      r = r + (o.issrRHi/100 - r)*w;
+    }
+    return r;
+  };
+  return {Tz, pz, RHi, ztp, preset:P, T0:Tz(0)};
+}
+
+// --- 燃料
+const FUELS = {
+  jet:  {name:'ジェット燃料（ケロシン）', EI:1.25, Q:43.2e6, EIice:1e15},
+  saf:  {name:'SAF（HEFA, 水素分が多い）', EI:1.36, Q:44.1e6, EIice:4e14},
+  lng:  {name:'LNG（メタン）', EI:2.25, Q:50.0e6, EIice:1e14},
+  h2:   {name:'水素燃焼', EI:8.94, Q:120.0e6, EIice:3e13},
+};
+
+// --- Schmidt-Appleman 判定
+function saG(p, EI, Q, eta){ return EI*C.cp*p/(C.eps*Q*(1-eta)); }
+function saTLM(G){ // de_w/dT = G となる温度
+  let lo=150, hi=340;
+  for(let i=0;i<60;i++){ const m=(lo+hi)/2; if (dew(m)<G) lo=m; else hi=m; }
+  return (lo+hi)/2;
+}
+function saTLC(G, U){ // U: 水に対する相対湿度(比)
+  const TLM = saTLM(G); U=Math.max(0,Math.min(1,U));
+  if (U>=1) return {TLM, TLC:TLM};
+  const eM = ew(TLM);
+  const g = T => eM - U*ew(T) - G*(TLM-T);
+  let lo=TLM-120, hi=TLM;
+  if (g(lo)>0) return {TLM, TLC:lo};
+  for(let i=0;i<60;i++){ const m=(lo+hi)/2; if (g(m)>0) hi=m; else lo=m; }
+  return {TLM, TLC:(lo+hi)/2};
+}
+function contrailState(atm, z, fuel, eta){
+  const T=atm.Tz(z), p=atm.pz(z), RHi=atm.RHi(z);
+  const U = Math.min(1, RHi*ei(T)/ew(T));
+  const G = saG(p, fuel.EI, fuel.Q, eta);
+  const {TLM, TLC} = saTLC(G, U);
+  const forms = T < TLC;
+  const persist = forms && RHi >= 1.0;
+  return {T, p, RHi, U, G, TLM, TLC, forms, persist, margin: TLC - T};
+}
+function contrailProfile(atm, fuel, eta, zmax=16000, step=100){
+  const rows=[];
+  for(let z=0; z<=zmax; z+=step) rows.push(Object.assign({z}, contrailState(atm,z,fuel,eta)));
+  return rows;
+}
+function avoidance(rows, z0){
+  // 最寄りの「できない」高度と「残らない」高度
+  let bestNo=null, bestNP=null;
+  for(const r of rows){
+    const d=Math.abs(r.z-z0);
+    if(!r.forms && (bestNo===null || d<Math.abs(bestNo-z0))) bestNo=r.z;
+    if(!r.persist && (bestNP===null || d<Math.abs(bestNP-z0))) bestNP=r.z;
+  }
+  const bands=[]; let cur=null;
+  for(const r of rows){
+    if(r.forms){ if(!cur) cur={lo:r.z,hi:r.z,persist:false}; cur.hi=r.z; if(r.persist) cur.persist=true; }
+    else if(cur){ bands.push(cur); cur=null; }
+  }
+  if(cur) bands.push(cur);
+  const pb=[]; cur=null;
+  for(const r of rows){
+    if(r.persist){ if(!cur) cur={lo:r.z,hi:r.z}; cur.hi=r.z; }
+    else if(cur){ pb.push(cur); cur=null; }
+  }
+  if(cur) pb.push(cur);
+  return {bestNo, bestNP, bands, persistBands:pb};
+}
+
+// --- 飛行機雲の時間発展
+// ac: {v, mf, b, fuel, eta}, env: {T,p,RHi, issrD(m)}, opt: {K, shear, surv}
+function dilution(t){ return 7000*Math.pow(Math.max(t,0.006),0.8); }
+function contrailLife(ac, st){
+  // 持続しない場合の寿命（希釈則で過剰水分が飽和不足を埋めなくなるまで）
+  if(!st.forms) return 0;
+  if(st.persist) return Infinity;
+  const T=st.T, p=st.p, ea = st.RHi*ei(T);
+  const f = t => { const N=dilution(t); const de = ac.fuel.EI/N*p/C.eps; const dT = ac.fuel.Q*(1-ac.eta)/(C.cp*N);
+    return ea + de - ei(T+dT); };
+  if (f(0.3) <= 0) return 0.3;
+  let lo=0.3, hi=1e4;
+  if (f(hi)>0) return hi;
+  for(let i=0;i<60;i++){ const m=Math.sqrt(lo*hi); if(f(m)>0) lo=m; else hi=m; }
+  // 氷粒の昇華の遅れ（拡散成長則, r~1.5um）
+  const D = 2.11e-5*Math.pow(T/273.15,1.94)*(101325/p);
+  const Gk = D*ei(T)/(C.Rv*T)/C.rhoIce;
+  const tsub = Math.min(60, (1.5e-6)**2/(2*Gk*Math.max(0.02,1-st.RHi)));
+  return lo + tsub;
+}
+function contrailAt(ac, st, t, opt){
+  // 戻り値: {W[m], D[m], M[kg/m], N[1/m], r[m], tau}
+  const K = opt.K!=null?opt.K:15, s = opt.shear!=null?opt.shear:0.003;
+  const W0 = 1.5*ac.b, D0 = Math.max(30, 4*ac.b);
+  const Dmax = Math.max(D0, opt.issrD||600);
+  const D = Math.min(Dmax, D0 + 0.03*t);
+  const W = Math.sqrt(W0*W0 + 8*K*t) + s*D*t;
+  const Mex = ac.fuel.EI*ac.mf/ac.v;
+  const surv = st.persist ? 0.7 : 0.5;
+  const N = (ac.fuel.EIice||1e15)*ac.mf/ac.v*surv*Math.exp(-t/7200);
+  let M;
+  if(st.persist){
+    const rho = st.p/(C.Rd*st.T);
+    const qex = C.eps*(st.RHi-1)*ei(st.T)/st.p;
+    M = Mex + rho*qex*Math.PI/4*W*D*(1-Math.exp(-t/300));
+  } else {
+    const life = opt.life||contrailLife(ac,st);
+    M = t<life ? Mex*Math.max(0.02, 1 - t/life) : 0;
+  }
+  if(M<=0) return {W,D,M:0,N,r:0,tau:0};
+  let r = Math.cbrt(3*M/(4*Math.PI*C.rhoIce*N));
+  r = Math.min(r, 60e-6);
+  let tau = 2*Math.PI*r*r*N/W;
+  // 大粒子の落下で数が減る効果（r>30um）
+  if (r>30e-6) tau *= 30e-6/r;
+  return {W,D,M,N,r,tau};
+}
+
+// --- 光の伝搬（可視, 曲率込みのスラント経路）
+function betaExt(z, V){ // [1/km]
+  const aer = Math.max(0, 3.912/V - 0.0116);
+  return aer*Math.exp(-Math.max(0,z)/1200) + 0.0116*Math.exp(-Math.max(0,z)/8000);
+}
+function pathT(h1, h2, x, V){ // x:地表距離[m] -> {T, blocked, L}
+  const Rk = C.Re*C.kRef;
+  const L = Math.sqrt(x*x + (h2-h1)*(h2-h1));
+  let tau=0, n=60, blocked=false;
+  for(let i=0;i<n;i++){
+    const f=(i+0.5)/n;
+    const z = h1 + (h2-h1)*f - f*(1-f)*x*x/(2*Rk);
+    if (z < -0.5) blocked=true;
+    tau += betaExt(z, V)*(L/1000)/n;
+  }
+  return {T:Math.exp(-tau), blocked, L};
+}
+function horizonX(h1, h2){ const Rk=C.Re*C.kRef; return Math.sqrt(2*Rk*Math.max(0,h1)) + Math.sqrt(2*Rk*Math.max(0,h2)); }
+
+// --- 目の閾値（Blackwell 系の近似）
+const EYE = {Linf:3000, Ct0:0.006, acDisc:3/60*Math.PI/180, acLine:1/60*Math.PI/180};
+function ctInf(L){ return EYE.Ct0*(1+Math.sqrt(0.15/L)); }
+function ctDisc(alpha, L){ const ac = EYE.acDisc*(1+Math.pow(0.1/L,0.25)); return ctInf(L)*Math.pow(1+ac/alpha,2); }
+function ctLine(alpha, L){ return ctInf(L)*(1+EYE.acLine/alpha); }
+
+// センサー（観測手段）
+const OPTICS = {
+  eye:  {name:'肉眼', kind:'eye', M:1},
+  bino: {name:'双眼鏡（7倍）', kind:'eye', M:7},
+  cam:  {name:'EOカメラ（望遠, 20µrad）', kind:'cam', ifov:20e-6, sig:0.004, nmax:200},
+  wide: {name:'監視カメラ（広角, 300µrad）', kind:'cam', ifov:300e-6, sig:0.006, nmax:100},
+};
+// 線状目標（尾）の検知SNR: C0 は固有コントラスト, Wm 幅[m], R 斜距離[m], Lm 見かけ長[m]
+function snrLine(Capp, Wm, R, Lm, sens, F, Lum){
+  const a = Wm/R;
+  if (sens.kind==='eye'){ const ct=ctLine(a*sens.M, Lum)*F; return Math.abs(Capp)/ct; }
+  const fill = Math.min(1, a/sens.ifov);
+  const n = Math.max(1, Math.min(sens.nmax, Lm/R/sens.ifov));
+  return Math.abs(Capp)*fill*Math.sqrt(n)/sens.sig/5;
+}
+function snrBlob(Capp, Am, R, sens, F, Lum){
+  const a = Math.sqrt(4*Am/Math.PI)/R;
+  if (sens.kind==='eye'){ const ct=ctDisc(a*sens.M, Lum)*F; return Math.abs(Capp)/ct; }
+  const fill = Math.min(1, (a/sens.ifov)**2);
+  const n = Math.max(1, (a/sens.ifov)**2);
+  return Math.abs(Capp)*fill*Math.sqrt(Math.min(n,400))/sens.sig/5;
+}
+// 一般: 地表距離 x を増やして最遠の検知距離
+function maxRange(fnSnr, xmax){
+  const xs=[]; for(let i=0;i<=160;i++) xs.push(100*Math.pow(xmax/100, i/160));
+  let last=-1;
+  for(let i=0;i<xs.length;i++){ if(fnSnr(xs[i])>=1) last=i; }
+  if(last<0) return 0;
+  if(last===xs.length-1) return xmax;
+  let lo=xs[last], hi=xs[last+1];
+  for(let k=0;k<30;k++){ const m=(lo+hi)/2; if(fnSnr(m)>=1) lo=m; else hi=m; }
+  return lo;
+}
+
+// 太陽との位置関係 → 氷雲の明るさ係数
+const SUNGEO = {
+  back:{name:'太陽を背にして見る', k:0.8},
+  side:{name:'太陽と横向き', k:1.5},
+  fwd: {name:'太陽に近い方向（前方散乱）', k:4.0},
+  dusk:{name:'夕方・低い太陽（空が暗い）', k:3.0},
+};
+
+// --- 飛行機雲の観測（目・カメラ）
+function contrailAges(life){
+  const tmax = isFinite(life) ? life : 4*3600;
+  const a=[]; for(let i=0;i<=60;i++) a.push(Math.max(0.5, tmax*Math.pow(i/60,2)));
+  return a;
+}
+function contrailDetect(ac, st, obs, opt){
+  // obs: {h, V, sens, F, sunK, Lum}
+  const life = contrailLife(ac, st);
+  const ages = contrailAges(life).filter(t=>t<life || !isFinite(life));
+  const segs = ages.map(t=>contrailAt(ac, st, t, Object.assign({}, opt, {life})));
+  const z = opt.z;
+  const xmax = horizonX(obs.h, z);
+  const snr = x => {
+    const pt = pathT(obs.h, z, x, obs.V); if(pt.blocked) return 0;
+    let best=0;
+    for(let i=0;i<segs.length;i++){
+      const s=segs[i]; if(s.tau<=0) continue;
+      const C0 = obs.sunK*(1-Math.exp(-s.tau));
+      const Lm = Math.max(s.W*5, Math.min(ac.v*ages[i]+1, 50000));
+      const v = snrLine(C0*pt.T, s.W, pt.L, Lm, obs.sens, obs.F, obs.Lum);
+      if(v>best) best=v;
+    }
+    return best;
+  };
+  const xr = st.forms ? maxRange(snr, xmax) : 0;
+  // 真下近くの観測者から見える長さ（年齢の上限）
+  const zen = pathT(obs.h, z, 1, obs.V);
+  let tvis=0;
+  for(let i=0;i<segs.length;i++){
+    const s=segs[i]; if(s.tau<=0) continue;
+    const C0=obs.sunK*(1-Math.exp(-s.tau));
+    if (snrLine(C0*zen.T, s.W, zen.L, 50000, obs.sens, obs.F, obs.Lum)>=1) tvis=ages[i];
+  }
+  return {range:xr, life, tvis, lenVis: tvis*ac.v, xmax};
+}
+function aircraftDetect(ac, obs, z){
+  const xmax = horizonX(obs.h, z);
+  const snr = x => { const pt=pathT(obs.h,z,x,obs.V); if(pt.blocked) return 0;
+    return snrBlob(ac.C0*pt.T, ac.A, pt.L, obs.sens, obs.F, obs.Lum); };
+  return maxRange(snr, xmax);
+}
+
+// --- 衛星
+const SATS = {
+  geo:   {name:'静止気象衛星（赤外 2 km）', mode:'ir', gsd:2000, nedt:0.1},
+  modis: {name:'極軌道 MODIS級（赤外 1 km）', mode:'ir', gsd:1000, nedt:0.05},
+  viirs: {name:'極軌道 VIIRS級（赤外 375 m）', mode:'ir', gsd:375, nedt:0.4},
+  geov:  {name:'静止気象衛星（可視 0.5 km）', mode:'vis', gsd:500, nedr:0.002},
+  s2:    {name:'地球観測（可視 10 m, Sentinel-2級）', mode:'vis', gsd:10, nedr:0.002},
+  hr:    {name:'商用高分解能（可視 0.5 m）', mode:'vis', gsd:0.5, nedr:0.004},
+};
+const BGS = {
+  ocean:{name:'海面', R:0.05, sR:0.003, sT:0.6, dz:0},
+  land: {name:'陸地', R:0.15, sR:0.015, sT:1.5, dz:0},
+  cloud:{name:'下層雲の上', R:0.6, sR:0.03, sT:1.0, dz:2000},
+};
+function satSignal(sat, bg, s, Tc, atm, day){
+  if (s.tau<=0) return 0;
+  const f = Math.min(1, s.W/sat.gsd);
+  if (sat.mode==='vis'){
+    if(!day) return 0;
+    const S = 0.10*(1-Math.exp(-s.tau))*(1-bg.R);
+    return f*S/Math.sqrt(sat.nedr**2 + bg.sR**2);
+  }
+  const Tb = atm.Tz(bg.dz);
+  const S = Math.max(0, Tb - Tc)*(1-Math.exp(-s.tau/2));
+  return f*S/Math.sqrt(sat.nedt**2 + bg.sT**2);
+}
+const SAT_THR = 1.5;
+function satDetect(ac, st, sat, bg, atm, day, opt){
+  if(!st.forms) return {ok:false, tFirst:null, tLast:null, best:0};
+  const life = contrailLife(ac, st);
+  const ages = contrailAges(life).filter(t=>t<life || !isFinite(life));
+  let tFirst=null, tLast=null, best=0;
+  for(const t of ages){
+    const s = contrailAt(ac, st, t, Object.assign({}, opt, {life}));
+    const v = satSignal(sat, bg, s, st.T, atm, day)/SAT_THR;
+    if (v>best) best=v;
+    if (v>=1){ if(tFirst===null) tFirst=t; tLast=t; }
+  }
+  return {ok:tFirst!==null, tFirst, tLast, best};
+}
+
+// --- 航空機プリセット
+const AIRCRAFT = {
+  airliner:{name:'旅客機（単通路, A320級）', v:230, mf:0.70, b:34, eta:0.33, z:11000, A:180, C0:0.35, fuel:'jet'},
+  wide:    {name:'大型旅客機（B777級）', v:250, mf:2.0, b:64, eta:0.36, z:11500, A:550, C0:0.35, fuel:'jet'},
+  bizjet:  {name:'ビジネスジェット', v:240, mf:0.25, b:20, eta:0.30, z:12500, A:60, C0:0.35, fuel:'jet'},
+  fighter: {name:'戦闘機（巡航）', v:250, mf:0.80, b:11, eta:0.25, z:10000, A:45, C0:0.4, fuel:'jet'},
+  bomber:  {name:'大型爆撃機・輸送機', v:240, mf:2.5, b:52, eta:0.30, z:11000, A:400, C0:0.4, fuel:'jet'},
+  hale:    {name:'高高度無人機・偵察機', v:175, mf:0.10, b:40, eta:0.30, z:18000, A:40, C0:0.35, fuel:'jet'},
+  prop:    {name:'ターボプロップ機', v:140, mf:0.20, b:27, eta:0.30, z:7500, A:80, C0:0.35, fuel:'jet'},
+  h2:      {name:'水素燃焼の旅客機（将来）', v:230, mf:0.25, b:36, eta:0.40, z:11000, A:190, C0:0.35, fuel:'h2'},
+};
+
+// ===== 艦船の煙・水蒸気 =====
+const SHIPS = {
+  ddg:   {name:'駆逐艦（ガスタービン）', P:20, etaE:0.33, fexh:0.62, EI:1.25, Q:42.8e6, EF:0.05, MEC:6, Hs:30, Ds:3.0, Hm:40, Lh:150, spd:20, mode:'GT'},
+  ffg:   {name:'フリゲート（ディーゼル, 軽油）', P:12, etaE:0.44, fexh:0.30, EI:1.25, Q:42.8e6, EF:0.2, MEC:6, Hs:22, Ds:1.6, Hm:32, Lh:120, spd:18, mode:'MGO'},
+  cargo: {name:'大型商船（低速ディーゼル, 重油）', P:30, etaE:0.50, fexh:0.25, EI:1.15, Q:40.5e6, EF:1.4, MEC:3.5, Hs:45, Ds:2.5, Hm:50, Lh:300, spd:18, mode:'HFO'},
+  fish:  {name:'漁船・小型船（高速ディーゼル）', P:0.8, etaE:0.40, fexh:0.32, EI:1.25, Q:42.8e6, EF:0.6, MEC:6, Hs:8, Ds:0.4, Hm:10, Lh:30, spd:10, mode:'MGO'},
+  steam: {name:'蒸気タービン艦（重油ボイラ）', P:40, etaE:0.28, fexh:0.12, EI:1.15, Q:40.5e6, EF:0.8, MEC:5, Hs:30, Ds:3.5, Hm:35, Lh:170, spd:20, mode:'HFO'},
+  coal:  {name:'第二次大戦期の石炭焚き船', P:15, etaE:0.18, fexh:0.15, EI:0.55, Q:29e6, EF:6.0, MEC:6, Hs:28, Ds:3.0, Hm:35, Lh:130, spd:14, mode:'coal'},
+};
+const LOADS = {
+  steady:{name:'定常運転', m:1},
+  low:   {name:'低負荷・ゆっくり', m:2.5},
+  accel: {name:'加速・始動時', m:6},
+  soot:  {name:'スートブロー・不完全燃焼', m:12},
+};
+const STAB = { // Briggs open-country
+  A:{sy:[0.22,1e-4,-0.5], sz:[0.20,0,1], s:0},
+  B:{sy:[0.16,1e-4,-0.5], sz:[0.12,0,1], s:0},
+  C:{sy:[0.11,1e-4,-0.5], sz:[0.08,2e-4,-0.5], s:0},
+  D:{sy:[0.08,1e-4,-0.5], sz:[0.06,1.5e-3,-0.5], s:0},
+  E:{sy:[0.06,1e-4,-0.5], sz:[0.03,3e-4,-1], s:0.02},
+  F:{sy:[0.04,1e-4,-0.5], sz:[0.016,3e-4,-1], s:0.035},
+};
+function sigY(x, cls){ const c=STAB[cls].sy; return c[0]*x*Math.pow(1+c[1]*x,c[2]); }
+function sigZ(x, cls){ const c=STAB[cls].sz; return c[0]*x*Math.pow(1+c[1]*x,c[2]); }
+function briggsRise(F, u, x, cls, Ta){
+  const u1=Math.max(1,u);
+  let dh = 1.6*Math.cbrt(F)*Math.pow(x,2/3)/u1;
+  const xs = F>=55 ? 34*Math.pow(F,0.4) : 14*Math.pow(F,0.625);
+  const dhN = 1.6*Math.cbrt(F)*Math.pow(3.5*xs,2/3)/u1;
+  let cap = dhN;
+  const ds = STAB[cls].s;
+  if (ds>0){ const s=C.g/Ta*ds; cap=Math.min(cap, 2.6*Math.cbrt(F/(u1*s))); }
+  return Math.min(dh, cap);
+}
+function relWind(wind, spd, dirDeg){ // dirDeg: 船首に対する風の来る向き(0=向かい風)
+  const th=dirDeg*Math.PI/180;
+  const wx = -wind*Math.cos(th) - spd, wy = wind*Math.sin(th);
+  return Math.hypot(wx,wy);
+}
+function shipPlume(sh, env){
+  // env: {load, wind, dir, stab, Ta(°C), RH(%), V, hObs, sunK, sens, F, Lum}
+  const kn=0.5144;
+  const u = Math.max(1, relWind(env.wind*kn, sh.spd*kn, env.dir));
+  const Ta = env.Ta+273.15;
+  const Pw = sh.P*1e6;
+  const mfuel = Pw/(sh.etaE*sh.Q);            // kg/s
+  const QH = mfuel*sh.Q*sh.fexh;              // 排気熱 W
+  const F = C.g*QH/(Math.PI*C.cp*1.2*Ta);     // 浮力フラックス m^4/s^3
+  const mult = LOADS[env.load].m;
+  const Qpm = sh.P*1000*sh.EF*mult/3600;      // g/s
+  const cls = env.stab;
+  const sz0 = sh.Ds/2;
+  const geom = x => { const dh = briggsRise(F,u,x,cls,Ta); const sb=dh/3.5;
+    const sz = Math.sqrt(sigZ(x,cls)**2 + sb*sb + sz0*sz0);
+    const sy = Math.sqrt(sigY(x,cls)**2 + sb*sb + sz0*sz0);
+    return {H: sh.Hs + dh, sz, sy, dh}; };
+  const tauSmoke = x => { const g=geom(x); return sh.MEC*Qpm/(Math.sqrt(2*Math.PI)*g.sz*u); };
+  // 煙突出口の不透明度（Ringelmann 相当）
+  const vExit = 20, Aexit = Math.PI*sz0*sz0;
+  const tauExit = sh.MEC*Qpm/(vExit*Aexit)*sh.Ds;
+  const opacity = 1-Math.exp(-tauExit);
+  // 水蒸気の白い煙（Schmidt-Appleman を地上の排気に適用）
+  const p=101325;
+  const G = sh.EI*C.cp*p/(C.eps*sh.Q*sh.fexh);
+  const U = Math.min(1, env.RH/100);
+  const {TLM, TLC} = saTLC(G, U);
+  const steamForms = Ta < TLC;
+  let steam = {forms:steamForms, TLC, TLM, G, xEnd:0, tau:()=>0};
+  if (steamForms){
+    const ea = U*ew(Ta);
+    const fT = T => ea + G*(T-Ta) - ew(T);   // >0 で過飽和（液滴あり）
+    // 希釈がすすみ混合線が飽和曲線を下回る温度 Tend (Ta < Tend < TLM)
+    let lo=Ta+1e-4, hi=TLM;
+    if (fT(lo)>0) lo=Ta; // 周囲がほぼ飽和
+    else { for(let i=0;i<60;i++){ const m=(lo+hi)/2; if(fT(m)>0) hi=m; else lo=m; } }
+    const Tend = Math.max(lo, Ta+0.02);
+    const Nend = sh.Q*sh.fexh/(C.cp*(Tend-Ta));          // kg空気/kg燃料
+    const rho=1.25;
+    const Nx = x => { const g=geom(x); return rho*u*2*Math.PI*g.sy*g.sz/mfuel; };
+    let xlo=1, xhi=50000;
+    if (Nx(xhi)<Nend) xhi=50000; else { for(let i=0;i<60;i++){ const m=Math.sqrt(xlo*xhi); if(Nx(m)<Nend) xlo=m; else xhi=m; } }
+    const xEnd = Math.min(50000, xlo);
+    const mecW = 3*2/(4*C.rhoW*6e-6)/1000; // m^2/g, r=6um
+    const tau = x => { if (x>xEnd) return 0; const N=Nx(x); const dT=sh.Q*sh.fexh/(C.cp*N);
+      const exc = fT(Ta+dT); if (exc<=0) return 0; const ql=C.eps*exc/p; const Ql = mfuel*N*ql*1000; // g/s
+      const g=geom(x); return mecW*Ql/(Math.sqrt(2*Math.PI)*g.sz*u); };
+    steam = {forms:true, TLC, TLM, G, xEnd, tau, Nend};
+  }
+  return {u, mfuel, QH, F, Qpm, geom, tauSmoke, opacity, steam, cls};
+}
+function plumeDetect(pl, sh, env, kind){
+  // kind 'smoke' | 'steam'
+  const Rk=C.Re*C.kRef, hO=env.hObs;
+  const dO = Math.sqrt(2*Rk*hO);
+  const tauF = kind==='smoke' ? pl.tauSmoke : pl.steam.tau;
+  const C0f = kind==='smoke' ? (t=>0.85*(1-Math.exp(-t))) : (t=>env.sunK*0.8*(1-Math.exp(-t)));
+  const xs=[]; for(let i=0;i<=40;i++) xs.push(20*Math.pow(2500, i/40)); // 20 m..50 km
+  const tauMin = env.F*ctInf(env.Lum)/ (kind==='smoke'?0.85:env.sunK*0.8);
+  const pts = xs.map(x=>({x, g:pl.geom(x), tau:tauF(x)})).filter(p=>p.tau>=tauMin*0.3);
+  if (!pts.length) return {range:0, top:0, lenVis:0};
+  let top=0; for(const p of pts) top=Math.max(top, p.g.H+p.g.sz);
+  const snr = R => {
+    const hid = R>dO ? (R-dO)**2/(2*Rk) : 0;
+    const pt = pathT(hO, Math.max(sh.Hs, top*0.7), R, env.V);
+    let best=0;
+    for(const p of pts){
+      const zt=p.g.H+p.g.sz, zb=Math.max(hid, p.g.H-p.g.sz);
+      const dz = zt-zb; if (dz<=0) continue;
+      const ell = Math.max(2*p.g.sz, p.x*0.8);
+      const A = dz*Math.min(ell, 20000);
+      const C0 = C0f(p.tau);
+      const v = snrBlob(C0*pt.T, A, R, env.sens, env.F, env.Lum);
+      if(v>best) best=v;
+    }
+    return best;
+  };
+  const xmax = dO + Math.sqrt(2*Rk*top);
+  const range = maxRange(snr, xmax);
+  // 近くで見たときに「見える」煙の長さ
+  let lenVis=0, topVis=0; for(const p of pts){ if (p.tau>=tauMin*1.2){ lenVis=p.x; topVis=Math.max(topVis, p.g.H+p.g.sz); } }
+  return {range, top:topVis||Math.min(top, sh.Hs+50), lenVis};
+}
+function hullDetect(sh, env){
+  const Rk=C.Re*C.kRef, dO=Math.sqrt(2*Rk*env.hObs);
+  const snr = R => {
+    const hid = R>dO ? (R-dO)**2/(2*Rk) : 0;
+    const Hv = sh.Hm - hid; if (Hv<=0) return 0;
+    const A = 0.35*sh.Lh*sh.Hm*Math.pow(Hv/sh.Hm,1.5);
+    const pt = pathT(env.hObs, sh.Hm/2, R, env.V);
+    return snrBlob(0.4*pt.T, A, R, env.sens, env.F, env.Lum);
+  };
+  return maxRange(snr, dO+Math.sqrt(2*Rk*sh.Hm));
+}
+
+// ===== 航空機・ミサイルの排気煙（煙の尾） =====
+const TRAILS = {
+  oldjet: {name:'旧式ターボジェット戦闘機（J79級）', v:250, mf:2.5, EIs:3.0, MEC:8, W0:3, z:1000, A:45, C0:0.4, K:1.0, white:false},
+  modjet: {name:'現代の戦闘機（ターボファン）', v:250, mf:1.6, EIs:0.04, MEC:8, W0:2, z:1000, A:45, C0:0.4, K:1.0, white:false},
+  tprop:  {name:'ターボプロップ輸送機', v:140, mf:0.35, EIs:0.15, MEC:8, W0:2, z:1000, A:120, C0:0.4, K:1.0, white:false},
+  heli:   {name:'ヘリコプター', v:60, mf:0.15, EIs:0.10, MEC:8, W0:3, z:300, A:40, C0:0.4, K:1.5, white:false},
+  srm:    {name:'固体ロケット（アルミ入り, 有煙）', v:600, mf:8, EIs:330, MEC:0.8, W0:1, z:2000, A:2, C0:0.5, K:0.5, white:true, tb:8},
+  rsp:    {name:'固体ロケット（低煙）', v:600, mf:8, EIs:15, MEC:2.5, W0:1, z:2000, A:2, C0:0.5, K:0.5, white:true, tb:8},
+  msp:    {name:'固体ロケット（最小煙）', v:600, mf:8, EIs:1.0, MEC:3, W0:1, z:2000, A:2, C0:0.5, K:0.5, white:true, tb:8},
+  turbo:  {name:'巡航ミサイル（小型ターボファン）', v:240, mf:0.08, EIs:0.1, MEC:8, W0:0.5, z:50, A:1.5, C0:0.4, K:0.5, white:false},
+};
+function trailAt(tr, t){
+  const W = Math.sqrt(tr.W0*tr.W0 + 8*tr.K*t);
+  const lam = tr.EIs*tr.mf/tr.v; // g/m
+  const tau = tr.MEC*lam/W;
+  return {W, tau, lam};
+}
+function trailDetect(tr, obs, sunK){
+  const ages=[]; for(let i=0;i<=60;i++) ages.push(0.2*Math.pow(3000/0.2, i/60)); // 0.2s..50min
+  const segs = ages.map(t=>trailAt(tr,t));
+  const C0f = tau => (tr.white ? sunK*0.8 : 0.85)*(1-Math.exp(-tau));
+  const z=tr.z;
+  const xmax = horizonX(obs.h, z);
+  const snr = x => { const pt=pathT(obs.h, z, x, obs.V); if(pt.blocked) return 0;
+    let best=0; for(let i=0;i<segs.length;i++){ const s=segs[i];
+      const v=snrLine(C0f(s.tau)*pt.T, s.W, pt.L, Math.min(tr.v*Math.min(ages[i], tr.tb||1e9)+10, 30000), obs.sens, obs.F, obs.Lum); if(v>best) best=v; } return best; };
+  const range = maxRange(snr, xmax);
+  // 近距離(1 km)で見える尾の長さ
+  const near = pathT(obs.h, z, 1000, obs.V);
+  let tvis=0; for(let i=0;i<segs.length;i++){ const s=segs[i];
+    if (snrLine(C0f(s.tau)*near.T, s.W, near.L, 30000, obs.sens, obs.F, obs.Lum)>=1) tvis=ages[i]; }
+  const body = (()=>{ const sn = x=>{ const pt=pathT(obs.h,z,x,obs.V); if(pt.blocked) return 0; return snrBlob(tr.C0*pt.T, tr.A, pt.L, obs.sens, obs.F, obs.Lum); }; return maxRange(sn, xmax); })();
+  return {range, tvis, lenVis:Math.min(tvis, tr.tb||1e9)*tr.v, body, segs, ages};
+}
+
+
+// ===== UI =====
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmtKm = m => m<=0 ? '見えない' : (m<1000 ? Math.round(m)+' m' : (m/1000<10 ? (m/1000).toFixed(1) : Math.round(m/1000))+' km');
+const fmtT = s => !isFinite(s) ? '数時間以上' : (s<60 ? s.toFixed(s<10?1:0)+' 秒' : (s<3600 ? (s/60).toFixed(s<600?1:0)+' 分' : (s/3600).toFixed(1)+' 時間'));
+const degC = K => (K-273.15).toFixed(1)+' ℃';
+function fill(sel, obj, val){ const s=$(sel); s.innerHTML=Object.entries(obj).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join(''); if(val) s.value=val; }
+function num(id){ return parseFloat($(id).value); }
+
+// tabs
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.id===b.dataset.tab));
+  render();
+});
+
+// ---- canvas helpers
+function setupCanvas(cv){
+  const dpr=window.devicePixelRatio||1, w=cv.clientWidth||600, h=parseInt(cv.getAttribute('height'));
+  cv.width=w*dpr; cv.height=h*dpr; cv.style.height=h+'px';
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); return {ctx,w,h};
+}
+function niceTicks(a,b,n=6){ const span=b-a, st=Math.pow(10,Math.floor(Math.log10(span/n))); const m=[1,2,2.5,5,10].find(m=>span/(st*m)<=n)*st;
+  const t=[]; for(let v=Math.ceil(a/m)*m; v<=b+1e-9; v+=m) t.push(+v.toFixed(10)); return t; }
+function logTicks(a,b){ const t=[]; for(let e=Math.floor(Math.log10(a)); e<=Math.ceil(Math.log10(b)); e++){ const v=Math.pow(10,e); if(v>=a*0.999&&v<=b*1.001) t.push(v);} return t; }
+function plot(cv, o){
+  const {ctx,w,h}=setupCanvas(cv);
+  const m={l:58,r:o.yr2?58:16,t:o.xr2?30:12,b:40};
+  const X0=m.l, X1=w-m.r, Y0=h-m.b, Y1=m.t;
+  const sx = o.logx ? (v=>X0+(Math.log(v)-Math.log(o.xr[0]))/(Math.log(o.xr[1])-Math.log(o.xr[0]))*(X1-X0)) : (v=>X0+(v-o.xr[0])/(o.xr[1]-o.xr[0])*(X1-X0));
+  const mkY = (r,log) => log ? (v=>Y0-(Math.log(Math.max(v,r[0]*1e-3))-Math.log(r[0]))/(Math.log(r[1])-Math.log(r[0]))*(Y0-Y1)) : (v=>Y0-(v-r[0])/(r[1]-r[0])*(Y0-Y1));
+  const sy = mkY(o.yr,o.logy), sy2 = o.yr2?mkY(o.yr2,o.logy2):null;
+  const sx2 = o.xr2 ? (v=>X0+(v-o.xr2[0])/(o.xr2[1]-o.xr2[0])*(X1-X0)) : null;
+  ctx.font='12px sans-serif'; ctx.fillStyle=css('--text-secondary'); ctx.strokeStyle=css('--grid'); ctx.lineWidth=1;
+  // bands
+  (o.bands||[]).forEach(b=>{ ctx.fillStyle=b.color; ctx.fillRect(X0, sy(b.y1), X1-X0, sy(b.y0)-sy(b.y1)); });
+  const xt = o.xticks || (o.logx?logTicks(...o.xr):niceTicks(...o.xr)), yt=o.logy?logTicks(...o.yr):niceTicks(...o.yr);
+  ctx.fillStyle=css('--text-secondary');
+  xt.forEach(v=>{ const x=sx(v); ctx.strokeStyle=css('--grid'); ctx.beginPath(); ctx.moveTo(x,Y0); ctx.lineTo(x,Y1); ctx.stroke(); ctx.textAlign='center'; ctx.fillText(o.xfmt?o.xfmt(v):v, x, Y0+15); });
+  yt.forEach(v=>{ const y=sy(v); ctx.strokeStyle=css('--grid'); ctx.beginPath(); ctx.moveTo(X0,y); ctx.lineTo(X1,y); ctx.stroke(); ctx.textAlign='right'; ctx.fillText(o.yfmt?o.yfmt(v):v, X0-5, y+4); });
+  if (sy2){ (o.logy2?logTicks(...o.yr2):niceTicks(...o.yr2)).forEach(v=>{ ctx.textAlign='left'; ctx.fillText(v>=1000?(v/1000)+'k':v, X1+5, sy2(v)+4); }); }
+  if (sx2){ niceTicks(...o.xr2,5).forEach(v=>{ ctx.textAlign='center'; ctx.fillText(v+'%', sx2(v), Y1-6); }); }
+  ctx.strokeStyle=css('--border'); ctx.strokeRect(X0,Y1,X1-X0,Y0-Y1);
+  ctx.fillStyle=css('--text-secondary'); ctx.textAlign='center'; ctx.fillText(o.xlab||'', (X0+X1)/2, h-6);
+  ctx.save(); ctx.translate(13,(Y0+Y1)/2); ctx.rotate(-Math.PI/2); ctx.fillText(o.ylab||'',0,0); ctx.restore();
+  if (o.ylab2){ ctx.save(); ctx.translate(w-10,(Y0+Y1)/2); ctx.rotate(Math.PI/2); ctx.fillText(o.ylab2,0,0); ctx.restore(); }
+  ctx.save(); ctx.beginPath(); ctx.rect(X0,Y1,X1-X0,Y0-Y1); ctx.clip();
+  (o.series||[]).forEach(s=>{
+    const fx = s.x2 ? sx2 : sx, fy = s.y2 ? sy2 : sy;
+    ctx.strokeStyle=s.color; ctx.lineWidth=s.width||2; ctx.setLineDash(s.dash||[]);
+    ctx.beginPath(); let st=false;
+    s.pts.forEach(p=>{ if(p==null||!isFinite(p[0])||!isFinite(p[1])){st=false;return;} const x=fx(p[0]), y=fy(p[1]); if(!st){ctx.moveTo(x,y);st=true;} else ctx.lineTo(x,y); });
+    ctx.stroke(); ctx.setLineDash([]);
+  });
+  (o.hlines||[]).forEach(l=>{ ctx.strokeStyle=l.color; ctx.lineWidth=l.width||1.5; ctx.setLineDash(l.dash||[]); ctx.beginPath(); ctx.moveTo(X0,sy(l.y)); ctx.lineTo(X1,sy(l.y)); ctx.stroke(); ctx.setLineDash([]);
+    if(l.label){ ctx.fillStyle=l.color; ctx.textAlign='right'; ctx.fillText(l.label, X1-4, sy(l.y)-4);} });
+  (o.vlines||[]).forEach(l=>{ ctx.strokeStyle=l.color; ctx.lineWidth=l.width||1.5; ctx.setLineDash(l.dash||[]); ctx.beginPath(); ctx.moveTo(sx(l.x),Y0); ctx.lineTo(sx(l.x),Y1); ctx.stroke(); ctx.setLineDash([]);
+    if(l.label){ ctx.fillStyle=l.color; ctx.textAlign='left'; ctx.fillText(l.label, sx(l.x)+4, Y1+14);} });
+  if (o.draw) o.draw(ctx, sx, sy, {X0,X1,Y0,Y1});
+  ctx.restore();
+}
+function bars(cv, items, xlab){
+  const {ctx,w,h}=setupCanvas(cv);
+  const m={l:230,r:70,t:8,b:30}; const X0=m.l, X1=w-m.r;
+  const vmax = Math.max(1, ...items.map(i=>i.v))*1.08;
+  const xt=niceTicks(0, vmax/1000, 6);
+  ctx.font='12px sans-serif';
+  const bh=(h-m.t-m.b)/items.length;
+  xt.forEach(v=>{ const x=X0+v*1000/vmax*(X1-X0); ctx.strokeStyle=css('--grid'); ctx.beginPath(); ctx.moveTo(x,m.t); ctx.lineTo(x,h-m.b); ctx.stroke(); ctx.fillStyle=css('--text-secondary'); ctx.textAlign='center'; ctx.fillText(v, x, h-m.b+14); });
+  ctx.fillText(xlab||'距離 [km]', (X0+X1)/2, h-4);
+  items.forEach((it,i)=>{ const y=m.t+i*bh+bh*0.15, hh=bh*0.7;
+    ctx.fillStyle=it.color; ctx.globalAlpha=it.alpha||1; ctx.fillRect(X0, y, Math.max(1,it.v/vmax*(X1-X0)), hh); ctx.globalAlpha=1;
+    ctx.fillStyle=css('--text-primary'); ctx.textAlign='right'; ctx.fillText(it.label, X0-6, y+hh/2+4);
+    ctx.textAlign='left'; ctx.fillText(fmtKm(it.v), X0+Math.max(1,it.v/vmax*(X1-X0))+5, y+hh/2+4); });
+}
+function tile(lab,val,sub,main,color){ return `<div class="tile${main?' main':''}"><div class="lab">${lab}</div><div class="val"${color?` style="color:${color}"`:''}>${val}</div><div class="sub">${sub||''}</div></div>`; }
+function msgs(id, arr){ $(id).innerHTML = arr.map(m=>`<li class="${m[0]}"><span class="ic">${m[0]==='bad'?'⚠':m[0]==='warn'?'!':'i'}</span>${m[1]}</li>`).join(''); }
+
+// ===== ① 飛行機雲 =====
+fill('c-ac', AIRCRAFT, 'airliner'); fill('c-fuel', FUELS, 'jet'); fill('c-atm', ATMOS, 'isa');
+fill('c-sun', SUNGEO, 'side'); fill('c-sat', SATS, 'modis'); fill('c-bg', BGS, 'ocean');
+const AC_DESC = {
+  airliner:'巡航 11 km 前後。最も多く飛行機雲を作る機種。',
+  wide:'燃料を多く使うため、雲が太く濃くなります。',
+  bizjet:'旅客機より高い 12〜13 km を飛ぶことが多い。',
+  fighter:'効率が低い（排気が熱い）エンジンは、雲ができにくい側にずれます。',
+  bomber:'第二次大戦では編隊の飛行機雲で位置が知られました。',
+  hale:'高度 18 km 以上。成層圏は乾いて暖かめなので、雲ができない高さもあります。',
+  prop:'低い高度を飛ぶため、ふつうは飛行機雲ができません。',
+  h2:'水蒸気を約7倍出すため、より暖かい（低い）高度でも雲ができます。',
+};
+function loadAc(){ const a=AIRCRAFT[$('c-ac').value]; $('c-z').value=(a.z/1000).toFixed(1); $('c-v').value=a.v; $('c-mf').value=a.mf; $('c-eta').value=a.eta; $('c-b').value=a.b; $('c-A').value=a.A; $('c-fuel').value=a.fuel; $('c-acdesc').textContent=AC_DESC[$('c-ac').value]||''; $('c-issrZ').value=(a.z/1000).toFixed(1); }
+function loadAtm(){ $('c-rh').value=ATMOS[$('c-atm').value].rhBg; }
+$('c-ac').onchange=()=>{loadAc(); render();}; $('c-atm').onchange=()=>{loadAtm(); render();};
+loadAtm(); loadAc();
+function conInputs(){
+  const atm = makeAtmos({preset:$('c-atm').value, dT:num('c-dT'), rhBg:num('c-rh'), issrOn:$('c-issr').value==='1', issrRHi:num('c-issrRH'), issrZ:num('c-issrZ'), issrD:num('c-issrD')});
+  const a=AIRCRAFT[$('c-ac').value];
+  const ac = {v:num('c-v'), mf:num('c-mf'), b:num('c-b'), eta:num('c-eta'), A:num('c-A'), C0:a.C0, fuel:FUELS[$('c-fuel').value]};
+  const z = num('c-z')*1000;
+  const obs = {h:Math.max(0,num('c-hobs')), V:Math.max(1,num('c-V')), sens:OPTICS.eye, F:num('c-F'), sunK:SUNGEO[$('c-sun').value].k, Lum:EYE.Linf};
+  const opt = {z, K:num('c-K'), shear:num('c-shear'), issrD:num('c-issrD')*1000};
+  return {atm, ac, z, obs, opt};
+}
+function renderCon(){
+  $('c-issrbox').classList.toggle('hidden', $('c-issr').value!=='1');
+  const {atm, ac, z, obs, opt} = conInputs();
+  const st = contrailState(atm, z, ac.fuel, ac.eta);
+  const life = contrailLife(ac, st);
+  const prof = contrailProfile(atm, ac.fuel, ac.eta, 20000, 100);
+  const av = avoidance(prof, z);
+  const dEye = contrailDetect(ac, st, obs, opt);
+  const dBino = contrailDetect(ac, st, Object.assign({},obs,{sens:OPTICS.bino}), opt);
+  const dCam = contrailDetect(ac, st, Object.assign({},obs,{sens:OPTICS.cam}), opt);
+  const bEye = aircraftDetect(ac, obs, z), bBino = aircraftDetect(ac, Object.assign({},obs,{sens:OPTICS.bino}), z), bCam=aircraftDetect(ac, Object.assign({},obs,{sens:OPTICS.cam}), z);
+  const sat = SATS[$('c-sat').value], bg=BGS[$('c-bg').value], day=$('c-day').value==='1';
+  const sd = satDetect(ac, st, sat, bg, atm, day, opt);
+  const H=[];
+  H.push(tile('飛行機雲', st.forms ? (st.persist?'できて残る':'短く消える') : 'できない', `気温 ${degC(st.T)} ／ 限界 ${degC(st.TLC)}`, true, st.forms?(st.persist?css('--bad'):css('--warn')):css('--good')));
+  H.push(tile('雲が見えている時間', st.forms ? fmtT(life) : '—', st.forms ? (st.persist?'氷過飽和なので広がりながら残る':`見える長さ 約 ${fmtKm(Math.min(life*ac.v, 1e7))}`) : `氷に対する湿度 ${(st.RHi*100).toFixed(0)}%`));
+  H.push(tile('肉眼の発見距離（雲）', fmtKm(dEye.range), `機体そのものは ${fmtKm(bEye)}`, false));
+  const ratio = bEye>0 ? dEye.range/bEye : 0;
+  H.push(tile('雲で延びる倍率', st.forms && ratio>0 ? '×'+ratio.toFixed(1) : '—', '雲の発見距離 ÷ 機体の発見距離'));
+  H.push(tile('衛星（'+sat.name.replace(/（.*/,'')+'）', sd.ok ? '写る' : '写らない', sd.ok ? `通過後 ${fmtT(sd.tFirst)}〜${isFinite(life)?fmtT(sd.tLast):'数時間'}` : (sat.mode==='vis'&&!day ? '夜は可視で見えない' : '細すぎる・薄すぎる'), false, sd.ok?css('--bad'):css('--good')));
+  $('c-hero').innerHTML=H.join('');
+  const M=[];
+  if (st.forms) M.push(['info', `周りの気温 ${degC(st.T)} が限界温度 ${degC(st.TLC)} より ${(st.TLC-st.T).toFixed(1)} ℃ 低いので、排気の水蒸気が凍って雲になります（気圧 ${(st.p/100).toFixed(0)} hPa, 混合線の傾き G = ${st.G.toFixed(2)} Pa/K）。`]);
+  else M.push(['info', `周りの気温 ${degC(st.T)} が限界温度 ${degC(st.TLC)} より ${(st.T-st.TLC).toFixed(1)} ℃ 高いので、飛行機雲はできません。`]);
+  if (st.forms && !st.persist) M.push(['info', `氷に対する湿度が ${(st.RHi*100).toFixed(0)}%（100%未満）なので、氷の粒はすぐ昇華して消えます（短い飛行機雲）。`]);
+  if (st.persist) M.push(['bad', `湿度 ${(st.RHi*100).toFixed(0)}%（氷過飽和）。雲は消えずに広がり、数時間「飛行機雲の巻雲」として残ります。通った経路が長く残るので、後からでも位置と進路が分かります。`]);
+  const band = av.bands.find(b=>z>=b.lo-1&&z<=b.hi+1);
+  if (av.bands.length) M.push(['info', `この大気で雲ができる高さ：${av.bands.map(b=>(b.lo/1000).toFixed(1)+'〜'+(b.hi/1000).toFixed(1)+' km'+(b.persist?'（一部で残る）':'')).join('、')}。`]);
+  if (st.forms && av.bestNo!=null) M.push(['warn', `雲を作らない最寄りの高度は ${(av.bestNo/1000).toFixed(1)} km（${av.bestNo>z?'+':''}${Math.round(av.bestNo-z)} m）。`+(st.persist && av.bestNP!=null ? ` 残らないだけなら ${(av.bestNP/1000).toFixed(1)} km（${av.bestNP>z?'+':''}${Math.round(av.bestNP-z)} m）で足ります。` : '')]);
+  if (st.forms && dEye.range > bEye*1.5) M.push(['warn', `機体は ${fmtKm(bEye)} まで近づかないと見えませんが、飛行機雲は ${fmtKm(dEye.range)} 先から見えます。雲の先端に機体がいるので、方向と進路が分かります。`]);
+  if (obs.h>1000) M.push(['info','観測者が上空にいる場合も、背景を空として計算しています（下向きに地面を背景に見る場合は見え方が変わります）。']);
+  msgs('c-msgs', M);
+  // chart 1: Appleman
+  const series=[ {pts:prof.map(r=>[r.T-273.15, r.z/1000]), color:css('--series-1'), width:2.5},
+    {pts:prof.map(r=>[r.TLC-273.15, r.z/1000]), color:css('--series-2'), width:2},
+    {pts:prof.map(r=>[r.RHi*100, r.z/1000]), color:css('--series-3'), width:1.5, dash:[5,4], x2:true} ];
+  const bandsC=[]; av.bands.forEach(b=>bandsC.push({y0:b.lo/1000-0.05,y1:b.hi/1000+0.05,color:'rgba(37,125,224,0.12)'}));
+  av.persistBands.forEach(b=>bandsC.push({y0:b.lo/1000-0.05,y1:b.hi/1000+0.05,color:'rgba(198,40,40,0.22)'}));
+  plot($('c-ch1'), {xr:[-90,30], yr:[0,20], xr2:[0,160], xlab:'温度 [℃]', ylab:'高度 [km]', series, bands:bandsC, hlines:[{y:z/1000,color:css('--text-primary'),label:'飛行高度',width:1.5}]});
+  // chart 2: ages
+  const ages=[]; for(let i=0;i<=100;i++) ages.push(0.5*Math.pow(4*3600/0.5, i/100));
+  const segs = ages.map(t=>contrailAt(ac, st, t, Object.assign({},opt,{life})));
+  const zen = pathT(obs.h, z, 1, obs.V);
+  const tauThr = segs.map((s,i)=>{ // 真下で見える最小の τ
+    const a=s.W/zen.L; const ct=ctLine(a, obs.Lum)*obs.F/zen.T/obs.sunK; return [ages[i], ct<0.99? -Math.log(1-ct):NaN]; });
+  plot($('c-ch2'), {xr:[0.5,4*3600], yr:[0.001,2], yr2:[10,20000], logx:true, logy:true, logy2:true, xlab:'機体が通過してからの時間', ylab:'光学的厚さ τ', ylab2:'幅 [m]',
+    xticks:[1,10,60,600,3600,14400], xfmt:v=>({1:'1秒',10:'10秒',60:'1分',600:'10分',3600:'1時間',14400:'4時間'})[v],
+    series:[ {pts:st.forms?segs.map((s,i)=>[ages[i], s.tau>0?s.tau:NaN]):[], color:css('--series-1'), width:2.5},
+             {pts:st.forms?segs.map((s,i)=>[ages[i], s.tau>0?s.W:NaN]):[], color:css('--series-2'), dash:[6,4], y2:true},
+             {pts:tauThr, color:css('--bad'), dash:[3,3], width:1.5} ],
+    vlines: isFinite(life)&&st.forms ? [{x:Math.max(0.5,life), color:css('--text-secondary'), dash:[2,3], label:'消える'}] : []});
+  // chart 3
+  const items=[
+    {label:'機体（肉眼）', v:bEye, color:css('--series-1'), alpha:0.45},
+    {label:'飛行機雲（肉眼）', v:dEye.range, color:css('--series-1')},
+    {label:'機体（双眼鏡7倍）', v:bBino, color:css('--series-2'), alpha:0.45},
+    {label:'飛行機雲（双眼鏡7倍）', v:dBino.range, color:css('--series-2')},
+    {label:'機体（望遠EOカメラ）', v:bCam, color:css('--series-3'), alpha:0.45},
+    {label:'飛行機雲（望遠EOカメラ）', v:dCam.range, color:css('--series-3')},
+  ];
+  bars($('c-ch3'), items, '地表に沿った距離 [km]');
+  $('c-note3').textContent = `見通し（水平線）の限界は約 ${fmtKm(horizonX(obs.h, z))}。遠くでは空気の層を斜めに長く通るため、かすみでコントラストが落ちます。`;
+}
+
+// ===== ② 艦船 =====
+fill('s-ship', SHIPS, 'cargo'); fill('s-load', LOADS, 'steady'); fill('s-sens', {eye:OPTICS.eye, bino:OPTICS.bino, cam:OPTICS.cam}, 'eye'); fill('s-sun', SUNGEO, 'side');
+function loadShip(){ const s=SHIPS[$('s-ship').value]; ['P','spd','EF','MEC','Hs','Ds','Hm','Lh'].forEach(k=>$('s-'+k).value=s[k]); }
+$('s-ship').onchange=()=>{loadShip(); render();}; loadShip();
+function shipInputs(){
+  const base=SHIPS[$('s-ship').value];
+  const sh=Object.assign({}, base, {P:num('s-P'), spd:num('s-spd'), EF:num('s-EF'), MEC:num('s-MEC'), Hs:num('s-Hs'), Ds:num('s-Ds'), Hm:num('s-Hm'), Lh:num('s-Lh')});
+  const env={load:$('s-load').value, wind:num('s-wind'), dir:num('s-dir'), stab:$('s-stab').value, Ta:num('s-Ta'), RH:num('s-RH'), V:Math.max(1,num('s-V')), hObs:Math.max(1,num('s-hobs')), sunK:SUNGEO[$('s-sun').value].k, sens:OPTICS[$('s-sens').value], F:num('s-F'), Lum:EYE.Linf};
+  return {sh, env};
+}
+function renderShip(){
+  const {sh, env}=shipInputs();
+  const pl=shipPlume(sh, env);
+  const sm=plumeDetect(pl, sh, env, 'smoke');
+  const sv=pl.steam.forms ? plumeDetect(pl, sh, env, 'steam') : {range:0,top:0,lenVis:0};
+  const hull=hullDetect(sh, env);
+  const ring = Math.min(5, Math.round(pl.opacity*5));
+  const H=[];
+  H.push(tile('煙突出口の煙の濃さ', (pl.opacity*100).toFixed(0)+' %', `リンゲルマン濃度 ${ring} 度相当（0=透明, 5=真っ黒）`, false));
+  H.push(tile('見える煙の長さ', fmtKm(sm.lenVis), `頂上の高さ 約 ${Math.round(sm.top||0)} m`));
+  H.push(tile('煙の発見距離', fmtKm(sm.range), '黒い煙', true, sm.range>hull?css('--bad'):null));
+  H.push(tile('白い水蒸気', pl.steam.forms ? fmtKm(sv.range) : 'できない', pl.steam.forms ? `気温が ${degC(pl.steam.TLC)} 以下なのでできる（長さ ${fmtKm(pl.steam.xEnd)}）` : `気温が ${degC(pl.steam.TLC)} より低いとできる`, false, pl.steam.forms&&sv.range>hull?css('--bad'):null));
+  H.push(tile('船体の発見距離', fmtKm(hull), `マスト頂部 ${sh.Hm} m`));
+  $('s-hero').innerHTML=H.join('');
+  const M=[];
+  M.push(['info', `燃料消費 ${(pl.mfuel*3600/1000).toFixed(2)} t/h、すすなどの粒子 ${pl.Qpm.toFixed(2)} g/s。相対風速 ${pl.u.toFixed(1)} m/s で煙が流れ、浮力で最大 ${Math.round(pl.geom(5000).dh)} m ほど上がります。`]);
+  const best=Math.max(sm.range, sv.range);
+  if (best>hull) M.push(['bad', `煙（${fmtKm(best)}）の方が船体（${fmtKm(hull)}）より先に見つかります。煙は水平線より上に高く上がるので、船体が水平線の下に隠れていても見えます。`]);
+  else M.push(['info', `この条件では船体（${fmtKm(hull)}）の方が煙（${fmtKm(best)}）より先に見つかります。`]);
+  if (env.load==='steady' && sm.range<hull) M.push(['warn', `加速や始動のときは煙が数倍濃くなります。運転の状態を「加速・始動時」にして比べてください。`]);
+  if (pl.steam.forms) M.push(['warn', `寒い（${env.Ta} ℃）ので、排気の水蒸気が白い霧になります。黒い煙が少ないガスタービン艦でも目立ちます。`]);
+  if (pl.u<2) M.push(['info','風が弱いと煙はまっすぐ高く上がり、遠くから柱のように見えます（この計算は最小 1 m/s として扱います）。']);
+  msgs('s-msgs', M);
+  // side view chart
+  const xmax = Math.max(500, Math.min(50000, Math.max(sm.lenVis, pl.steam.xEnd||0)*1.4));
+  const xs=[]; for(let i=0;i<=200;i++) xs.push(xmax*i/200);
+  let ymax=sh.Hm*1.2; xs.forEach(x=>{ const g=pl.geom(Math.max(1,x)); ymax=Math.max(ymax, Math.min(g.H+2*g.sz, 3000)); });
+  const tauMin = env.F*0.006/0.85;
+  plot($('s-ch1'), {xr:[0,xmax/1000], yr:[0,ymax], xlab:'風下の距離 [km]', ylab:'海面からの高さ [m]',
+    draw:(ctx,sx,sy)=>{
+      for(let i=0;i<xs.length-1;i++){ const x=Math.max(1,xs[i]); const g=pl.geom(x); const t=pl.tauSmoke(x);
+        const a=Math.min(0.9, 1-Math.exp(-t*4)); ctx.fillStyle=`rgba(60,60,60,${a})`;
+        ctx.fillRect(sx(xs[i]/1000), sy(g.H+g.sz), sx(xs[i+1]/1000)-sx(xs[i]/1000)+1, sy(g.H-g.sz)-sy(g.H+g.sz));
+        if (pl.steam.forms){ const ts=pl.steam.tau(x); if(ts>0){ ctx.fillStyle=`rgba(156,201,240,${Math.min(0.9,1-Math.exp(-ts*3))})`; ctx.fillRect(sx(xs[i]/1000), sy(g.H+g.sz), sx(xs[i+1]/1000)-sx(xs[i]/1000)+1, sy(g.H-g.sz)-sy(g.H+g.sz)); } } }
+      // ship
+      ctx.fillStyle=css('--text-secondary'); const L=sh.Lh/1000; ctx.fillRect(sx(-L*0.2), sy(sh.Hm*0.35), sx(L*0.2)-sx(-L*0.2)+6, sy(0)-sy(sh.Hm*0.35));
+      ctx.fillRect(sx(0)-3, sy(sh.Hs), 6, sy(0)-sy(sh.Hs));
+      ctx.strokeStyle=css('--bad'); ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(sx(sm.lenVis/1000), sy(0)); ctx.lineTo(sx(sm.lenVis/1000), sy(ymax)); ctx.stroke(); ctx.setLineDash([]);
+    }});
+  bars($('s-ch2'), [
+    {label:'船体（マスト・上部構造）', v:hull, color:css('--series-1'), alpha:0.5},
+    {label:'黒い煙', v:sm.range, color:'#555'},
+    {label:'白い水蒸気', v:sv.range, color:'#7fb6e6'},
+  ]);
+  $('s-note').textContent = `観測者 ${env.hObs} m の水平線は ${fmtKm(Math.sqrt(2*C.Re*C.kRef*env.hObs))}。煙の頂上（約 ${Math.round(Math.max(sm.top,sv.top))} m）まで含めた見通し限界は ${fmtKm(Math.sqrt(2*C.Re*C.kRef*env.hObs)+Math.sqrt(2*C.Re*C.kRef*Math.max(sm.top,sv.top,1)))}。`;
+}
+
+// ===== ③ 排気煙の尾 =====
+fill('r-type', TRAILS, 'oldjet'); fill('r-sens', {eye:OPTICS.eye, bino:OPTICS.bino, cam:OPTICS.cam, wide:OPTICS.wide}, 'eye'); fill('r-sun', SUNGEO, 'side');
+const TR_DESC = {
+  oldjet:'1960〜70年代のターボジェットは黒い煙を引き、遠くから見つかりやすいことで知られました。アフターバーナー使用中はすすが燃えて煙は減ります。',
+  modjet:'燃焼器の改良で、すすはほとんど出ません。',
+  tprop:'少し煙が出ますが、ふつうは見えません。',
+  heli:'低空でゆっくり飛ぶので、煙より機体と音で見つかります。',
+  srm:'推進剤のアルミが燃えて白い酸化アルミの粒になり、太く長く残る煙の尾を作ります。発射地点が遠くから分かります。',
+  rsp:'アルミを減らした推進剤。煙は少ないが、湿った寒い空気では白い尾（二次煙）が出ることがあります。',
+  msp:'煙をほとんど出さない推進剤。発射炎は見えますが、尾はほぼ見えません。',
+  turbo:'小型のターボファンで、低空を飛びます。煙はほぼなし。',
+};
+function loadTrail(){ const t=TRAILS[$('r-type').value]; $('r-z').value=t.z; $('r-v').value=t.v; $('r-mf').value=t.mf; $('r-EI').value=t.EIs; $('r-MEC').value=t.MEC; $('r-W0').value=t.W0; $('r-K').value=t.K; $('r-A').value=t.A; $('r-desc').textContent=TR_DESC[$('r-type').value]||''; }
+$('r-type').onchange=()=>{loadTrail(); render();}; loadTrail();
+function renderTrail(){
+  const base=TRAILS[$('r-type').value];
+  const tr=Object.assign({}, base, {z:num('r-z'), v:Math.max(1,num('r-v')), mf:num('r-mf'), EIs:num('r-EI'), MEC:num('r-MEC'), W0:Math.max(0.1,num('r-W0')), K:num('r-K'), A:num('r-A')});
+  const obs={h:Math.max(0,num('r-hobs')), V:Math.max(1,num('r-V')), sens:OPTICS[$('r-sens').value], F:num('r-F'), Lum:EYE.Linf};
+  const sunK=SUNGEO[$('r-sun').value].k;
+  const r=trailDetect(tr, obs, sunK);
+  const t1=trailAt(tr,1);
+  const H=[];
+  H.push(tile('1秒後の煙の濃さ τ', t1.tau.toFixed(t1.tau<0.01?4:3), `幅 ${t1.W.toFixed(1)} m、1 mあたり ${t1.lam.toFixed(3)} g`));
+  H.push(tile('近く（1 km）から見える尾の長さ', fmtKm(r.lenVis), r.tvis>0?`通過後 ${fmtT(r.tvis)} まで見える`+(tr.tb?`（燃焼 ${tr.tb} 秒ぶん）`:''):''));
+  H.push(tile('尾の発見距離', fmtKm(r.range), '', true, r.range>r.body?css('--bad'):null));
+  H.push(tile('本体の発見距離', fmtKm(r.body), `見える面積 ${tr.A} m²`));
+  $('r-hero').innerHTML=H.join('');
+  const M=[];
+  if (r.range>r.body*1.3) M.push(['bad', `煙の尾（${fmtKm(r.range)}）が本体（${fmtKm(r.body)}）より遠くから見えます。尾をたどれば、発射地点や進路が分かります。`]);
+  else if (r.range>0) M.push(['info', `煙の尾は見えますが、本体と同じかそれより近くでしか見えません。`]);
+  else M.push(['info','この条件では煙の尾は見えません（すすがほとんど出ません）。']);
+  if (tr.z>8000) M.push(['info','高い高度では、煙より水蒸気の飛行機雲の方が目立ちます。①のタブで確認してください。']);
+  msgs('r-msgs', M);
+  const ages=r.ages, near=pathT(obs.h, tr.z, 1000, obs.V);
+  const thr = r.segs.map((s,i)=>{ const a=s.W/near.L*(obs.sens.M||1); const k=(tr.white?sunK*0.8:0.85); const ct=ctLine(a,obs.Lum)*obs.F/near.T/k; return [ages[i], ct<0.99?-Math.log(1-ct):NaN]; });
+  plot($('r-ch1'), {xr:[0.2,3000], xticks:[1,10,60,600], xfmt:v=>({1:'1秒',10:'10秒',60:'1分',600:'10分'})[v], yr:[1e-4,5], yr2:[0.1,1000], logx:true, logy:true, logy2:true, xlab:'通過してからの時間 [秒]', ylab:'光学的厚さ τ', ylab2:'幅 [m]',
+    series:[{pts:r.segs.map((s,i)=>[ages[i], s.tau]), color:css('--series-1'), width:2.5},{pts:r.segs.map((s,i)=>[ages[i], s.W]), color:css('--series-2'), dash:[6,4], y2:true},
+      {pts:obs.sens.kind==='eye'?thr:[], color:css('--bad'), dash:[3,3], width:1.5}]});
+  const items=[]; Object.entries(TRAILS).forEach(([k,t])=>{ const q=trailDetect(t, obs, sunK); items.push({label:t.name+'：尾', v:q.range, color:css('--series-1')}); items.push({label:'　　本体', v:q.body, color:css('--series-1'), alpha:0.35}); });
+  bars($('r-ch2'), items);
+}
+
+// ===== ④ 比較 =====
+fill('m-atm', ATMOS, 'isa');
+$('m-atm').onchange=render;
+function renderCmp(){
+  const atm=makeAtmos({preset:$('m-atm').value, dT:0, issrOn:false});
+  const cases=[
+    {lab:'ケロシン η=0.25（古いエンジン）', fuel:FUELS.jet, eta:0.25, c:css('--series-1'), d:[6,4]},
+    {lab:'ケロシン η=0.35（現代）', fuel:FUELS.jet, eta:0.35, c:css('--series-1'), d:[]},
+    {lab:'ケロシン η=0.45（将来）', fuel:FUELS.jet, eta:0.45, c:css('--series-3'), d:[]},
+    {lab:'LNG η=0.35', fuel:FUELS.lng, eta:0.35, c:css('--warn'), d:[]},
+    {lab:'水素 η=0.40', fuel:FUELS.h2, eta:0.40, c:css('--series-2'), d:[]},
+  ];
+  $('m-leg1').innerHTML = cases.map(c=>`<span class="${c.d.length?'dash':''}" style="--c:${c.c}">${c.lab}</span>`).join('')+`<span style="--c:var(--text-primary)">周りの気温</span>`;
+  const zs=[]; for(let z=0; z<=20000; z+=200) zs.push(z);
+  const series = cases.map(c=>({pts:zs.map(z=>{ const G=saG(atm.pz(z), c.fuel.EI, c.fuel.Q, c.eta); return [saTLC(G,0).TLC-273.15, z/1000]; }), color:c.c, dash:c.d, width:2}));
+  series.push({pts:zs.map(z=>[atm.Tz(z)-273.15, z/1000]), color:css('--text-primary'), width:2.5});
+  plot($('m-ch1'), {xr:[-90,20], yr:[0,20], xlab:'温度 [℃]', ylab:'高度 [km]', series});
+  // table 1
+  let h='<table><tr><th>機種</th>'+Object.values(ATMOS).map(a=>`<th>${a.name}</th>`).join('')+'</tr>';
+  for (const [k,a] of Object.entries(AIRCRAFT)){
+    h+=`<tr><td>${a.name}<div class="small">巡航 ${(a.z/1000).toFixed(1)} km, η=${a.eta}</div></td>`;
+    for (const pk of Object.keys(ATMOS)){
+      const at=makeAtmos({preset:pk, dT:0, issrOn:false});
+      const prof=contrailProfile(at, FUELS[a.fuel], a.eta, 20000, 100);
+      const av=avoidance(prof, a.z); const st=contrailState(at, a.z, FUELS[a.fuel], a.eta);
+      const bandTxt = av.bands.length ? av.bands.map(b=>(b.lo/1000).toFixed(1)+'〜'+(b.hi/1000).toFixed(1)).join(', ')+' km' : 'なし';
+      h+=`<td>${st.forms?'<b style="color:var(--warn)">巡航高度でできる</b>':'<span style="color:var(--good)">巡航高度ではできない</span>'}<div class="small">できる帯：${bandTxt}</div></td>`;
+    }
+    h+='</tr>';
+  }
+  $('m-tab1').innerHTML=h+'</table>';
+  // table 2
+  const env0={wind:10, dir:90, stab:'D', V:30, hObs:15, sunK:1.5, sens:OPTICS.eye, F:2, Lum:EYE.Linf};
+  h='<table><tr><th>船</th><th class="n">船体</th><th class="n">煙（定常）</th><th class="n">煙（加速時）</th><th class="n">白い水蒸気（−10℃, 80%）</th><th class="n">水蒸気ができる気温</th></tr>';
+  for (const [k,s] of Object.entries(SHIPS)){
+    const e1=Object.assign({},env0,{load:'steady',Ta:15,RH:75}), e2=Object.assign({},env0,{load:'accel',Ta:15,RH:75}), e3=Object.assign({},env0,{load:'steady',Ta:-10,RH:80});
+    const p1=shipPlume(s,e1), p2=shipPlume(s,e2), p3=shipPlume(s,e3);
+    const hull=hullDetect(s,e1), r1=plumeDetect(p1,s,e1,'smoke').range, r2=plumeDetect(p2,s,e2,'smoke').range, r3=p3.steam.forms?plumeDetect(p3,s,e3,'steam').range:0;
+    const hi=v=>v>hull?` style="color:var(--bad);font-weight:700"`:'';
+    h+=`<tr><td>${s.name}</td><td class="n">${fmtKm(hull)}</td><td class="n"${hi(r1)}>${fmtKm(r1)}</td><td class="n"${hi(r2)}>${fmtKm(r2)}</td><td class="n"${hi(r3)}>${fmtKm(r3)}</td><td class="n">${degC(p3.steam.TLC)} 以下</td></tr>`;
+  }
+  $('m-tab2').innerHTML=h+'</table><div class="small">赤字は船体より先に見つかるもの。</div>';
+  // table 3
+  const o={h:10, V:30, sens:OPTICS.eye, F:2, Lum:EYE.Linf};
+  h='<table><tr><th>種類</th><th class="n">1秒後の τ</th><th class="n">見える尾の長さ</th><th class="n">尾の発見距離</th><th class="n">本体の発見距離</th></tr>';
+  for (const [k,t] of Object.entries(TRAILS)){ const q=trailDetect(t,o,1.5);
+    h+=`<tr><td>${t.name}</td><td class="n">${trailAt(t,1).tau.toFixed(3)}</td><td class="n">${fmtKm(q.lenVis)}</td><td class="n"${q.range>q.body?' style="color:var(--bad);font-weight:700"':''}>${fmtKm(q.range)}</td><td class="n">${fmtKm(q.body)}</td></tr>`; }
+  $('m-tab3').innerHTML=h+'</table>';
+}
+
+// ===== 再描画 =====
+let rq=null;
+function render(){ if(rq) return; rq=requestAnimationFrame(()=>{ rq=null;
+  const t=document.querySelector('.tab.active').id;
+  try{ if(t==='t-con') renderCon(); else if(t==='t-ship') renderShip(); else if(t==='t-trail') renderTrail(); else if(t==='t-cmp') renderCmp(); }catch(e){ console.error(e); }
+}); }
+document.querySelectorAll('input,select').forEach(el=>{ el.addEventListener('input', render); el.addEventListener('change', render); });
+window.addEventListener('resize', render);
+render();
+
+</script>
+</body>
+</html>
