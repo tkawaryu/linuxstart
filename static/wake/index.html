@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>航跡（ウェイク）探知計算ツール</title>
+<meta name="claude:search" content="船や潜水艦の航跡（白い泡・ケルビン波・乱流の帯・熱航跡・水中の泡・内部波）が、SAR・光学・赤外・目視・ライダー・航跡追尾魚雷で何km・何分前の分まで見えるかを計算する日本語のインタラクティブ計算ツール。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+</head>
+<body>
+<style>
+:root{--c-foam:#7a8794;--c-slick:#3c5a99;--c-therm:#e0602a;--c-bub:#0a9a76;--c-kel:#257de0;--c-nar:#8e44ad;--c-iw:#b8860b;--c-hull:#191919;--sea:#d7e8f5;--sea2:#bcd6ec}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])){--c-foam:#c3ccd6;--c-slick:#7d9de0;--c-therm:#f08050;--c-bub:#2cc79c;--c-kel:#4a9af0;--c-nar:#b77fd6;--c-iw:#d9a521;--c-hull:#efefef;--sea:#16324f;--sea2:#1d3f63}}
+:root[data-theme="dark"]{--c-foam:#c3ccd6;--c-slick:#7d9de0;--c-therm:#f08050;--c-bub:#2cc79c;--c-kel:#4a9af0;--c-nar:#b77fd6;--c-iw:#d9a521;--c-hull:#efefef;--sea:#16324f;--sea2:#1d3f63}
+.typebtns.t4{grid-template-columns:repeat(4,1fr)}
+.typebtns button .em{display:block;font-size:18px;line-height:1.2}
+.typebtns button{font-size:12px;line-height:1.25}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;margin:4px 0}
+.slider{display:flex;gap:8px;align-items:center}.slider input[type=range]{flex:1}
+.slider output{min-width:70px;text-align:right;font-family:var(--mono);font-size:13px}
+td.best{font-weight:700}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.ok{color:var(--good)}.ng{color:var(--bad)}
+.heat-legend{display:flex;gap:10px;font-size:12px;color:var(--text-secondary);flex-wrap:wrap;margin-top:4px}
+.heat-legend i{display:inline-block;width:14px;height:10px;margin-right:4px;vertical-align:middle;border-radius:2px}
+.glossary dt{font-weight:700;margin-top:8px}.glossary dd{margin:2px 0 0 14px}
+</style>
+
+<header>
+  <h1>🌊 航跡（ウェイク）探知計算ツール</h1>
+  <p>船や潜水艦が通ったあとに海に残る「跡」――白い泡、V字の波、滑らかな帯、水温の差、水中の泡――が、どのセンサーで、どのくらい長く（何km・何分前の分まで）見えるかを計算します。航跡は船体よりずっと大きいので、船そのものより先に見つかる手がかりになります。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="calc" class="active">① 航跡の長さ・探知</button>
+    <button data-tab="sub">② 潜水艦の航跡</button>
+    <button data-tab="compare">③ 比較・対策・魚雷</button>
+    <button data-tab="guide">④ 図解でわかる航跡</button>
+    <button data-tab="theory">⑤ 計算式・参考文献</button>
+  </nav>
+</header>
+
+<main>
+<!-- ================= ① 計算 ================= -->
+<section class="tab active" id="tab-calc">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>船の種類と速さ</h2>
+    <div class="typebtns t4" id="typeBtns"></div>
+    <div class="typedesc" id="typeDesc"></div>
+    <div class="row"><label>速力<span class="hint">ノット（1ノット＝時速1.85 km）</span></label>
+      <div class="slider"><input type="range" id="spd" min="1" max="40" step="0.5" value="18"><output id="spdO"></output></div></div>
+    <div id="subRows" class="hidden">
+      <div class="row"><label>深さ（船体の中心）<span class="hint">m。潜望鏡深度は15 m前後</span></label><input type="number" id="depth" min="8" max="600" step="1" value="150"></div>
+      <label class="chk"><input type="checkbox" id="mast">潜望鏡・マストを海面に出している</label>
+    </div>
+    <details class="advanced"><summary>船の寸法（詳細）</summary>
+      <div class="row"><label>長さ L (m)</label><input type="number" id="tL" min="3" max="450" step="1"></div>
+      <div class="row"><label>幅 B (m)<span class="hint">潜水艦は直径</span></label><input type="number" id="tB" min="1" max="80" step="0.5"></div>
+      <div class="row"><label>喫水 T (m)</label><input type="number" id="tT" min="0.2" max="25" step="0.1"></div>
+      <div class="row"><label>側面の高さ（乾舷）(m)</label><input type="number" id="tFb" min="0" max="40" step="0.5"></div>
+      <div class="row"><label>方形係数 Cb<span class="hint">太った船ほど大</span></label><input type="number" id="tCb" min="0.3" max="0.9" step="0.05"></div>
+      <div class="row"><label>推進方式</label><select id="tProp"><option value="prop">プロペラ</option><option value="jet">ウォータージェット</option></select></div>
+    </details>
+    <div class="derived" id="typeDerived"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">2</span>海と天気</h2>
+    <div class="row"><label>風速<span class="hint">m/s。航跡の見え方を最も大きく左右</span></label>
+      <div class="slider"><input type="range" id="wind" min="0" max="18" step="0.5" value="5"><output id="windO"></output></div></div>
+    <div class="row"><label>うねりの高さ<span class="hint">m（遠くから来た長い波）</span></label><input type="number" id="swell" min="0" max="6" step="0.1" value="0.5"></div>
+    <div class="row"><label>昼／夜</label><select id="day"><option value="1">昼</option><option value="0">夜</option></select></div>
+    <div class="row"><label>水温の成層<span class="hint">表層と下の水温差の大きさ</span></label><select id="strat"><option value="0">弱い（冬・よく混ざった海）</option><option value="1" selected>ふつう（春・秋）</option><option value="2">強い（夏の昼・凪）</option></select></div>
+    <div class="row"><label>混合層の深さ<span class="hint">m（水温がほぼ一様な表層）</span></label><input type="number" id="hm" min="5" max="300" step="5" value="30"></div>
+    <div class="row"><label>視程<span class="hint">km（目視用）</span></label><input type="number" id="vis" min="1" max="60" step="1" value="30"></div>
+    <label class="chk"><input type="checkbox" id="glint">太陽のぎらつき（サングリント）の方向から見る</label>
+    <label class="chk"><input type="checkbox" id="surf">沿岸・油膜などで界面活性物質が多い海</label>
+    <div class="derived" id="envDerived"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">3</span>注目するセンサー</h2>
+    <div class="full"><select id="focus"></select></div>
+    <div class="typedesc" id="focusDesc"></div>
+    <p class="small">表と図にはすべてのセンサーの結果を出します。ここで選んだものはグラフで強調します。</p>
+    <button class="btn ghost" id="resetBtn">初期値に戻す</button>
+  </div>
+</div>
+
+<div>
+  <div class="hero">
+    <div class="tile main"><div class="lab">いちばん長く追える航跡</div><div class="val" id="hBest">—</div><div class="sub" id="hBestSub"></div></div>
+    <div class="tile"><div class="lab">注目センサーで見える長さ</div><div class="val" id="hFocus">—</div><div class="sub" id="hFocusSub"></div></div>
+    <div class="tile"><div class="lab">航空機の目視：船体 vs 航跡</div><div class="val" id="hEye">—</div><div class="sub" id="hEyeSub"></div></div>
+    <div class="tile"><div class="lab">航跡追尾魚雷が使える長さ</div><div class="val" id="hTorp">—</div><div class="sub" id="hTorpSub"></div></div>
+  </div>
+  <ul class="msgs" id="msgs"></ul>
+
+  <div class="panel">
+    <h2>上から見た航跡（センサーごとに見える範囲）</h2>
+    <div class="legend" id="mapLegend"></div>
+    <div class="chartbox"><canvas id="cvMap" height="300"></canvas><div class="tooltip" id="ttMap"></div></div>
+    <p class="small">右端が船（現在地）。左へ行くほど古い航跡です。下の帯は、各センサーで「ここまでさかのぼって見える」範囲です。横軸は距離、上には何分前に通ったかを示します。</p>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>時間とともに薄れる航跡（しきい値に対する強さ）</h2>
+      <div class="legend" id="decLegend"></div>
+      <div class="chartbox"><canvas id="cvDecay" height="280"></canvas><div class="tooltip" id="ttDecay"></div></div>
+      <p class="small">0 dB の線より上なら見える。線と交わる時間が「その航跡の寿命」です。</p>
+    </div>
+    <div class="panel">
+      <h2>航跡から分かること</h2>
+      <table id="infoTbl"></table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>センサー別：航跡の各成分が見える長さ</h2>
+    <div style="overflow-x:auto"><table id="senTbl"></table></div>
+    <p class="small">数字は「船の後ろ何kmまで」見えるか（かっこ内は何分前に通った部分か）。ケルビン波は斜めの腕の長さではなく、航路に沿った距離で示します。×は見えない。</p>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ================= ② 潜水艦 ================= -->
+<section class="tab" id="tab-sub">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>潜水艦</h2>
+    <div class="row"><label>深さ（船体の中心）(m)</label><input type="number" id="sDepth" min="8" max="600" step="1" value="100"></div>
+    <div class="row"><label>速力（ノット）</label><input type="number" id="sSpd" min="1" max="35" step="0.5" value="12"></div>
+    <div class="row"><label>長さ L (m)</label><input type="number" id="sL" min="20" max="180" step="1" value="100"></div>
+    <div class="row"><label>直径 D (m)</label><input type="number" id="sD" min="3" max="15" step="0.5" value="10"></div>
+    <label class="chk"><input type="checkbox" id="sMast">潜望鏡・マストを出す（深さ20 m以下のとき）</label>
+    <div class="row"><label>海水の透明度<span class="hint">ライダー用（消散係数）</span></label><select id="sKd"><option value="0.04">外洋の澄んだ海（0.04/m）</option><option value="0.1" selected>ふつう（0.1/m）</option><option value="0.25">沿岸のにごった海（0.25/m）</option></select></div>
+    <p class="small">風・成層・混合層・昼夜は①の「海と天気」の設定を使います。</p>
+    <div class="derived" id="subDerived"></div>
+  </div>
+  <div class="panel">
+    <h2>深さと速さの目安</h2>
+    <p class="small">海面に出る跡は、だいたい次の3つの数で決まります。</p>
+    <ul class="small">
+      <li><b>exp(−g·d/V²)</b>：ケルビン波は深さ d が V²/g（速さで決まる長さ）より深いと急に弱まる</li>
+      <li><b>(a/d)³</b>：ベルヌーイ・ハンプ（真上の海面のへこみ）は深さの3乗で小さくなる</li>
+      <li><b>0.8 D (V/ND)^⅓</b>：乱流の後流が成層の中で広がれる厚さ。これが深さに届かないと海面に跡が出ない</li>
+    </ul>
+  </div>
+</div>
+<div>
+  <div class="hero">
+    <div class="tile main"><div class="lab">海面に出る跡の総合判定</div><div class="val" id="sVerdict">—</div><div class="sub" id="sVerdictSub"></div></div>
+    <div class="tile"><div class="lab">ベルヌーイ・ハンプ（海面のへこみ）</div><div class="val" id="sHump">—</div><div class="sub" id="sHumpSub"></div></div>
+    <div class="tile"><div class="lab">ケルビン波の強さ（海面艦比）</div><div class="val" id="sKel">—</div><div class="sub" id="sKelSub"></div></div>
+    <div class="tile"><div class="lab">乱流後流が海面に届く割合</div><div class="val" id="sReach">—</div><div class="sub" id="sReachSub"></div></div>
+  </div>
+  <ul class="msgs" id="sMsgs"></ul>
+  <div class="grid2">
+    <div class="panel">
+      <h2>深さ×速さの「見つかりやすさ」地図</h2>
+      <div class="chartbox"><canvas id="cvHeat" height="320"></canvas><div class="tooltip" id="ttHeat"></div></div>
+      <div class="heat-legend" id="heatLegend"></div>
+      <p class="small">各マスで、SAR・赤外・光学・目視・ライダーのうち最も長く航跡を追えるセンサーの長さで色分け（音響の魚雷は除く）。●が現在の設定。</p>
+    </div>
+    <div class="panel">
+      <h2>深さを変えたときの各シグネチャ</h2>
+      <div class="legend" id="depLegend"></div>
+      <div class="chartbox"><canvas id="cvDep" height="320"></canvas><div class="tooltip" id="ttDep"></div></div>
+      <p class="small">縦軸は「見えるかどうかのしきい値」に対する強さ（dB）。0 dB より上なら探知の可能性あり。</p>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>潜水艦のシグネチャ一覧</h2>
+    <table id="subTbl"></table>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ================= ③ 比較 ================= -->
+<section class="tab" id="tab-compare">
+  <div class="grid2">
+    <div class="panel">
+      <h2>速力を変えると（①の船・海）</h2>
+      <div class="legend" id="spdLegend"></div>
+      <div class="chartbox"><canvas id="cvSpd" height="300"></canvas><div class="tooltip" id="ttSpd"></div></div>
+    </div>
+    <div class="panel">
+      <h2>風速を変えると（①の船・速力）</h2>
+      <div class="legend" id="windLegend"></div>
+      <div class="chartbox"><canvas id="cvWind" height="300"></canvas><div class="tooltip" id="ttWind"></div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>船の種類 × センサー（各船のふだんの速力、①の海）</h2>
+    <div style="overflow-x:auto"><table id="typeTbl"></table></div>
+    <p class="small">数字は追える航跡の長さ（km）。行をクリックすると①でその船を選びます。</p>
+  </div>
+  <div class="panel">
+    <h2>航跡を目立たなくする対策の効果（①の設定が基準）</h2>
+    <div style="overflow-x:auto"><table id="cmTbl"></table></div>
+    <p class="small">天気や時間帯は選べないことが多いですが、「いつ・どこを・どの速さで通るか」は選べます。</p>
+  </div>
+  <div class="layout">
+    <div class="panel">
+      <h2><span class="num">🎯</span>航跡追尾魚雷の追いつき計算</h2>
+      <div class="row"><label>魚雷の速力（ノット）</label><input type="number" id="tpV" min="20" max="80" step="1" value="45"></div>
+      <div class="row"><label>魚雷の射程（km）</label><input type="number" id="tpR" min="2" max="60" step="1" value="20"></div>
+      <div class="row"><label>航跡に入るまでの距離（km）<span class="hint">発射点から航跡を横切るまで</span></label><input type="number" id="tpA" min="0" max="30" step="0.5" value="3"></div>
+      <div class="row"><label>ジグザグの効率<span class="hint">航跡方向に進む割合</span></label><input type="number" id="tpE" min="0.5" max="1" step="0.05" value="0.8"></div>
+      <div class="derived" id="tpDerived"></div>
+    </div>
+    <div class="panel">
+      <h2>航跡に入る位置（船の何km後ろ）と必要な走行距離</h2>
+      <div class="legend" id="tpLegend"></div>
+      <div class="chartbox"><canvas id="cvTorp" height="280"></canvas><div class="tooltip" id="ttTorp"></div></div>
+      <p class="small">緑の範囲で航跡に入れば、泡を見つけられて燃料も足ります。泡が消えた後ろ側や、追いつく前に燃料が尽きる範囲では失敗します。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ④ 図解 ================= -->
+<section class="tab" id="tab-guide">
+<div class="doc">
+<div class="callout">船は通ったあとに、海に「足あと」を残します。これを<b>航跡（こうせき、ウェイク）</b>といいます。航跡は船体の何十倍・何百倍も大きく、しかも数十分〜1時間以上残るため、<b>船そのものより先に見つかる</b>ことがあり、<b>どちらへ・どの速さで・いつ通ったか</b>まで教えてしまいます。</div>
+
+<h2>1. 航跡は5種類の「跡」の集まり</h2>
+<figure>
+<svg viewBox="0 0 900 360" role="img" aria-label="上から見た航跡の構造">
+  <rect x="0" y="0" width="900" height="360" fill="var(--sea)"/>
+  <!-- 熱航跡 -->
+  <path d="M780 180 L60 120 L60 240 Z" fill="var(--c-therm)" opacity=".18"/>
+  <!-- 乱流の帯 -->
+  <path d="M780 180 L80 150 L80 210 Z" fill="var(--c-slick)" opacity=".45"/>
+  <!-- 白波 -->
+  <path d="M780 180 L560 168 L560 192 Z" fill="#fff" opacity=".95"/>
+  <!-- ケルビン波 -->
+  <g stroke="var(--c-kel)" stroke-width="2" fill="none">
+    <line x1="790" y1="180" x2="300" y2="10"/><line x1="790" y1="180" x2="300" y2="350"/>
+    <path d="M700 150 q-8 30 0 60"/><path d="M640 128 q-12 52 0 104"/><path d="M580 108 q-16 72 0 144"/><path d="M520 87 q-20 93 0 186"/>
+    <path d="M745 164 l-20 -12"/><path d="M688 145 l-26 -14"/><path d="M630 125 l-30 -16"/>
+    <path d="M745 196 l-20 12"/><path d="M688 215 l-26 14"/><path d="M630 235 l-30 16"/>
+  </g>
+  <path d="M800 180 l-30 -9 h-30 v18 h30 z" fill="var(--c-hull)"/>
+  <path d="M790 180 A 120 120 0 0 0 677 141" stroke="var(--text-primary)" fill="none" stroke-width="1"/>
+  <text x="640" y="150" class="svgt" font-size="13">19.5°</text>
+  <g font-size="14" class="svgt">
+    <text x="330" y="40">② ケルビン波（V字の波）</text>
+    <text x="560" y="215">① 白い泡</text>
+    <text x="150" y="176">③ 乱流の滑らかな帯（スリック）</text>
+    <text x="90" y="268">④ 熱航跡（水温の差）</text>
+    <text x="640" y="262">⑤ 水中の泡（海の中）</text>
+  </g>
+</svg>
+<figcaption>上から見た航跡。右端が船。① 白い泡はすぐ消えるが目立つ。② ケルビン波は船の速さに関係なく常に約19.5°のV字。③ 乱流で短い波が消えた滑らかな帯は、レーダー（SAR）では暗い筋に見え、何十kmも残る。④ 下の水をかき混ぜて水温が変わり、赤外線で見える。⑤ 海の中には泡の雲が数分〜数十分残る。</figcaption>
+</figure>
+<table>
+<tr><th>成分</th><th>何が起きているか</th><th>見えるセンサー</th><th>残る時間の目安</th></tr>
+<tr><td>① 白い泡</td><td>船首波が砕け、プロペラが空気を巻き込む</td><td>目視、光学衛星、赤外カメラ（近距離）</td><td>1〜数分（数百m〜数km）</td></tr>
+<tr><td>② ケルビン波</td><td>船が押しのけた水が作る波の模様</td><td>SAR、目視・光学（特にサングリント）</td><td>波が背景に埋もれるまで（数km）</td></tr>
+<tr><td>③ 乱流の帯</td><td>かき混ぜで短いさざ波が消え、油膜状の物質が集まる</td><td>SAR（暗い筋）、サングリント中の光学</td><td>10分〜1時間以上（10〜数十km）</td></tr>
+<tr><td>④ 熱航跡</td><td>深い所の水が表面に出て、表面の温度が0.1〜1 ℃変わる</td><td>熱赤外の衛星・カメラ</td><td>10分〜1時間以上（観測では中央値13.7 km）</td></tr>
+<tr><td>⑤ 水中の泡</td><td>プロペラ・船体が作った泡がゆっくり浮かび、溶ける</td><td>ソーナー、航跡追尾魚雷、青緑ライダー</td><td>数分〜30分（観測では中央値約10分）</td></tr>
+</table>
+
+<h2>2. ケルビン波：どんな船でも19.5°</h2>
+<figure>
+<svg viewBox="0 0 900 260" role="img" aria-label="ケルビン波の原理">
+  <rect x="0" y="0" width="900" height="260" fill="var(--surface-1)"/>
+  <g transform="translate(40,20)">
+    <rect width="380" height="220" fill="var(--sea)" rx="8"/>
+    <g stroke="var(--c-kel)" fill="none" stroke-width="1.5">
+      <circle cx="330" cy="110" r="10"/><circle cx="270" cy="110" r="30"/><circle cx="210" cy="110" r="50"/><circle cx="150" cy="110" r="70"/><circle cx="90" cy="110" r="90"/>
+    </g>
+    <line x1="350" y1="110" x2="40" y2="2" stroke="var(--text-primary)" stroke-dasharray="5 4"/>
+    <line x1="350" y1="110" x2="40" y2="218" stroke="var(--text-primary)" stroke-dasharray="5 4"/>
+    <circle cx="350" cy="110" r="6" fill="var(--c-hull)"/>
+    <rect x="6" y="194" width="300" height="22" rx="4" fill="var(--surface-1)" opacity=".85"/><text x="12" y="210" class="svgt" font-size="13">波のエネルギーは波の速さの半分で進む</text>
+  </g>
+  <g transform="translate(470,20)" font-size="14" class="svgt">
+    <text x="0" y="24">● 船が各地点で起こした波の輪が重なる</text>
+    <text x="0" y="54">● 波のエネルギーは波の速さの半分で広がる</text>
+    <text x="0" y="84">● その結果、包絡線の角度は sin θ = 1/3 → θ = 19.47°</text>
+    <text x="0" y="114">● 横波の波長 λ = 2πV²/g</text>
+    <text x="16" y="138" class="svgs">10ノット → 約16 m、20ノット → 約66 m、30ノット → 約150 m</text>
+    <text x="0" y="168">● だから波長を測ると船の速さが分かる</text>
+    <text x="0" y="198">● 波の高さは V² に比例し、離れると (距離)^−⅓ で弱まる</text>
+  </g>
+</svg>
+<figcaption>ケルビン波の角度は船の速さや大きさによらず一定（深い海の場合）。速い小型艇では、波の模様が細く見える（見かけの角度が狭くなる）ことも報告されています。</figcaption>
+</figure>
+
+<h2>3. SAR（合成開口レーダー）にはどう映るか</h2>
+<figure>
+<svg viewBox="0 0 900 250" role="img" aria-label="SARでの航跡の見え方">
+  <defs><pattern id="spk" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#6f6f6f"/><rect width="3" height="3" fill="#8c8c8c"/><rect x="3" y="3" width="3" height="3" fill="#5a5a5a"/></pattern></defs>
+  <rect x="20" y="20" width="420" height="210" fill="url(#spk)"/>
+  <path d="M400 125 L40 110 L40 140 Z" fill="#202020" opacity=".85"/>
+  <line x1="400" y1="125" x2="160" y2="40" stroke="#e8e8e8" stroke-width="2"/><line x1="400" y1="125" x2="160" y2="210" stroke="#d0d0d0" stroke-width="1.2"/>
+  <rect x="402" y="80" width="12" height="6" fill="#fff"/>
+  <text x="330" y="72" fill="#fff" font-size="12">船（ずれて写る）</text>
+  <line x1="400" y1="125" x2="408" y2="86" stroke="#ff0" stroke-dasharray="3 3"/>
+  <text x="60" y="105" fill="#fff" font-size="12">暗い筋（乱流の帯）</text>
+  <text x="170" y="36" fill="#fff" font-size="12">明るい腕（ケルビン波）</text>
+  <g font-size="14" class="svgt" transform="translate(470,30)">
+    <text x="0" y="10">● レーダーは数cmの「さざ波」で跳ね返る（ブラッグ散乱）</text>
+    <text x="0" y="40">● 航跡の中はさざ波が消える → 暗い筋になる</text>
+    <text x="0" y="70">● 風が弱すぎ（2 m/s未満）→ 海全体が暗く対比が出ない</text>
+    <text x="0" y="100">● 風が強すぎ（10 m/s超）→ 波がすぐ戻り航跡が消える</text>
+    <text x="0" y="130">● 動く船は、航跡の先端から横にずれて写る</text>
+    <text x="16" y="152" class="svgs">ずれ ≈ 距離 × 視線方向の速さ ÷ 衛星の速さ</text>
+    <text x="0" y="182">● 細いV字（2〜4°）はC・Lバンドで風3 m/s未満のときだけ</text>
+  </g>
+</svg>
+<figcaption>SAR画像の航跡の模式図。約3000例のTerraSAR-X画像の統計では、乱流の帯は約6割、ケルビン波の腕は約2割、細いV字は約3割の航跡で見えました。速い船・大きい船・弱い風ほど見えやすくなります。</figcaption>
+</figure>
+
+<h2>4. 時間とともに何が残るか</h2>
+<figure>
+<svg viewBox="0 0 900 230" role="img" aria-label="航跡の寿命の比較">
+  <g font-size="13" class="svgt">
+    <line x1="200" y1="200" x2="880" y2="200" stroke="var(--text-secondary)"/>
+    <g class="svgs" text-anchor="middle"><text x="200" y="218">0</text><text x="290" y="218">1分</text><text x="440" y="218">5分</text><text x="560" y="218">15分</text><text x="700" y="218">30分</text><text x="860" y="218">1時間</text></g>
+    <text x="10" y="40">① 白い泡</text><rect x="200" y="28" width="150" height="16" rx="4" fill="var(--c-foam)"/>
+    <text x="10" y="72">② ケルビン波</text><rect x="200" y="60" width="260" height="16" rx="4" fill="var(--c-kel)" opacity=".85"/>
+    <text x="10" y="104">⑤ 水中の泡</text><rect x="200" y="92" width="420" height="16" rx="4" fill="var(--c-bub)"/>
+    <text x="10" y="136">④ 熱航跡</text><rect x="200" y="124" width="560" height="16" rx="4" fill="var(--c-therm)"/>
+    <text x="10" y="168">③ 乱流の帯（SAR）</text><rect x="200" y="156" width="640" height="16" rx="4" fill="var(--c-slick)"/>
+  </g>
+</svg>
+<figcaption>おおよその寿命（風5 m/s前後・中速の艦艇）。条件で大きく変わります。①の計算タブの「時間とともに薄れる航跡」で、自分の条件で確かめられます。</figcaption>
+</figure>
+
+<h2>5. 潜水艦の航跡</h2>
+<figure>
+<svg viewBox="0 0 900 300" role="img" aria-label="潜水艦が海面に残す跡">
+  <rect x="0" y="0" width="900" height="300" fill="var(--sea2)"/>
+  <rect x="0" y="0" width="900" height="110" fill="var(--sea)"/>
+  <text x="10" y="104" class="svgs" font-size="12">混合層（水温ほぼ一様）</text>
+  <line x1="0" y1="110" x2="900" y2="110" stroke="var(--c-iw)" stroke-dasharray="6 4"/>
+  <text x="10" y="126" class="svgs" font-size="12">水温躍層</text>
+  <path d="M0 10 Q 450 10 900 10" stroke="var(--text-primary)" fill="none"/>
+  <path d="M520 10 q 40 6 80 0" stroke="var(--c-kel)" stroke-width="3" fill="none"/>
+  <text x="540" y="30" class="svgt" font-size="12">ハンプ</text>
+  <ellipse cx="560" cy="170" rx="70" ry="14" fill="var(--c-hull)"/>
+  <path d="M490 170 Q 300 160 60 140 L60 200 Q 300 185 490 172" fill="var(--c-slick)" opacity=".35"/>
+  <path d="M60 110 q 40 -10 80 0 t 80 0 t 80 0 t 80 0 t 80 0" stroke="var(--c-iw)" stroke-width="2" fill="none"/>
+  <g font-size="13" class="svgt">
+    <text x="640" y="160">深さ d・速さ V</text>
+    <text x="100" y="230">乱流の後流は成層の中で平たくつぶれ、</text>
+    <text x="100" y="248">海面まで届かないことが多い</text>
+    <text x="250" y="96">内部波（躍層の波）→ 海面の流れを変え、SARに筋が出ることも</text>
+  </g>
+</svg>
+<figcaption>潜水艦の跡は深さと速さで劇的に変わります。ケルビン波は exp(−g·d/V²) で弱まり、真上の海面のへこみ（ベルヌーイ・ハンプ）は深さの3乗で小さくなります。浅く速く走るほど見つかりやすく、深く遅く走るほど見つかりにくい。②のタブの地図で確かめられます。</figcaption>
+</figure>
+
+<h2>6. 航跡追尾魚雷</h2>
+<figure>
+<svg viewBox="0 0 900 220" role="img" aria-label="航跡追尾魚雷の動き">
+  <rect x="0" y="0" width="900" height="220" fill="var(--sea)"/>
+  <path d="M820 110 L80 90 L80 130 Z" fill="var(--c-bub)" opacity=".35"/>
+  <path d="M830 110 l-24 -7 h-20 v14 h20 z" fill="var(--c-hull)"/>
+  <polyline points="200,210 260,128 300,94 360,126 420,96 480,124 540,99 600,121 660,102 720,118 780,108" fill="none" stroke="var(--bad)" stroke-width="2.5"/>
+  <g font-size="13" class="svgt">
+    <text x="100" y="200">① 船の後ろを横切るように発射</text>
+    <text x="300" y="80">② 上向きソーナーで泡を見つけたら、端で折り返しながら進む</text>
+    <text x="600" y="160">③ 船尾（プロペラ・舵）へ</text>
+  </g>
+</svg>
+<figcaption>航跡追尾魚雷は、目標の音やレーダーをだましても泡を追ってくるため妨害が難しい一方、遠回りになるので速く長く走る必要があります。③の比較タブで、どこで航跡に入れば追いつけるかを計算できます。</figcaption>
+</figure>
+
+<h2>7. 航跡を目立たなくするには</h2>
+<ul>
+<li><b>速度を落とす</b>：泡・波・かき混ぜの強さはほぼ速さの2乗で効きます。いちばん効く対策です。</li>
+<li><b>天気と時間を選ぶ</b>：風が強い日（白波が多い）、夜、太陽のぎらつきの方向を避ける。</li>
+<li><b>船の設計</b>：泡を作りにくいプロペラ・船首形状。高速艇ではウォータージェットの白波が目立ちます。</li>
+<li><b>潜水艦</b>：深く、ゆっくり、水温躍層の近くを避ける。マストを出す時間を短く、速力を落としてから上げる。</li>
+<li><b>魚雷対策</b>：デコイ、転舵（航跡を曲げる）、対魚雷魚雷など。</li>
+</ul>
+
+<h2>用語集</h2>
+<dl class="glossary">
+<dt>フルード数 Fr</dt><dd>船の速さ ÷ √(重力加速度 × 船の長さ)。0.4を超えると船は波を強く作り、0.5〜1以上では滑走に近づく。</dd>
+<dt>SAR（合成開口レーダー）</dt><dd>衛星や航空機が動きながら電波を出し、細かい画像を作るレーダー。雲や夜でも撮れる。</dd>
+<dt>ブラッグ散乱</dt><dd>レーダーの波長の半分くらいのさざ波が電波を強く返す現象。海面のSAR画像の明るさを決める。</dd>
+<dt>サングリント</dt><dd>太陽が海面で鏡のように反射して明るく見える部分。滑らかな部分とざらざらな部分の差が強く出る。</dd>
+<dt>混合層・水温躍層</dt><dd>表面近くの水温がほぼ一様な層が混合層、その下で水温が急に下がる層が躍層。</dd>
+<dt>ライダー</dt><dd>レーザーで距離や物体を測る装置。青緑色の光は海水を通りやすいので、水中を探せる。</dd>
+<dt>NETD</dt><dd>赤外線カメラが見分けられる最小の温度差（雑音の大きさ）。</dd>
+</dl>
+</div>
+</section>
+
+<!-- ================= ⑤ 計算式 ================= -->
+<section class="tab" id="tab-theory">
+<div class="doc">
+<div class="callout">このツールは、公開された研究・教科書の関係式を組み合わせ、観測値に合うように係数を合わせた<b>教育用の簡易モデル</b>です。プリセットは代表的な値で、実在する艦艇やセンサーの性能ではありません。航跡の見え方は海の状態で大きくばらつくため、結果は「おおよその桁と傾向」として見てください。</div>
+
+<h2>1. 船の基本量</h2>
+<div class="eq">Fr = V / √(gL)　　λ<sub>横波</sub> = 2πV²/g　　λ<sub>カスプ</sub> = (2/3)λ<sub>横波</sub>　　θ<sub>ケルビン</sub> = arcsin(1/3) = 19.47°</div>
+<p>背景の波：風浪の有義波高 H<sub>w</sub> = 0.0214U²（十分発達した海、Pierson–Moskowitz）、うねりは0.3倍の重みで合成 H<sub>bg</sub> = √(H<sub>w</sub>² + (0.3H<sub>swell</sub>)²)。白波の被覆率 W = 3.84×10⁻⁶ U<sup>3.41</sup>（Monahan & O'Muircheartaigh 1980）。</p>
+
+<h2>2. 乱流航跡の幅</h2>
+<div class="eq">W(x) = 2B (1 + x/B)<sup>1/5</sup></div>
+<p>自己推進体の後流が x<sup>1/5</sup> で広がる関係（Milgram ほか、Peltzer ほか）を使い、係数は衛星熱赤外で測られた幅の中央値 約160 m（Bödewadt/Landsat 解析、Ocean Science 2021）に合うように選びました。</p>
+
+<h2>3. 各成分の強さと寿命</h2>
+<h3>① 白い泡</h3>
+<div class="eq">I(t) = k<sub>p</sub> (V/10)² (B/15)<sup>0.3</sup> · e<sup>−t/70 s</sup>　　見える条件：I ≥ 0.12 (1 + 25W)</div>
+<p>k<sub>p</sub>：プロペラ1.0、ウォータージェット1.6。背景の白波が多いほど見分けにくくなります。潜望鏡深度のマストは I₀ = 0.35(V/5)²。</p>
+<h3>② ケルビン波</h3>
+<div class="eq">H(y) = β (V²/g) (y/L)<sup>−1/3</sup> · e<sup>−g d / V²</sup></div>
+<p>Kriebel & Seelig (2005) 型の式。β は Fr ≈ 0.3 で最大となる形 β = 0.07 exp[−((Fr−0.3)/0.25)²] + 0.02 min(1, 0.55/Fr) に、船体の太さ √(C<sub>b</sub>T/L ÷ 0.02) を掛けたもの（このツールで較正：駆逐艦18ノットで船の近く約0.7 m）。潜航体は Havelock の解の主要項 exp(−gd/V²) で減衰。見える範囲は H(y) = c·H<sub>bg</sub> となる横距離 y（c：SAR 1、光学グリント 1.5、目視 1.3〜2.5、光学グリントなし 4）。SAR・光学では波長が画素の2〜6倍以上必要、風6 m/s超で弱まり10 m/sで消える。y は 25L・15 km で頭打ち。航路に沿った距離は x = y / tan 19.47°。</p>
+<h3>③ 乱流の帯（SAR・光学）</h3>
+<div class="eq">C(t) = C₀ e<sup>−t/τ<sub>s</sub></sup>　　C₀ = min(10, 3 + 3.5 min(V/10, 1.6)) (B/15)<sup>½</sup> dB　　τ<sub>s</sub> = 1100 s · (3/U)<sup>0.8</sup></div>
+<p>SAR では海面の後方散乱 σ⁰ と雑音 NESZ を考え、観測される暗さ 10 log[(σ⁰+N)/(σ⁰·10<sup>−C/10</sup>+N)] が 1 dB 以上なら見えるとしました。σ⁰ は風速の簡易式（5 m/s・入射35°で −15 dB、17 log(U/5)）。幅が画素の2倍未満だと対比が薄まります。界面活性物質の多い海では τ<sub>s</sub> を1.6倍。風2 m/s未満では背景のさざ波がなく対比が消えます。TerraSAR-X の統計（Tings ほか）で示された「速い・大きい・弱風ほど見える、入射角が小さいほど見える」傾向に合わせています。</p>
+<h3>④ 熱航跡</h3>
+<div class="eq">ΔT(t) = ΔT₀ e<sup>−t/τ<sub>T</sub></sup>　　τ<sub>T</sub> = 1500 s · √(3/U)　　見える条件：ΔT·min(1, W/GSD) ≥ 1.5 √(NETD²/n + σ<sub>海</sub>²)</div>
+<p>ΔT₀ は成層の強さ（弱0.08・ふつう0.35・強0.8 K、夜は0.45倍）×喫水・速力・風の補正。σ<sub>海</sub> = 0.02 + 0.01U K は海面の温度のゆらぎ、n は航跡の中で平均できる画素数。Landsat-8 の熱赤外で測られた熱航跡の長さ（中央値13.7 km、最長約60 km、冬は見えない）に近くなるよう較正しました。</p>
+<h3>⑤ 水中の泡</h3>
+<div class="eq">S<sub>v</sub>(t) = S<sub>v0</sub> − 30 log(1 + t/30 s)　　S<sub>v0</sub> = −20 + 10 log[k<sub>p</sub>(V/10)²√(T/6)] dB</div>
+<p>背景 S<sub>v,bg</sub> = −75 + 10 log[1 + 100(U/7)⁴]（風による砕波の泡）。魚雷はしきい値 10 dB、ライダーは光学的に細かい泡ほど長く残るとして減衰係数28・しきい値 3 dB。ADCP で測った泡航跡の持続（中央値約10分、10〜30分）に合わせています。潜水艦は速力がキャビテーション開始速力 V<sub>c</sub> = 3.5√(1 + d/10) m/s を超えたときだけ泡が出るとしました。</p>
+
+<h2>4. 潜水艦の海面シグネチャ</h2>
+<div class="eq">η<sub>ハンプ</sub> ≈ V² a³ / (g d³)　　a³ = ½ · 3·Vol/(4π)　　Vol = 0.7 L πD²/4</div>
+<p>球（等価半径 a）の双極子流れと鏡像、ベルヌーイの式から出した海面のへこみの大きさ。細長い形の補正として ½ を掛けています。</p>
+<div class="eq">h<sub>後流</sub> = 0.8 D (V/ND)<sup>1/3</sup>　　到達率 = min(1, h<sub>後流</sub> / (d − D/2))³</div>
+<p>成層（浮力振動数 N：混合層内0.003、躍層下0.004〜0.02 /s）の中で後流がつぶれる前に広がれる厚さ。これが船体上端の深さに届けば、乱流の帯・熱航跡が海面に出ます。</p>
+<div class="eq">u<sub>内部波</sub> ≈ 0.1 V (D/d)<sup>1.5</sup> · S<sub>成層</sub> · [e<sup>−|d−h<sub>m</sub>|/3D</sup> + 0.3]　　SARの目安：u ≥ 3 cm/s</div>
+<p>内部波による海面の流れの大きさの目安。実際にSARで潜水艦の内部波を捉えられるかは議論があり、このツールでも「目安」として扱っています。</p>
+<div class="eq">ライダーの届く深さ z<sub>max</sub> = ln(5000 ρ / 5) / (2K<sub>d</sub>) − U/2　（ρ = 0.1：暗い船体）</div>
+
+<h2>5. 目視の探知距離</h2>
+<div class="eq">C(R) = C₀ e<sup>−3.912 R / 視程</sup>　　C<sub>t</sub>(α) = 3 × 0.01 [1 + (8′/α)²]</div>
+<p>Koschmieder の減衰と、Blackwell の視認しきい値に似せた式（探索時は3倍）。見かけの大きさ α は面積の平方根 ÷ 距離。船体は側面＋上面（対比0.35）、白い泡は泡の面積×見下ろし角（対比0.6）、サングリント中の帯（対比0.25）。高度1500 m、光学的水平線で打ち切り。</p>
+
+<h2>6. 航跡追尾魚雷</h2>
+<div class="eq">必要な走行距離 = A + X · V<sub>t</sub> / (e V<sub>t</sub> − V)</div>
+<p>A：航跡に入るまでの距離、X：航跡に入る位置（船の後ろ）、V<sub>t</sub>：魚雷の速さ、e：ジグザグで航跡方向に進む割合、V：船の速さ。X が泡の見える長さ以下で、必要走行距離が射程以下なら成功。</p>
+
+<h2>7. SARの位置ずれ</h2>
+<div class="eq">Δx ≈ R · V<sub>r</sub> / V<sub>p</sub></div>
+<p>R：斜距離、V<sub>r</sub>：視線方向の船の速さ、V<sub>p</sub>：衛星（航空機）の速さ。船体は航跡の先端から Δx だけアジマス方向にずれて写るため、ずれから速さを推定できます。</p>
+
+<h2>参考文献・資料</h2>
+<ol class="small">
+<li>T. Tings, A. Pleskachevsky, S. Jacobsen ほか「Ship wake detectability in TerraSAR-X imagery」DLR（2019–2024）— Remote Sensing 11(5):563（2019）、SeaSAR 2023 ほか。約3000例で成分別の見えやすさ（乱流61%、ケルビン21%、細V27%）と、速力・船長・風速・入射角の影響。</li>
+<li>Ocean Science 17, 1285–2021「Combining multi-source data to investigate vessel wake temperature gradients and dynamic patterns」— 泡航跡の持続（中央値約10分）、熱航跡の長さ（中央値13.7 km）・幅（中央値約158 m）、最大1 ℃程度の温度差。</li>
+<li>J. D. Lyden, D. R. Lyzenga, R. A. Shuchman ほか（1986, 1988）SARの細いV字航跡 — 風3 m/s超で消える、ブラッグ波の寿命400 s超。</li>
+<li>J. H. Milgram, R. A. Skop, R. D. Peltzer, O. M. Griffin「Modeling short sea wave energy distributions in the far wakes of ships」J. Geophys. Res. 98（1993）；R. D. Peltzer ほか「High-resolution measurement and analysis of ship wakes in the Caribbean」（1992）。</li>
+<li>F. Gao ほか「Structure and persistence of ship wakes and the role of Langmuir-type circulations」（arXiv:1807.00441）— 航跡が数十km残る仕組み、幅 O(100 m)。</li>
+<li>M. V. Trevorrow, S. Vagle, D. M. Farmer「Acoustical measurements of microbubbles within ship wakes」J. Acoust. Soc. Am. 95（1994）。</li>
+<li>D. L. Kriebel, W. N. Seelig「An empirical model for ship-generated waves」Proc. 5th Int. Symp. Ocean Wave Measurement and Analysis（2005）；R. M. Sorensen「Prediction of vessel-generated waves with reference to vessels common to the upper Mississippi River」（1997）。</li>
+<li>Lord Kelvin「On ship waves」（1887）；M. Rabaud, F. Moisy「Ship wakes: Kelvin or Mach angle?」Phys. Rev. Lett. 110（2013）。</li>
+<li>T. H. Havelock「The wave pattern of a doublet in a stream」（1928）— 潜航体の造波と exp(−gd/V²)。</li>
+<li>E. C. Monahan, I. O'Muircheartaigh「Optimal power-law description of oceanic whitecap coverage」J. Phys. Oceanogr. 10（1980）。</li>
+<li>W. Alpers「Theory of radar imaging of internal waves」Nature 314（1985）— 内部波の表層流とSAR。</li>
+<li>US Patent 8,094,886「Thermal wake/vessel detection technique」— 熱航跡による船舶探知。</li>
+<li>Wikipedia「Wake homing」— 航跡追尾魚雷の原理と主な型式。</li>
+<li>H. R. Blackwell「Contrast thresholds of the human eye」J. Opt. Soc. Am. 36（1946）；Koschmieder の視程の式。</li>
+</ol>
+</div>
+</section>
+</main>
+<footer>航跡（ウェイク）探知計算ツール — 教育・概算用。単一HTMLファイル、外部通信なし。</footer>
+
+<script>
+"use strict";
+/* ================= 定数・ユーティリティ ================= */
+const G = 9.81, KT = 0.514444, RE = 6371e3, DEG = Math.PI / 180;
+const KELVIN = Math.asin(1 / 3); // 19.47°
+const dB = x => 10 * Math.log10(x), lin = x => Math.pow(10, x / 10);
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x);
+  if (a < 1e-9) return "0";
+  if (a >= 1e5 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtR(m) {
+  if (!isFinite(m)) return "—";
+  if (m <= 0) return "見えない";
+  if (m >= 1000) return fmtNum(m / 1000, m >= 1e5 ? 4 : 3) + " km";
+  return fmtNum(m, 3) + " m";
+}
+function fmtLen(m) { return !(m > 0) ? "×" : m >= 1000 ? fmtNum(m / 1000, 3) + " km" : fmtNum(m, 2) + " m"; }
+function fmtDur(s) {
+  if (!isFinite(s)) return "—";
+  if (s <= 0) return "—";
+  if (s < 120) return fmtNum(s, 2) + " 秒";
+  if (s < 7200) return fmtNum(s / 60, 2) + " 分";
+  return fmtNum(s / 3600, 2) + " 時間";
+}
+
+/* ================= プリセット（教科書的な代表値・実在艦の性能ではない） ================= */
+// L 長さ, B 幅（潜水艦は直径）, T 喫水, fb 乾舷（側面の見かけの高さ）, cb 方形係数, prop 推進（prop=プロペラ, jet=ウォータージェット）
+const TYPES = [
+  { id: "ddg", em: "🚢", name: "駆逐艦", L: 150, B: 18, T: 6, fb: 9, cb: 0.5, prop: "prop", v: 18, desc: "全長150 m級の水上戦闘艦。細長い船体で、速力を上げると白い航跡とケルビン波が目立つ。" },
+  { id: "ffg", em: "⛴️", name: "フリゲート", L: 120, B: 15, T: 5, fb: 8, cb: 0.5, prop: "prop", v: 16, desc: "全長120 m級の護衛艦。駆逐艦よりひと回り小さい。" },
+  { id: "cv", em: "🛳️", name: "空母", L: 320, B: 40, T: 11, fb: 20, cb: 0.6, prop: "prop", v: 22, desc: "全長300 m超の大型艦。喫水が深く、海をかき混ぜる量が多いので熱・泡の航跡が太く長い。" },
+  { id: "cargo", em: "🚛", name: "大型貨物船", L: 250, B: 40, T: 12, fb: 12, cb: 0.8, prop: "prop", v: 14, desc: "ずんぐりした商船。速力は遅めだが、喫水が深く熱航跡が残りやすい。" },
+  { id: "fac", em: "🚤", name: "高速哨戒艇", L: 40, B: 7, T: 2, fb: 3, cb: 0.45, prop: "jet", v: 30, desc: "全長40 m級。高速で走ると白い泡の航跡が船体よりはるかに目立つ。" },
+  { id: "usv", em: "🛥️", name: "小型USV（無人艇）", L: 8, B: 2.5, T: 0.6, fb: 1, cb: 0.4, prop: "jet", v: 30, desc: "全長8 m級の無人水上艇。船体は小さいが、高速時の白波が見つかる手がかりになる。" },
+  { id: "ssp", em: "🔭", name: "潜水艦（潜望鏡深度）", L: 75, B: 8, T: 8, fb: 0, cb: 0.7, prop: "prop", v: 5, sub: true, depth: 15, mast: true, desc: "潜望鏡・マストを海面に出した浅い深さ（軸の深さ15 m）。マストの白波（フェザー）が手がかり。" },
+  { id: "ssn", em: "🐋", name: "潜水艦（潜航中）", L: 100, B: 10, T: 10, fb: 0, cb: 0.7, prop: "prop", v: 15, sub: true, depth: 150, mast: false, desc: "深く潜って航行中（軸の深さ150 m）。海面の航跡は深さと速さで大きく変わる。" },
+];
+// センサー（教科書的な代表値）
+const SENSORS = [
+  { id: "sarX", em: "🛰️", name: "SAR衛星（高分解能X帯）", kind: "sar", band: "X", res: 3, nesz: -19, looks: 1, inc: 35, slant: 700e3, vp: 7600, desc: "分解能3 mのXバンド合成開口レーダー衛星。雲・夜でも撮れる。" },
+  { id: "sarC", em: "🛰️", name: "SAR衛星（広域C帯）", kind: "sar", band: "C", res: 20, nesz: -23, looks: 4, inc: 35, slant: 850e3, vp: 7500, desc: "分解能20 m・幅250 kmの広域モード。Cバンドは細いV字航跡（ブラッグ波）も映る。" },
+  { id: "sarA", em: "✈️", name: "航空機SAR", kind: "sar", band: "X", res: 1, nesz: -30, looks: 1, inc: 70, slant: 60e3, vp: 180, desc: "哨戒機などの機上SAR。分解能が高く雑音も小さいが、浅い角度で見下ろす。" },
+  { id: "opt", em: "📷", name: "光学衛星", kind: "opt", gsd: 3, desc: "地上分解能3 mの可視光衛星（昼・晴れのみ）。太陽のぎらつき（サングリント）の中では滑らかな航跡も映る。" },
+  { id: "irS", em: "🌡️", name: "熱赤外衛星", kind: "ir", gsd: 70, netd: 0.1, desc: "地上分解能70 mの熱赤外センサー（ECOSTRESS・Landsat級）。海面温度のわずかな差（熱航跡）を見る。" },
+  { id: "irA", em: "🔥", name: "航空機の赤外カメラ", kind: "ir", gsd: 1, netd: 0.03, desc: "高度3000 m程度から見る冷却型赤外カメラ。昼夜使える。" },
+  { id: "eye", em: "👀", name: "航空機からの目視", kind: "eye", alt: 1500, desc: "高度1500 mの哨戒機・ヘリから人の目（双眼鏡なし）で探す。昼のみ。" },
+  { id: "lidar", em: "🟩", name: "青緑ライダー（航空機）", kind: "lidar", desc: "水中まで届く青緑色のレーザーで、泡の航跡や浅い水中の物体を探す。" },
+  { id: "torp", em: "🎯", name: "航跡追尾魚雷", kind: "torp", desc: "上向きのアクティブソーナーで泡の航跡を見つけ、ジグザグに航跡をたどって艦尾へ向かう魚雷。" },
+];
+const COMP = {
+  foam: { name: "白い泡（白波）", short: "白波", color: "--c-foam" },
+  slick: { name: "乱流の滑らかな帯（スリック）", short: "スリック", color: "--c-slick" },
+  thermal: { name: "熱航跡（水温の差）", short: "熱", color: "--c-therm" },
+  bubble: { name: "水中の泡（気泡航跡）", short: "気泡", color: "--c-bub" },
+  kelvin: { name: "ケルビン波（V字の波）", short: "ケルビン", color: "--c-kel" },
+  narrow: { name: "細いV字（ブラッグ波）", short: "細V", color: "--c-nar" },
+  iw: { name: "内部波の海面模様", short: "内部波", color: "--c-iw" },
+};
+
+/* ================= 物理モデル ================= */
+// 環境：U 風速 m/s, swell うねり m, day 昼, strat 成層(0..2), hm 混合層深さ, vis 視程 km, glint, surf 界面活性物質, kd 消散係数 1/m
+function seaHs(env) { const hw = Math.min(0.0214 * env.U * env.U, 8); return Math.sqrt(hw * hw + Math.pow(0.3 * env.swell, 2)); }
+function whitecap(U) { return clamp(3.84e-6 * Math.pow(Math.max(U, 0), 3.41), 0, 0.2); } // Monahan & O'Muircheartaigh (1980)
+const STRAT = [{ n: "弱い（冬・よく混ざった海）", dT: 0.08, N: 0.004, iw: 0.2 }, { n: "ふつう（春・秋）", dT: 0.35, N: 0.01, iw: 0.6 }, { n: "強い（夏の昼・凪）", dT: 0.8, N: 0.02, iw: 1 }];
+
+function scenario(type, V, env, over = {}) {
+  const t = Object.assign({}, type, over);
+  const s = { t, V: Math.max(V, 0.01), env };
+  s.Fr = s.V / Math.sqrt(G * t.L);
+  s.kp = t.prop === "jet" ? 1.6 : 1.0;
+  s.Hbg = Math.max(seaHs(env), 0.05);
+  s.wc = whitecap(env.U);
+  const st = STRAT[env.strat];
+  s.depth = t.sub ? t.depth : 0;
+  // 潜水艦：成層中で乱流後流が海面まで届くか（崩壊時の厚さ ≒ 0.8 D (V/ND)^(1/3)）
+  if (t.sub) {
+    const Nloc = s.depth <= env.hm ? 0.003 : st.N;
+    s.Nloc = Nloc;
+    s.hw = 0.8 * t.B * Math.cbrt(s.V / (Nloc * t.B));
+    s.reach = Math.pow(clamp(s.hw / Math.max(s.depth - t.B / 2, 1), 0, 1), 3);
+    s.mastUp = !!t.mast && s.depth <= 20;
+    s.Vc = 3.5 * Math.sqrt(1 + s.depth / 10); // キャビテーション開始速力の目安
+  } else { s.reach = 1; s.mastUp = false; s.Vc = 0; }
+  // 航跡の幅（乱流後流の広がり W ∝ x^(1/5)）
+  s.Beff = t.sub ? (s.mastUp ? 1.5 : Math.max(t.B, s.hw || t.B)) : t.B;
+  s.W = x => 2 * s.Beff * Math.pow(1 + x / s.Beff, 0.2);
+  s.Wfoam = x => 1.2 * s.Beff * Math.pow(1 + x / s.Beff, 0.2);
+  // (a) 白い泡
+  let I0;
+  if (!t.sub) I0 = s.kp * Math.pow(s.V / 10, 2) * Math.pow(t.B / 15, 0.3);
+  else I0 = s.mastUp ? 0.35 * Math.pow(s.V / 5, 2) : 0;
+  s.I0 = I0; s.tauF = 70;
+  s.foam = tt => I0 * Math.exp(-tt / s.tauF);
+  // (b) スリック（短い波が抑えられた滑らかな帯）：SARで暗く、グリントで明暗
+  const gLow = clamp((env.U - 1) / 2, 0, 1);
+  s.gLow = gLow;
+  const C0 = Math.min(10, (3 + 3.5 * Math.min(s.V / 10, 1.6)) * Math.pow(s.Beff / 15, 0.5)) * gLow * s.reach;
+  s.C0 = C0;
+  s.tauS = 1100 * (env.surf ? 1.6 : 1) * (env.U <= 3 ? 1 : Math.pow(3 / env.U, 0.8));
+  s.slick = tt => C0 * Math.exp(-tt / s.tauS); // dB
+  // (c) 熱航跡
+  const dTbase = st.dT * (env.day ? 1 : 0.45);
+  let dT0 = dTbase * Math.pow(Math.max(t.T, 0.5) / 6, 0.3) * Math.min(1.3, Math.sqrt(s.V / 8)) / (1 + Math.pow(env.U / 8, 2));
+  if (t.sub) dT0 = s.reach * dTbase * (s.depth > env.hm ? 1.5 : 0.4) * Math.min(1.3, Math.sqrt(s.V / 8)) / (1 + Math.pow(env.U / 8, 2));
+  s.dT0 = dT0;
+  s.tauT = 1500 * Math.sqrt(3 / Math.max(env.U, 3)) * (env.day ? 1 : 0.7);
+  s.thermal = tt => dT0 * Math.exp(-tt / s.tauT);
+  // (d) 水中の泡（体積散乱強度 Sv, dB）
+  if (!t.sub) s.Sv0 = -20 + dB(s.kp * Math.pow(s.V / 10, 2) * Math.sqrt(Math.max(t.T, 0.3) / 6) + 1e-9);
+  else s.Sv0 = s.V > s.Vc ? -38 + 20 * Math.log10(s.V / s.Vc) + (s.mastUp ? 4 : 0) : -Infinity;
+  s.SvBg = -75 + dB(1 + 100 * Math.pow(env.U / 7, 4));
+  s.bubAc = tt => s.Sv0 - 30 * Math.log10(1 + tt / 30);   // 音響（大きめの泡が浮上・溶解）
+  s.bubOp = tt => s.Sv0 - 28 * Math.log10(1 + tt / 30);   // 光学（細かい泡ほど長く残る）
+  // (e) ケルビン波：Kriebel & Seelig (2005) 型 gH/V² = β (y/L)^(-1/3)
+  // β(Fr)：変位型の Fr≈0.3 付近で最大、滑走域（Fr>0.55）では船の大きさで頭打ち（このツールでの較正値）
+  const beta = 0.07 * Math.exp(-Math.pow((s.Fr - 0.3) / 0.25, 2)) + 0.02 * Math.min(1, 0.55 / s.Fr);
+  const fill = clamp(Math.sqrt(t.cb * Math.max(t.T, 0.3) / t.L / 0.02), 0.5, 2);
+  s.beta = beta * fill;
+  s.kelAtt = t.sub ? 0.6 * Math.exp(-G * s.depth / (s.V * s.V)) : 1; // 潜航体：exp(-g d / V²)
+  s.Hk = y => (s.V * s.V / G) * s.beta * Math.pow(Math.max(y, 0.3 * t.L) / t.L, -1 / 3) * s.kelAtt;
+  s.lamT = 2 * Math.PI * s.V * s.V / G;  // 横波の波長
+  s.lamC = s.lamT * 2 / 3;               // カスプ線上の波長
+  // (f) 潜水艦固有：ベルヌーイ・ハンプ、内部波
+  if (t.sub) {
+    const vol = 0.7 * t.L * Math.PI * t.B * t.B / 4;
+    const a3 = 0.5 * 3 * vol / (4 * Math.PI);
+    s.vol = vol;
+    s.hump = s.V * s.V * a3 / (G * Math.pow(s.depth, 3));
+    const prox = Math.exp(-Math.abs(s.depth - env.hm) / (3 * t.B)) + 0.3;
+    s.uIW = 0.1 * s.V * Math.pow(t.B / Math.max(s.depth, t.B), 1.5) * st.iw * prox;
+  } else { s.hump = 0; s.uIW = 0; }
+  return s;
+}
+
+// 単調減少の余裕 f(t) について、f>=0 となる最大の経過時間（秒）。上限 4 時間
+function maxAge(f, tmax = 14400) {
+  if (f(0.5) < 0) return 0;
+  if (f(tmax) >= 0) return tmax;
+  let a = 0.5, b = tmax;
+  for (let k = 0; k < 50; k++) { const m = Math.sqrt(a * b); if (f(m) >= 0) a = m; else b = m; }
+  return a;
+}
+
+function sarSigma0(U, inc) {
+  const u = Math.max(U, 0.3);
+  let s = U >= 3 ? -15 + 17 * Math.log10(u / 5) : -15 + 17 * Math.log10(3 / 5) - 6 * (3 - u);
+  s -= 0.25 * (inc - 35);
+  return Math.max(s, -45);
+}
+
+// センサーごとの評価：各成分の「見える航跡の長さ（m）」と「経過時間（s）」を返す
+function evalSensor(s, sen) {
+  const env = s.env, V = s.V, out = {};
+  // fn(t)：経過時間 t 秒の航跡の「しきい値に対する強さ」(dB)。0 以上で見える
+  const put = (k, fn, extra = {}) => { const age = fn ? maxAge(fn) : 0; out[k] = Object.assign({ age, len: age * V, fn }, extra); };
+  const putAge = (k, age, extra = {}) => { out[k] = Object.assign({ age, len: age * V }, extra); };
+  const wfK = env.U <= 6 ? 1 : Math.max(0, 1 - (env.U - 6) / 4);
+  const dBr = (a, b) => a > 0 ? dB(a / b) : -99;
+  function kelvinLen(c, res) {
+    // 波長が分解できるか（λc ≥ 2〜6 画素）
+    const rf = res ? clamp((s.lamC / res - 2) / 4, 0, 1) : 1;
+    const k = wfK * rf;
+    if (!(k > 0) || !(s.beta * s.kelAtt > 0)) return { age: 0, y: 0, k };
+    // H(y)·k = c·Hbg を y について解く
+    const H1 = (V * V / G) * s.beta * s.kelAtt * k; // y=L での波高
+    let y = s.t.L * Math.pow(H1 / (c * s.Hbg), 3);
+    y = Math.min(y, 25 * s.t.L, 15000); // 粘性減衰・分散で遠方の波は弱まるため頭打ち
+    if (y < 0.5 * s.t.L) return { age: 0, y: 0, k };
+    const x = y / Math.tan(KELVIN);
+    return { age: x / V, y, arm: y / Math.sin(KELVIN), k };
+  }
+  if (sen.kind === "sar") {
+    const s0 = lin(sarSigma0(env.U, sen.inc)), N = lin(sen.nesz);
+    const thr = Math.max(1.0, 2 * 5.57 / Math.sqrt(sen.looks * 300));
+    const f = tt => {
+      const x = V * tt, Wx = s.W(x), fill = Math.min(1, Wx / (2 * sen.res));
+      const C = s.slick(tt) * fill;
+      const obs = dB((s0 + N) / (s0 * lin(-C) + N));
+      return dBr(obs, thr);
+    };
+    put("slick", s.C0 > 0 ? f : null);
+    const kc = sen.band === "C" ? 1.1 : sen.inc > 60 ? 0.8 : 1;
+    const k = kelvinLen(kc, sen.res); putAge("kelvin", k.age, { arm: k.arm || 0, y: k.y });
+    if (sen.band !== "X" && env.U < 3 && !s.t.sub) putAge("narrow", 400 * (3 - env.U) / 1.5 * Math.min(1, V / 5));
+    if (s.t.sub && s.uIW > 0 && env.U >= 1.5 && env.U <= 9 && s.depth > 2 * s.t.B) {
+      const m = 20 * Math.log10(s.uIW / 0.03);
+      putAge("iw", m >= 0 ? 1200 * clamp(m / 6, 0.2, 1) : 0, { margin: m });
+    }
+  } else if (sen.kind === "opt") {
+    const thrF = 0.1 * (1 + 25 * s.wc);
+    put("foam", s.I0 > 0 ? tt => dBr(s.foam(tt) * Math.min(1, s.Wfoam(V * tt) / sen.gsd), thrF) : null);
+    const cs = env.glint ? 0.35 : 0.05;
+    put("slick", s.C0 > 0 ? tt => dBr(cs * (s.slick(tt) / 6) * Math.min(1, s.W(V * tt) / sen.gsd), 0.03) : null);
+    const k = kelvinLen(env.glint ? 1.5 : 4, sen.gsd); putAge("kelvin", k.age, { arm: k.arm || 0, y: k.y });
+  } else if (sen.kind === "ir") {
+    const clut = 0.02 + 0.01 * env.U;
+    put("thermal", s.dT0 > 0 ? tt => {
+      const Wx = s.W(V * tt), fillW = Math.min(1, Wx / sen.gsd);
+      const n = clamp(Wx * 300 / (sen.gsd * sen.gsd), 1, 50);
+      const thr = 1.5 * Math.sqrt(sen.netd * sen.netd / n + clut * clut);
+      return dBr(s.thermal(tt) * fillW, thr);
+    } : null);
+    // 赤外でも白波（放射率の差）は近距離で見える
+    if (sen.gsd <= 5 && s.I0 > 0) put("foam", tt => dBr(s.foam(tt) * 0.5, 0.1 * (1 + 25 * s.wc)));
+  } else if (sen.kind === "eye") {
+    if (env.day) {
+      const thrF = 0.12 * (1 + 25 * s.wc);
+      put("foam", s.I0 > 0 ? tt => dBr(s.foam(tt), thrF) : null);
+      if (env.glint && s.C0 > 0) put("slick", tt => dBr(0.35 * s.slick(tt) / 6, 0.04));
+      const k = kelvinLen(env.glint ? 1.3 : 2.5, 0); putAge("kelvin", k.age, { arm: k.arm || 0, y: k.y });
+    }
+  } else if (sen.kind === "lidar") {
+    const bg = -75 + dB(1 + 60 * Math.pow(env.U / 7, 4));
+    put("bubble", isFinite(s.Sv0) ? tt => s.bubOp(tt) - bg - 3 : null);
+  } else if (sen.kind === "torp") {
+    put("bubble", isFinite(s.Sv0) ? tt => s.bubAc(tt) - s.SvBg - 10 : null);
+  }
+  let best = null;
+  for (const k in out) if (out[k].len > 0 && (!best || out[k].len > out[best].len)) best = k;
+  return { comps: out, best, len: best ? out[best].len : 0, age: best ? out[best].age : 0 };
+}
+
+// 目視の探知距離（Koschmieder 減衰＋Blackwell 型しきい値）
+function visRange(areaFn, C0, alt, visKm) {
+  const hor = Math.sqrt(2 * (7 / 6) * RE * alt) + 0; // 光学的水平線
+  const Rmax = Math.min(hor, 80e3);
+  const ok = R => {
+    const slant = Math.sqrt(R * R + alt * alt);
+    const dep = Math.atan2(alt, R);
+    const A = areaFn(dep);
+    const am = Math.sqrt(Math.max(A, 1e-6)) / slant / DEG * 60; // 分角
+    const Ct = 3 * 0.01 * (1 + Math.pow(8 / am, 2));
+    const C = C0 * Math.exp(-3.912 * slant / (visKm * 1000));
+    return C >= Ct;
+  };
+  let last = 0;
+  for (let i = 0; i <= 400; i++) { const R = 100 * Math.pow(Rmax / 100, i / 400); if (ok(R)) last = R; }
+  return last;
+}
+function eyeRanges(s, alt) {
+  const t = s.t, env = s.env;
+  const hull = t.sub ? (s.mastUp ? (dep => 2 * 1.0 * Math.cos(dep) + 0.5 * Math.sin(dep)) : null)
+    : (dep => 0.7 * t.L * t.fb * Math.cos(dep) + t.L * t.B * Math.sin(dep));
+  const Rh = hull && env.day ? visRange(hull, 0.35, alt, env.vis) : 0;
+  let Rw = 0, lenF = 0;
+  if (env.day && s.I0 > 0) {
+    const thrF = 0.12 * (1 + 25 * s.wc);
+    const age = maxAge(tt => s.foam(tt) - thrF);
+    lenF = age * s.V;
+    if (lenF > 1) {
+      let A = 0; const n = 40; for (let i = 0; i < n; i++) A += s.Wfoam((i + 0.5) / n * lenF) * lenF / n;
+      const c0 = 0.6 * clamp(s.I0, 0.3, 1);
+      Rw = visRange(dep => A * Math.sin(dep) + 0.02 * A * Math.cos(dep), c0, alt, env.vis);
+    }
+  }
+  let Rs = 0;
+  if (env.day && env.glint && s.C0 > 0) {
+    const age = maxAge(tt => 0.35 * s.slick(tt) / 6 - 0.04), L = age * s.V;
+    if (L > 1) { let A = 0; const n = 40; for (let i = 0; i < n; i++) A += s.W((i + 0.5) / n * L) * L / n; Rs = visRange(dep => A * Math.sin(dep), 0.25, alt, env.vis); }
+  }
+  return { hull: Rh, wake: Math.max(Rw, Rs), foamLen: lenF, slickR: Rs, foamR: Rw };
+}
+
+function evalAll(s) { const r = {}; for (const sen of SENSORS) r[sen.id] = evalSensor(s, sen); return r; }
+
+/* ================= 入力 ================= */
+const STORE = "wakeTool.v1";
+let curType = "ddg";
+const SEN_COL = { sarX: "#257de0", sarC: "#5aa6f0", sarA: "#1b4f9c", opt: "#8a6d00", irS: "#e0602a", irA: "#b8401a", eye: "#6b7380", lidar: "#0a9a76", torp: "#c62828" };
+const num = id => parseFloat($(id).value);
+function readEnv() {
+  return { U: num("wind"), swell: num("swell") || 0, day: $("day").value === "1", strat: +$("strat").value, hm: num("hm") || 30, vis: num("vis") || 20, glint: $("glint").checked, surf: $("surf").checked, kd: parseFloat($("sKd").value) };
+}
+function readType() {
+  const base = TYPES.find(t => t.id === curType);
+  const t = Object.assign({}, base, { L: num("tL"), B: num("tB"), T: num("tT"), fb: num("tFb"), cb: num("tCb"), prop: $("tProp").value });
+  if (t.sub) { t.depth = Math.max(num("depth") || base.depth, t.B / 2 + 1); t.mast = $("mast").checked; }
+  return t;
+}
+function setType(id, keepSpeed) {
+  curType = id; const t = TYPES.find(x => x.id === id);
+  $("tL").value = t.L; $("tB").value = t.B; $("tT").value = t.T; $("tFb").value = t.fb; $("tCb").value = t.cb; $("tProp").value = t.prop;
+  if (!keepSpeed) $("spd").value = t.v;
+  $("subRows").classList.toggle("hidden", !t.sub);
+  if (t.sub) { $("depth").value = t.depth; $("mast").checked = t.mast; }
+  document.querySelectorAll("#typeBtns button").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+  $("typeDesc").textContent = t.desc;
+}
+const IDS = ["spd", "depth", "tL", "tB", "tT", "tFb", "tCb", "tProp", "wind", "swell", "day", "strat", "hm", "vis", "focus", "sDepth", "sSpd", "sL", "sD", "sKd", "tpV", "tpR", "tpA", "tpE"];
+const CHKS = ["mast", "glint", "surf", "sMast"];
+function saveState() { try { const v = {}; IDS.forEach(i => v[i] = $(i).value); CHKS.forEach(i => v[i] = $(i).checked); localStorage.setItem(STORE, JSON.stringify({ curType, v })); } catch (e) {} }
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (!s || !TYPES.find(t => t.id === s.curType)) return false;
+    setType(s.curType);
+    IDS.forEach(i => { if (s.v[i] !== undefined) $(i).value = s.v[i]; }); CHKS.forEach(i => { if (s.v[i] !== undefined) $(i).checked = s.v[i]; });
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ================= 描画ユーティリティ ================= */
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function logTicks(lo, hi) { const t = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const m of [1, 2, 5]) { const v = m * Math.pow(10, e); if (v >= lo * 0.999 && v <= hi * 1.001) t.push(v); } return t; }
+function axes(ctx, box, xr, yr, xt, yt, xfmt, yfmt, xlabel, ylabel, logx, logy) {
+  const { l, t, r, b } = box;
+  const X = logx ? v => l + (Math.log10(v) - Math.log10(xr[0])) / (Math.log10(xr[1]) - Math.log10(xr[0])) * (r - l) : v => l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l);
+  const Y = logy ? v => b - (Math.log10(v) - Math.log10(yr[0])) / (Math.log10(yr[1]) - Math.log10(yr[0])) * (b - t) : v => b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t);
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1; ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yt) { const y = Y(v); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); ctx.fillText(yfmt(v), l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, b); ctx.stroke(); ctx.fillText(xfmt(v), x, b + 5); }
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillText(xlabel, (l + r) / 2, b + 22);
+  ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { X, Y };
+}
+function line(ctx, pts, color, width = 2, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) { if (!isFinite(x) || !isFinite(y)) { started = false; continue; } if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = ev => { const r = cv.getBoundingClientRect(); const res = fn(ev.clientX - r.left, ev.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = ev.clientX - r.left + 14; if (x + tw > r.width) x = ev.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, ev.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+function kmFmt(v) { return v >= 1000 ? (v / 1000) + "千" : String(+v.toPrecision(3)); }
+
+function legend(el, items) { $(el).innerHTML = items.map(([n, c, d]) => `<span class="${d ? "dash" : ""}" style="--c:${c}">${n}</span>`).join(""); }
+function compCol(k) { return css(COMP[k].color); }
+function minFmt(s) { return s < 60 ? Math.round(s) + "秒" : s < 3600 ? +(s / 60).toPrecision(2) + "分" : +(s / 3600).toPrecision(2) + "時間"; }
+
+/* ================= ① 計算タブ ================= */
+let S = null, RS = null, EYE = null;
+function update() {
+  const t = readType(), env = readEnv(), V = num("spd") * KT;
+  $("spdO").textContent = num("spd") + " kt";
+  $("windO").textContent = num("wind") + " m/s";
+  const s = scenario(t, V, env); S = s;
+  const R = evalAll(s); RS = R;
+  const eye = eyeRanges(s, 1500); EYE = eye;
+  // 派生値
+  $("typeDerived").innerHTML = `秒速 ${fmtNum(V, 3)} m/s ／ フルード数 Fr = V/√(gL) = ${fmtNum(s.Fr, 2)}${s.Fr > 0.55 ? "（滑走域）" : s.Fr > 0.4 ? "（造波が激しい域）" : ""}<br>横波の波長 ${fmtNum(s.lamT, 3)} m ／ 船の近く（y=L）の波高 ${fmtNum(s.Hk(t.L), 2)} m` +
+    (t.sub ? `<br>深さ ${fmtNum(s.depth)} m：ケルビン波は海面艦の ${fmtNum(s.kelAtt * 100, 2)}%、後流の海面到達 ${fmtNum(s.reach * 100, 2)}%` : "");
+  $("envDerived").innerHTML = `風浪の有義波高 ${fmtNum(0.0214 * env.U * env.U, 2)} m ／ 背景の波 ${fmtNum(s.Hbg, 2)} m<br>白波の被覆率 ${fmtNum(s.wc * 100, 2)}%（Monahan式） ／ 熱航跡の初期温度差 ${fmtNum(s.dT0, 2)} K`;
+  const sen = SENSORS.find(x => x.id === $("focus").value) || SENSORS[0];
+  $("focusDesc").textContent = sen.desc;
+  // ヒーロー
+  let bestId = null; for (const k in R) if (!bestId || R[k].len > R[bestId].len) bestId = k;
+  const bs = SENSORS.find(x => x.id === bestId), br = R[bestId];
+  if (br.len > 0) { $("hBest").textContent = fmtLen(br.len); $("hBestSub").textContent = `${bs.name}・${COMP[br.best].name}／約${fmtDur(br.age)}前の分まで`; }
+  else { $("hBest").textContent = "ほぼ見えない"; $("hBestSub").textContent = "どのセンサーでも航跡はしきい値以下"; }
+  const fr = R[sen.id];
+  $("hFocus").textContent = fr.len > 0 ? fmtLen(fr.len) : "×";
+  $("hFocusSub").textContent = fr.len > 0 ? `${COMP[fr.best].name}・約${fmtDur(fr.age)}前まで（${sen.name}）` : `${sen.name}では見えない`;
+  if (!env.day) { $("hEye").textContent = "夜間"; $("hEyeSub").textContent = "目視は昼のみ計算"; }
+  else if (eye.hull <= 0 && eye.wake <= 0) { $("hEye").textContent = "×"; $("hEyeSub").textContent = "船体も航跡も見えない"; }
+  else {
+    $("hEye").innerHTML = `${eye.hull > 0 ? fmtNum(eye.hull / 1000, 3) : "×"} → <span class="${eye.wake > eye.hull ? "ng" : ""}">${eye.wake > 0 ? fmtNum(eye.wake / 1000, 3) : "×"}</span> km`;
+    $("hEyeSub").textContent = eye.wake > eye.hull ? (eye.hull > 0 ? `航跡のおかげで ${fmtNum(eye.wake / eye.hull, 2)} 倍遠くから見つかる` : "船体は見えなくても航跡で見つかる") : "航跡より船体の方が先に見える";
+  }
+  const tr = R.torp;
+  $("hTorp").textContent = tr.len > 0 ? fmtLen(tr.len) : "×";
+  $("hTorpSub").textContent = tr.len > 0 ? `約${fmtDur(tr.age)}前の泡まで追える（船の後ろ）` : (t.sub ? "泡（キャビテーション）が出ていない" : "泡が背景に埋もれる");
+  // メッセージ
+  const msgs = [];
+  if (env.U > 10) msgs.push(["info", "ℹ", `風が強い（${env.U} m/s）ため、白波や波の乱れで航跡が埋もれやすく、SARの暗い帯・ケルビン波はほぼ見えなくなります。`]);
+  if (env.U < 2) msgs.push(["info", "ℹ", "ほぼ無風：海面が鏡のようで、SARでは海全体が暗くなり「暗い帯」の対比が出にくい一方、ケルビン波や細いV字は最もよく見えます。"]);
+  if (s.Fr > 0.4 && !t.sub) msgs.push(["warn", "!", `フルード数 ${fmtNum(s.Fr, 2)}：船の長さに対して速く、波を強く作る領域です。白波・ケルビン波が大きく目立ちます。`]);
+  if (eye.wake > eye.hull * 1.2 && eye.hull > 0) msgs.push(["bad", "!", `目視では船体（${fmtR(eye.hull)}）より航跡（${fmtR(eye.wake)}）の方が遠くから見えます。減速が最も効く対策です。`]);
+  if (t.sub && s.reach < 0.05 && s.kelAtt < 1e-3) msgs.push(["info", "ℹ", "この深さ・速さでは、海面にはほとんど跡が残りません（②で詳しく確認できます）。"]);
+  if (t.sub && s.V > s.Vc) msgs.push(["warn", "!", `速力がキャビテーション開始の目安（${fmtNum(s.Vc / KT, 2)} ノット）を超え、プロペラの泡が出ます。音でも気づかれやすくなります。`]);
+  if (!env.day) msgs.push(["info", "ℹ", "夜：目視・光学衛星は使えません。SAR・赤外・ライダー・魚雷は昼夜を問いません。"]);
+  if (env.glint && env.day) msgs.push(["info", "ℹ", "サングリントの中では、乱流で滑らかになった帯やケルビン波がくっきり見えます（衛星・航空機の光学）。"]);
+  $("msgs").innerHTML = msgs.map(([c, i, tx]) => `<li class="${c}"><span class="ic">${i}</span>${tx}</li>`).join("");
+  drawMap(); drawDecay(); infoTable(); senTable();
+  if ($("tab-compare").classList.contains("active")) updateCompare();
+  if ($("tab-sub").classList.contains("active")) updateSub();
+  saveState();
+}
+
+function drawMap() {
+  const s = S, R = RS, cv = $("cvMap"), { ctx, w, h } = setupCanvas(cv);
+  const l = 172, r = w - 40, top = 22, seaH = 110, barT = top + seaH + 10, rowH = (h - barT - 6) / SENSORS.length;
+  let maxLen = 1000; for (const k in R) maxLen = Math.max(maxLen, R[k].len);
+  maxLen *= 1.12;
+  const X = x => r - x / maxLen * (r - l);
+  // 時間軸
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.font = "11px system-ui, sans-serif";
+  const tks = niceTicks(0, maxLen / 1000, 6);
+  ctx.strokeStyle = css("--grid");
+  for (const v of tks) { if (v === 0) continue; const x = X(v * 1000); ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, h - 4); ctx.stroke(); ctx.fillText(`${v}km／${minFmt(v * 1000 / s.V)}前`, x, top - 8); }
+  // 海
+  const cy = top + seaH / 2;
+  ctx.fillStyle = css("--sea"); ctx.fillRect(l, top, r - l, seaH);
+  // 熱航跡（外側の帯）
+  const pick = (id, k) => R[id].comps[k] ? R[id].comps[k].len : 0;
+  const thL = Math.max(pick("irA", "thermal"), pick("irS", "thermal"));
+  const slL = Math.max(pick("sarX", "slick"), pick("sarA", "slick"), pick("sarC", "slick"));
+  const foL = Math.max(pick("eye", "foam"), pick("opt", "foam"));
+  const kel = Math.max(...SENSORS.map(x => R[x.id].comps.kelvin ? R[x.id].comps.kelvin.len : 0));
+  const Wmax = s.W(maxLen);
+  const hw = x => 3 + 26 * s.W(x) / Wmax;
+  function band(L, scale, color, alpha) {
+    if (!(L > 0)) return;
+    ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath();
+    const n = 60; for (let i = 0; i <= n; i++) { const x = L * i / n; ctx.lineTo(X(x), cy - hw(x) * scale); }
+    for (let i = n; i >= 0; i--) { const x = L * i / n; ctx.lineTo(X(x), cy + hw(x) * scale); }
+    ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  band(thL, 1.5, css("--c-therm"), 0.25);
+  band(slL, 1.0, css("--c-slick"), 0.45);
+  band(foL, 0.6, "#ffffff", 0.95);
+  // ケルビン波の腕（模式：角度は誇張）
+  const armEnd = Math.max(kel, maxLen * 0.25);
+  const dy = x => Math.min(seaH / 2 - 4, (x / armEnd) * (seaH / 2 - 6));
+  for (const sg of [-1, 1]) {
+    line(ctx, [[X(0), cy], [X(Math.min(kel, maxLen)), cy + sg * dy(Math.min(kel, maxLen))]], css("--c-kel"), 2);
+    if (kel < maxLen) line(ctx, [[X(kel), cy + sg * dy(kel)], [X(maxLen * 0.98), cy + sg * dy(maxLen * 0.98)]], css("--c-kel"), 1, [3, 4]);
+  }
+  // 船
+  ctx.fillStyle = css("--c-hull"); ctx.beginPath(); ctx.moveTo(r + 10, cy); ctx.lineTo(r - 6, cy - 5); ctx.lineTo(r - 6, cy + 5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.font = "12px system-ui, sans-serif";
+  ctx.fillText("海面（幅・角度は誇張）", l - 8, cy);
+  legend("mapLegend", [["白い泡", css("--c-foam")], ["乱流の帯（SAR・グリント）", css("--c-slick")], ["熱航跡", css("--c-therm")], ["ケルビン波", css("--c-kel")], ["水中の泡", css("--c-bub")], ["内部波", css("--c-iw")]]);
+  // センサーの帯
+  SENSORS.forEach((sen, i) => {
+    const y = barT + i * rowH, rr = R[sen.id];
+    ctx.fillStyle = css("--text-primary"); ctx.textAlign = "right"; ctx.font = "12px system-ui, sans-serif";
+    ctx.font = "11.5px system-ui, sans-serif"; ctx.fillText(sen.name, l - 8, y + rowH / 2);
+    const comps = Object.keys(rr.comps).filter(k => rr.comps[k].len > 0).sort((a, b) => rr.comps[b].len - rr.comps[a].len);
+    if (!comps.length) { ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.fillText("×", X(0) - 12, y + rowH / 2); return; }
+    comps.forEach((k, j) => {
+      const L = Math.min(rr.comps[k].len, maxLen);
+      ctx.fillStyle = compCol(k); ctx.globalAlpha = j === 0 ? 0.9 : 0.55;
+      const hh = rowH * (j === 0 ? 0.62 : 0.34);
+      ctx.fillRect(X(L), y + (rowH - hh) / 2, X(0) - X(L), hh);
+    });
+    ctx.globalAlpha = 1;
+    if (sen.id === $("focus").value) { ctx.strokeStyle = css("--accent"); ctx.lineWidth = 2; ctx.strokeRect(l - 2, y + 1, r - l + 4, rowH - 2); }
+  });
+  attachHover(cv, $("ttMap"), (mx, my) => {
+    if (mx < l || mx > r) return null;
+    const x = (r - mx) / (r - l) * maxLen;
+    const seen = SENSORS.filter(sen => Object.values(R[sen.id].comps).some(c => c.len >= x)).map(sen => sen.em + sen.name);
+    return `<b>船の後ろ ${fmtLen(x)}</b>（${fmtDur(x / s.V)}前に通過）<br>` + (seen.length ? "見える：" + seen.join("、") : "どのセンサーでも見えない");
+  });
+}
+
+function decaySeries() {
+  const R = RS, out = [];
+  const add = (sid, k, name) => { const c = R[sid].comps[k]; if (c && c.fn) out.push([name, compCol(k), c.fn, sid === $("focus").value]); };
+  add("eye", "foam", "白い泡（目視）");
+  add("sarX", "slick", "乱流の帯（X帯SAR）");
+  add("opt", "slick", "乱流の帯（光学衛星）");
+  add("irA", "thermal", "熱航跡（赤外カメラ）");
+  add("irS", "thermal", "熱航跡（熱赤外衛星）");
+  add("lidar", "bubble", "水中の泡（ライダー）");
+  add("torp", "bubble", "水中の泡（魚雷）");
+  return out;
+}
+function drawDecay() {
+  const cv = $("cvDecay"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 46, t: 10, r: w - 10, b: h - 40 };
+  const xr = [10, 14400], yr = [-15, 30];
+  const xt = [10, 30, 60, 300, 600, 1800, 3600, 10800];
+  const { X, Y } = axes(ctx, box, xr, yr, xt, niceTicks(yr[0], yr[1], 6), v => minFmt(v), v => v + "", "通過してからの時間（船の後ろの距離 = 速さ × 時間）", "強さ (dB)", true);
+  line(ctx, [[box.l, Y(0)], [box.r, Y(0)]], css("--text-primary"), 1.2);
+  const ser = decaySeries();
+  const ts = []; for (let i = 0; i < 200; i++) ts.push(xr[0] * Math.pow(xr[1] / xr[0], i / 199));
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  const dashOf = n => n.includes("光学") || n.includes("衛星") || n.includes("魚雷") ? [5, 4] : [];
+  for (const [n, c, f, foc] of ser) line(ctx, ts.map(tt => [X(tt), Y(clamp(f(tt), yr[0] - 5, yr[1] + 5))]), c, foc ? 3.2 : 2, dashOf(n));
+  ctx.restore();
+  legend("decLegend", ser.map(([n, c]) => [n, c, dashOf(n).length > 0]));
+  attachHover(cv, $("ttDecay"), mx => {
+    if (mx < box.l || mx > box.r) return null;
+    const tt = xr[0] * Math.pow(xr[1] / xr[0], (mx - box.l) / (box.r - box.l));
+    return `<b>${fmtDur(tt)}後（${fmtLen(tt * S.V)}後ろ）</b><br>` + ser.map(([n, c, f]) => `<span style="color:${c}">●</span> ${n}：${fmtNum(f(tt), 2)} dB`).join("<br>");
+  });
+}
+
+function infoTable() {
+  const s = S, R = RS, t = s.t;
+  const sar = SENSORS.find(x => x.id === "sarX");
+  const shift = sar.slant * s.V * Math.sin(45 * DEG) / sar.vp;
+  let bestAge = 0; for (const k in R) if (k !== "torp") bestAge = Math.max(bestAge, R[k].age);
+  const rows = [
+    ["進む向き", "航跡の新しい側（細く白い側）に船がいる。向きは一目で分かる"],
+    ["速さ（ケルビン波から）", `横波の波長 λ = 2πV²/g = ${fmtNum(s.lamT, 3)} m。λ を測れば V = √(gλ/2π) で逆算（±1 m/s 程度）`],
+    ["速さ（SARの位置ずれ）", `動く船はSAR画像で航跡の先端からずれて写る：ずれ ≈ 距離×視線方向の速さ÷衛星速度 ≈ ${fmtLen(shift)}（斜め45°に進む場合）`],
+    ["いつ通ったか", bestAge > 0 ? `最も長く残る航跡で約 ${fmtDur(bestAge)} 前の分までたどれる。航跡の長さ÷速さ＝経過時間` : "航跡はほとんど残らない"],
+    ["航跡の幅", `船の後ろ1 kmで約 ${fmtNum(s.W(1000), 2)} m、10 kmで約 ${fmtNum(s.W(10000), 2)} m（船幅 ${fmtNum(t.B)} m）`],
+    ["船体の波の高さ", `船の真横（船の長さ分離れた所）で約 ${fmtNum(s.Hk(t.L), 2)} m、背景の波 ${fmtNum(s.Hbg, 2)} m`],
+    ["航跡の面積", `目に見える白い泡だけで約 ${fmtNum(EYE.foamLen > 0 ? EYE.foamLen * s.Wfoam(EYE.foamLen / 2) / (t.L * Math.max(t.B, 1)) : 0, 2)} 隻分の面積`],
+  ];
+  $("infoTbl").innerHTML = rows.map(r => `<tr><th style="width:9em">${r[0]}</th><td>${r[1]}</td></tr>`).join("");
+}
+function senTable() {
+  const R = RS, keys = Object.keys(COMP);
+  let html = "<tr><th>センサー</th>" + keys.map(k => `<th class="n"><span class="dot" style="background:${compCol(k)}"></span>${COMP[k].short}</th>`).join("") + "<th class='n'>最長</th></tr>";
+  for (const sen of SENSORS) {
+    const r = R[sen.id];
+    html += `<tr><td>${sen.em} ${sen.name}</td>` + keys.map(k => {
+      const c = r.comps[k];
+      if (!c) return `<td class="n small">—</td>`;
+      return `<td class="n${r.best === k ? " best" : ""}">${c.len > 0 ? fmtNum(c.len / 1000, 3) + `<br><span class="small">(${minFmt(c.age)})</span>` : "×"}</td>`;
+    }).join("") + `<td class="n best">${r.len > 0 ? fmtNum(r.len / 1000, 3) + " km" : "×"}</td></tr>`;
+  }
+  $("senTbl").innerHTML = html;
+}
+
+/* ================= ② 潜水艦タブ ================= */
+function subScenario(depth, spdKt, envOver) {
+  const env = Object.assign(readEnv(), envOver || {});
+  const base = TYPES.find(x => x.id === "ssn");
+  const t = Object.assign({}, base, { L: num("sL") || 100, B: num("sD") || 10, T: num("sD") || 10, depth: Math.max(depth, (num("sD") || 10) / 2 + 1), mast: $("sMast").checked });
+  return scenario(t, spdKt * KT, env);
+}
+const NONAC = SENSORS.filter(x => x.kind !== "torp");
+function lidarHull(s) {
+  const kd = s.env.kd;
+  const zmax = Math.log(5e3 * 0.1 / 5) / (2 * kd) - s.env.U * 0.5;
+  const ztop = s.depth - s.t.B / 2;
+  return { zmax, ztop, ok: ztop <= zmax, margin: 2 * kd * (zmax - ztop) * 4.343 };
+}
+function bestNonAc(s) {
+  let best = 0, id = null, comp = null;
+  for (const sen of NONAC) { const r = evalSensor(s, sen); if (r.len > best) { best = r.len; id = sen.id; comp = r.best; } }
+  const lh = lidarHull(s);
+  return { len: best, id, comp, lidar: lh.ok };
+}
+function updateSub() {
+  const d = num("sDepth"), v = num("sSpd");
+  const s = subScenario(d, v);
+  const lh = lidarHull(s);
+  $("subDerived").innerHTML = `秒速 ${fmtNum(s.V, 3)} m/s、V²/g = ${fmtNum(s.V * s.V / G, 3)} m ／ 体積 約${fmtNum(s.vol, 3)} m³<br>キャビテーション開始の目安 ${fmtNum(s.Vc / KT, 3)} ノット ／ 成層 N = ${fmtNum(s.Nloc, 2)} /s（${s.depth <= s.env.hm ? "混合層の中" : "躍層の下"}）`;
+  const b = bestNonAc(s);
+  if (b.len > 0 || lh.ok) {
+    $("sVerdict").innerHTML = `<span class="ng">見える可能性</span>`;
+    $("sVerdictSub").textContent = b.len > 0 ? `${SENSORS.find(x => x.id === b.id).name}で${COMP[b.comp].short}が ${fmtLen(b.len)}` + (lh.ok ? "／ライダーで船体も" : "") : "ライダーで船体を直接見られる深さ";
+  } else { $("sVerdict").innerHTML = `<span class="ok">ほぼ見えない</span>`; $("sVerdictSub").textContent = "海面の跡はしきい値以下（音響は別）"; }
+  $("sHump").textContent = fmtNum(s.hump * 100, 2) + " cm";
+  $("sHumpSub").textContent = `背景の波 ${fmtNum(s.Hbg, 2)} m の ${fmtNum(s.hump / s.Hbg * 100, 2)}%（幅は深さ程度）`;
+  $("sKel").textContent = fmtNum(s.kelAtt * 100, 2) + " %";
+  $("sKelSub").textContent = `船の近くの波高 約${fmtNum(s.Hk(s.t.L) * 100, 2)} cm（exp(−gd/V²)）`;
+  $("sReach").textContent = fmtNum(s.reach * 100, 2) + " %";
+  $("sReachSub").textContent = `後流の厚さ 約${fmtNum(s.hw, 2)} m／船体上端の深さ ${fmtNum(s.depth - s.t.B / 2, 3)} m`;
+  const msgs = [];
+  if (s.depth < s.V * s.V / G * 2) msgs.push(["bad", "!", `深さ ${fmtNum(s.depth)} m は V²/g の2倍（${fmtNum(2 * s.V * s.V / G, 3)} m）より浅く、ケルビン波が海面に強く出ます。減速か深度を下げるのが有効です。`]);
+  if (s.V > s.Vc) msgs.push(["warn", "!", `キャビテーションの泡が出ています（${fmtNum(s.Vc / KT, 3)} ノット以上）。航跡追尾魚雷や音響で捉えられる可能性があります。`]);
+  if (Math.abs(s.depth - s.env.hm) < 2 * s.t.B) msgs.push(["warn", "!", "混合層の底（水温躍層）のすぐ近くを航行しており、内部波を起こしやすい深さです。"]);
+  if (lh.ok) msgs.push(["bad", "!", `ライダーで船体を直接探知できる深さ（届く深さ 約${fmtNum(lh.zmax, 2)} m）です。`]);
+  if (s.mastUp) msgs.push(["info", "ℹ", "マストを出しているため、マストの白波（フェザー）が目視・レーダーの手がかりになります。"]);
+  $("sMsgs").innerHTML = msgs.map(([c, i, tx]) => `<li class="${c}"><span class="ic">${i}</span>${tx}</li>`).join("");
+  // 一覧表
+  const R = {}; for (const sen of SENSORS) R[sen.id] = evalSensor(s, sen);
+  const who = k => SENSORS.filter(x => R[x.id].comps[k] && R[x.id].comps[k].len > 0).map(x => `${x.em}${x.name}（${fmtLen(R[x.id].comps[k].len)}）`).join("、") || "—";
+  const rows = [
+    ["ケルビン波", `y=L で ${fmtNum(s.Hk(s.t.L) * 100, 2)} cm`, who("kelvin"), "深さが V²/g の数倍を超えると指数関数的に消える"],
+    ["ベルヌーイ・ハンプ", `${fmtNum(s.hump * 100, 2)} cm`, s.hump > 0.3 * s.Hbg ? "高精度の海面高度計測なら" : "—", "真上の海面がわずかに盛り上がる・へこむ。波に埋もれやすい"],
+    ["乱流の帯（スリック）", `初期 ${fmtNum(s.C0, 2)} dB`, who("slick"), "後流が海面に届いたときだけ"],
+    ["熱航跡", `初期 ${fmtNum(s.dT0, 2)} K`, who("thermal"), "躍層の下の冷たい水を持ち上げると目立つ"],
+    ["内部波の海面模様", `表層流 ${fmtNum(s.uIW * 100, 2)} cm/s`, who("iw"), "成層が強く、躍層の近くで目立つ（実用性には議論あり）"],
+    ["水中の泡（キャビテーション）", isFinite(s.Sv0) ? `Sv ${fmtNum(s.Sv0, 3)} dB` : "なし", who("bubble"), `${fmtNum(s.Vc / KT, 3)} ノット以下なら出ない`],
+    ["マストの白波（フェザー）", s.mastUp ? `強さ ${fmtNum(s.I0, 2)}` : "マストなし", who("foam"), "潜望鏡深度でマストを出したとき"],
+    ["船体そのもの（ライダー）", `届く深さ ${fmtNum(lh.zmax, 2)} m`, lh.ok ? "🟩青緑ライダー" : "—", "海水の透明度で決まる"],
+  ];
+  $("subTbl").innerHTML = "<tr><th>シグネチャ</th><th class='n'>大きさ</th><th>見えるセンサー（追える長さ）</th><th>メモ</th></tr>" + rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td>${r[2]}</td><td class="small">${r[3]}</td></tr>`).join("");
+  drawHeat(d, v); drawDep(v);
+}
+let HEAT = null;
+function drawHeat(d0, v0) {
+  const cv = $("cvHeat"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 52, t: 10, r: w - 10, b: h - 40 };
+  const dr = [10, 400], vr = [2, 32];
+  const key = JSON.stringify([readEnv(), num("sL"), num("sD"), $("sMast").checked]);
+  const nx = 30, ny = 32;
+  if (!HEAT || HEAT.key !== key) {
+    const g = [];
+    for (let j = 0; j < ny; j++) { const row = []; const d = dr[0] * Math.pow(dr[1] / dr[0], (j + 0.5) / ny);
+      for (let i = 0; i < nx; i++) { const v = vr[0] + (vr[1] - vr[0]) * (i + 0.5) / nx; const b = bestNonAc(subScenario(d, v)); row.push(b.lidar ? Math.max(b.len, 1) : b.len); }
+      g.push(row); }
+    HEAT = { key, g };
+  }
+  const X = v => box.l + (v - vr[0]) / (vr[1] - vr[0]) * (box.r - box.l);
+  const Y = d => box.t + (Math.log(d / dr[0]) / Math.log(dr[1] / dr[0])) * (box.b - box.t);
+  const col = L => L <= 0 ? "#2e9e5b" : L < 1000 ? "#e8c547" : L < 5000 ? "#f08a24" : "#d33b2c";
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const L = HEAT.g[j][i]; ctx.fillStyle = col(L);
+    const x0 = box.l + (box.r - box.l) * i / nx, y0 = box.t + (box.b - box.t) * j / ny;
+    ctx.fillRect(x0, y0, (box.r - box.l) / nx + 0.5, (box.b - box.t) / ny + 0.5);
+  }
+  // 軸
+  ctx.fillStyle = css("--text-secondary"); ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const d of [10, 20, 50, 100, 200, 400]) ctx.fillText(d + " m", box.l - 4, Y(d));
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of [5, 10, 15, 20, 25, 30]) ctx.fillText(v, X(v), box.b + 4);
+  ctx.fillText("速力（ノット）", (box.l + box.r) / 2, box.b + 20);
+  ctx.save(); ctx.translate(12, (box.t + box.b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText("深さ", 0, 0); ctx.restore();
+  // V²/g 曲線（d = 2V²/g）
+  const pts = []; for (let v = vr[0]; v <= vr[1]; v += 0.5) { const dd = 2 * Math.pow(v * KT, 2) / G; if (dd >= dr[0] && dd <= dr[1]) pts.push([X(v), Y(dd)]); }
+  line(ctx, pts, "#ffffff", 1.5, [5, 4]);
+  if (pts.length) { ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText("d = 2V²/g", pts[pts.length - 1][0] - 60, pts[pts.length - 1][1] + 4); }
+  // 現在点
+  if (d0 >= dr[0] && d0 <= dr[1] && v0 >= vr[0] && v0 <= vr[1]) { ctx.fillStyle = "#000"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(v0), Y(d0), 6, 0, 7); ctx.fill(); ctx.stroke(); }
+  $("heatLegend").innerHTML = [["#2e9e5b", "海面の跡なし"], ["#e8c547", "1 km未満"], ["#f08a24", "1〜5 km"], ["#d33b2c", "5 km以上"]].map(([c, n]) => `<span><i style="background:${c}"></i>${n}</span>`).join("") + "<span>白い破線：深さ＝2V²/g（これより浅いとケルビン波が強い）</span>";
+  attachHover(cv, $("ttHeat"), (mx, my) => {
+    if (mx < box.l || mx > box.r || my < box.t || my > box.b) return null;
+    const v = vr[0] + (mx - box.l) / (box.r - box.l) * (vr[1] - vr[0]);
+    const d = dr[0] * Math.pow(dr[1] / dr[0], (my - box.t) / (box.b - box.t));
+    const b = bestNonAc(subScenario(d, v));
+    return `<b>深さ ${fmtNum(d, 3)} m・${fmtNum(v, 3)} ノット</b><br>` + (b.len > 0 ? `${SENSORS.find(x => x.id === b.id).name}：${COMP[b.comp].short} ${fmtLen(b.len)}` : "海面の跡なし") + (b.lidar ? "<br>ライダーで船体を探知可" : "");
+  });
+}
+function drawDep(v) {
+  const cv = $("cvDep"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 46, t: 10, r: w - 10, b: h - 40 };
+  const xr = [10, 400], yr = [-40, 30];
+  const { X, Y } = axes(ctx, box, xr, yr, [10, 20, 50, 100, 200, 400], niceTicks(yr[0], yr[1], 7), v => v + " m", v => v + "", "深さ", "強さ (dB)", true);
+  line(ctx, [[box.l, Y(0)], [box.r, Y(0)]], css("--text-primary"), 1.2);
+  const ser = [
+    ["ケルビン波（SAR）", css("--c-kel"), s => s.kelAtt > 0 ? 20 * Math.log10(s.Hk(s.t.L) / s.Hbg) : -99],
+    ["ベルヌーイ・ハンプ", css("--c-foam"), s => 20 * Math.log10(Math.max(s.hump, 1e-9) / (0.3 * s.Hbg))],
+    ["乱流の帯（X帯SAR, 1分後）", css("--c-slick"), s => { const c = evalSensor(s, SENSORS[0]).comps.slick; return c && c.fn ? c.fn(60) : -99; }],
+    ["熱航跡（赤外カメラ, 1分後）", css("--c-therm"), s => { const c = evalSensor(s, SENSORS[5]).comps.thermal; return c && c.fn ? c.fn(60) : -99; }],
+    ["内部波（SAR）", css("--c-iw"), s => s.uIW > 0 ? 20 * Math.log10(s.uIW / 0.03) : -99],
+    ["船体（ライダー）", css("--c-bub"), s => lidarHull(s).margin],
+  ];
+  const ds = []; for (let i = 0; i < 120; i++) ds.push(xr[0] * Math.pow(xr[1] / xr[0], i / 119));
+  const ss = ds.map(d => subScenario(d, v));
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  for (const [n, c, f] of ser) line(ctx, ss.map((s, i) => [X(ds[i]), Y(clamp(f(s), yr[0] - 5, yr[1] + 5))]), c, 2);
+  const d0 = num("sDepth"); if (d0 >= xr[0] && d0 <= xr[1]) line(ctx, [[X(d0), box.t], [X(d0), box.b]], css("--text-secondary"), 1, [4, 4]);
+  ctx.restore();
+  legend("depLegend", ser.map(([n, c]) => [n, c]));
+  attachHover(cv, $("ttDep"), mx => {
+    if (mx < box.l || mx > box.r) return null;
+    const d = xr[0] * Math.pow(xr[1] / xr[0], (mx - box.l) / (box.r - box.l)); const s = subScenario(d, v);
+    return `<b>深さ ${fmtNum(d, 3)} m</b><br>` + ser.map(([n, c, f]) => `<span style="color:${c}">●</span> ${n}：${fmtNum(Math.max(f(s), -99), 2)} dB`).join("<br>");
+  });
+}
+
+/* ================= ③ 比較タブ ================= */
+function sweepChart(cvId, ttId, legId, xs, mk, xlabel, xfmt, cur) {
+  const cv = $(cvId), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 46, t: 10, r: w - 10, b: h - 40 };
+  const data = xs.map(x => evalAll(mk(x)));
+  let ymax = 1; for (const r of data) for (const k in r) ymax = Math.max(ymax, r[k].len / 1000);
+  const yr = [0, ymax * 1.08];
+  const { X, Y } = axes(ctx, box, [xs[0], xs[xs.length - 1]], yr, niceTicks(xs[0], xs[xs.length - 1], 8), niceTicks(yr[0], yr[1], 6), xfmt, v => v + "", xlabel, "追える航跡の長さ (km)");
+  for (const sen of SENSORS) line(ctx, xs.map((x, i) => [X(x), Y(data[i][sen.id].len / 1000)]), SEN_COL[sen.id], 2, sen.kind === "torp" ? [5, 4] : []);
+  if (cur >= xs[0] && cur <= xs[xs.length - 1]) line(ctx, [[X(cur), box.t], [X(cur), box.b]], css("--text-secondary"), 1, [4, 4]);
+  legend(legId, SENSORS.map(s => [s.name, SEN_COL[s.id], s.kind === "torp"]));
+  attachHover(cv, $(ttId), mx => {
+    if (mx < box.l || mx > box.r) return null;
+    const i = clamp(Math.round((mx - box.l) / (box.r - box.l) * (xs.length - 1)), 0, xs.length - 1);
+    return `<b>${xfmt(xs[i])}</b><br>` + SENSORS.map(s => `<span style="color:${SEN_COL[s.id]}">●</span> ${s.name}：${fmtLen(data[i][s.id].len)}`).join("<br>");
+  });
+}
+function updateCompare() {
+  const t = readType(), env = readEnv(), V = num("spd");
+  const sx = []; for (let v = 2; v <= 40; v += 1) sx.push(v);
+  sweepChart("cvSpd", "ttSpd", "spdLegend", sx, v => scenario(t, v * KT, env), "速力（ノット）", v => v + " kt", V);
+  const wx = []; for (let u = 0; u <= 18; u += 0.5) wx.push(u);
+  sweepChart("cvWind", "ttWind", "windLegend", wx, u => scenario(t, V * KT, Object.assign({}, env, { U: u })), "風速 (m/s)", v => v + " m/s", env.U);
+  // 船種表
+  let html = "<tr><th>船</th><th class='n'>速力</th>" + SENSORS.map(s => `<th class="n">${s.em}<br><span class="small">${s.name.replace(/（.*）/, "")}</span></th>`).join("") + "<th class='n'>目視 船体→航跡</th></tr>";
+  for (const ty of TYPES) {
+    const s = scenario(ty, ty.v * KT, env), R = evalAll(s), e = eyeRanges(s, 1500);
+    let mx = 0; for (const k in R) mx = Math.max(mx, R[k].len);
+    html += `<tr class="click" data-id="${ty.id}"><td>${ty.em} ${ty.name}</td><td class="n">${ty.v} kt</td>` + SENSORS.map(sen => `<td class="n${R[sen.id].len === mx && mx > 0 ? " best" : ""}">${R[sen.id].len > 0 ? fmtNum(R[sen.id].len / 1000, 2) : "×"}</td>`).join("") +
+      `<td class="n">${env.day ? `${e.hull > 0 ? fmtNum(e.hull / 1000, 2) : "×"} → ${e.wake > 0 ? fmtNum(e.wake / 1000, 2) : "×"}` : "夜"}</td></tr>`;
+  }
+  $("typeTbl").innerHTML = html;
+  $("typeTbl").querySelectorAll("tr.click").forEach(tr => tr.onclick = () => { setType(tr.dataset.id); showTab("calc"); update(); });
+  // 対策表
+  const cmCols = ["sarX", "opt", "irS", "irA", "lidar", "torp"];
+  const base = scenario(t, V * KT, env);
+  const meas = [["基準（①の設定）", base]];
+  meas.push([`速力を2/3に（${fmtNum(V * 2 / 3, 3)} kt）`, scenario(t, V * 2 / 3 * KT, env)]);
+  if (V > 10) meas.push(["10ノットまで減速", scenario(t, 10 * KT, env)]);
+  if (env.day) meas.push(["夜に通る", scenario(t, V * KT, Object.assign({}, env, { day: false }))]);
+  if (env.U < 10) meas.push(["風の強い日に通る（10 m/s）", scenario(t, V * KT, Object.assign({}, env, { U: 10 }))]);
+  if (env.glint) meas.push(["サングリントの方向を避ける", scenario(t, V * KT, Object.assign({}, env, { glint: false }))]);
+  if (env.strat > 0) meas.push(["成層の弱い季節・海域", scenario(t, V * KT, Object.assign({}, env, { strat: 0 }))]);
+  if (t.prop === "jet") meas.push(["ウォータージェット→プロペラ", scenario(Object.assign({}, t, { prop: "prop" }), V * KT, env)]);
+  if (t.sub) meas.push(["深度を2倍に", scenario(Object.assign({}, t, { depth: t.depth * 2, mast: false }), V * KT, env)]);
+  const b0 = evalAll(base), e0 = eyeRanges(base, 1500);
+  html = "<tr><th>対策</th>" + cmCols.map(id => `<th class="n">${SENSORS.find(s => s.id === id).em} ${SENSORS.find(s => s.id === id).name.replace(/（.*）/, "")}</th>`).join("") + "<th class='n'>目視で航跡が見える距離</th></tr>";
+  for (const [n, s] of meas) {
+    const R = evalAll(s), e = eyeRanges(s, 1500);
+    const cell = (v, v0) => { const ch = v0 > 0 ? (v - v0) / v0 * 100 : 0; return `${v > 0 ? fmtNum(v / 1000, 2) + " km" : "×"}${s !== base && v0 > 0 ? `<br><span class="small ${ch < -5 ? "ok" : ch > 5 ? "ng" : ""}">${ch >= 0 ? "+" : ""}${fmtNum(ch, 2)}%</span>` : ""}`; };
+    html += `<tr><td>${n}</td>` + cmCols.map(id => `<td class="n">${cell(R[id].len, b0[id].len)}</td>`).join("") + `<td class="n">${s.env.day ? cell(e.wake, e0.wake) : "夜（目視不可）"}</td></tr>`;
+  }
+  $("cmTbl").innerHTML = html;
+  updateTorp();
+}
+function updateTorp() {
+  const s = S; const R = RS;
+  const Vt = num("tpV") * KT, Rng = num("tpR") * 1000, A = num("tpA") * 1000, e = num("tpE");
+  const Lh = R.torp.len, close = e * Vt - s.V;
+  const run = X => close > 0 ? A + X * Vt / close : Infinity;
+  const Xfuel = close > 0 ? Math.max(0, (Rng - A) * close / Vt) : 0;
+  const Xok = Math.min(Lh, Xfuel);
+  $("tpDerived").innerHTML = `目標の速力 ${fmtNum(s.V / KT, 3)} kt ／ 航跡に沿って追いつく速さ ${fmtNum(close, 3)} m/s<br>泡を見つけられる範囲：船の後ろ ${fmtLen(Lh)} まで<br>燃料が足りる範囲：船の後ろ ${fmtLen(Xfuel)} まで<br><b>成功する範囲：${Xok > 0 ? "船の後ろ " + fmtLen(Xok) + " まで" : "なし"}</b>`;
+  const cv = $("cvTorp"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 52, t: 10, r: w - 10, b: h - 40 };
+  const xmax = Math.max(Lh, Xfuel, 2000) * 1.3, ymax = Math.max(Rng * 1.4, 5000);
+  const { X, Y } = axes(ctx, box, [0, xmax / 1000], [0, ymax / 1000], niceTicks(0, xmax / 1000, 7), niceTicks(0, ymax / 1000, 6), v => v + "", v => v + "", "航跡に入る位置：船の後ろ (km)", "魚雷の走行距離 (km)");
+  if (Xok > 0) { ctx.fillStyle = css("--good"); ctx.globalAlpha = 0.15; ctx.fillRect(X(0), box.t, X(Xok / 1000) - X(0), box.b - box.t); ctx.globalAlpha = 1; }
+  const xs = []; for (let i = 0; i <= 100; i++) xs.push(xmax * i / 100);
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  line(ctx, xs.map(x => [X(x / 1000), Y(run(x) / 1000)]), css("--accent"), 2.2);
+  line(ctx, [[box.l, Y(Rng / 1000)], [box.r, Y(Rng / 1000)]], css("--bad"), 1.5, [6, 4]);
+  line(ctx, [[X(Lh / 1000), box.t], [X(Lh / 1000), box.b]], css("--c-bub"), 1.5, [6, 4]);
+  ctx.restore();
+  legend("tpLegend", [["必要な走行距離", css("--accent")], ["魚雷の射程", css("--bad"), 1], ["泡が見える限界", css("--c-bub"), 1]]);
+  attachHover(cv, $("ttTorp"), mx => { if (mx < box.l || mx > box.r) return null; const x = (mx - box.l) / (box.r - box.l) * xmax; return `<b>船の後ろ ${fmtLen(x)}</b><br>必要走行 ${fmtLen(run(x))}<br>${x > Lh ? "泡が消えていて見つけられない" : run(x) > Rng ? "追いつく前に燃料切れ" : "成功"}`; });
+}
+
+/* ================= 初期化 ================= */
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "compare") updateCompare();
+  if (name === "sub") updateSub();
+  if (name === "calc" && S) { drawMap(); drawDecay(); }
+}
+function init() {
+  $("typeBtns").innerHTML = TYPES.map(p => `<button data-id="${p.id}"><span class="em">${p.em}</span>${p.name}</button>`).join("");
+  $("focus").innerHTML = SENSORS.map(s => `<option value="${s.id}">${s.em} ${s.name}</option>`).join("");
+  $("typeBtns").onclick = ev => { const b = ev.target.closest("button"); if (b) { setType(b.dataset.id); update(); } };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  if (!loadState()) setType("ddg");
+  document.querySelectorAll("#tab-calc input, #tab-calc select").forEach(el => el.addEventListener("input", update));
+  document.querySelectorAll("#tab-sub input, #tab-sub select").forEach(el => el.addEventListener("input", () => { updateSub(); saveState(); }));
+  document.querySelectorAll("#tab-compare input").forEach(el => el.addEventListener("input", () => { updateTorp(); saveState(); }));
+  $("resetBtn").onclick = () => {
+    try { localStorage.removeItem(STORE); } catch (e) {}
+    setType("ddg"); $("wind").value = 5; $("swell").value = 0.5; $("day").value = "1"; $("strat").value = "1"; $("hm").value = 30; $("vis").value = 30; $("glint").checked = false; $("surf").checked = false; $("focus").value = "sarX";
+    $("sDepth").value = 100; $("sSpd").value = 12; $("sL").value = 100; $("sD").value = 10; $("sMast").checked = false; $("sKd").value = "0.1";
+    $("tpV").value = 45; $("tpR").value = 20; $("tpA").value = 3; $("tpE").value = 0.8; update();
+  };
+  update();
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => showTab(document.querySelector("#tabs button.active").dataset.tab), 120); });
+}
+document.addEventListener("DOMContentLoaded", init);
+
+</script>
+</body>
+</html>
