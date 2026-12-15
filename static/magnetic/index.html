@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>磁気探知計算ツール（MAD・磁気シグネチャ・磁気機雷）</title>
+<meta name="claude:search" content="艦船・潜水艦の磁気シグネチャと磁気探知（MAD）の探知距離を計算する日本語のインタラクティブ計算ツール。船体寸法・鋼材の透磁率・地磁気（全磁力・伏角）・方位から誘導磁気と永久磁気の磁気モーメントを求め、双極子モデルで磁気異常を計算。センサー雑音・機体雑音・地磁気変動・海底地質・波浪雑音を合成し、探知確率・誤警報確率から横方向探知距離と有効捜索幅を求める。消磁（デガウジング）と磁気機雷の危険幅・安全水深も計算。初心者向けの図解解説と計算式・参考文献付き。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+<style>
+.cbar{height:10px;border-radius:4px;margin:4px 0 0}
+.cbarlab{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-secondary)}
+td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
+#mHero .val{font-size:22px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧲 磁気探知計算ツール <a class="crosslink" href="../radar/index.html">📡 レーダー版</a><a class="crosslink" href="../sonar/index.html">🔊 ソーナー版</a></h1>
+  <p>鉄でできた船や潜水艦は地球の磁場で「磁石」になります。その小さな磁場の乱れ（磁気シグネチャ）を、空や海底の磁力計がどこまで捉えられるか（MAD：磁気探知）と、磁気機雷に対してどこが危ないかを計算します。サーバー不要、このファイル1つで動作します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="calc" class="active">① 磁気探知（MAD）計算</button>
+    <button data-tab="compare">② センサー・目標の比較</button>
+    <button data-tab="mine">③ 磁気機雷・消磁</button>
+    <button data-tab="learn">④ やさしい解説（図解）</button>
+    <button data-tab="ref">⑤ 計算式・補正・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ===================== 計算ツール ===================== -->
+<section class="tab active" id="tab-calc">
+<div class="layout">
+<div id="inputs">
+
+  <div class="panel">
+    <h2><span class="num">0</span>代表例（プリセット）から始める</h2>
+    <div class="full"><select id="preset"></select></div>
+    <div class="small" style="margin-top:4px">数値は公開資料をもとにした代表的な値や推定値です。実在する装備の性能を示すものではありません。</div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">1</span>センサーと搭載のしかた</h2>
+    <div class="row"><label>搭載プラットフォーム</label><select id="platPick"></select></div>
+    <div class="row"><label>センサーの位置</label><select id="sPos"><option value="air">空中（航空機・ヘリ・UAV）</option><option value="sea">水中・海底に固定（バリア等）</option></select></div>
+    <div class="row" data-pos="air"><label>センサー高度（海面から）<span class="hint">曳航式は機体より低い曳航体の高さ</span></label><div class="pair"><input id="hAlt" type="number" step="any" value="100"><select disabled><option>m</option></select></div></div>
+    <div class="row" data-pos="sea"><label>センサー深度<span class="hint">海底設置なら水深とほぼ同じ</span></label><div class="pair"><input id="zSen" type="number" step="any" value="199"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>相対速度（センサーと目標）<span class="hint">固定センサーなら目標の速さ</span></label><div class="pair"><input id="vRel" type="number" step="any" value="180"><select disabled><option>kn</option></select></div></div>
+    <div class="row"><label>進行方向（磁北から時計回り）<span class="hint">センサーが目標に対して動く向き</span></label><div class="pair"><input id="trk" type="number" step="any" value="90"><select disabled><option>°</option></select></div></div>
+    <div class="row"><label>磁力計の種類</label><select id="senPick"></select></div>
+    <div class="row"><label>センサー雑音密度<span class="hint">小さいほど高感度（pT/√Hz）</span></label><div class="pair"><input id="rho" type="number" step="any" value="1"><select disabled><option>pT/√Hz</option></select></div></div>
+    <div class="row" data-pos="air"><label>機体雑音（補償後の残り）<span class="hint">エンジン・電装・機体の鉄による雑音</span></label><div class="pair"><input id="sigP" type="number" step="any" value="0.02"><select disabled><option>nT</option></select></div></div>
+    <details class="advanced"><summary>上級者向け：信号処理の帯域</summary>
+      <div class="row"><label>低域カット f<sub>L</sub><span class="hint">ゆっくりした変化（地質・機体姿勢）を除く</span></label><div class="pair"><input id="fL" type="number" step="any" value="0.04"><select disabled><option>Hz</option></select></div></div>
+      <div class="row"><label>高域カット f<sub>H</sub></label><div class="pair"><input id="fH" type="number" step="any" value="1"><select disabled><option>Hz</option></select></div></div>
+      <div class="row" data-pos="sea"><label>設置プラットフォーム雑音<span class="hint">ケーブル・振動など。0でも可</span></label><div class="pair"><input id="sigPs" type="number" step="any" value="0.005"><select disabled><option>nT</option></select></div></div>
+    </details>
+    <div class="derived" id="senDerived"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">2</span>目標（磁気の源）</h2>
+    <div class="row"><label>目標の例から選ぶ</label><select id="tgtPick"></select></div>
+    <div class="row"><label>磁気の決め方</label><select id="mMode"><option value="hull">船体寸法と鋼材から計算</option><option value="direct">磁気モーメントを直接入力</option></select></div>
+    <div data-mm="hull">
+      <div class="row"><label>全長 L</label><div class="pair"><input id="tL" type="number" step="any" value="80"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>直径（等価） D<span class="hint">水上艦は幅と喫水から換算</span></label><div class="pair"><input id="tD" type="number" step="any" value="8"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>等価鋼板厚さ t<span class="hint">外殻＋内部の鉄を外殻に換算した厚さ</span></label><div class="pair"><input id="tT" type="number" step="any" value="0.06"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>鋼材の比透磁率 μ<sub>r</sub><span class="hint">船体用鋼で 50〜200 程度</span></label><input id="mur" type="number" step="any" value="100"></div>
+    </div>
+    <div data-mm="direct">
+      <div class="row"><label>縦方向 M<sub>L</sub>（船首向き＋）</label><div class="pair"><input id="mL" type="number" step="any" value="200000"><select disabled><option>A·m²</option></select></div></div>
+      <div class="row"><label>横方向 M<sub>T</sub>（右舷向き＋）</label><div class="pair"><input id="mT" type="number" step="any" value="0"><select disabled><option>A·m²</option></select></div></div>
+      <div class="row"><label>上下方向 M<sub>V</sub>（下向き＋）</label><div class="pair"><input id="mV" type="number" step="any" value="80000"><select disabled><option>A·m²</option></select></div></div>
+    </div>
+    <div class="row"><label>目標の深度</label><div class="pair"><input id="zT" type="number" step="any" value="100"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>目標の針路（磁北から）</label><div class="pair"><input id="hdg" type="number" step="any" value="45"><select disabled><option>°</option></select></div></div>
+    <details class="advanced" data-mm="hull"><summary>上級者向け：永久磁気と消磁</summary>
+      <div class="row"><label>永久磁気の強さ<span class="hint">建造時の誘導磁気に対する割合</span></label><div class="pair"><input id="pRat" type="number" step="any" value="30"><select disabled><option>%</option></select></div></div>
+      <div class="row"><label>建造時の船首方位（磁北から）</label><div class="pair"><input id="bHdg" type="number" step="any" value="0"><select disabled><option>°</option></select></div></div>
+      <div class="row"><label>建造地の伏角</label><div class="pair"><input id="bInc" type="number" step="any" value="49"><select disabled><option>°</option></select></div></div>
+      <div class="row"><label>消磁後の残り：誘導成分<span class="hint">消磁コイルなし＝100%</span></label><div class="pair"><input id="rInd" type="number" step="any" value="100"><select disabled><option>%</option></select></div></div>
+      <div class="row"><label>消磁後の残り：永久成分<span class="hint">ディパーミング（脱磁処理）で下がる</span></label><div class="pair"><input id="rPerm" type="number" step="any" value="100"><select disabled><option>%</option></select></div></div>
+    </details>
+    <div class="derived" id="tgtDerived"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">3</span>地磁気と海の環境</h2>
+    <div class="row"><label>場所（地磁気の値）</label><select id="locPick"></select></div>
+    <div class="row"><label>全磁力 F<span class="hint">地球の磁場の強さ</span></label><div class="pair"><input id="F" type="number" step="any" value="46400"><select disabled><option>nT</option></select></div></div>
+    <div class="row"><label>伏角 I<span class="hint">磁場が水平から下を向く角度（南半球は負）</span></label><div class="pair"><input id="Inc" type="number" step="any" value="49.5"><select disabled><option>°</option></select></div></div>
+    <div class="row"><label>地磁気の活動度<span class="hint">太陽活動による磁場のゆらぎ</span></label><select id="geo"><option value="0.01">非常に静穏</option><option value="0.03" selected>静穏（ふつう）</option><option value="0.08">やや活発</option><option value="0.25">活発</option><option value="1">磁気嵐</option></select></div>
+    <div class="row"><label>海底の地質<span class="hint">岩石の磁気による「地形の雑音」</span></label><select id="geol"><option value="0.004">厚い堆積層（磁気が弱い）</option><option value="0.02" selected>ふつうの大陸棚・大洋底</option><option value="0.08">火山性の海域・海山</option><option value="0.25">磁性の強い基盤岩が浅い</option></select></div>
+    <div class="row"><label>水深</label><div class="pair"><input id="wDep" type="number" step="any" value="1000"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>海況（波の高さ）<span class="hint">波による磁場は水中センサーで効く</span></label><select id="ss"><option value="1">1：さざ波</option><option value="2">2：小さな波</option><option value="3" selected>3：白波が少し</option><option value="4">4：白波が多い</option><option value="5">5：やや高い波</option><option value="6">6：高い波・うねり</option></select></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">4</span>探知の条件</h2>
+    <div class="row"><label>探知確率 P<sub>d</sub><span class="hint">0.1〜0.99</span></label><input id="pd" type="number" step="any" value="0.5"></div>
+    <div class="row"><label>誤警報確率 P<sub>fa</sub><span class="hint">1回の判定あたり（1e-8〜1e-2）</span></label><input id="pfa" type="text" value="1e-4"></div>
+    <details class="advanced"><summary>上級者向け：信号処理・損失・捜索</summary>
+      <div class="row"><label>信号処理の改善<span class="hint">波形を当てはめる検出で雑音を下げる</span></label><select id="gProc"><option value="1">単純なしきい値（改善なし）</option><option value="1.5">簡単なフィルタ（×1/1.5）</option><option value="2" selected>直交基底関数（OBF）検出（×1/2）</option><option value="3">高度な適応処理（×1/3）</option></select></div>
+      <div class="row"><label>その他の損失<span class="hint">操作員・補償の劣化など</span></label><div class="pair"><input id="lOth" type="number" step="any" value="1"><select disabled><option>dB</option></select></div></div>
+      <div class="row"><label>捜索する面積<span class="hint">捜索時間の目安に使う</span></label><div class="pair"><input id="area" type="number" step="any" value="1000"><select disabled><option>km²</option></select></div></div>
+    </details>
+  </div>
+
+  <div class="panel small">
+    <button class="btn ghost" id="btnReset">初期値に戻す</button>
+    <span style="margin-left:8px">入力は自動で保存されます（このブラウザ内のみ）。</span>
+  </div>
+</div>
+
+<div id="results">
+  <div class="hero" id="hero"></div>
+  <ul class="msgs" id="msgs"></ul>
+  <div class="grid2">
+    <div class="panel"><h2>距離と磁気異常の大きさ（ここが交わる所が探知距離）</h2>
+      <div class="legend" id="lvLegend"></div>
+      <div class="chartbox"><canvas id="cLv" height="300"></canvas><div class="tooltip" id="ttLv"></div></div>
+      <div class="small">横軸は真上を通ったとき最も近づく距離（斜距離）。磁場は距離の<b>3乗</b>で弱まるので、距離が2倍になると信号は1/8になります。</div></div>
+    <div class="panel"><h2>通過するときの磁力計の記録（波形）</h2>
+      <div class="legend" id="sgLegend"></div>
+      <div class="chartbox"><canvas id="cSg" height="300"></canvas><div class="tooltip" id="ttSg"></div></div>
+      <div class="small">目標の近くを通ると、磁力計の値が数秒〜数十秒だけ小さく揺れます。この「こぶ」を雑音の中から見つけるのが MAD です。</div></div>
+    <div class="panel"><h2>真上から見た磁気異常の広がり（センサーの高さ）</h2>
+      <div class="chartbox"><canvas id="cMap" height="340"></canvas><div class="tooltip" id="ttMap"></div></div>
+      <div class="cbar" id="mapBar"></div><div class="cbarlab" id="mapBarLab"></div>
+      <div class="small">赤＝磁場が強まる所、青＝弱まる所。太い線はしきい値（これより外は雑音に埋もれる）。矢印は目標の針路、点線はセンサーの進行方向。</div></div>
+    <div class="panel"><h2>横にずれて通ったときの探知確率</h2>
+      <div class="chartbox"><canvas id="cPd" height="300"></canvas><div class="tooltip" id="ttPd"></div></div>
+      <div class="small" id="pdNote"></div></div>
+    <div class="panel"><h2>雑音の内訳（どの雑音が探知を邪魔しているか）</h2>
+      <div class="chartbox"><canvas id="cNz" height="260"></canvas></div>
+      <div class="small">雑音は互いに無関係なので「2乗して足して平方根」で合成します。一番大きい雑音を減らさないと、他を良くしても効きません。</div></div>
+    <div class="panel"><h2>目標の深さを変えたら探知距離は？</h2>
+      <div class="chartbox"><canvas id="cDp" height="260"></canvas><div class="tooltip" id="ttDp"></div></div>
+      <div class="small">センサーと目標の上下の距離が開くほど、探知できる横幅は急に狭くなります。</div></div>
+    <div class="panel"><h2>目標の針路による違い（方位依存性）</h2>
+      <div class="chartbox"><canvas id="cHd" height="300"></canvas><div class="tooltip" id="ttHd"></div></div>
+      <div class="small">誘導磁気は地球の磁場との向きで変わります。中心からの距離が有効捜索幅（片側の半分）、● が今の設定です。</div></div>
+    <div class="panel"><h2>計算の内訳</h2>
+      <div id="budget"></div></div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== 比較 ===================== -->
+<section class="tab" id="tab-compare">
+  <div class="panel">
+    <h2>センサー（搭載方法）と目標の組み合わせごとの有効捜索幅</h2>
+    <p class="small">① の「地磁気と環境」「探知の条件」の設定を共通に使い、センサーと目標だけを入れ替えて計算します。セルの数値は <b>有効捜索幅</b>（この幅の帯を見落としなく調べたのと同じ効果）。行をクリックすると、その組み合わせで ① を開きます。</p>
+    <div class="row" style="max-width:520px"><label>表示する値</label><select id="cmpVal"><option value="w">有効捜索幅</option><option value="y">横方向の最大探知距離（片側）</option><option value="rate">1時間に調べられる面積</option></select></div>
+    <div id="cmpTable"></div>
+  </div>
+  <div class="panel">
+    <h2>センサーの感度を上げると探知距離はどれだけ伸びる？</h2>
+    <div class="chartbox"><canvas id="cSens" height="300"></canvas><div class="tooltip" id="ttSens"></div></div>
+    <div class="small" id="sensNote"></div>
+  </div>
+  <div class="panel">
+    <h2>磁力計の種類と特徴</h2>
+    <table>
+      <tr><th>種類</th><th class="n">雑音密度の目安</th><th>しくみ</th><th>特徴・用途</th></tr>
+      <tr><td>フラックスゲート</td><td class="n">5〜20 pT/√Hz</td><td>鉄心を交流で飽和させ、外の磁場による非対称を検出</td><td>小型・安価・3軸（向き）がわかる。海底センサー、姿勢補償用</td></tr>
+      <tr><td>光ポンピング（セシウム・カリウム）</td><td class="n">0.3〜1 pT/√Hz</td><td>レーザー・ランプで原子をそろえ、磁場で決まる共鳴周波数を測る</td><td>全磁力を高精度に測る。現在の航空機MADの主流</td></tr>
+      <tr><td>ヘリウム4（光ポンピング）</td><td class="n">0.3〜1 pT/√Hz</td><td>準安定ヘリウムの共鳴を利用</td><td>温度変化に強い。航空MAD</td></tr>
+      <tr><td>オーバーハウザー・プロトン</td><td class="n">10〜100 pT/√Hz</td><td>水素原子核の歳差運動の周波数</td><td>地上・船上の測量、地磁気観測</td></tr>
+      <tr><td>SQUID（超伝導）</td><td class="n">0.001〜0.01 pT/√Hz</td><td>超伝導リングの量子干渉</td><td>非常に高感度だが冷却が必要、動くと雑音が出やすい</td></tr>
+      <tr><td>NV中心・SERF など量子センサー（研究段階）</td><td class="n">0.0001〜1 pT/√Hz</td><td>ダイヤモンドの欠陥やスピン交換のない原子気体</td><td>将来の小型高感度センサーとして研究中</td></tr>
+    </table>
+    <p class="small">感度を上げても、実際には<b>機体雑音・地磁気変動・地質雑音</b>が先に限界になります（上のグラフで平らになる部分）。</p>
+  </div>
+</section>
+
+<!-- ===================== 磁気機雷・消磁 ===================== -->
+<section class="tab" id="tab-mine">
+<div class="layout">
+<div id="mineInputs">
+  <div class="panel">
+    <h2><span class="num">1</span>船（磁気の源）</h2>
+    <div class="row"><label>船の例から選ぶ</label><select id="shPick"></select></div>
+    <div class="row"><label>全長 L</label><div class="pair"><input id="sL" type="number" step="any" value="150"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>幅 B</label><div class="pair"><input id="sB" type="number" step="any" value="18"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>喫水 T</label><div class="pair"><input id="sT" type="number" step="any" value="5.5"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>等価鋼板厚さ t<span class="hint">非磁性の船体（FRP・木）は小さい</span></label><div class="pair"><input id="sTh" type="number" step="any" value="0.05"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>鋼材の比透磁率 μ<sub>r</sub></label><input id="sMur" type="number" step="any" value="100"></div>
+    <div class="row"><label>針路（磁北から）</label><div class="pair"><input id="sHdg" type="number" step="any" value="0"><select disabled><option>°</option></select></div></div>
+    <div class="row"><label>速力</label><div class="pair"><input id="sV" type="number" step="any" value="12"><select disabled><option>kn</option></select></div></div>
+    <div class="row"><label>永久磁気の強さ<span class="hint">建造時の誘導磁気に対する割合</span></label><div class="pair"><input id="sPr" type="number" step="any" value="40"><select disabled><option>%</option></select></div></div>
+    <div class="row"><label>建造時の船首方位</label><div class="pair"><input id="sBh" type="number" step="any" value="90"><select disabled><option>°</option></select></div></div>
+    <div class="derived" id="shDerived"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>消磁（デガウジング）</h2>
+    <div class="row"><label>消磁コイル作動時の残り：誘導成分<span class="hint">コイルの性能と調整しだい</span></label><div class="pair"><input id="dInd" type="number" step="any" value="15"><select disabled><option>%</option></select></div></div>
+    <div class="row"><label>脱磁処理後の残り：永久成分<span class="hint">ディパーミング直後は小さい</span></label><div class="pair"><input id="dPerm" type="number" step="any" value="20"><select disabled><option>%</option></select></div></div>
+    <div class="small">グラフでは「消磁なし」と「消磁あり」を並べて表示します。</div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>海と機雷（センサー）</h2>
+    <div class="row"><label>場所（地磁気）<span class="hint">① の全磁力・伏角を使います</span></label><div class="derived" id="mineLoc" style="margin:0"></div></div>
+    <div class="row"><label>水深（機雷は海底）</label><div class="pair"><input id="mDep" type="number" step="any" value="30"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>機雷の磁気センサー</label><select id="mSen"><option value="tot">全磁力の変化（ΔT）</option><option value="vert">垂直成分の変化（ΔZ）</option><option value="rate">変化の速さ（dB/dt）</option></select></div>
+    <div class="row"><label>作動のしきい値<span class="hint" id="thHint">仮定値。公開資料でも幅が広い</span></label><div class="pair"><input id="mTh" type="number" step="any" value="20"><select disabled><option id="thUnit">nT</option></select></div></div>
+    <div class="row"><label>グラフの横ずれ<span class="hint">機雷が航路の真下から何 m 横にあるか</span></label><div class="pair"><input id="mOff" type="number" step="any" value="0"><select disabled><option>m</option></select></div></div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="mHero"></div>
+  <ul class="msgs" id="mMsgs"></ul>
+  <div class="grid2">
+    <div class="panel"><h2>船が機雷の上を通るときの磁場（海底での記録）</h2>
+      <div class="legend" id="mpLegend"></div>
+      <div class="chartbox"><canvas id="cMp" height="300"></canvas><div class="tooltip" id="ttMp"></div></div>
+      <div class="small">横軸は船の中央が機雷の真上を通る瞬間からの距離。点線がしきい値。</div></div>
+    <div class="panel"><h2>海底に落ちる「磁気の影」（消磁なし／あり）</h2>
+      <div class="chartbox"><canvas id="cMf" height="300"></canvas><div class="tooltip" id="ttMf"></div></div>
+      <div class="cbar" id="mfBar"></div><div class="cbarlab" id="mfBarLab"></div>
+      <div class="small">左が消磁なし、右が消磁あり。太線の内側に機雷があると作動する可能性がある範囲（危険範囲）。船の形と向き（上が船首）も描いています。</div></div>
+    <div class="panel"><h2>水深と危険幅</h2>
+      <div class="chartbox"><canvas id="cMw" height="280"></canvas><div class="tooltip" id="ttMw"></div></div>
+      <div class="small">危険幅＝船の航路の左右で、機雷が作動しうる帯の幅。水深が深いほど狭くなり、ある水深を超えると 0（安全水深）。</div></div>
+    <div class="panel"><h2>船の針路による違い</h2>
+      <div class="chartbox"><canvas id="cMh" height="280"></canvas><div class="tooltip" id="ttMh"></div></div>
+      <div class="small">誘導磁気は針路で変わり、永久磁気は船と一緒に回ります。消磁コイルは針路に応じて電流を変えて打ち消します。</div></div>
+    <div class="panel"><h2>計算の内訳</h2><div id="mBudget"></div></div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== やさしい解説 ===================== -->
+<section class="tab" id="tab-learn"><div class="doc">
+  <h2>1. 地球は大きな磁石</h2>
+  <p>方位磁石が北を指すのは、地球全体が大きな磁石だからです。地球の磁場（<b>地磁気</b>）の強さは日本付近で約 <b>46,000〜50,000 nT</b>（ナノテスラ）。冷蔵庫のマグネット（約 1,000万 nT）の数百分の1という弱い磁場ですが、海の上でも水の中でも、どこでも同じように存在します。</p>
+  <p>地磁気は水平ではなく、地面に対して斜めに刺さっています。この角度を<b>伏角（ふっかく）</b>といい、赤道付近ではほぼ水平（0°）、日本では約 40〜58°、北極・南極に近づくと真下（90°）を向きます。</p>
+  <figure>
+    <svg viewBox="0 0 760 300" role="img" aria-label="地球の磁力線と伏角">
+      <circle cx="230" cy="150" r="70" fill="#2a7fd4" opacity="0.18" stroke="#2a7fd4"/>
+      <g fill="none" stroke="#f47230" stroke-width="1.6">
+        <path d="M287.2 109.6 L289.6 109.6 L292.1 109.8 L294.6 110.1 L297.0 110.4 L299.5 110.9 L301.8 111.5 L304.2 112.1 L306.5 112.9 L308.8 113.8 L311.0 114.8 L313.1 115.9 L315.2 117.0 L317.2 118.3 L319.1 119.7 L320.9 121.1 L322.6 122.6 L324.3 124.2 L325.8 125.9 L327.2 127.7 L328.5 129.5 L329.7 131.4 L330.8 133.3 L331.8 135.3 L332.6 137.3 L333.4 139.4 L333.9 141.5 L334.4 143.6 L334.7 145.7 L334.9 147.8 L335.0 150.0 L334.9 152.2 L334.7 154.3 L334.4 156.4 L333.9 158.5 L333.4 160.6 L332.6 162.7 L331.8 164.7 L330.8 166.7 L329.7 168.6 L328.5 170.5 L327.2 172.3 L325.8 174.1 L324.3 175.8 L322.6 177.4 L320.9 178.9 L319.1 180.3 L317.2 181.7 L315.2 183.0 L313.1 184.1 L311.0 185.2 L308.8 186.2 L306.5 187.1 L304.2 187.9 L301.8 188.5 L299.5 189.1 L297.0 189.6 L294.6 189.9 L292.1 190.2 L289.6 190.4 L287.2 190.4" opacity="0.95"/>
+<path d="M172.8 109.6 L170.4 109.6 L167.9 109.8 L165.4 110.1 L163.0 110.4 L160.5 110.9 L158.2 111.5 L155.8 112.1 L153.5 112.9 L151.2 113.8 L149.0 114.8 L146.9 115.9 L144.8 117.0 L142.8 118.3 L140.9 119.7 L139.1 121.1 L137.4 122.6 L135.7 124.2 L134.2 125.9 L132.8 127.7 L131.5 129.5 L130.3 131.4 L129.2 133.3 L128.2 135.3 L127.4 137.3 L126.6 139.4 L126.1 141.5 L125.6 143.6 L125.3 145.7 L125.1 147.8 L125.0 150.0 L125.1 152.2 L125.3 154.3 L125.6 156.4 L126.1 158.5 L126.6 160.6 L127.4 162.7 L128.2 164.7 L129.2 166.7 L130.3 168.6 L131.5 170.5 L132.8 172.3 L134.2 174.1 L135.7 175.8 L137.4 177.4 L139.1 178.9 L140.9 180.3 L142.8 181.7 L144.8 183.0 L146.9 184.1 L149.0 185.2 L151.2 186.2 L153.5 187.1 L155.8 187.9 L158.2 188.5 L160.5 189.1 L163.0 189.6 L165.4 189.9 L167.9 190.2 L170.4 190.4 L172.8 190.4" opacity="0.95"/>
+<path d="M277.2 98.3 L281.6 96.6 L286.1 95.0 L290.7 93.7 L295.4 92.6 L300.2 91.8 L305.1 91.2 L310.0 90.8 L314.9 90.7 L319.8 90.9 L324.7 91.4 L329.6 92.2 L334.3 93.2 L339.0 94.5 L343.5 96.1 L347.9 98.0 L352.2 100.1 L356.2 102.5 L360.1 105.1 L363.7 108.0 L367.1 111.0 L370.2 114.3 L373.0 117.8 L375.5 121.4 L377.7 125.2 L379.6 129.1 L381.2 133.2 L382.4 137.3 L383.3 141.5 L383.8 145.7 L384.0 150.0 L383.8 154.3 L383.3 158.5 L382.4 162.7 L381.2 166.8 L379.6 170.9 L377.7 174.8 L375.5 178.6 L373.0 182.2 L370.2 185.7 L367.1 189.0 L363.7 192.0 L360.1 194.9 L356.2 197.5 L352.2 199.9 L347.9 202.0 L343.5 203.9 L339.0 205.5 L334.3 206.8 L329.6 207.8 L324.7 208.6 L319.8 209.1 L314.9 209.3 L310.0 209.2 L305.1 208.8 L300.2 208.2 L295.4 207.4 L290.7 206.3 L286.1 205.0 L281.6 203.4 L277.2 201.7" opacity="0.75"/>
+<path d="M182.8 98.3 L178.4 96.6 L173.9 95.0 L169.3 93.7 L164.6 92.6 L159.8 91.8 L154.9 91.2 L150.0 90.8 L145.1 90.7 L140.2 90.9 L135.3 91.4 L130.4 92.2 L125.7 93.2 L121.0 94.5 L116.5 96.1 L112.1 98.0 L107.8 100.1 L103.8 102.5 L99.9 105.1 L96.3 108.0 L92.9 111.0 L89.8 114.3 L87.0 117.8 L84.5 121.4 L82.3 125.2 L80.4 129.1 L78.8 133.2 L77.6 137.3 L76.7 141.5 L76.2 145.7 L76.0 150.0 L76.2 154.3 L76.7 158.5 L77.6 162.7 L78.8 166.8 L80.4 170.9 L82.3 174.8 L84.5 178.6 L87.0 182.2 L89.8 185.7 L92.9 189.0 L96.3 192.0 L99.9 194.9 L103.8 197.5 L107.8 199.9 L112.1 202.0 L116.5 203.9 L121.0 205.5 L125.7 206.8 L130.4 207.8 L135.3 208.6 L140.2 209.1 L145.1 209.3 L150.0 209.2 L154.9 208.8 L159.8 208.2 L164.6 207.4 L169.3 206.3 L173.9 205.0 L178.4 203.4 L182.8 201.7" opacity="0.75"/>
+<path d="M270.4 92.8 L276.1 89.1 L282.0 85.5 L288.4 82.2 L295.0 79.2 L301.9 76.6 L309.0 74.3 L316.3 72.4 L323.8 70.9 L331.4 69.8 L339.1 69.3 L346.8 69.2 L354.5 69.6 L362.2 70.5 L369.7 71.9 L377.1 73.9 L384.2 76.3 L391.2 79.2 L397.8 82.6 L404.0 86.4 L409.9 90.7 L415.3 95.4 L420.3 100.4 L424.8 105.8 L428.7 111.6 L432.1 117.5 L434.9 123.8 L437.1 130.2 L438.7 136.7 L439.7 143.3 L440.0 150.0 L439.7 156.7 L438.7 163.3 L437.1 169.8 L434.9 176.2 L432.1 182.5 L428.7 188.4 L424.8 194.2 L420.3 199.6 L415.3 204.6 L409.9 209.3 L404.0 213.6 L397.8 217.4 L391.2 220.8 L384.2 223.7 L377.1 226.1 L369.7 228.1 L362.2 229.5 L354.5 230.4 L346.8 230.8 L339.1 230.7 L331.4 230.2 L323.8 229.1 L316.3 227.6 L309.0 225.7 L301.9 223.4 L295.0 220.8 L288.4 217.8 L282.0 214.5 L276.1 210.9 L270.4 207.2" opacity="0.55"/>
+<path d="M189.6 92.8 L183.9 89.1 L178.0 85.5 L171.6 82.2 L165.0 79.2 L158.1 76.6 L151.0 74.3 L143.7 72.4 L136.2 70.9 L128.6 69.8 L120.9 69.3 L113.2 69.2 L105.5 69.6 L97.8 70.5 L90.3 71.9 L82.9 73.9 L75.8 76.3 L68.8 79.2 L62.2 82.6 L56.0 86.4 L50.1 90.7 L44.7 95.4 L39.7 100.4 L35.2 105.8 L31.3 111.6 L27.9 117.5 L25.1 123.8 L22.9 130.2 L21.3 136.7 L20.3 143.3 L20.0 150.0 L20.3 156.7 L21.3 163.3 L22.9 169.8 L25.1 176.2 L27.9 182.5 L31.3 188.4 L35.2 194.2 L39.7 199.6 L44.7 204.6 L50.1 209.3 L56.0 213.6 L62.2 217.4 L68.8 220.8 L75.8 223.7 L82.9 226.1 L90.3 228.1 L97.8 229.5 L105.5 230.4 L113.2 230.8 L120.9 230.7 L128.6 230.2 L136.2 229.1 L143.7 227.6 L151.0 225.7 L158.1 223.4 L165.0 220.8 L171.6 217.8 L178.0 214.5 L183.9 210.9 L189.6 207.2" opacity="0.55"/>
+      </g>
+      <text x="230" y="62" text-anchor="middle" class="svgt" font-size="13">北（磁場は下向き）</text>
+      <text x="230" y="248" text-anchor="middle" class="svgt" font-size="13">南（磁場は上向き）</text>
+      <text x="230" y="155" text-anchor="middle" class="svgs" font-size="13">地球</text>
+      <g transform="translate(470,40)">
+        <text x="0" y="0" class="svgt" font-size="14" font-weight="700">場所ごとの磁場の向き（矢印）</text>
+        <g transform="translate(0,30)"><line x1="0" y1="40" x2="240" y2="40" stroke="currentColor" opacity="0.4"/>
+          <line x1="40" y1="40" x2="110" y2="40" stroke="#f47230" stroke-width="3" marker-end="url(#ar)"/><text x="130" y="60" class="svgs" font-size="12">赤道：ほぼ水平（伏角 0°）</text></g>
+        <g transform="translate(0,95)"><line x1="0" y1="20" x2="240" y2="20" stroke="currentColor" opacity="0.4"/>
+          <line x1="40" y1="0" x2="85" y2="52" stroke="#f47230" stroke-width="3" marker-end="url(#ar)"/><text x="105" y="34" class="svgs" font-size="12">日本：斜め下（約 50°）</text></g>
+        <g transform="translate(0,165)"><line x1="0" y1="10" x2="240" y2="10" stroke="currentColor" opacity="0.4"/>
+          <line x1="60" y1="-5" x2="60" y2="60" stroke="#f47230" stroke-width="3" marker-end="url(#ar)"/><text x="85" y="34" class="svgs" font-size="12">北極付近：ほぼ真下（約 80〜90°）</text></g>
+      </g>
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#f47230"/></marker></defs>
+    </svg>
+    <figcaption>図1 地球の磁力線（オレンジ）。北半球では地面に向かって斜め下に刺さり、その傾きが伏角です。正確な値は国土地理院や NOAA の地磁気計算サイト（IGRF モデル）で調べられます。</figcaption>
+  </figure>
+
+  <h2>2. 鉄の船は「磁石」になる</h2>
+  <p>船や潜水艦の船体は数千トンの鋼鉄でできています。鉄は磁場の中に置かれると、その磁場の向きに磁化されて自分も磁石になります。これには2種類あります。</p>
+  <ul>
+    <li><b>誘導磁気</b>：いま周りにある地磁気によって生まれる磁気。船の向き（針路）や場所（緯度）を変えるとすぐに変わります。</li>
+    <li><b>永久磁気</b>：建造中のハンマーや溶接、航海中の波の揺れなどで「焼き付いた」磁気。船と一緒に回り、ゆっくりとしか変わりません。</li>
+  </ul>
+  <figure>
+    <svg viewBox="0 0 760 240" role="img" aria-label="船が地磁気で磁化される図">
+      <g stroke="#f47230" stroke-width="1.5" opacity="0.7" marker-end="url(#ar)">
+        <line x1="60" y1="20" x2="130" y2="100"/><line x1="160" y1="20" x2="230" y2="100"/><line x1="260" y1="20" x2="330" y2="100"/><line x1="360" y1="20" x2="430" y2="100"/><line x1="460" y1="20" x2="530" y2="100"/><line x1="560" y1="20" x2="630" y2="100"/>
+      </g>
+      <text x="750" y="14" text-anchor="end" class="svgs" font-size="12">地磁気（斜め下向き）</text>
+      <ellipse cx="350" cy="160" rx="230" ry="32" fill="#3d4650"/>
+      <rect x="320" y="118" width="40" height="18" rx="4" fill="#3d4650"/>
+      <text x="140" y="166" class="svgt" font-size="16" font-weight="700" fill="#fff" style="fill:#fff">S</text>
+      <text x="548" y="166" class="svgt" font-size="16" font-weight="700" style="fill:#fff">N</text>
+      <line x1="170" y1="160" x2="525" y2="160" stroke="#00b894" stroke-width="4" marker-end="url(#arg)"/>
+      <line x1="350" y1="135" x2="350" y2="188" stroke="#00b894" stroke-width="4" marker-end="url(#arg)"/>
+      <text x="350" y="222" text-anchor="middle" class="svgt" font-size="14">船体が地磁気の向きに磁化され、前後（縦）と上下に磁石ができる</text>
+      <defs><marker id="arg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#00b894"/></marker></defs>
+    </svg>
+    <figcaption>図2 誘導磁気のイメージ（緑の矢印が船の磁気モーメント）。細長い船は縦方向に磁化されやすく（形の効果＝反磁場係数が小さい）、北向きに走ると縦の磁気が最大、東西に走ると縦の磁気はほぼ0になります。</figcaption>
+  </figure>
+  <p>船の磁石の強さは<b>磁気モーメント</b>（単位 A·m²）で表します。公開文献では、潜水艦で <b>10<sup>5</sup>〜10<sup>6</sup> A·m²</b> 程度とされています。このツールでは、船体を細長い回転楕円体の鉄の殻とみなし、殻の厚さ・鉄の比透磁率・形（反磁場係数）から計算します。</p>
+
+  <h2>3. 磁場は距離の「3乗」で弱まる</h2>
+  <p>遠くから見た船の磁場は、棒磁石1本（<b>磁気双極子</b>）の磁場とほぼ同じです。双極子の磁場は距離の<b>3乗に反比例</b>します。光や音（距離の2乗）よりずっと速く弱まるのが磁気探知の最大の特徴です。</p>
+  <figure>
+    <svg viewBox="0 0 760 200" role="img" aria-label="距離と磁場の強さの関係">
+      <g font-size="13">
+        <text x="20" y="30" class="svgt" font-weight="700">距離</text><text x="160" y="30" class="svgt" font-weight="700">磁場の強さ（距離の3乗に反比例）</text>
+        <text x="20" y="62" class="svgt">100 m</text><rect x="160" y="48" width="520" height="20" fill="#257de0"/><text x="690" y="62" class="svgs">1</text>
+        <text x="20" y="97" class="svgt">200 m</text><rect x="160" y="83" width="65" height="20" fill="#257de0"/><text x="235" y="97" class="svgs">1/8</text>
+        <text x="20" y="132" class="svgt">400 m</text><rect x="160" y="118" width="8" height="20" fill="#257de0"/><text x="178" y="132" class="svgs">1/64</text>
+        <text x="20" y="167" class="svgt">800 m</text><rect x="160" y="153" width="1.5" height="20" fill="#257de0"/><text x="172" y="167" class="svgs">1/512</text>
+      </g>
+    </svg>
+    <figcaption>図3 距離が2倍になると磁場は1/8。逆に言えば、センサーを10倍高感度にしても探知距離は 10<sup>1/3</sup> ≒ <b>2.15倍</b>にしかなりません。</figcaption>
+  </figure>
+
+  <h2>4. どれくらい小さな磁場を測るのか（nT の感覚）</h2>
+  <figure>
+    <svg viewBox="0 0 760 250" role="img" aria-label="磁場の大きさの比較（対数）">
+      <line x1="60" y1="200" x2="720" y2="200" stroke="currentColor" opacity="0.5"/>
+      <g font-size="11" class="svgs" text-anchor="middle">
+        <text x="60" y="218">0.001</text><text x="154" y="218">0.01</text><text x="249" y="218">0.1</text><text x="343" y="218">1</text><text x="437" y="218">10</text><text x="531" y="218">100</text><text x="626" y="218">1,000</text><text x="720" y="218">10,000+</text>
+      </g>
+      <text x="390" y="240" text-anchor="middle" class="svgt" font-size="12">磁場の大きさ [nT]（目盛りが1つ進むと10倍）</text>
+      <g font-size="12">
+        <rect x="60" y="40" width="30" height="16" fill="#9a62d6"/><text x="96" y="53" class="svgt">高感度磁力計の雑音（1秒あたり）</text>
+        <rect x="154" y="66" width="190" height="16" fill="#f47230"/><text x="350" y="79" class="svgt">地磁気のゆらぎ・機体雑音・海底地質の雑音</text>
+        <rect x="200" y="92" width="290" height="16" fill="#00b894"/><text x="496" y="105" class="svgt">潜水艦の磁気異常（距離 200 m〜1 km）</text>
+        <rect x="437" y="118" width="190" height="16" fill="#257de0"/><text x="400" y="131" text-anchor="end" class="svgt">船の真下（海底）の磁気異常</text>
+        <rect x="690" y="144" width="30" height="16" fill="#3d4650"/><text x="684" y="157" text-anchor="end" class="svgt">地磁気そのもの（約 46,000 nT）</text>
+      </g>
+    </svg>
+    <figcaption>図4 地磁気 46,000 nT の中から 0.1 nT の「ゆらぎ」を見つけるのは、50万分の1の変化を見分けることに相当します。だから雑音対策が大切です。</figcaption>
+  </figure>
+
+  <h2>5. 磁気探知（MAD）のしくみ</h2>
+  <p>MAD（Magnetic Anomaly Detector：磁気異常探知機）は、高感度の磁力計を航空機の尾部の長い棒（テイルブーム）や、ヘリコプターから吊り下げた曳航体（バード）に載せ、海の上を低く飛んで潜水艦が作る小さな磁場の乱れを探します。</p>
+  <figure>
+    <svg viewBox="0 0 760 270" role="img" aria-label="航空機が潜水艦の上を通過してMADで探知する図">
+      <rect x="0" y="120" width="760" height="150" fill="#2a7fd4" opacity="0.12"/>
+      <line x1="0" y1="120" x2="760" y2="120" stroke="#2a7fd4" stroke-width="2"/>
+      <g transform="translate(250,40)"><path d="M0 10 L120 10 L140 2 L140 18 L120 14 L0 14 Z" fill="#7a8794"/><rect x="40" y="2" width="20" height="20" fill="#7a8794" transform="skewX(-20)"/><line x1="140" y1="10" x2="185" y2="10" stroke="#7a8794" stroke-width="3"/><circle cx="188" cy="10" r="5" fill="#f47230"/></g>
+      <text x="438" y="36" class="svgs" font-size="12">磁力計（テイルブーム先端）</text>
+      <line x1="80" y1="50" x2="230" y2="50" stroke="currentColor" opacity="0.4" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+      <ellipse cx="420" cy="215" rx="90" ry="15" fill="#3d4650"/><rect x="400" y="192" width="30" height="14" rx="3" fill="#3d4650"/>
+      <g fill="none" stroke="#00b894" stroke-width="1.6" opacity="0.8">
+        <path d="M330 215 C 300 120, 540 120, 510 215"/><path d="M330 215 C 260 60, 580 60, 510 215" opacity="0.6"/><path d="M330 215 C 230 10, 610 10, 510 215" opacity="0.4"/>
+      </g>
+      <line x1="438" y1="58" x2="430" y2="195" stroke="currentColor" stroke-dasharray="3 3" opacity="0.6"/>
+      <text x="445" y="140" class="svgs" font-size="12">斜距離 r（磁場 ∝ 1/r³）</text>
+      <text x="420" y="255" text-anchor="middle" class="svgt" font-size="13">潜水艦の磁場（緑）は上空まで少しだけ漏れ出す</text>
+    </svg>
+    <figcaption>図5 航空機の MAD。機体の鉄やエンジン・電気からの雑音を避けるため、センサーは機体から離した位置に置き、さらに機体の動きに合わせた<b>補償</b>（Tolles-Lawson 補償）で機体雑音を打ち消します。</figcaption>
+  </figure>
+  <p>MAD は音を使わないので、海が荒れても、海中の水温の層があっても影響を受けません。そのかわり探知距離は数百 m〜1 km 程度と短く、ソーナーやソノブイで大まかな位置をつかんだ後の<b>最終確認（位置の特定）</b>によく使われてきました。</p>
+
+  <h2>6. 通過するときの信号の形</h2>
+  <p>センサーが目標の近くを一定の速さでまっすぐ通過すると、磁力計の記録は数秒〜数十秒の「こぶ」になります。その形は、通る向きや目標の磁気の向きで変わりますが、どれも下の3つの基本形（<b>アンダーソン関数</b>）の組み合わせで表せます。そこで、この3つの形を当てはめて探す<b>直交基底関数（OBF）検出</b>を使うと、単純にしきい値を超えたかどうかを見るより雑音に強くなります。</p>
+  <figure>
+    <div class="chartbox"><canvas id="docAnd" height="220"></canvas></div>
+    <figcaption>図6 アンダーソン関数（横軸：最接近点からの距離 ÷ 最接近距離）。信号の幅は最接近距離 ÷ 速さで決まるので、遅い・遠いと信号は「ゆっくり」になり、低域カットのフィルタで削られやすくなります。</figcaption>
+  </figure>
+
+  <h2>7. 雑音：何が探知の邪魔をするか</h2>
+  <table>
+    <tr><th>雑音の種類</th><th>原因</th><th>このツールでの扱い</th></tr>
+    <tr><td>センサー雑音</td><td>磁力計そのもののゆらぎ</td><td>雑音密度 [pT/√Hz] × √（帯域幅）</td></tr>
+    <tr><td>機体（プラットフォーム）雑音</td><td>機体の鉄・エンジン・電流・姿勢変化</td><td>補償後に残る大きさ [nT] を入力</td></tr>
+    <tr><td>地磁気の変動</td><td>太陽風・電離層の電流による磁場のゆらぎ（地磁気脈動）</td><td>活動度から選択</td></tr>
+    <tr><td>地質雑音</td><td>海底の岩石の磁気。上を飛ぶと「地形」が時間変化に見える</td><td>海底までの距離の2乗で弱まるとして計算</td></tr>
+    <tr><td>波浪雑音</td><td>導電性の海水が波で動くと電流が流れ磁場が出る</td><td>海面からの距離で指数関数的に弱まる（主に水中センサー）</td></tr>
+  </table>
+  <div class="callout">センサーを千倍高感度にしても、機体雑音や地磁気の変動が 0.01〜0.05 nT 程度あれば、そちらで探知距離が決まります。<b>「一番大きい雑音」を減らすのが最も効果的</b>です（① の雑音の内訳グラフ）。</div>
+
+  <h2>8. 場所と向きで磁気は変わる</h2>
+  <figure>
+    <svg viewBox="0 0 760 200" role="img" aria-label="針路による誘導磁気の違い">
+      <g transform="translate(40,20)">
+        <text x="0" y="0" class="svgt" font-size="13" font-weight="700">北向きに走る</text>
+        <ellipse cx="90" cy="60" rx="80" ry="14" fill="#3d4650"/><line x1="20" y1="60" x2="160" y2="60" stroke="#00b894" stroke-width="5" marker-end="url(#arg)"/>
+        <text x="90" y="100" text-anchor="middle" class="svgs" font-size="12">縦の磁気が最大</text>
+      </g>
+      <g transform="translate(290,20)">
+        <text x="0" y="0" class="svgt" font-size="13" font-weight="700">東向きに走る</text>
+        <ellipse cx="90" cy="60" rx="80" ry="14" fill="#3d4650"/><line x1="90" y1="45" x2="90" y2="78" stroke="#00b894" stroke-width="5" marker-end="url(#arg)"/>
+        <text x="90" y="100" text-anchor="middle" class="svgs" font-size="12">縦の磁気はほぼ0（横と上下だけ）</text>
+      </g>
+      <g transform="translate(540,20)">
+        <text x="0" y="0" class="svgt" font-size="13" font-weight="700">赤道付近・北極付近</text>
+        <text x="0" y="40" class="svgs" font-size="12">赤道：上下の磁気が小さく</text>
+        <text x="0" y="58" class="svgs" font-size="12">　縦・横の磁気が主役</text>
+        <text x="0" y="86" class="svgs" font-size="12">高緯度：上下の磁気が主役で</text>
+        <text x="0" y="104" class="svgs" font-size="12">　針路の影響は小さい</text>
+      </g>
+      <text x="380" y="170" text-anchor="middle" class="svgt" font-size="13">さらに MAD は「地磁気の向きの成分」だけを測るので、通る向きでも信号の大きさが変わる</text>
+    </svg>
+    <figcaption>図7 針路と緯度による誘導磁気の違い（真横から見た図。緑の矢印が船の磁気）。① の「針路による違い」グラフで確かめられます。</figcaption>
+  </figure>
+
+  <h2>9. 消磁（デガウジング）：船の磁気を消す</h2>
+  <p>第二次世界大戦で磁気機雷の被害が大きくなったことから、船の磁気を減らす技術が発達しました。</p>
+  <ul>
+    <li><b>消磁コイル（デガウジングコイル）</b>：船体に電線を何周も巻き、電流を流して船の磁気と逆向きの磁場を作り打ち消します。針路や場所が変わると誘導磁気が変わるので、磁力計や位置・方位から電流を自動で調整します。</li>
+    <li><b>脱磁処理（ディパーミング）</b>：専用の施設で、船の周りに巻いた大きなコイルに向きを変えながら弱めていく電流を流し、焼き付いた永久磁気を消します。</li>
+    <li><b>磁気測定所（レンジ）</b>：海底に並べた磁力計の上を船が通り、磁気を測ってコイルの調整に使います。</li>
+    <li><b>非磁性の船体</b>：掃海艇・掃海艦は FRP（強化プラスチック）や木、非磁性の金属を使い、もともとの磁気を小さくします。</li>
+  </ul>
+  <figure>
+    <svg viewBox="0 0 760 210" role="img" aria-label="消磁コイルの図">
+      <ellipse cx="380" cy="100" rx="300" ry="45" fill="#3d4650" opacity="0.85"/>
+      <g fill="none" stroke="#f47230" stroke-width="3">
+        <ellipse cx="380" cy="100" rx="270" ry="30"/>
+        <line x1="200" y1="58" x2="200" y2="142"/><line x1="290" y1="56" x2="290" y2="144"/><line x1="380" y1="55" x2="380" y2="145"/><line x1="470" y1="56" x2="470" y2="144"/><line x1="560" y1="58" x2="560" y2="142"/>
+      </g>
+      <text x="380" y="180" text-anchor="middle" class="svgt" font-size="13">水平に巻くコイル（上下の磁気を消す）と、輪切りに巻くコイル（縦の磁気を消す）</text>
+      <text x="380" y="200" text-anchor="middle" class="svgs" font-size="12">オレンジ＝消磁コイル。上下・縦・横の3方向をそれぞれ別のコイルで打ち消す</text>
+    </svg>
+    <figcaption>図8 消磁コイルの配置のイメージ。打ち消しは完全ではなく、残った磁気（残留磁気）が機雷やMADに対する実際の磁気になります。</figcaption>
+  </figure>
+
+  <h2>10. 磁気機雷：真上を通ると危ない</h2>
+  <p>磁気機雷は海底などに置かれ、船が上を通ったときの磁場の変化を感じて作動します。磁場は距離の3乗で弱まるので、<b>水深が浅いほど、船の磁気が大きいほど危険な幅が広く</b>なります。③ のタブでは、消磁のあり・なしで「危険幅」と「これより深ければ作動しない水深（安全水深）」を比べられます。</p>
+  <figure>
+    <svg viewBox="0 0 760 230" role="img" aria-label="船と磁気機雷と危険幅">
+      <rect x="0" y="50" width="760" height="150" fill="#2a7fd4" opacity="0.12"/><line x1="0" y1="50" x2="760" y2="50" stroke="#2a7fd4" stroke-width="2"/>
+      <rect x="0" y="200" width="760" height="30" fill="#a8865a" opacity="0.35"/>
+      <path d="M300 50 L320 70 L440 70 L460 50 Z" fill="#3d4650"/><rect x="360" y="30" width="40" height="20" fill="#3d4650"/>
+      <path d="M220 200 Q 380 80 540 200" fill="#f47230" opacity="0.25" stroke="#f47230"/>
+      <circle cx="300" cy="192" r="8" fill="#c62828"/><circle cx="600" cy="192" r="8" fill="#7a8794"/>
+      <text x="300" y="185" text-anchor="end" class="svgs" font-size="12">作動しうる </text>
+      <text x="600" y="180" text-anchor="middle" class="svgs" font-size="12">作動しない</text>
+      <line x1="220" y1="215" x2="540" y2="215" stroke="currentColor" marker-end="url(#ar)" marker-start="url(#ar)"/>
+      <text x="380" y="228" text-anchor="middle" class="svgt" font-size="12">危険幅</text>
+    </svg>
+    <figcaption>図9 船の磁気が海底に落とす「磁気の影」（オレンジ）。影の中で、磁場の変化がしきい値を超える範囲が危険幅です。</figcaption>
+  </figure>
+  <p>機雷のセンサーには、全磁力の変化を測るもの、上下（垂直）成分を測るもの、磁場の<b>変化の速さ</b>（dB/dt）を測るものがあります。変化の速さは船の速力に比例するので、ゆっくり通るほど作動しにくくなる場合があります。</p>
+
+  <h2>11. この計算でわからないこと（限界）</h2>
+  <ul>
+    <li>船体は「一様な鉄の殻の回転楕円体」として近似しています。実際の船は艦橋・機関・甲板などの配置で磁気がかたよります（近くでは特に差が大きい）。</li>
+    <li>永久磁気は建造時の誘導磁気の割合として扱う簡単なモデルです。実際は航海歴・衝撃・応力で大きく変わります。</li>
+    <li>MAD の雑音は「ばらつきがガウス分布」として扱っています。実際の地磁気変動や地質雑音はかたまりで現れるため、誤警報はもっと多くなりがちです。</li>
+    <li>腐食や推進電流による電場・磁場（UEP・ELFE）や、渦電流による磁場、ソーナー・レーダーなど他の探知方法は扱っていません。</li>
+    <li>数値は教育・概算用です。特定の装備の性能や安全を判断するためには使えません。</li>
+  </ul>
+</div></section>
+
+<!-- ===================== 計算式・参考文献 ===================== -->
+<section class="tab" id="tab-ref"><div class="doc">
+  <h2>計算に用いた式</h2>
+  <h3>1. 地磁気のベクトル</h3>
+  <p>座標は x＝磁北、y＝東、z＝下向き。全磁力 F、伏角 I のとき、地磁気の単位ベクトルは <span class="kbd">F̂ = (cos I, 0, sin I)</span>、磁場の強さ（H）は <span class="kbd">H = F / μ₀</span>（μ₀ = 4π×10⁻⁷ H/m）。</p>
+
+  <h3>2. 船体の誘導磁気（回転楕円体の鉄殻モデル）</h3>
+  <p>全長 L、直径 D の長い回転楕円体（体積 <span class="kbd">V = πLD²/6</span>）とみなし、厚さ t、比透磁率 μ<sub>r</sub> の鉄殻を、同じ外形の「薄く磁化しやすい物体」に置き換えます。殻の断面に占める鉄の割合から、実効的な磁化率を</p>
+  <div class="eq">χ<sub>L</sub> = (μ<sub>r</sub> − 1)·4t/D,　χ<sub>T</sub> = χ<sub>V</sub> = (μ<sub>r</sub> − 1)·2t/D　（ただし ≤ μ<sub>r</sub> − 1）</div>
+  <p>とし（縦方向は殻の断面全体が磁束を運び、横方向は円筒殻の遮へい近似）、反磁場の効果を入れた誘導磁気モーメントを</p>
+  <div class="eq">m<sub>i</sub> = V · <span class="frac"><span>χ<sub>i</sub></span><span>1 + N<sub>i</sub> χ<sub>i</sub></span></span> · H<sub>i</sub>　（i = 縦 L・横 T・上下 V）</div>
+  <p>で計算します。N は回転楕円体の反磁場係数（Osborn 1945）で、細長比 m = L/D、離心率 e = √(1 − 1/m²) として</p>
+  <div class="eq">N<sub>L</sub> = <span class="frac"><span>1 − e²</span><span>e³</span></span>(artanh e − e),　N<sub>T</sub> = N<sub>V</sub> = (1 − N<sub>L</sub>)/2</div>
+  <p>H<sub>i</sub> は地磁気を船の軸に分解した成分（針路 ψ）：<span class="kbd">H<sub>L</sub> = H cos I cos ψ, H<sub>T</sub> = −H cos I sin ψ, H<sub>V</sub> = H sin I</span>。</p>
+
+  <h3>3. 永久磁気と消磁</h3>
+  <p>永久磁気は「建造時の針路 ψ<sub>b</sub>・伏角 I<sub>b</sub> で生じた誘導磁気の p %が船体に固定されたもの」とし、船体座標で一定（船と一緒に回る）とします。消磁後の磁気は</p>
+  <div class="eq">m = r<sub>ind</sub>·m<sub>ind</sub>(ψ, I) + r<sub>perm</sub>·(p/100)·m<sub>ind</sub>(ψ<sub>b</sub>, I<sub>b</sub>)</div>
+  <p>r は残留率（消磁コイル作動・脱磁処理後に残る割合）。</p>
+
+  <h3>4. 双極子の磁場と全磁力異常</h3>
+  <div class="eq">B(r) = <span class="frac"><span>μ₀</span><span>4π</span></span> · <span class="frac"><span>3(m·r̂)r̂ − m</span><span>r³</span></span>,　ΔT ≈ B · F̂</div>
+  <p>全磁力型の磁力計（光ポンピング等）は、地磁気に比べて小さな異常については地磁気方向の成分 ΔT だけを測ります。③ の磁気機雷では、船の長さが水深と同程度以上になる近距離のため、船体を長さ方向に並べた <b>41個の双極子</b>（断面積に比例した重み）に分けて計算しています（多重双極子モデル）。</p>
+
+  <h3>5. 通過信号と帯域フィルタ</h3>
+  <p>センサーを一定速度 v で直線移動させたときの ΔT(t) を、最接近距離の ±8 倍の区間で600点計算し、1次の高域通過（f<sub>L</sub>）と低域通過（f<sub>H</sub>）フィルタを時間領域でかけた後の最大振幅を信号 A とします。信号の主な周波数はおよそ v/(2πr) で、遅い・遠い目標ほど低域カットで削られます。</p>
+
+  <h3>6. 雑音の合成</h3>
+  <div class="eq">σ = <span class="frac"><span>1</span><span>G</span></span>√( (ρ√(f<sub>H</sub>−f<sub>L</sub>))² + σ<sub>機体</sub>² + σ<sub>地磁気</sub>² + σ<sub>地質</sub>² + σ<sub>波浪</sub>² )</div>
+  <ul>
+    <li>σ<sub>地質</sub> = σ<sub>g0</sub>·(300 m / 海底までの距離)²（海底の地質の磁気が、空間的なゆらぎとして時間変化に見える分。距離の2乗で弱まる近似）</li>
+    <li>σ<sub>波浪</sub> = σ<sub>w</sub>(海況)·exp(−2π|z<sub>s</sub>|/λ)、λ = 1.56 T² [m]（深海波の波長、T は海況から決めた周期）</li>
+    <li>G は信号処理による改善（OBF 検出などで雑音を 1/G にできるとみなす）</li>
+  </ul>
+
+  <h3>7. 探知の判定</h3>
+  <p>雑音を正規分布とし、しきい値 η = σ·Q⁻¹(P<sub>fa</sub>)、探知確率を</p>
+  <div class="eq">P<sub>d</sub>(y) = Q( Q⁻¹(P<sub>fa</sub>) − A(y)·10<sup>−L/20</sup> / σ )</div>
+  <p>とします（L はその他の損失 dB）。必要な信号は <span class="kbd">A<sub>req</sub> = σ·(Q⁻¹(P<sub>fa</sub>) − Q⁻¹(P<sub>d</sub>))·10<sup>L/20</sup></span>。</p>
+  <ul>
+    <li><b>横方向の最大探知距離</b>：A(y) ≥ A<sub>req</sub> となる最大の横ずれ |y|</li>
+    <li><b>有効捜索幅</b> W = ∫P<sub>d</sub>(y) dy（捜索理論の sweep width。Koopman）</li>
+    <li><b>捜索率</b> = W·v、捜索時間 = 面積 ÷ 捜索率</li>
+  </ul>
+
+  <h3>8. 磁気機雷の危険幅と安全水深</h3>
+  <p>海底（水深 d）での ΔT・ΔZ、または dB/dt = v·∂B/∂x を、船の航跡に沿って計算し、その最大値がしきい値を超える横ずれの範囲を危険幅、航跡直下で最大値がしきい値に等しくなる水深（二分法）を安全水深とします。船の磁気の中心は喫水の半分の深さ、等価直径は <span class="kbd">D = √(2BT)</span>（幅 B・喫水 T の半没した楕円体と同じ断面積）としています。</p>
+
+  <h2>単純なモデルに加えた補正（まとめ）</h2>
+  <table>
+    <tr><th>項目</th><th>単純なモデル</th><th>このツールの補正</th></tr>
+    <tr><td>目標の磁気</td><td>磁気モーメントを固定値で与える</td><td>船体寸法・鋼材・反磁場係数・地磁気（場所）・針路から誘導磁気を計算、永久磁気と消磁の残留率も考慮</td></tr>
+    <tr><td>場の形</td><td>軸上の式 B = μ₀·2m/(4πr³) だけ</td><td>3次元の双極子ベクトル場を計算し、地磁気方向の成分（全磁力異常）を取る</td></tr>
+    <tr><td>近距離（機雷）</td><td>点の双極子</td><td>41個の双極子に分けた多重双極子モデル（船の長さ≧距離の場合の誤差を減らす）</td></tr>
+    <tr><td>信号の時間変化</td><td>考慮なし</td><td>通過波形を計算し、処理帯域（低域・高域カット）による信号の減少を反映</td></tr>
+    <tr><td>雑音</td><td>センサー感度だけ</td><td>センサー・機体・地磁気変動・海底地質（距離依存）・波浪（深さ依存）を合成</td></tr>
+    <tr><td>探知の判定</td><td>しきい値を超えたら探知</td><td>P<sub>d</sub>・P<sub>fa</sub> による確率的判定、捜索理論の有効捜索幅</td></tr>
+    <tr><td>方位・場所</td><td>考慮なし</td><td>目標の針路・センサーの進行方向・伏角の影響を計算（方位依存グラフ）</td></tr>
+  </table>
+
+  <h2>参考文献・資料</h2>
+  <ol>
+    <li>J. J. Holmes, <i>Exploitation of a Ship's Magnetic Field Signatures</i>, Morgan &amp; Claypool, 2006；<i>Modeling a Ship's Ferromagnetic Signatures</i>, 2007；<i>Reduction of a Ship's Magnetic Field Signatures</i>, 2008.（船の磁気シグネチャ、消磁、磁気測定）</li>
+    <li>J. A. Osborn, "Demagnetizing factors of the general ellipsoid," <i>Phys. Rev.</i> 67, 351–357, 1945.（反磁場係数）</li>
+    <li>J. D. Jackson, <i>Classical Electrodynamics</i>, 3rd ed., Wiley, 1999.（磁気双極子の場）</li>
+    <li>W. E. Tolles and J. D. Lawson, "Magnetic compensation of MAD equipped aircraft," Airborne Instruments Lab. Rep. 201-1, 1950；A. Gnadt et al., "Derivation and extensions of the Tolles-Lawson model for aeromagnetic compensation," arXiv:2212.09899, 2022.（機体雑音の補償）</li>
+    <li>アンダーソン関数（E. W. Anderson による1949年の米海軍報告に由来）；B. Ginzburg, L. Frumkis, B.-Z. Kaplan, "Processing of magnetic scalar gradiometer signals using orthonormalized functions," <i>Sensors and Actuators A</i> 102, 67–75, 2002.（アンダーソン関数・OBF 検出）</li>
+    <li>A. Sheinker, L. Frumkis, B. Ginzburg, N. Salomonski, B.-Z. Kaplan, "Magnetic anomaly detection using a three-axis magnetometer," <i>IEEE Trans. Magn.</i> 45(1), 160–167, 2009.</li>
+    <li>C. Li et al., "Detection range of airborne magnetometers in magnetic anomaly detection," <i>J. Eng. Sci. Technol. Rev.</i> 8(4), 105–110, 2015.（高度と探知距離の関係）</li>
+    <li>Y. Zhao et al., "A brief review of magnetic anomaly detection," <i>Meas. Sci. Technol.</i> 32(4), 042002, 2021.</li>
+    <li>L. J. Coy, <i>Assessing Quantum Magnetometry as an Emerging Detection Modality for Strategic Anti-Submarine Warfare</i>, B.S. thesis, MIT Nuclear Science &amp; Engineering, 2025.（潜水艦の誘導磁気モーメントの推定 ～10⁶ A·m²、量子センサーと探知距離の3乗根則）</li>
+    <li>M. Hirota et al., "Magnetic detection of a surface ship by an airborne LTS SQUID MAD," <i>IEEE Trans. Appl. Supercond.</i> 11(1), 2001；M. Hirota, <i>J. Phys.: Conf. Ser.</i>, 2020.（SQUID MAD と雑音）</li>
+    <li>W. Podney, "Electromagnetic fields generated by ocean waves," <i>J. Geophys. Res.</i> 80(21), 2977–2990, 1975；J. T. Weaver, "Magnetic variations associated with ocean waves and swell," <i>J. Geophys. Res.</i> 70(8), 1921–1929, 1965.（波浪による磁場）</li>
+    <li>W. H. Campbell, <i>Introduction to Geomagnetic Fields</i>, 2nd ed., Cambridge Univ. Press, 2003.（地磁気脈動・地磁気活動）</li>
+    <li>IAGA Working Group V-MOD, "International Geomagnetic Reference Field: the fourteenth generation (IGRF-14)," 2024；国土地理院「磁気図 2020.0年値」・地磁気値計算サイト.（場所ごとの全磁力・伏角）</li>
+    <li>B. O. Koopman, <i>Search and Screening</i>, OEG Rep. 56, 1946；D. H. Wagner et al., <i>Naval Operations Analysis</i>, 3rd ed., NIP, 1999.（有効捜索幅・捜索率）</li>
+    <li>D. Budker and M. Romalis, "Optical magnetometry," <i>Nature Physics</i> 3, 227–234, 2007；C. L. Degen, F. Reinhard, P. Cappellaro, "Quantum sensing," <i>Rev. Mod. Phys.</i> 89, 035002, 2017.（磁力計の感度）</li>
+    <li>U.S. Naval Academy / FAS, <i>Fundamentals of Naval Weapons Systems</i>, Ch. 9（MAD の探知距離の目安）.</li>
+  </ol>
+  <p class="small">プリセットの船体寸法・感度・雑音レベルは上記文献や公開資料にもとづく代表値・推定値で、特定の装備の性能を示すものではありません。場所ごとの地磁気の値は2025年ごろの概略値です。</p>
+  <p><a class="crosslink" style="margin-left:0" href="../radar/index.html">📡 電波版：レーダー探知距離計算ツール</a> <a class="crosslink" href="../sonar/index.html">🔊 音波版：ソーナー探知距離計算ツール</a></p>
+</div></section>
+
+</main>
+<footer>磁気探知計算ツール — 教育・概算用。単一HTMLファイル、外部通信なし。</footer>
+<script>
+"use strict";
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x);
+  if (a === 0) return "0";
+  if (a >= 1e6 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtR(m) {
+  if (!isFinite(m)) return "—";
+  if (m >= 1000) return fmtNum(m / 1000, 3) + " km";
+  return fmtNum(m, 3) + " m";
+}
+function fmtLen(m) { if (m < 0.01) return fmtNum(m * 1000) + " mm"; if (m < 1) return fmtNum(m * 100) + " cm"; return fmtR(m); }
+function erfc(x) { // Numerical Recipes erfcc
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+const Qf = x => 0.5 * erfc(x / Math.SQRT2);
+function normInv(p) { // Acklam
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425;
+  let q, r;
+  if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - pl) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  q = p - 0.5; r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+const Qinv = p => -normInv(p); // Q(x)=p となる x
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function logTicks(lo, hi) { const t = []; for (let e = Math.ceil(log10(lo) - 1e-9); e <= log10(hi) + 1e-9; e++) t.push(Math.pow(10, e)); return t; }
+function axes(ctx, box, xr, yr, xt, yt, xfmt, yfmt, xlabel, ylabel, logx, logy) {
+  const { l, t, r, b } = box;
+  const X = logx ? v => l + (log10(v) - log10(xr[0])) / (log10(xr[1]) - log10(xr[0])) * (r - l) : v => l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l);
+  const Y = logy ? v => b - (log10(v) - log10(yr[0])) / (log10(yr[1]) - log10(yr[0])) * (b - t) : v => b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t);
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1; ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yt) { const y = Y(v); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); ctx.fillText(yfmt(v), l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, b); ctx.stroke(); ctx.fillText(xfmt(v), x, b + 5); }
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillText(xlabel, (l + r) / 2, b + 22);
+  ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { X, Y };
+}
+function line(ctx, pts, color, width = 2, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) { if (!isFinite(x) || !isFinite(y)) { started = false; continue; } if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function clipY(box) { return y => clamp(y, box.t - 2, box.b + 2); }
+function vline(ctx, x, box, color, dash = [5, 4], label) {
+  ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.setLineDash([]);
+  if (label) { ctx.fillStyle = color; ctx.textAlign = x > (box.l + box.r) / 2 ? "right" : "left"; ctx.textBaseline = "top"; ctx.fillText(label, x + (x > (box.l + box.r) / 2 ? -4 : 4), box.t + 2); }
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const res = fn(e.clientX - r.left, e.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = e.clientX - r.left + 14; if (x + tw > r.width) x = e.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, e.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+
+/* ================= 基本定数 ================= */
+const DEG = Math.PI / 180, KN = 0.514444, MU0 = 4e-7 * Math.PI;
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const log10 = Math.log10;
+function fmtNT(x) { if (!isFinite(x)) return "—"; const a = Math.abs(x); if (a < 0.01 && a > 0) return fmtNum(x * 1000) + " pT"; return fmtNum(x) + " nT"; }
+function fmtM(x) { if (!isFinite(x)) return "—"; return x.toExponential(2).replace(/e\+?(-?)(\d+)/, (s, g, e) => " × 10" + "<sup>" + g + e + "</sup>") + " A·m²"; }
+function fmtArea(km2) { return fmtNum(km2) + " km²"; }
+function fmtTime(h) { if (!isFinite(h)) return "—"; if (h < 1) return fmtNum(h * 60) + " 分"; if (h > 72) return fmtNum(h / 24) + " 日"; return fmtNum(h) + " 時間"; }
+const norm3 = v => Math.hypot(v[0], v[1], v[2]);
+
+/* ================= 船体の磁気モデル ================= */
+function demag(L, D) {
+  const m = Math.max(L / D, 1.0001), e = Math.sqrt(1 - 1 / (m * m));
+  const NL = (1 - e * e) / (e * e * e) * (Math.atanh(e) - e);
+  return { NL, NT: (1 - NL) / 2 };
+}
+function hullK(L, D, t, mur) {
+  const { NL, NT } = demag(L, D), cap = Math.max(mur - 1, 0);
+  const xL = Math.min(cap, cap * 4 * t / D), xT = Math.min(cap, cap * 2 * t / D), V = Math.PI / 6 * L * D * D;
+  return { V, NL, NT, xL, xT, kL: V * xL / (1 + NL * xL), kT: V * xT / (1 + NT * xT) };
+}
+// 船体座標（縦L：船首＋, 横T：右舷＋, 上下V：下＋）の誘導磁気モーメント
+function indShip(k, F, I, psi) {
+  const H = F * 1e-9 / MU0, hc = H * Math.cos(I * DEG);
+  return [k.kL * hc * Math.cos(psi * DEG), -k.kT * hc * Math.sin(psi * DEG), k.kT * H * Math.sin(I * DEG)];
+}
+function shipToNed(m, psi) { const c = Math.cos(psi * DEG), s = Math.sin(psi * DEG); return [m[0] * c - m[1] * s, m[0] * s + m[1] * c, m[2]]; }
+const addS = (a, b, sa, sb) => a.map((x, i) => sa * x + sb * b[i]);
+function targetMoment(p, hdg) {
+  if (p.mMode === "direct") { const ship = [p.mL, p.mT, p.mV]; return { ship, ned: shipToNed(ship, hdg), direct: true }; }
+  const k = hullK(p.tL, p.tD, p.tT, p.mur);
+  const ind = indShip(k, p.F, p.Inc, hdg), perm0 = indShip(k, p.F, p.bInc, p.bHdg).map(x => x * p.pRat / 100);
+  const ship = addS(ind, perm0, p.rInd / 100, p.rPerm / 100);
+  return { ship, ned: shipToNed(ship, hdg), ind, perm: perm0, k };
+}
+// 双極子の磁場 [nT]（m: A·m², r: m）
+function dipB(m, rx, ry, rz) {
+  let r2 = rx * rx + ry * ry + rz * rz; if (r2 < 1) r2 = 1;
+  const r = Math.sqrt(r2), md = (m[0] * rx + m[1] * ry + m[2] * rz) / r2, f = 100 / (r2 * r);
+  return [f * (3 * md * rx - m[0]), f * (3 * md * ry - m[1]), f * (3 * md * rz - m[2])];
+}
+function dipT(m, Fh, rx, ry, rz) { const b = dipB(m, rx, ry, rz); return b[0] * Fh[0] + b[1] * Fh[1] + b[2] * Fh[2]; }
+
+/* ================= 雑音・環境 ================= */
+const WAVE = { 1: [0.005, 2], 2: [0.02, 3], 3: [0.05, 5], 4: [0.12, 7], 5: [0.25, 9], 6: [0.5, 12] }; // 海面での波浪磁場 nT, 周期 s
+function noiseOf(p) {
+  const air = p.sPos === "air", band = Math.max(p.fH - p.fL, 0.001);
+  const zs = air ? -p.hAlt : p.zSen;
+  const sensor = p.rho * 1e-3 * Math.sqrt(band);
+  const plat = air ? p.sigP : p.sigPs;
+  // 地磁気変動：水中では海水の表皮効果で減衰（帯域の中心周波数、導電率 4 S/m）
+  const fc = Math.sqrt(Math.max(p.fL, 0.005) * Math.max(p.fH, 0.01));
+  const skin = Math.sqrt(2 / (MU0 * 4 * 2 * Math.PI * fc));
+  const geomag = p.geo * (air ? 1 : Math.exp(-Math.max(zs, 0) / skin));
+  // 地質雑音：動くセンサーのみ。海底までの距離の2乗で減衰
+  const dSea = Math.max(p.wDep - zs, 1);
+  const geology = air ? p.geol * Math.pow(300 / Math.max(dSea, 30), 2) : 0;
+  const [w0, T] = WAVE[p.ss] || WAVE[3], lam = 1.56 * T * T;
+  const wave = w0 * Math.exp(-2 * Math.PI * Math.abs(zs) / lam);
+  const items = [["センサー雑音", sensor], [air ? "機体雑音（補償後）" : "設置・ケーブル雑音", plat], ["地磁気の変動", geomag], ["海底地質の雑音", geology], ["波浪による磁場", wave]];
+  const tot = Math.sqrt(items.reduce((s, [, v]) => s + v * v, 0));
+  return { items, tot, sigma: tot / p.gProc, skin, zs };
+}
+
+/* ================= 通過シミュレーション ================= */
+function passSim(m, Fh, trk, y, dz, v, fL, fH, N = 600, keep = false) {
+  const rc = Math.max(Math.hypot(y, dz), 1), X = 8 * rc, dx = 2 * X / (N - 1), dt = dx / v;
+  const ux = Math.cos(trk * DEG), uy = Math.sin(trk * DEG), nx = -uy, ny = ux;
+  const RCh = fL > 0 ? 1 / (2 * Math.PI * fL) : 0, aH = fL > 0 ? RCh / (RCh + dt) : 1;
+  const bL = fH > 0 ? dt / (1 / (2 * Math.PI * fH) + dt) : 1;
+  let hp = 0, prev = null, lp = 0, peak = 0, raw = 0;
+  const T = keep ? [] : null, S = keep ? [] : null, R = keep ? [] : null;
+  for (let k = 0; k < N; k++) {
+    const x = -X + k * dx, s = dipT(m, Fh, x * ux + y * nx, x * uy + y * ny, dz);
+    if (prev === null) prev = s;
+    hp = fL > 0 ? aH * (hp + s - prev) : s; prev = s;
+    lp = lp + bL * (hp - lp);
+    if (Math.abs(lp) > peak) peak = Math.abs(lp);
+    if (Math.abs(s) > raw) raw = Math.abs(s);
+    if (keep) { T.push(x / v); S.push(lp); R.push(s); }
+  }
+  return { peak, raw, T, S, R, rc };
+}
+function pdOf(A, sig, pfa, lossLin) { return Qf(Qinv(pfa) - A * lossLin / sig); }
+
+// 横ずれ y を走査して探知範囲を求める
+function rangeCalc(p, M, opt = {}) {
+  const n = opt.n || 121, N = opt.N || 600;
+  const nz = opt.noise || noiseOf(p);
+  const Fh = [Math.cos(p.Inc * DEG), 0, Math.sin(p.Inc * DEG)];
+  const zs = nz.zs, zt = opt.zT !== undefined ? opt.zT : p.zT, dz = zs - zt;
+  const v = Math.max(p.vRel * KN, 0.05), lossLin = Math.pow(10, -p.lOth / 20);
+  const zreq = Qinv(p.pfa) - Qinv(p.pd), Areq = nz.sigma * zreq / lossLin;
+  const mag = norm3(M.ned);
+  let ylim = Math.max(1.3 * Math.cbrt(200 * mag / Math.max(Areq, 1e-9)), Math.abs(dz) * 0.5, 30);
+  let ys, A, raw;
+  for (let it = 0; it < 4; it++) {
+    ys = []; A = []; raw = [];
+    for (let i = 0; i < n; i++) { const y = -ylim + 2 * ylim * i / (n - 1); const r = passSim(M.ned, Fh, p.trk, y, dz, v, p.fL, p.fH, N); ys.push(y); A.push(r.peak); raw.push(r.raw); }
+    if (A[0] < Areq * 0.3 && A[n - 1] < Areq * 0.3) break;
+    ylim *= 2;
+  }
+  // 最大横距離
+  let yR = 0, yL = 0, any = false;
+  for (let i = 0; i < n; i++) {
+    if (A[i] < Areq) continue; any = true;
+    const out = ys[i] >= 0 ? i + 1 : i - 1;
+    let y = ys[i];
+    if (out >= 0 && out < n && A[out] < Areq) y = ys[i] + (ys[out] - ys[i]) * (A[i] - Areq) / (A[i] - A[out]);
+    if (y >= 0) yR = Math.max(yR, y); else yL = Math.max(yL, -y);
+  }
+  const dy = ys[1] - ys[0], pd = A.map(a => pdOf(a, nz.sigma, p.pfa, lossLin));
+  let W = 0; for (let i = 0; i < n; i++) W += pd[i] * dy * (i === 0 || i === n - 1 ? 0.5 : 1);
+  const i0 = Math.floor(n / 2);
+  return { ys, A, raw, pd, Areq, sigma: nz.sigma, nz, yR, yL, yMax: Math.max(yR, yL), any, W, dz, v, Fh, A0: A[i0], raw0: raw[i0], lossLin, zreq, mag };
+}
+
+/* ================= プリセット ================= */
+const PLATS = [
+  { name: "固定翼哨戒機（テイルブーム）", sPos: "air", hAlt: 100, vRel: 180, rho: 1, sigP: 0.02, fL: 0.02, fH: 1 },
+  { name: "哨戒ヘリ（曳航バード）", sPos: "air", hAlt: 40, vRel: 60, rho: 0.6, sigP: 0.01, fL: 0.01, fH: 1 },
+  { name: "小型UAV（磁力計搭載）", sPos: "air", hAlt: 60, vRel: 50, rho: 2, sigP: 0.05, fL: 0.01, fH: 1 },
+  { name: "海底固定センサー（バリア）", sPos: "sea", seabed: true, vRel: 6, rho: 10, sigPs: 0.005, fL: 0.002, fH: 0.5 },
+  { name: "将来の量子センサー機（仮想）", sPos: "air", hAlt: 100, vRel: 180, rho: 0.01, sigP: 0.005, fL: 0.02, fH: 1 }
+];
+const TGTS = [
+  { name: "大型潜水艦（全長約170 m級）", tL: 170, tD: 13, tT: 0.08, mur: 100, zT: 150 },
+  { name: "中型潜水艦（全長約80 m級）", tL: 80, tD: 8, tT: 0.06, mur: 100, zT: 100 },
+  { name: "小型潜水艦（全長約50 m）", tL: 50, tD: 6, tT: 0.04, mur: 100, zT: 50 },
+  { name: "特殊潜航艇（全長約30 m）", tL: 30, tD: 3.5, tT: 0.025, mur: 100, zT: 40 },
+  { name: "大型UUV（鋼製・全長約10 m）", tL: 10, tD: 1.2, tT: 0.012, mur: 100, zT: 50 }
+];
+const SENSORS = [["光ポンピング（セシウム・カリウム）", 1], ["ヘリウム4 光ポンピング", 0.6], ["フラックスゲート", 10], ["オーバーハウザー", 30], ["SQUID（超伝導）", 0.005], ["量子センサー（研究段階）", 0.01]];
+const LOCS = [["東京付近", 46400, 49.5], ["札幌付近", 50400, 57.5], ["那覇付近", 44500, 37.5], ["日本海中部", 48500, 53.5], ["台湾海峡付近", 44000, 34], ["南シナ海（低緯度）", 42000, 15], ["ハワイ付近", 35500, 37], ["北大西洋（アイスランド南方）", 51500, 72], ["赤道（シンガポール付近）", 41500, -16], ["南大西洋（地磁気が弱い地域）", 23000, -38]];
+const BASE = { sPos: "air", hAlt: 100, zSen: 199, vRel: 180, trk: 90, rho: 1, sigP: 0.02, fL: 0.02, fH: 1, sigPs: 0.005,
+  mMode: "hull", tL: 80, tD: 8, tT: 0.06, mur: 100, mL: 200000, mT: 0, mV: 80000, zT: 100, hdg: 45, pRat: 30, bHdg: 0, bInc: 49, rInd: 100, rPerm: 100,
+  F: 46400, Inc: 49.5, geo: 0.03, geol: 0.02, wDep: 1000, ss: 3, pd: 0.5, pfa: 1e-4, gProc: 2, lOth: 1, area: 1000 };
+function mk(plat, tgt, loc, extra = {}) {
+  const P = PLATS[plat], T = TGTS[tgt], L = LOCS[loc];
+  const o = Object.assign({}, BASE, P, T, { F: L[1], Inc: L[2], bInc: L[2] }, extra);
+  delete o.name; if (P.seabed) o.zSen = o.wDep - 1; delete o.seabed;
+  return o;
+}
+const PRESETS = [
+  { name: "固定翼哨戒機 × 中型潜水艦（東京沖・深い海）", p: mk(0, 1, 0) },
+  { name: "哨戒ヘリ（曳航） × 小型潜水艦（沿岸）", p: mk(1, 2, 2, { wDep: 150, geol: 0.08 }) },
+  { name: "固定翼哨戒機 × 大型潜水艦（北大西洋）", p: mk(0, 0, 7, { wDep: 2500 }) },
+  { name: "海底固定センサー × 中型潜水艦（水深200 mの海峡）", p: mk(3, 1, 3, { wDep: 200, zT: 120, trk: 0, hdg: 180 }) },
+  { name: "小型UAV（低高度） × 大型UUV（浅い海）", p: mk(2, 4, 0, { wDep: 100, hAlt: 30, zT: 15, geol: 0.02 }) },
+  { name: "将来の量子センサー機 × 大型潜水艦（深深度 300 m）", p: mk(4, 0, 0, { zT: 300, wDep: 3000 }) },
+  { name: "固定翼哨戒機 × 中型潜水艦（消磁・脱磁済み）", p: mk(0, 1, 0, { rInd: 20, rPerm: 30 }) },
+  { name: "固定翼哨戒機 × 中型潜水艦（赤道付近）", p: mk(0, 1, 8) }
+];
+const NUM_IDS = ["hAlt", "zSen", "vRel", "trk", "rho", "sigP", "fL", "fH", "sigPs", "tL", "tD", "tT", "mur", "mL", "mT", "mV", "zT", "hdg", "pRat", "bHdg", "bInc", "rInd", "rPerm", "F", "Inc", "wDep", "pd", "lOth", "area"];
+const SEL_IDS = ["sPos", "mMode", "geo", "geol", "ss", "gProc"];
+const NUM_SEL = ["geo", "geol", "ss", "gProc"];
+function readParams() {
+  const p = {};
+  NUM_IDS.forEach(id => { const v = parseFloat($(id).value); p[id] = isFinite(v) ? v : BASE[id]; });
+  SEL_IDS.forEach(id => { p[id] = NUM_SEL.includes(id) ? parseFloat($(id).value) : $(id).value; });
+  const pf = parseFloat($("pfa").value); p.pfa = isFinite(pf) && pf > 0 && pf < 0.5 ? pf : 1e-4;
+  p.pd = clamp(p.pd, 0.01, 0.999); p.fH = Math.max(p.fH, 0.01); p.fL = Math.max(0, Math.min(p.fL, p.fH * 0.9));
+  p.tD = Math.max(p.tD, 0.1); p.tL = Math.max(p.tL, p.tD * 1.01); p.vRel = Math.max(p.vRel, 0.1);
+  p.hAlt = Math.max(p.hAlt, 1); p.gProc = p.gProc || 1;
+  return p;
+}
+function writeParams(p) {
+  NUM_IDS.forEach(id => { if (p[id] !== undefined) $(id).value = p[id]; });
+  SEL_IDS.forEach(id => { if (p[id] !== undefined) $(id).value = String(p[id]); });
+  if (p.pfa !== undefined) $("pfa").value = String(p.pfa);
+  updateVisibility();
+}
+function updateVisibility() {
+  const pos = $("sPos").value, mm = $("mMode").value;
+  document.querySelectorAll("[data-pos]").forEach(e => e.classList.toggle("hidden", e.dataset.pos !== pos));
+  document.querySelectorAll("[data-mm]").forEach(e => e.classList.toggle("hidden", e.dataset.mm !== mm));
+}
+
+/* ================= 描画ヘルパー ================= */
+function divColor(t) { // t∈[-1,1] → 青-白-赤
+  t = clamp(t, -1, 1);
+  const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+  const mid = dark ? [36, 36, 36] : [250, 250, 250], hi = [214, 60, 40], lo = [37, 110, 214];
+  const a = Math.abs(t), c = t >= 0 ? hi : lo;
+  return [0, 1, 2].map(i => Math.round(mid[i] + (c[i] - mid[i]) * a));
+}
+function symlog(v, ref, vmax) { const s = Math.log10(1 + Math.abs(v) / ref) / Math.log10(1 + vmax / ref); return Math.sign(v) * Math.min(1, s); }
+function cbar(id, labId, ref, vmax, unit) {
+  const stops = []; for (let i = 0; i <= 10; i++) { const t = -1 + i / 5; const c = divColor(t); stops.push(`rgb(${c.join(",")}) ${i * 10}%`); }
+  $(id).style.background = `linear-gradient(90deg, ${stops.join(",")})`;
+  const inv = s => ref * (Math.pow(1 + vmax / ref, Math.abs(s)) - 1) * Math.sign(s);
+  $(labId).innerHTML = [-1, -0.5, 0, 0.5, 1].map(s => `<span>${s === 0 ? "0" : fmtNum(inv(s), 2)}${s === 1 ? " " + unit : ""}</span>`).join("");
+}
+function heatmap(ctx, box, nx, ny, valFn, ref, vmax, th) {
+  const w = box.r - box.l, h = box.b - box.t;
+  const vals = new Float64Array(nx * ny);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) vals[j * nx + i] = valFn((i + 0.5) / nx, (j + 0.5) / ny);
+  const img = ctx.createImageData(nx, ny);
+  for (let k = 0; k < nx * ny; k++) { const c = divColor(symlog(vals[k], ref, vmax)); img.data[4 * k] = c[0]; img.data[4 * k + 1] = c[1]; img.data[4 * k + 2] = c[2]; img.data[4 * k + 3] = 255; }
+  const off = document.createElement("canvas"); off.width = nx; off.height = ny; off.getContext("2d").putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(off, box.l, box.t, w, h);
+  if (th > 0) { // しきい値の等値線
+    ctx.fillStyle = css("--text-primary");
+    const cw = w / nx, ch = h / ny;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const a = Math.abs(vals[j * nx + i]) >= th;
+      const r = i + 1 < nx && (Math.abs(vals[j * nx + i + 1]) >= th) !== a, d = j + 1 < ny && (Math.abs(vals[(j + 1) * nx + i]) >= th) !== a;
+      if (r || d) ctx.fillRect(box.l + (i + 0.5) * cw - 1, box.t + (j + 0.5) * ch - 1, Math.max(2, cw), Math.max(2, ch));
+    }
+  }
+  ctx.strokeStyle = css("--border"); ctx.lineWidth = 1; ctx.strokeRect(box.l, box.t, w, h);
+  return vals;
+}
+function arrow(ctx, x0, y0, x1, y1, color, w = 2) {
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  const a = Math.atan2(y1 - y0, x1 - x0), L = 9; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - L * Math.cos(a - 0.4), y1 - L * Math.sin(a - 0.4)); ctx.lineTo(x1 - L * Math.cos(a + 0.4), y1 - L * Math.sin(a + 0.4)); ctx.closePath(); ctx.fill();
+}
+const rFmtAxis = v => Math.abs(v) >= 1000 ? fmtNum(v / 1000) + " km" : fmtNum(v) + " m";
+const ntAxis = v => { const a = Math.abs(v); if (a === 0) return "0"; return a >= 1000 ? fmtNum(v / 1000) + "k" : (a < 0.01 ? fmtNum(v * 1000) + "p" : fmtNum(v)); };
+function polar(cv, vals, cur, title, fmt, colorList) {
+  const { ctx, w, h } = setupCanvas(cv), cx = w / 2, cy = h / 2 + 6, R = Math.min(w, h) / 2 - 34;
+  const vmax = Math.max(...vals.flat().filter(isFinite), 1e-9);
+  const ticks = niceTicks(0, vmax, 4).filter(t => t > 0);
+  const rmax = ticks.length ? Math.max(ticks[ticks.length - 1], vmax) : vmax;
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+  for (const t of ticks) { ctx.beginPath(); ctx.arc(cx, cy, R * t / rmax, 0, 2 * Math.PI); ctx.stroke(); ctx.fillText(fmt(t), cx + 3, cy - R * t / rmax); }
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (let a = 0; a < 360; a += 45) { const x = cx + R * Math.sin(a * DEG), y = cy - R * Math.cos(a * DEG); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke(); ctx.fillText(["北", "北東", "東", "南東", "南", "南西", "西", "北西"][a / 45], cx + (R + 16) * Math.sin(a * DEG), cy - (R + 14) * Math.cos(a * DEG)); }
+  vals.forEach((arr, k) => {
+    const n = arr.length, pts = [];
+    for (let i = 0; i <= n; i++) { const a = 360 * i / n, v = arr[i % n]; pts.push([cx + R * v / rmax * Math.sin(a * DEG), cy - R * v / rmax * Math.cos(a * DEG)]); }
+    line(ctx, pts, colorList[k], 2.2);
+  });
+  if (cur) { ctx.fillStyle = css("--text-primary"); ctx.beginPath(); ctx.arc(cx + R * cur[1] / rmax * Math.sin(cur[0] * DEG), cy - R * cur[1] / rmax * Math.cos(cur[0] * DEG), 5, 0, 2 * Math.PI); ctx.fill(); }
+  return { cx, cy, R, rmax };
+}
+
+/* ================= ① MAD 計算と描画 ================= */
+let lastRes = null, lastP = null;
+function compute(p) {
+  const M = targetMoment(p, p.hdg), nz = noiseOf(p);
+  const rc = rangeCalc(p, M, { noise: nz });
+  const sinc = rangeCalc(Object.assign({}, p, { fL: 0, fH: 0 }), M, { noise: nz, n: 3, N: 600 }); // フィルタなし（真上）
+  rc.unfilt0 = sinc.A[1];
+  return Object.assign(rc, { p, M });
+}
+function hero(r) {
+  const p = r.p, det = r.any;
+  const rate = r.W * r.v * 3.6 / 1000; // km²/h
+  const slant = Math.hypot(r.dz, r.yMax);
+  $("hero").innerHTML = `
+    <div class="tile main"><div class="lab">横方向の最大探知距離（片側）</div><div class="val">${det ? fmtR(r.yMax) : "探知できない"}</div><div class="sub">右 ${fmtR(r.yR)} ／ 左 ${fmtR(r.yL)}（探知確率 ${p.pd}）</div></div>
+    <div class="tile"><div class="lab">有効捜索幅 W</div><div class="val">${fmtR(r.W)}</div><div class="sub">この幅を見落としなく調べたのと同じ効果</div></div>
+    <div class="tile"><div class="lab">探知できる斜距離</div><div class="val">${det ? fmtR(slant) : "—"}</div><div class="sub">上下の距離 ${fmtR(Math.abs(r.dz))}</div></div>
+    <div class="tile"><div class="lab">真上通過時の信号 ／ 必要な信号</div><div class="val">${fmtNT(r.A0)}</div><div class="sub">必要 ${fmtNT(r.Areq)}（雑音 σ = ${fmtNT(r.sigma)}）</div></div>
+    <div class="tile"><div class="lab">捜索率 ／ ${fmtNum(p.area)} km² を調べる時間</div><div class="val">${fmtNum(rate)} <span style="font-size:16px">km²/h</span></div><div class="sub">${fmtTime(p.area / rate)}（相対速度 ${fmtNum(p.vRel)} kn）</div></div>`;
+}
+function messages(r) {
+  const p = r.p, L = [];
+  const add = (c, t) => L.push(`<li class="${c}"><span class="ic">${c === "bad" ? "✖" : c === "warn" ? "⚠" : "ℹ"}</span>${t}</li>`);
+  if (!r.any) add("bad", `真上を通っても信号（${fmtNT(r.A0)}）が必要な大きさ（${fmtNT(r.Areq)}）に届きません。センサーを低く・目標を浅く、または雑音を減らす必要があります。`);
+  const fl = r.unfilt0 > 0 ? r.A0 / r.unfilt0 : 1;
+  if (fl < 0.8) add("warn", `通過がゆっくり（信号の幅 約 ${fmtNum(Math.hypot(r.dz, 0) / r.v)} 秒）なので、低域カット ${p.fL} Hz のフィルタで信号が ${fmtNum((1 - fl) * 100, 2)}% 削られています。速く通るか、低域カットを下げると改善します（ただし雑音も増えます）。`);
+  const top = r.nz.items.slice().sort((a, b) => b[1] - a[1])[0];
+  add("info", `一番大きな雑音は「${top[0]}」（${fmtNT(top[1])}）です。これを減らすのが最も効果的です。`);
+  if (p.zT > p.wDep) add("bad", "目標の深度が水深より深くなっています。");
+  if (p.sPos === "sea" && p.zSen > p.wDep) add("bad", "センサー深度が水深より深くなっています。");
+  if (p.sPos === "sea" && Math.abs(p.zSen - p.zT) < 10) add("warn", "センサーと目標の深さがほぼ同じです。近くを通ると信号は非常に大きくなりますが、実際には衝突の距離です。");
+  if (p.sPos === "air" && p.hAlt < 30) add("warn", "高度 30 m 未満の飛行は現実的ではありません（安全上、通常はもっと高く飛びます）。");
+  if (p.mMode === "hull") {
+    const k = r.M.k; if (k.xL >= p.mur - 1) add("info", "鋼板が厚いので、殻ではなく中まで鉄が詰まった物体として計算しています（上限）。");
+  }
+  if (r.yMax > 3000) add("info", "探知距離が数 km 以上になっています。これは雑音が非常に小さい理想的な条件です。実際には雑音がガウス分布に従わず、誤警報が増えます。");
+  $("msgs").innerHTML = L.join("");
+}
+function derivedText(r) {
+  const p = r.p;
+  $("senDerived").innerHTML = `センサー雑音（帯域 ${fmtNum(p.fL)}〜${fmtNum(p.fH)} Hz）＝ ${fmtNT(r.nz.items[0][1])}<br>` + (p.sPos === "air" ? `目標との上下の距離 ＝ ${fmtR(Math.abs(r.dz))}` : `海水による地磁気変動の減衰の深さ（表皮深さ）≒ ${fmtR(r.nz.skin)}`);
+  const M = r.M;
+  if (M.direct) $("tgtDerived").innerHTML = `|m| ＝ ${fmtM(r.mag)}`;
+  else $("tgtDerived").innerHTML = `反磁場係数 縦 ${M.k.NL.toFixed(3)}・横 ${M.k.NT.toFixed(3)}、実効磁化率 縦 ${fmtNum(M.k.xL)}・横 ${fmtNum(M.k.xT)}<br>磁気モーメント |m| ＝ ${fmtM(r.mag)}<br>（縦 ${fmtNum(M.ship[0], 2)}、横 ${fmtNum(M.ship[1], 2)}、上下 ${fmtNum(M.ship[2], 2)} A·m²）`;
+}
+function budget(r) {
+  const p = r.p, M = r.M, rows = [];
+  const tr = (a, b, c = "") => rows.push(`<tr><td>${a}</td><td class="n">${b}</td><td class="small">${c}</td></tr>`);
+  if (!M.direct) {
+    tr("誘導磁気 |m<sub>ind</sub>|", fmtM(norm3(M.ind)), `針路 ${p.hdg}°、全磁力 ${fmtNum(p.F)} nT、伏角 ${p.Inc}°`);
+    tr("永久磁気 |m<sub>perm</sub>|", fmtM(norm3(M.perm)), `建造時の誘導磁気の ${p.pRat}%`);
+    tr("消磁後の残留率", `${p.rInd}% ／ ${p.rPerm}%`, "誘導 ／ 永久");
+  }
+  tr("合計の磁気モーメント |m|", fmtM(r.mag), "");
+  r.nz.items.forEach(([n, v]) => tr(n, fmtNT(v), ""));
+  tr("雑音の合計", fmtNT(r.nz.tot), "2乗和の平方根");
+  tr("信号処理後の雑音 σ", fmtNT(r.sigma), `÷ ${p.gProc}`);
+  tr("必要な信号対雑音比", fmtNum(r.zreq) + " 倍", `Q⁻¹(Pfa) − Q⁻¹(Pd)、損失 ${p.lOth} dB 別`);
+  tr("必要な信号 A<sub>req</sub>", fmtNT(r.Areq), "");
+  tr("真上通過時の信号（フィルタ前 → 後）", `${fmtNT(r.unfilt0)} → ${fmtNT(r.A0)}`, "");
+  tr("信号の時間幅（目安）", fmtNum(Math.abs(r.dz) / r.v) + " 秒", "最接近距離 ÷ 速さ");
+  tr("横方向の最大探知距離", `右 ${fmtR(r.yR)} ／ 左 ${fmtR(r.yL)}`, "");
+  tr("有効捜索幅 W", fmtR(r.W), "∫Pd dy");
+  $("budget").innerHTML = `<table><tr><th>項目</th><th class="n">値</th><th>備考</th></tr>${rows.join("")}</table>`;
+}
+function drawLevels(r) {
+  const cv = $("cLv"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+  const dz = Math.max(Math.abs(r.dz), 1), Rmax = Math.max(dz * 4, Math.hypot(dz, r.ys[r.ys.length - 1]) * 1.05);
+  const n = r.ys.length, i0 = Math.floor(n / 2);
+  const pos = [], neg = [];
+  for (let i = i0; i < n; i++) pos.push([Math.hypot(dz, r.ys[i]), r.A[i]]);
+  for (let i = i0; i >= 0; i--) neg.push([Math.hypot(dz, r.ys[i]), r.A[i]]);
+  const ideal = []; for (let k = 0; k <= 80; k++) { const R = dz * Math.pow(Rmax / dz, k / 80); ideal.push([R, 200 * r.mag / (R * R * R)]); }
+  const vals = pos.concat(neg).map(a => a[1]).concat([r.Areq, r.sigma, ideal[0][1]]).filter(v => v > 0);
+  let ylo = Math.min(r.sigma * 0.3, ...vals), yhi = Math.max(...vals) * 2;
+  ylo = Math.pow(10, Math.floor(log10(Math.max(ylo, 1e-6)))); yhi = Math.pow(10, Math.ceil(log10(yhi)));
+  const xlo = Math.pow(10, Math.floor(log10(dz)));
+  const { X, Y } = axes(ctx, box, [xlo, Rmax], [ylo, yhi], logTicks(xlo, Rmax), logTicks(ylo, yhi), rFmtAxis, ntAxis, "最接近距離（斜距離・対数）", "信号 [nT]", true, true);
+  const cy = clipY(box);
+  line(ctx, ideal.map(([R, v]) => [X(R), cy(Y(v))]), css("--text-secondary"), 1.2, [3, 3]);
+  ctx.strokeStyle = css("--series-2"); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(box.l, Y(r.Areq)); ctx.lineTo(box.r, Y(r.Areq)); ctx.stroke();
+  ctx.strokeStyle = css("--series-3"); ctx.beginPath(); ctx.moveTo(box.l, Y(r.sigma)); ctx.lineTo(box.r, Y(r.sigma)); ctx.stroke(); ctx.setLineDash([]);
+  line(ctx, neg.map(([R, v]) => [X(R), cy(Y(Math.max(v, ylo)))]), css("--series-1"), 1.6, [2, 2]);
+  line(ctx, pos.map(([R, v]) => [X(R), cy(Y(Math.max(v, ylo)))]), css("--series-1"), 2.5);
+  if (r.any) { const s = Math.hypot(dz, r.yMax); if (s < Rmax) vline(ctx, X(s), box, css("--text-primary"), [5, 4], "探知距離 " + fmtR(s)); }
+  $("lvLegend").innerHTML = `<span style="--c:var(--series-1)">通過時の信号（右側を通過）</span><span class="dash" style="--c:var(--series-1)">左側を通過</span><span class="dash" style="--c:var(--series-2)">必要な信号（しきい値）</span><span class="dash" style="--c:var(--series-3)">雑音 σ</span><span class="dash" style="--c:var(--text-secondary)">磁石の軸上（最大値の目安）</span>`;
+  attachHover(cv, $("ttLv"), mx => {
+    if (mx < box.l || mx > box.r) return null;
+    const R = Math.pow(10, log10(xlo) + (mx - box.l) / (box.r - box.l) * (log10(Rmax) - log10(xlo)));
+    if (R < dz) return `斜距離 ${fmtR(R)}<br>（上下の距離 ${fmtR(dz)} より近くは通れません）`;
+    const y = Math.sqrt(R * R - dz * dz); let best = 0, bd = Infinity;
+    for (let i = i0; i < n; i++) { const d = Math.abs(r.ys[i] - y); if (d < bd) { bd = d; best = i; } }
+    return `斜距離 ${fmtR(R)}（横ずれ ${fmtR(y)}）<br>信号 ${fmtNT(r.A[best])}<br>必要 ${fmtNT(r.Areq)}`;
+  });
+}
+function drawSignal(r) {
+  const cv = $("cSg"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+  const p = r.p, yd = r.any ? r.yMax : Math.abs(r.dz);
+  const offs = [0, yd * 0.5, yd];
+  const sims = offs.map(y => passSim(r.M.ned, r.Fh, p.trk, y, r.dz, r.v, p.fL, p.fH, 600, true));
+  const tmax = Math.max(...sims.map(s => s.rc)) * 4 / r.v;
+  let amax = Math.max(r.Areq * 1.3, ...sims.map(s => s.peak));
+  const { X, Y } = axes(ctx, box, [-tmax, tmax], [-amax * 1.1, amax * 1.1], niceTicks(-tmax, tmax), niceTicks(-amax * 1.1, amax * 1.1), v => fmtNum(v) + "s", ntAxis, "最接近からの時間 [秒]", "磁力計の変化 [nT]");
+  ctx.strokeStyle = css("--series-2"); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5;
+  [r.Areq, -r.Areq].forEach(a => { ctx.beginPath(); ctx.moveTo(box.l, Y(a)); ctx.lineTo(box.r, Y(a)); ctx.stroke(); }); ctx.setLineDash([]);
+  const cols = [css("--series-1"), css("--series-3"), "#9a62d6"];
+  sims.forEach((s, k) => line(ctx, s.T.map((t, i) => [X(t), Y(s.S[i])]).filter(([x]) => x >= box.l && x <= box.r), cols[k], 2.2));
+  $("sgLegend").innerHTML = offs.map((y, k) => `<span style="--c:${cols[k]}">横ずれ ${fmtR(y)}</span>`).join("") + `<span class="dash" style="--c:var(--series-2)">しきい値 ±${fmtNT(r.Areq)}</span>`;
+  attachHover(cv, $("ttSg"), mx => {
+    if (mx < box.l || mx > box.r) return null;
+    const t = -tmax + (mx - box.l) / (box.r - box.l) * 2 * tmax;
+    return `時間 ${fmtNum(t)} 秒<br>` + sims.map((s, k) => { let bi = 0, bd = Infinity; s.T.forEach((tt, i) => { const d = Math.abs(tt - t); if (d < bd) { bd = d; bi = i; } }); return `横ずれ ${fmtR(offs[k])}: ${fmtNT(s.S[bi])}`; }).join("<br>");
+  });
+}
+function drawMap(r) {
+  const cv = $("cMap"), { ctx, w, h } = setupCanvas(cv);
+  const S = Math.min(w - 20, h - 20), box = { l: (w - S) / 2, t: 10, r: (w + S) / 2, b: 10 + S };
+  const p = r.p, E = Math.max(r.yMax * 1.4, Math.abs(r.dz) * 1.5, p.mMode === "hull" ? p.tL : 50);
+  const vmax = Math.max(r.raw0, r.Areq * 3);
+  // 画面の上＝北、右＝東
+  heatmap(ctx, box, 140, 140, (u, v) => dipT(r.M.ned, r.Fh, E * (1 - 2 * v), E * (2 * u - 1), r.dz), r.Areq, vmax, r.Areq);
+  const PX = (east, north) => [box.l + (east / E + 1) / 2 * S, box.t + (1 - north / E) / 2 * S];
+  const tc = PX(0, 0), hd = p.hdg * DEG, L = Math.max(p.mMode === "hull" ? p.tL / 2 : 20, E * 0.12);
+  const a0 = PX(-L * Math.sin(hd), -L * Math.cos(hd)), a1 = PX(L * Math.sin(hd), L * Math.cos(hd));
+  arrow(ctx, a0[0], a0[1], a1[0], a1[1], css("--text-primary"), 3);
+  const tk = p.trk * DEG, ux = Math.sin(tk), uy = Math.cos(tk);
+  ctx.setLineDash([6, 5]); ctx.strokeStyle = css("--text-primary"); ctx.lineWidth = 1.2;
+  const offs = r.any ? [0, r.yR, -r.yL] : [0];
+  offs.forEach(o => { const nx = uy, ny = -ux; const s0 = PX(-E * 2 * ux + o * nx, -E * 2 * uy + o * ny), s1 = PX(E * 2 * ux + o * nx, E * 2 * uy + o * ny); ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, S, S); ctx.clip(); ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.lineTo(s1[0], s1[1]); ctx.stroke(); ctx.restore(); });
+  ctx.setLineDash([]);
+  ctx.fillStyle = css("--text-secondary"); ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText("北↑  一辺 " + fmtR(2 * E), box.l + 4, box.t + 4);
+  cbar("mapBar", "mapBarLab", r.Areq, vmax, "nT");
+  attachHover(cv, $("ttMap"), (mx, my) => {
+    if (mx < box.l || mx > box.r || my < box.t || my > box.b) return null;
+    const east = ((mx - box.l) / S * 2 - 1) * E, north = (1 - (my - box.t) / S * 2) * E;
+    return `北 ${fmtR(north)}、東 ${fmtR(east)}<br>ΔT ＝ ${fmtNT(dipT(r.M.ned, r.Fh, north, east, r.dz))}`;
+  });
+}
+function drawPd(r) {
+  const cv = $("cPd"), { ctx, w, h } = setupCanvas(cv), box = { l: 52, t: 12, r: w - 12, b: h - 40 };
+  const y0 = r.ys[0], y1 = r.ys[r.ys.length - 1];
+  const { X, Y } = axes(ctx, box, [y0, y1], [0, 1], niceTicks(y0, y1), [0, 0.2, 0.4, 0.6, 0.8, 1], rFmtAxis, v => v.toFixed(1), "横ずれ（左 − ／ 右 ＋）", "探知確率 Pd");
+  ctx.fillStyle = css("--accent-weak");
+  line(ctx, r.ys.map((y, i) => [X(y), Y(r.pd[i])]), css("--series-1"), 2.5);
+  ctx.strokeStyle = css("--series-2"); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(box.l, Y(r.p.pd)); ctx.lineTo(box.r, Y(r.p.pd)); ctx.stroke(); ctx.setLineDash([]);
+  $("pdNote").innerHTML = `曲線の下の面積が有効捜索幅 W ＝ <b>${fmtR(r.W)}</b>。オレンジの点線が目標の探知確率 ${r.p.pd}。`;
+  attachHover(cv, $("ttPd"), mx => { if (mx < box.l || mx > box.r) return null; const y = y0 + (mx - box.l) / (box.r - box.l) * (y1 - y0); let bi = 0, bd = Infinity; r.ys.forEach((yy, i) => { const d = Math.abs(yy - y); if (d < bd) { bd = d; bi = i; } }); return `横ずれ ${fmtR(r.ys[bi])}<br>Pd ＝ ${r.pd[bi].toFixed(3)}<br>信号 ${fmtNT(r.A[bi])}`; });
+}
+function drawNoise(r) {
+  const cv = $("cNz"), { ctx, w, h } = setupCanvas(cv), box = { l: 150, t: 10, r: w - 70, b: h - 10 };
+  const items = r.nz.items.concat([["合計（処理前）", r.nz.tot], ["処理後 σ", r.sigma], ["必要な信号", r.Areq]]);
+  const vmax = Math.max(...items.map(a => a[1]));
+  const lo = Math.pow(10, Math.floor(log10(Math.max(Math.min(...items.map(a => a[1]).filter(v => v > 0)), vmax * 1e-4)))), hi = Math.pow(10, Math.ceil(log10(vmax)));
+  const bh = (box.b - box.t) / items.length;
+  const X = v => box.l + (log10(Math.max(v, lo)) - log10(lo)) / (log10(hi) - log10(lo)) * (box.r - box.l);
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  for (const t of logTicks(lo, hi)) { ctx.beginPath(); ctx.moveTo(X(t), box.t); ctx.lineTo(X(t), box.b); ctx.stroke(); }
+  items.forEach(([n, v], k) => {
+    const y = box.t + k * bh;
+    ctx.fillStyle = k < 5 ? css("--series-1") : k === 7 ? css("--series-2") : css("--series-3");
+    if (v > 0) ctx.fillRect(box.l, y + 4, X(v) - box.l, bh - 8);
+    ctx.fillStyle = css("--text-primary"); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(n, box.l - 6, y + bh / 2);
+    ctx.textAlign = "left"; ctx.fillStyle = css("--text-secondary"); ctx.fillText(v > 0 ? fmtNT(v) : "0", (v > 0 ? X(v) : box.l) + 4, y + bh / 2);
+  });
+}
+function drawDepth(p) {
+  const cv = $("cDp"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+  const air = p.sPos === "air", zmax = air ? Math.min(Math.max(600, p.zT * 1.5), p.wDep) : p.zSen - 5;
+  const zs = [], ym = [], ww = [], M = targetMoment(p, p.hdg), nz = noiseOf(p);
+  for (let k = 0; k <= 24; k++) { const z = Math.max(5, zmax * k / 24); const r = rangeCalc(p, M, { zT: z, n: 41, N: 250, noise: nz }); zs.push(z); ym.push(r.yMax); ww.push(r.W / 2); }
+  const ymax = Math.max(...ym, ...ww, 10) * 1.1;
+  const { X, Y } = axes(ctx, box, [0, zmax], [0, ymax], niceTicks(0, zmax), niceTicks(0, ymax), v => fmtNum(v) + " m", rFmtAxis, "目標の深度", "探知距離（片側）");
+  line(ctx, zs.map((z, i) => [X(z), Y(ym[i])]), css("--series-1"), 2.5);
+  line(ctx, zs.map((z, i) => [X(z), Y(ww[i])]), css("--series-2"), 2, [6, 4]);
+  if (p.zT <= zmax) vline(ctx, X(p.zT), box, css("--text-primary"), [5, 4], "今の深度");
+  ctx.fillStyle = css("--series-1"); ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillText("━ 最大探知距離", box.r - 4, box.t + 2); ctx.fillStyle = css("--series-2"); ctx.fillText("┅ 有効捜索幅の半分", box.r - 4, box.t + 18);
+  attachHover(cv, $("ttDp"), mx => { if (mx < box.l || mx > box.r) return null; const z = (mx - box.l) / (box.r - box.l) * zmax; let bi = 0, bd = Infinity; zs.forEach((zz, i) => { const d = Math.abs(zz - z); if (d < bd) { bd = d; bi = i; } }); return `深度 ${fmtR(zs[bi])}<br>最大探知距離 ${fmtR(ym[bi])}<br>W/2 ${fmtR(ww[bi])}`; });
+}
+function drawHeading(p) {
+  const nz = noiseOf(p), vals = [];
+  for (let k = 0; k < 24; k++) { const hd = k * 15, M = targetMoment(p, hd); vals.push(rangeCalc(Object.assign({}, p, { hdg: hd }), M, { n: 41, N: 250, noise: nz }).W / 2); }
+  const cur = rangeCalc(p, targetMoment(p, p.hdg), { n: 41, N: 250, noise: nz }).W / 2;
+  const g = polar($("cHd"), [vals], [p.hdg, cur], "", v => fmtR(v), [css("--series-1")]);
+  attachHover($("cHd"), $("ttHd"), (mx, my) => { const a = (Math.atan2(mx - g.cx, -(my - g.cy)) / DEG + 360) % 360; const k = Math.round(a / 15) % 24; return `目標の針路 ${k * 15}°<br>有効捜索幅 ${fmtR(vals[k] * 2)}`; });
+}
+function update() {
+  updateVisibility();
+  const p = readParams(); lastP = p;
+  const r = compute(p); lastRes = r;
+  hero(r); messages(r); derivedText(r); budget(r);
+  drawLevels(r); drawSignal(r); drawMap(r); drawPd(r); drawNoise(r);
+  drawDepth(p); drawHeading(p);
+  saveState();
+}
+let updT = 0; function schedule() { cancelAnimationFrame(updT); updT = requestAnimationFrame(update); }
+
+/* ================= ② 比較 ================= */
+function compareAll() {
+  const base = lastP || readParams(), what = $("cmpVal").value;
+  let html = `<table><tr><th>センサー ＼ 目標</th>${TGTS.map(t => `<th class="n">${t.name}<br><span class="small">深度 ${t.zT} m</span></th>`).join("")}</tr>`;
+  PLATS.forEach((P, i) => {
+    html += `<tr class="click" data-plat="${i}"><td>${P.name}</td>`;
+    TGTS.forEach((T, j) => {
+      const q = Object.assign({}, base, P, T, { mMode: "hull" }); delete q.name; if (q.zT >= q.wDep) q.zT = q.wDep * 0.5;
+      if (P.seabed) { q.zSen = Math.min(q.wDep - 1, q.zT + 100); } delete q.seabed;
+      const r = rangeCalc(q, targetMoment(q, q.hdg), { n: 61, N: 300 });
+      const v = what === "w" ? fmtR(r.W) : what === "y" ? (r.any ? fmtR(r.yMax) : "—") : fmtNum(r.W * r.v * 3.6 / 1000) + " km²/h";
+      html += `<td class="n ${r.any ? "ok" : "ng"}" data-tgt="${j}">${r.any || what !== "y" ? v : "探知できない"}</td>`;
+    });
+    html += `</tr>`;
+  });
+  html += `</table><p class="small">共通条件：場所 全磁力 ${fmtNum(base.F)} nT・伏角 ${base.Inc}°、水深 ${fmtNum(base.wDep)} m、目標の針路 ${base.hdg}°、Pd ${base.pd}、Pfa ${base.pfa}。海底固定センサーは目標より 100 m 深い位置（水深が浅ければ海底）に置き、目標の速さ 6 kn とします。セルをクリックするとその組み合わせで ① を開きます。</p>`;
+  $("cmpTable").innerHTML = html;
+  $("cmpTable").querySelectorAll("td[data-tgt]").forEach(td => td.onclick = () => {
+    const i = +td.parentElement.dataset.plat, j = +td.dataset.tgt, P = PLATS[i], T = TGTS[j];
+    const q = Object.assign({}, readParams(), P, T, { mMode: "hull" }); delete q.name; if (P.seabed) q.zSen = Math.min(q.wDep - 1, q.zT + 100); delete q.seabed;
+    writeParams(q); $("preset").value = ""; showTab("calc");
+  });
+  drawSens(base);
+}
+function drawSens(p) {
+  const cv = $("cSens"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+  const M = targetMoment(p, p.hdg), rhos = [], a = [], b = [];
+  for (let k = 0; k <= 24; k++) {
+    const rho = Math.pow(10, -3 + 5 * k / 24); rhos.push(rho);
+    const q = Object.assign({}, p, { rho }); a.push(rangeCalc(q, M, { n: 41, N: 250 }).yMax);
+    const n0 = noiseOf(q), s0 = n0.items[0][1];
+    b.push(rangeCalc(q, M, { n: 41, N: 250, noise: Object.assign({}, n0, { tot: s0, sigma: s0 / q.gProc }) }).yMax);
+  }
+  const all = a.concat(b).filter(v => v > 0), ylo = Math.pow(10, Math.floor(log10(Math.max(Math.min(...all, 1e9), 1)))), yhi = Math.pow(10, Math.ceil(log10(Math.max(...all, 10))));
+  const { X, Y } = axes(ctx, box, [1e-3, 100], [ylo, yhi], logTicks(1e-3, 100), logTicks(ylo, yhi), v => fmtNum(v), rFmtAxis, "センサー雑音密度 [pT/√Hz]（左ほど高感度）", "最大探知距離（片側・対数）", true, true);
+  const yy = v => Y(Math.max(v, ylo));
+  line(ctx, rhos.map((r, i) => [X(r), yy(b[i])]), css("--text-secondary"), 1.5, [4, 4]);
+  line(ctx, rhos.map((r, i) => [X(r), yy(a[i])]), css("--series-1"), 2.5);
+  if (p.rho >= 1e-3 && p.rho <= 100) vline(ctx, X(p.rho), box, css("--text-primary"), [5, 4], "今の設定");
+  ctx.fillStyle = css("--series-1"); ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillText("━ ほかの雑音もある（現実）", box.r - 4, box.t + 2);
+  ctx.fillStyle = css("--text-secondary"); ctx.fillText("┅ センサー雑音だけ（理想）", box.r - 4, box.t + 18);
+  $("sensNote").innerHTML = `今の ① の条件で、磁力計の雑音密度だけを変えた結果です。理想（点線）では感度10倍で距離は約2.15倍（3乗根）ですが、現実（実線）では機体・地磁気・地質の雑音で頭打ちになります。`;
+  attachHover(cv, $("ttSens"), mx => { if (mx < box.l || mx > box.r) return null; const k = Math.round((mx - box.l) / (box.r - box.l) * 24); return `雑音密度 ${fmtNum(rhos[k])} pT/√Hz<br>現実 ${fmtR(a[k])}<br>理想 ${fmtR(b[k])}`; });
+}
+
+/* ================= ③ 磁気機雷・消磁 ================= */
+const SHIPS = [
+  { name: "護衛艦（全長約150 m級）", sL: 150, sB: 18, sT: 5.5, sTh: 0.05, sMur: 100, sV: 12, sPr: 40 },
+  { name: "大型タンカー（全長約330 m）", sL: 330, sB: 60, sT: 20, sTh: 0.12, sMur: 100, sV: 14, sPr: 50 },
+  { name: "中型貨物船（全長約120 m）", sL: 120, sB: 20, sT: 7, sTh: 0.06, sMur: 100, sV: 12, sPr: 40 },
+  { name: "鋼製の漁船（全長約40 m）", sL: 40, sB: 8, sT: 3, sTh: 0.02, sMur: 100, sV: 10, sPr: 40 },
+  { name: "掃海艦（非磁性の船体・全長約65 m）", sL: 65, sB: 11, sT: 3, sTh: 0.002, sMur: 100, sV: 8, sPr: 30 },
+  { name: "潜水艦（水上航行・全長約80 m）", sL: 80, sB: 8, sT: 7, sTh: 0.06, sMur: 100, sV: 10, sPr: 30 }
+];
+const MINE_IDS = ["sL", "sB", "sT", "sTh", "sMur", "sHdg", "sV", "sPr", "sBh", "dInd", "dPerm", "mDep", "mTh", "mOff"];
+const MINE_DEF = { sL: 150, sB: 18, sT: 5.5, sTh: 0.05, sMur: 100, sHdg: 0, sV: 12, sPr: 40, sBh: 90, dInd: 15, dPerm: 20, mDep: 30, mTh: 20, mOff: 0, mSen: "tot" };
+function readMine() {
+  const q = {}; MINE_IDS.forEach(id => { const v = parseFloat($(id).value); q[id] = isFinite(v) ? v : MINE_DEF[id]; });
+  q.mSen = $("mSen").value; const p = lastP || readParams(); q.F = p.F; q.Inc = p.Inc;
+  q.sB = Math.max(q.sB, 0.5); q.sT = Math.max(q.sT, 0.3); q.sL = Math.max(q.sL, 2); q.mDep = Math.max(q.mDep, q.sT + 0.5); q.mTh = Math.max(q.mTh, 1e-3);
+  return q;
+}
+const NDIP = 21;
+function shipSetup(q, hdg, rI, rP) {
+  const D = Math.sqrt(2 * q.sB * q.sT), k = hullK(q.sL, D, q.sTh, q.sMur);
+  const ind = indShip(k, q.F, q.Inc, hdg), perm = indShip(k, q.F, q.Inc, q.sBh).map(x => x * q.sPr / 100);
+  const m = addS(ind, perm, rI, rP);
+  const ws = [], ss = []; let sw = 0;
+  for (let i = 0; i < NDIP; i++) { const s = -q.sL / 2 + q.sL * (i + 0.5) / NDIP; const wv = 1 - Math.pow(2 * s / q.sL, 2); ss.push(s); ws.push(wv); sw += wv; }
+  const Fh = [Math.cos(q.Inc * DEG) * Math.cos(hdg * DEG), -Math.cos(q.Inc * DEG) * Math.sin(hdg * DEG), Math.sin(q.Inc * DEG)];
+  return { m, ind, perm, D, k, ss, ws: ws.map(x => x / sw), Fh, zc: q.sT / 2, v: q.sV * KN };
+}
+// 船の中心が航跡上の位置 a、機雷が横 b・深さ d にあるときの値（航跡座標：前・右舷・下）
+function mineVal(S, a, b, d, mode) {
+  if (mode === "rate") { const da = 0.5; return S.v * (mineVal(S, a + da, b, d, "tot") - mineVal(S, a - da, b, d, "tot")) / (2 * da); }
+  let bx = 0, by = 0, bz = 0; const dz = d - S.zc;
+  for (let i = 0; i < NDIP; i++) { const w = S.ws[i]; const B = dipB([S.m[0] * w, S.m[1] * w, S.m[2] * w], -(a + S.ss[i]), b, dz); bx += B[0]; by += B[1]; bz += B[2]; }
+  return mode === "vert" ? bz : bx * S.Fh[0] + by * S.Fh[1] + bz * S.Fh[2];
+}
+function minePeak(S, q, b, d, mode, n = 120) {
+  const h = d - S.zc, X = q.sL / 2 + 5 * h; let pk = 0;
+  for (let k = 0; k < n; k++) { const a = -X + 2 * X * k / (n - 1); const v = Math.abs(mineVal(S, a, b, d, mode)); if (v > pk) pk = v; }
+  return pk;
+}
+function dangerWidth(S, q, d, mode, n = 41) {
+  const mag = norm3(S.m), th = q.mTh;
+  let Y = Math.max(1.3 * Math.cbrt(200 * mag / (mode === "rate" ? th / Math.max(S.v / (d - S.zc), 1e-3) : th)), q.sB, 10);
+  let res;
+  for (let it = 0; it < 4; it++) {
+    const ys = [], pk = [];
+    for (let i = 0; i < n; i++) { const y = -Y + 2 * Y * i / (n - 1); ys.push(y); pk.push(minePeak(S, q, y, d, mode, 60)); }
+    let w = 0; const dy = ys[1] - ys[0];
+    for (let i = 0; i < n - 1; i++) { // 区間ごとに線形補間でしきい値を超える長さ
+      const a = pk[i] - th, b = pk[i + 1] - th;
+      if (a >= 0 && b >= 0) w += dy; else if (a >= 0 || b >= 0) w += dy * Math.max(a, b) / Math.abs(a - b);
+    }
+    res = { ys, pk, w, keel: pk[Math.floor(n / 2)] };
+    if (pk[0] < th && pk[n - 1] < th) break;
+    Y *= 2;
+  }
+  return res;
+}
+function safeDepth(S, q, mode) {
+  let lo = S.zc + 0.5, hi = Math.max(q.sT + 1, 20);
+  const exceeds = d => dangerWidth(S, q, d, mode, 21).w > 0;
+  if (!exceeds(q.sT + 0.5)) return q.sT + 0.5;
+  for (let i = 0; i < 20 && exceeds(hi); i++) { lo = hi; hi *= 2; }
+  for (let i = 0; i < 11; i++) { const mid = (lo + hi) / 2; if (exceeds(mid)) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+let lastMine = null;
+function updateMine() {
+  const q = readMine(), mode = q.mSen, unit = mode === "rate" ? "nT/s" : "nT";
+  $("thUnit").textContent = unit;
+  $("mineLoc").innerHTML = `全磁力 ${fmtNum(q.F)} nT、伏角 ${q.Inc}°`;
+  const S0 = shipSetup(q, q.sHdg, 1, 1), S1 = shipSetup(q, q.sHdg, q.dInd / 100, q.dPerm / 100);
+  const W0 = dangerWidth(S0, q, q.mDep, mode), W1 = dangerWidth(S1, q, q.mDep, mode);
+  const sd0 = safeDepth(S0, q, mode), sd1 = safeDepth(S1, q, mode);
+  lastMine = { q, S0, S1, W0, W1, sd0, sd1 };
+  $("shDerived").innerHTML = `等価直径 D ＝ √(2BT) ＝ ${fmtNum(S0.D)} m、反磁場係数 縦 ${S0.k.NL.toFixed(3)}<br>磁気モーメント（消磁なし）|m| ＝ ${fmtM(norm3(S0.m))}<br>（縦 ${fmtNum(S0.m[0], 2)}、横 ${fmtNum(S0.m[1], 2)}、上下 ${fmtNum(S0.m[2], 2)} A·m²）`;
+  $("mHero").innerHTML = `
+    <div class="tile main"><div class="lab">危険幅（左右合計・水深 ${fmtNum(q.mDep)} m）</div><div class="val">${fmtR(W0.w)} → ${fmtR(W1.w)}</div><div class="sub">消磁なし → 消磁あり</div></div>
+    <div class="tile"><div class="lab">安全水深（これより深いと作動しない）</div><div class="val">${fmtR(sd0)} → ${fmtR(sd1)}</div><div class="sub">消磁なし → 消磁あり</div></div>
+    <div class="tile"><div class="lab">航路直下での最大値</div><div class="val">${fmtNum(W0.keel)} → ${fmtNum(W1.keel)}</div><div class="sub">${unit}（しきい値 ${fmtNum(q.mTh)} ${unit}）</div></div>
+    <div class="tile"><div class="lab">磁気モーメントの減少</div><div class="val">${fmtNum(norm3(S1.m) / norm3(S0.m) * 100)}%</div><div class="sub">${fmtM(norm3(S0.m))} → ${fmtM(norm3(S1.m))}</div></div>`;
+  const L = [], add = (c, t) => L.push(`<li class="${c}"><span class="ic">${c === "bad" ? "✖" : c === "warn" ? "⚠" : "ℹ"}</span>${t}</li>`);
+  if (W1.w > 0) add("bad", `消磁ありでも、航路の左右 約 ${fmtR(W1.w)} の幅で機雷が作動しうる計算です。水深 ${fmtR(sd1)} より浅い海域では注意が必要です。`);
+  else if (W0.w > 0) add("warn", `消磁なしでは危険幅 ${fmtR(W0.w)} ですが、消磁で作動範囲がなくなる計算です。`);
+  else add("info", "この水深では、消磁なしでも作動しない計算です。");
+  if (mode === "rate") add("info", `変化の速さ（dB/dt）は速力に比例します。速力 ${q.sV} kn を半分にすると値も半分になります。`);
+  if (q.sTh < 0.005) add("info", "非磁性の船体でも、エンジン・発電機など鉄の機器が残るため、磁気は0にはなりません。");
+  add("info", "しきい値は仮定値です。実際の機雷の感度は公開されておらず、種類・年代で大きく異なります。");
+  $("mMsgs").innerHTML = L.join("");
+  drawMineProfile(); drawMineFoot(); drawMineWidth(); drawMineHeading();
+  const rows = [];
+  const tr = (a, b, c) => rows.push(`<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td></tr>`);
+  tr("誘導磁気 |m<sub>ind</sub>|", fmtM(norm3(S0.ind)), fmtM(norm3(S0.ind) * q.dInd / 100));
+  tr("永久磁気 |m<sub>perm</sub>|", fmtM(norm3(S0.perm)), fmtM(norm3(S0.perm) * q.dPerm / 100));
+  tr("合計 |m|", fmtM(norm3(S0.m)), fmtM(norm3(S1.m)));
+  tr("航路直下の最大値 [" + unit + "]", fmtNum(W0.keel), fmtNum(W1.keel));
+  tr("危険幅", fmtR(W0.w), fmtR(W1.w));
+  tr("安全水深", fmtR(sd0), fmtR(sd1));
+  $("mBudget").innerHTML = `<table><tr><th>項目</th><th class="n">消磁なし</th><th class="n">消磁あり</th></tr>${rows.join("")}</table><p class="small">船体を長さ方向に ${NDIP} 個の双極子に分けて計算（多重双極子モデル）。磁気の中心は喫水の半分の深さ。</p>`;
+  saveState();
+}
+let mineT = 0; function scheduleMine() { clearTimeout(mineT); mineT = setTimeout(updateMine, 60); }
+function drawMineProfile() {
+  const { q, S0, S1 } = lastMine, mode = q.mSen, unit = mode === "rate" ? "nT/s" : "nT";
+  const cv = $("cMp"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+  const hh = q.mDep - S0.zc, X = q.sL / 2 + 4 * hh, n = 300, xs = [], a = [], b = [];
+  for (let k = 0; k < n; k++) { const x = -X + 2 * X * k / (n - 1); xs.push(x); a.push(mineVal(S0, x, q.mOff, q.mDep, mode)); b.push(mineVal(S1, x, q.mOff, q.mDep, mode)); }
+  const amax = Math.max(q.mTh * 1.3, ...a.map(Math.abs), ...b.map(Math.abs)) * 1.1;
+  const { X: PX, Y } = axes(ctx, box, [-X, X], [-amax, amax], niceTicks(-X, X), niceTicks(-amax, amax), v => fmtNum(v) + "m", v => fmtNum(v), "船の中央の位置（機雷の真上＝0、＋が船首側に進んだ後）", unit);
+  ctx.strokeStyle = css("--series-2"); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5;
+  [q.mTh, -q.mTh].forEach(v => { ctx.beginPath(); ctx.moveTo(box.l, Y(v)); ctx.lineTo(box.r, Y(v)); ctx.stroke(); }); ctx.setLineDash([]);
+  line(ctx, xs.map((x, i) => [PX(x), Y(a[i])]), css("--series-1"), 2.5);
+  line(ctx, xs.map((x, i) => [PX(x), Y(b[i])]), css("--series-3"), 2.5);
+  $("mpLegend").innerHTML = `<span style="--c:var(--series-1)">消磁なし</span><span style="--c:var(--series-3)">消磁あり</span><span class="dash" style="--c:var(--series-2)">しきい値 ±${fmtNum(q.mTh)} ${unit}</span>`;
+  attachHover(cv, $("ttMp"), mx => { if (mx < box.l || mx > box.r) return null; const k = Math.round((mx - box.l) / (box.r - box.l) * (n - 1)); return `位置 ${fmtNum(xs[k])} m<br>消磁なし ${fmtNum(a[k])} ${unit}<br>消磁あり ${fmtNum(b[k])} ${unit}`; });
+}
+function drawMineFoot() {
+  const { q, S0, S1, W0, W1 } = lastMine, mode = q.mSen, unit = mode === "rate" ? "nT/s" : "nT";
+  const cv = $("cMf"), { ctx, w, h } = setupCanvas(cv);
+  const gap = 16, S = Math.min((w - gap - 8) / 2, h - 30);
+  const E = Math.max(q.sL * 0.75, W0.w * 0.7, q.mDep * 2);
+  const vmax = Math.max(W0.keel, q.mTh * 2);
+  [[S0, "消磁なし", W0], [S1, "消磁あり", W1]].forEach(([Sx, lab, Wd], k) => {
+    const box = { l: 4 + k * (S + gap), t: 22, r: 4 + k * (S + gap) + S, b: 22 + S };
+    // 上＝船首方向、右＝右舷。船の中心は原点、機雷の位置（前方 a, 右 b）での値
+    heatmap(ctx, box, 90, 90, (u, v) => mineVal(Sx, -(E * (1 - 2 * v)), E * (2 * u - 1), q.mDep, mode), q.mTh, vmax, q.mTh);
+    const cx = (box.l + box.r) / 2, cy = (box.t + box.b) / 2, sc = S / (2 * E);
+    ctx.strokeStyle = css("--text-primary"); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(cx, cy, q.sB / 2 * sc, q.sL / 2 * sc, 0, 0, 2 * Math.PI); ctx.stroke();
+    arrow(ctx, cx, cy - q.sL / 2 * sc - 2, cx, cy - q.sL / 2 * sc - 14, css("--text-primary"), 1.5);
+    ctx.fillStyle = css("--text-primary"); ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.font = "13px system-ui, sans-serif";
+    ctx.fillText(`${lab}（危険幅 ${fmtR(Wd.w)}）`, cx, box.t - 4);
+  });
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.textBaseline = "bottom"; ctx.font = "12px system-ui, sans-serif";
+  ctx.fillText("一辺 " + fmtR(2 * E) + "、海底（水深 " + fmtNum(q.mDep) + " m）での値。上が船首方向", 4, h - 2);
+  cbar("mfBar", "mfBarLab", q.mTh, vmax, unit);
+  attachHover(cv, $("ttMf"), (mx, my) => {
+    const k = mx > 4 + S + gap / 2 ? 1 : 0, l = 4 + k * (S + gap);
+    if (mx < l || mx > l + S || my < 22 || my > 22 + S) return null;
+    const right = ((mx - l) / S * 2 - 1) * E, fwd = (1 - (my - 22) / S * 2) * E;
+    return `${k ? "消磁あり" : "消磁なし"}<br>前方 ${fmtR(fwd)}、右舷 ${fmtR(right)}<br>${fmtNum(mineVal(k ? S1 : S0, -fwd, right, q.mDep, mode))} ${unit}`;
+  });
+}
+function drawMineWidth() {
+  const { q, S0, S1, sd0 } = lastMine, mode = q.mSen;
+  const cv = $("cMw"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+  const dmax = Math.max(sd0 * 1.15, q.mDep * 1.2, q.sT + 5), dmin = q.sT + 0.5, ds = [], a = [], b = [];
+  for (let k = 0; k <= 18; k++) { const d = dmin + (dmax - dmin) * k / 18; ds.push(d); a.push(dangerWidth(S0, q, d, mode, 25).w); b.push(dangerWidth(S1, q, d, mode, 25).w); }
+  const ymax = Math.max(...a, 10) * 1.1;
+  const { X, Y } = axes(ctx, box, [0, dmax], [0, ymax], niceTicks(0, dmax), niceTicks(0, ymax), v => fmtNum(v) + " m", rFmtAxis, "水深", "危険幅");
+  line(ctx, ds.map((d, i) => [X(d), Y(a[i])]), css("--series-1"), 2.5);
+  line(ctx, ds.map((d, i) => [X(d), Y(b[i])]), css("--series-3"), 2.5);
+  vline(ctx, X(q.mDep), box, css("--text-primary"), [5, 4], "今の水深");
+  ctx.fillStyle = css("--series-1"); ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillText("━ 消磁なし", box.r - 4, box.t + 2); ctx.fillStyle = css("--series-3"); ctx.fillText("━ 消磁あり", box.r - 4, box.t + 18);
+  attachHover(cv, $("ttMw"), mx => { if (mx < box.l || mx > box.r) return null; const d = (mx - box.l) / (box.r - box.l) * dmax; let bi = 0, bd = Infinity; ds.forEach((dd, i) => { const e = Math.abs(dd - d); if (e < bd) { bd = e; bi = i; } }); return `水深 ${fmtR(ds[bi])}<br>消磁なし ${fmtR(a[bi])}<br>消磁あり ${fmtR(b[bi])}`; });
+}
+function drawMineHeading() {
+  const { q } = lastMine, mode = q.mSen;
+  const cv = $("cMh"), { ctx, w, h } = setupCanvas(cv), box = { l: 62, t: 12, r: w - 12, b: h - 40 };
+  const hs = [], a = [], b = [];
+  for (let k = 0; k <= 24; k++) { const hd = k * 15; hs.push(hd); a.push(dangerWidth(shipSetup(q, hd, 1, 1), q, q.mDep, mode, 25).w); b.push(dangerWidth(shipSetup(q, hd, q.dInd / 100, q.dPerm / 100), q, q.mDep, mode, 25).w); }
+  const ymax = Math.max(...a, 10) * 1.1;
+  const { X, Y } = axes(ctx, box, [0, 360], [0, ymax], [0, 45, 90, 135, 180, 225, 270, 315, 360], niceTicks(0, ymax), v => v + "°", rFmtAxis, "船の針路（磁北から）", "危険幅");
+  line(ctx, hs.map((d, i) => [X(d), Y(a[i])]), css("--series-1"), 2.5);
+  line(ctx, hs.map((d, i) => [X(d), Y(b[i])]), css("--series-3"), 2.5);
+  vline(ctx, X(((q.sHdg % 360) + 360) % 360), box, css("--text-primary"), [5, 4], "今の針路");
+  attachHover(cv, $("ttMh"), mx => { if (mx < box.l || mx > box.r) return null; const k = Math.round((mx - box.l) / (box.r - box.l) * 24); return `針路 ${hs[k]}°<br>消磁なし ${fmtR(a[k])}<br>消磁あり ${fmtR(b[k])}`; });
+}
+
+/* ================= ④ 解説の図 ================= */
+function drawDocFigures() {
+  const cv = $("docAnd"); if (!cv) return;
+  const { ctx, w, h } = setupCanvas(cv), box = { l: 50, t: 12, r: w - 12, b: h - 36 };
+  const f = [u => Math.pow(1 + u * u, -2.5), u => u * Math.pow(1 + u * u, -2.5), u => u * u * Math.pow(1 + u * u, -2.5)];
+  const nrm = f.map(g => { let m = 0; for (let u = -5; u <= 5; u += 0.01) m = Math.max(m, Math.abs(g(u))); return m; });
+  const { X, Y } = axes(ctx, box, [-5, 5], [-1.1, 1.1], [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5], [-1, -0.5, 0, 0.5, 1], v => String(v), v => v.toFixed(1), "最接近点からの距離 ÷ 最接近距離", "相対値");
+  const cols = [css("--series-1"), css("--series-2"), css("--series-3")], labs = ["f₀：山がひとつ", "f₁：上下に振れる", "f₂：山がふたつ"];
+  f.forEach((g, k) => { const pts = []; for (let i = 0; i <= 400; i++) { const u = -5 + 10 * i / 400; pts.push([X(u), Y(g(u) / nrm[k])]); } line(ctx, pts, cols[k], 2.2); ctx.fillStyle = cols[k]; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(labs[k], box.l + 8, box.t + 4 + 16 * k); });
+}
+
+/* ================= 状態・初期化 ================= */
+const KEY = "magTool.v1";
+function saveState() {
+  try {
+    const p = lastP || readParams(); const mine = {}; MINE_IDS.forEach(id => mine[id] = $(id).value); mine.mSen = $("mSen").value;
+    localStorage.setItem(KEY, JSON.stringify({ p, mine }));
+  } catch (e) {}
+}
+function loadState() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function loadPreset(i) { writeParams(PRESETS[i].p); $("preset").value = String(i); syncPicks(); update(); }
+function syncPicks() {
+  const p = readParams();
+  const li = LOCS.findIndex(l => l[1] === p.F && l[2] === p.Inc); $("locPick").value = li >= 0 ? String(li) : "";
+  const si = SENSORS.findIndex(s => s[1] === p.rho); $("senPick").value = si >= 0 ? String(si) : "";
+  const pi = PLATS.findIndex(P => P.sPos === p.sPos && P.vRel === p.vRel && P.rho === p.rho); $("platPick").value = pi >= 0 ? String(pi) : "";
+  const ti = TGTS.findIndex(T => T.tL === p.tL && T.tD === p.tD && T.tT === p.tT); $("tgtPick").value = ti >= 0 && p.mMode === "hull" ? String(ti) : "";
+}
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "calc") update();
+  if (name === "compare") { if (!lastP) lastP = readParams(); compareAll(); }
+  if (name === "mine") updateMine();
+  if (name === "learn") drawDocFigures();
+}
+function writeMine(o) { MINE_IDS.forEach(id => { if (o[id] !== undefined) $(id).value = o[id]; }); if (o.mSen) $("mSen").value = o.mSen; }
+function init() {
+  const opt = (arr, f) => `<option value="">（選択してください）</option>` + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
+  $("preset").innerHTML = opt(PRESETS, x => x.name);
+  $("platPick").innerHTML = opt(PLATS, x => x.name);
+  $("tgtPick").innerHTML = opt(TGTS, x => x.name);
+  $("senPick").innerHTML = opt(SENSORS, x => `${x[0]}（${x[1]} pT/√Hz）`);
+  $("locPick").innerHTML = opt(LOCS, x => `${x[0]}（${fmtNum(x[1])} nT・${x[2]}°）`);
+  $("shPick").innerHTML = opt(SHIPS, x => x.name);
+  $("preset").onchange = e => { if (e.target.value !== "") loadPreset(+e.target.value); };
+  $("platPick").onchange = e => { if (e.target.value === "") return; const P = Object.assign({}, PLATS[+e.target.value]); const wd = parseFloat($("wDep").value) || 1000; if (P.seabed) P.zSen = wd - 1; delete P.name; delete P.seabed; writeParams(P); $("preset").value = ""; syncPicks(); update(); };
+  $("tgtPick").onchange = e => { if (e.target.value === "") return; const T = Object.assign({ mMode: "hull" }, TGTS[+e.target.value]); delete T.name; writeParams(T); $("preset").value = ""; update(); };
+  $("senPick").onchange = e => { if (e.target.value === "") return; $("rho").value = SENSORS[+e.target.value][1]; update(); };
+  $("locPick").onchange = e => { if (e.target.value === "") return; const L = LOCS[+e.target.value]; $("F").value = L[1]; $("Inc").value = L[2]; $("bInc").value = L[2]; update(); };
+  $("shPick").onchange = e => { if (e.target.value === "") return; const s = Object.assign({}, SHIPS[+e.target.value]); delete s.name; writeMine(s); updateMine(); };
+  $("btnReset").onclick = () => loadPreset(0);
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  const skip = ["preset", "platPick", "tgtPick", "senPick", "locPick"];
+  document.querySelectorAll("#inputs input, #inputs select").forEach(e => { if (skip.includes(e.id)) return; e.addEventListener("input", schedule); e.addEventListener("change", schedule); });
+  document.querySelectorAll("#mineInputs input, #mineInputs select").forEach(e => { if (e.id === "shPick") return; e.addEventListener("input", scheduleMine); e.addEventListener("change", scheduleMine); });
+  $("cmpVal").addEventListener("change", compareAll);
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => showTab(document.querySelector(".tab.active").id.slice(4)), 150); });
+  const st = loadState();
+  if (st && st.mine) writeMine(st.mine); else { writeMine(MINE_DEF); $("shPick").value = "0"; }
+  if (st && st.p && st.p.F) { writeParams(st.p); syncPicks(); update(); } else loadPreset(0);
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
