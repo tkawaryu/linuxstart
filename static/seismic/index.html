@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地震波・振動 探知計算ツール</title>
+<meta name="claude:search" content="人の足音・車両・戦車・ヘリコプターが起こす地面の揺れや、船・潜水艦が海底を揺らす低周波振動を、ジオフォン・MEMS加速度計・広帯域地震計・光ファイバーDAS・海底地震計で何m先から探知できるかを計算する日本語のインタラクティブ計算ツール。Woods & Jedele の土質分類とBornitz式による減衰、Peterson雑音モデル、風雑音、音響→地震結合、浅海のカットオフ・ロイドミラー・ショルテ波、最適検出器による探知確率、監視線のセンサー配置計画、図解解説と計算式・参考文献付き。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+
+</head>
+<body>
+<style>
+:root{--s-sig:#e07a1f;--s-env:#257de0;--s-wind:#00a08a;--s-sens:#8a5cd6;--s-thr:#c62828;--s-sch:#b8860b;--s-hor:#8a8f98}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])){--s-sig:#f0973f;--s-env:#4a9af0;--s-wind:#2cc7b0;--s-sens:#a98be8;--s-thr:#ef6a6a;--s-sch:#d9a521}}
+:root[data-theme="dark"]{--s-sig:#f0973f;--s-env:#4a9af0;--s-wind:#2cc7b0;--s-sens:#a98be8;--s-thr:#ef6a6a;--s-sch:#d9a521}
+.typebtns.t4{grid-template-columns:repeat(4,1fr)}
+.typebtns button .em{display:block;font-size:18px;line-height:1.2}
+.typebtns button{font-size:12px;line-height:1.25}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;margin:4px 0}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-secondary);margin-left:4px}
+td.heat{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono);white-space:nowrap}
+.modebar{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.modebar .modebtns{width:420px;max-width:100%}
+.land-only,.sea-only{}
+body.sea .land-only{display:none!important}
+body:not(.sea) .sea-only{display:none!important}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:middle;margin-right:3px}
+</style>
+
+<header>
+  <h1>🌍 地震波・振動 探知計算ツール</h1>
+  <p>人の足音・車両・戦車・ヘリコプターが地面に起こす小さな揺れや、船・潜水艦が海底を揺らす低い周波数の振動を、地中・海底のセンサーで何m先から感じ取れるかを計算します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="calc" class="active">① 探知距離の計算</button>
+    <button data-tab="compare">② 比較（目標・地面・センサー）</button>
+    <button data-tab="plan">③ 対策とセンサー配置</button>
+    <button data-tab="learn">④ やさしい解説（図解）</button>
+    <button data-tab="ref">⑤ 計算式・補正・参考文献</button>
+  </nav>
+</header>
+
+<main>
+<!-- ================= ① 計算 ================= -->
+<section class="tab active" id="tab-calc">
+<div class="modebar"><div class="modebtns" id="modeBtns"><button data-m="land" class="active">🏞️ 陸上（地中センサー）</button><button data-m="sea">🌊 海底（海底センサー）</button></div><span class="small" id="modeDesc"></span></div>
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>探知したい相手（振動の出どころ）</h2>
+    <div class="typebtns t4" id="tgtBtns"></div>
+    <div class="typedesc" id="tgtDesc"></div>
+    <div class="land-only">
+      <div class="row"><label>歩き方・荷物<span class="hint">人のみ。忍び足で振動は約 1/4 に</span></label><select id="gait"><option value="normal">普通</option><option value="stealth">忍び足（ゆっくり・つま先から）</option><option value="load">重い荷物（+30 kg）</option></select></div>
+      <div class="row"><label>速さ<span class="hint">車両・ヘリ。振動は速さにほぼ比例</span></label><div class="pair"><input id="spd" type="number" min="0" step="any"><select disabled><option>km/h</option></select></div></div>
+      <div class="row" id="rowHeliH"><label>ヘリの高度<span class="hint">m（音が空気を通って地面を揺らす）</span></label><input id="heliH" type="number" min="5" step="any"></div>
+    </div>
+    <div class="sea-only">
+      <div class="row"><label>速力<span class="hint">ノット。放射雑音は速力の約 5 乗に比例（50 log）</span></label><div class="pair"><input id="kn" type="number" min="0.5" step="any"><select disabled><option>kn</option></select></div></div>
+      <div class="row"><label>音源の深さ<span class="hint">m（プロペラ・潜水艦の深度）</span></label><input id="zs" type="number" min="0.5" step="any"></div>
+    </div>
+    <div class="derived" id="tgtDerived"></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">2</span>センサー</h2>
+    <div class="typebtns t4" id="sensBtns"></div>
+    <div class="typedesc" id="sensDesc"></div>
+    <div class="row"><label>まとめて処理するセンサー数<span class="hint">近くに並べた数（DASはチャンネル数）。√N で有利に</span></label><input id="nSens" type="number" min="1" step="1"></div>
+    <div class="row land-only"><label>設置方法<span class="hint">埋めると風のゆれを受けにくい</span></label><select id="mount"><option value="surf">地表に置くだけ</option><option value="spike" selected>くいで地面に挿す</option><option value="bury">30 cm ほど埋める</option></select></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">3</span>環境</h2>
+    <div class="land-only">
+      <div class="row"><label>地面の種類<span class="hint">Woods &amp; Jedele (1985) の4分類</span></label><select id="soil"></select></div>
+      <div class="row"><label>まわりの振動（背景雑音）<span class="hint">交通・機械・人の活動</span></label><select id="noise"></select></div>
+      <div class="row"><label>風速<span class="hint">m/s。木や草が揺れて地面を揺らす</span></label><input id="wind" type="number" min="0" step="any"></div>
+      <div class="row"><label>周りの植生</label><select id="site"><option value="1">開けた場所（草地）</option><option value="3">森林・木の近く</option></select></div>
+      <label class="chk"><input type="checkbox" id="wet"> 雨のあと・地面が濡れている（減衰がやや増える）</label>
+    </div>
+    <div class="sea-only">
+      <div class="row"><label>水深<span class="hint">m（センサーは海底）</span></label><input id="H" type="number" min="5" step="any"></div>
+      <div class="row"><label>海底の種類</label><select id="bed"></select></div>
+      <div class="row"><label>船の往来<span class="hint">遠くの船の音（背景雑音）</span></label><select id="ship"><option value="0.1">少ない（外洋の静かな海）</option><option value="0.5" selected>ふつう</option><option value="0.9">多い（航路・港の近く）</option></select></div>
+      <div class="row"><label>風速（海上）<span class="hint">ノット。波の音と海底の揺れが増える</span></label><input id="windKn" type="number" min="0" step="any"></div>
+      <div class="row"><label>海底付近の潮流<span class="hint">m/s。センサーが揺れる雑音</span></label><input id="cur" type="number" min="0" step="any"></div>
+    </div>
+    <details class="advanced"><summary>詳細：判定の条件・周波数帯</summary>
+      <div class="row"><label>探知確率 Pd<span class="hint">この確率で「いる」と判定できる距離を求める</span></label><input id="pd" type="number" min="0.5" max="0.999" step="any"></div>
+      <div class="row"><label>誤警報確率 Pfa<span class="hint">1 回の判定で何もないのに鳴る確率</span></label><input id="pfa" type="number" min="1e-9" max="0.1" step="any"></div>
+      <div class="row"><label>1 回の判定に使う時間<span class="hint">秒（長いほど弱い信号も拾えるが反応が遅い）</span></label><input id="T" type="number" min="0.1" step="any"></div>
+      <div class="row"><label>使う周波数（下限）<span class="hint">Hz</span></label><input id="fmin" type="number" min="0.3" step="any"></div>
+      <div class="row"><label>使う周波数（上限）<span class="hint">Hz</span></label><input id="fmax" type="number" min="1" step="any"></div>
+      <div class="row land-only"><label>空気中の追加減衰<span class="hint">dB/km（ヘリの音。地形・風で変わる）</span></label><input id="airEx" type="number" min="0" step="any"></div>
+      <div class="row"><label>相手の振動の強さを補正<span class="hint">dB（＋で大きく。実測に合わせる時に）</span></label><input id="srcAdj" type="number" step="any"></div>
+      <div class="row"><label>確認したい距離<span class="hint">m（右下のグラフの距離）</span></label><input id="rEval" type="number" min="1" step="any"></div>
+    </details>
+  </div>
+  <div class="small"><button class="btn ghost" id="resetBtn">初期値に戻す</button> 設定はこのブラウザに自動保存されます。</div>
+</div>
+
+<div>
+  <div class="hero">
+    <div class="tile main"><div class="lab">探知できる距離</div><div class="val" id="hR">—</div><div class="sub" id="hRSub"></div></div>
+    <div class="tile"><div class="lab">気づいてから到着まで</div><div class="val" id="hT">—</div><div class="sub" id="hTSub"></div></div>
+    <div class="tile"><div class="lab">いちばん効いている周波数</div><div class="val" id="hF">—</div><div class="sub" id="hFSub"></div></div>
+    <div class="tile"><div class="lab">探知をじゃましている主な雑音</div><div class="val" id="hN" style="font-size:20px">—</div><div class="sub" id="hNSub"></div></div>
+  </div>
+  <ul class="msgs" id="msgs"></ul>
+
+  <div class="panel">
+    <h2>距離と「検出の強さ」 ― 赤い線より上なら探知できる</h2>
+    <div class="legend"><span style="--c:var(--s-sig)">検出指標 d（信号の強さ ÷ 雑音のゆらぎ）</span><span class="dash" style="--c:var(--s-thr)">必要な値（Pd・Pfa から）</span></div>
+    <div class="chartbox"><canvas id="cvD" height="300"></canvas><div class="tooltip" id="ttD"></div></div>
+    <p class="small">揺れは遠くなるほど「広がって薄まる」ことと「地面に吸収される」ことで弱まります。地面の吸収は周波数が高いほど強いので、遠くでは低い周波数だけが残ります。</p>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>上から見た探知範囲 <span class="seg" id="animSeg" style="margin-left:auto"><button data-v="1" class="active">動かす</button><button data-v="0">停止</button></span></h2>
+      <div class="chartbox"><canvas id="cvPlan" height="340"></canvas></div>
+      <p class="small">中央がセンサー、オレンジの円が探知できる範囲。相手が近づいてくると、円に入った時点で「検知」になります。広がる輪は地面を伝わる揺れ（表面波）のイメージです。</p>
+    </div>
+    <div class="panel">
+      <h2>周波数ごとの信号と雑音（<span id="spR">—</span> の地点）</h2>
+      <div class="legend" id="spLegend"></div>
+      <div class="chartbox"><canvas id="cvSp" height="300"></canvas><div class="tooltip" id="ttSp"></div></div>
+      <p class="small">縦軸は 1 Hz あたりの揺れの速さ（振幅スペクトル）。オレンジの信号が雑音より上にある周波数帯が、探知に効いています。</p>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ================= ② 比較 ================= -->
+<section class="tab" id="tab-compare">
+  <p class="small">①の設定（センサー・判定条件など）をもとに、条件を1つずつ変えて探知距離を比べます。単位は m（1,000 以上は km 表示）。</p>
+  <div class="panel land-only">
+    <h2>相手 × 地面の種類（背景雑音は①の設定）</h2>
+    <div id="tblSoil"></div>
+  </div>
+  <div class="panel land-only">
+    <h2>相手 × まわりの振動（地面は①の設定）</h2>
+    <div id="tblNoise"></div>
+  </div>
+  <div class="panel sea-only">
+    <h2>相手 × 海底の種類（水深は①の設定）</h2>
+    <div id="tblBed"></div>
+  </div>
+  <div class="panel sea-only">
+    <h2>相手 × 水深（海底は①の設定）</h2>
+    <div id="tblDepth"></div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>センサーの種類で比べる（相手は①の設定）</h2>
+      <div class="chartbox"><canvas id="cvSens" height="300"></canvas><div class="tooltip" id="ttSens"></div></div>
+      <p class="small" id="sensNote"></p>
+    </div>
+    <div class="panel">
+      <h2 id="sweepTitle">背景雑音の大きさと探知距離</h2>
+      <div class="legend" id="sweepLegend"></div>
+      <div class="chartbox"><canvas id="cvSweep" height="300"></canvas><div class="tooltip" id="ttSweep"></div></div>
+      <p class="small" id="sweepNote"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ③ 対策と配置 ================= -->
+<section class="tab" id="tab-plan">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">A</span>監視線（国境・海峡・港口）の計画</h2>
+    <div class="row"><label>守りたい線の長さ<span class="hint">km</span></label><input id="lineL" type="number" min="0.01" step="any" value="10"></div>
+    <div class="row"><label>すき間のない度合い<span class="hint">隣のセンサーの範囲とどれだけ重ねるか</span></label><select id="overlap"><option value="1">ぎりぎり（範囲がちょうど接する）</option><option value="0.8" selected>余裕あり（2 割重ねる）</option><option value="0.6">確実（4 割重ねる）</option></select></div>
+    <div class="row"><label>センサー 1 台の値段（目安）<span class="hint">万円（任意）</span></label><input id="unitCost" type="number" min="0" step="any" value="50"></div>
+    <p class="small">①で選んだセンサーと環境で、すべての相手について計算します。光ファイバー（DAS）は 1 本のケーブルを線に沿って敷くので、台数ではなくケーブルの長さになります。</p>
+  </div>
+  <div class="panel">
+    <h2><span class="num">B</span>見つからないための工夫（相手側の対策）</h2>
+    <p class="small">足音・車両・船の「振動を出さない工夫」で、探知距離がどれだけ縮むかを右下のグラフに示します。</p>
+    <ul class="small" style="padding-left:18px;margin:4px 0">
+      <li><b>ゆっくり・静かに</b>：人は忍び足で約 −12 dB、車両や船は速さを半分にすると −6 dB（船は −15 dB）。</li>
+      <li><b>雑音にまぎれる</b>：道路や鉄道の近く、強風・雨の時は背景の揺れが大きく、センサーの範囲が縮む。</li>
+      <li><b>地面を選ぶ</b>：やわらかい泥・湿地は揺れを吸収するので伝わりにくい。</li>
+      <li><b>センサーの位置を知る</b>：探知範囲の円は小さいので、すき間を通れば見つからない。だから配置の工夫が重要。</li>
+    </ul>
+  </div>
+</div>
+<div>
+  <div class="panel">
+    <h2>監視線に必要なセンサー</h2>
+    <div id="tblPlan"></div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>監視線のイメージ（上から見た図）</h2>
+      <div class="chartbox"><canvas id="cvLine" height="260"></canvas></div>
+      <p class="small" id="lineNote"></p>
+    </div>
+    <div class="panel">
+      <h2 id="ctTitle">静かにすると探知距離はどれだけ縮む？</h2>
+      <div class="legend" id="ctLegend"></div>
+      <div class="chartbox"><canvas id="cvCt" height="260"></canvas><div class="tooltip" id="ttCt"></div></div>
+      <p class="small" id="ctNote"></p>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ================= ④ やさしい解説 ================= -->
+<section class="tab" id="tab-learn">
+<div class="doc">
+  <h2>1. 地面は「ゆれ」を運ぶ</h2>
+  <p>人が歩くと、かかとが地面をたたくたびに小さな揺れが生まれます。車両はタイヤやキャタピラで、ヘリコプターは回転翼の音で地面を揺らします。この揺れは<b>地震波</b>と同じしくみで周りに広がります。揺れはとても小さく（髪の毛の太さの 1/1000 以下の動き）、人には感じられませんが、<b>ジオフォン</b>などの振動センサーなら感じ取れます。</p>
+  <figure>
+  <svg viewBox="0 0 760 270" role="img" aria-label="地面を伝わる3種類の波">
+    <rect x="0" y="110" width="760" height="160" fill="rgba(140,110,60,0.18)"/>
+    <line x1="0" y1="110" x2="760" y2="110" stroke="currentColor" stroke-width="1.5"/>
+    <text x="70" y="70" font-size="36" text-anchor="middle">🚶</text>
+    <text x="70" y="22" class="svgs" font-size="12" text-anchor="middle">足音（振動の出どころ）</text>
+    <path d="M110 110 q 20 -14 40 0 t 40 0 t 40 0 t 40 0 t 40 0 t 40 0 t 40 0 t 40 0" fill="none" stroke="#e07a1f" stroke-width="3"/>
+    <text x="300" y="92" font-size="13" class="svgt">① 表面波（レイリー波）― 地表に沿って伝わり、いちばん大きい</text>
+    <path d="M90 125 L 300 240" stroke="#257de0" stroke-width="2.5" marker-end="url(#ar1)"/>
+    <text x="210" y="215" font-size="13" class="svgt" transform="rotate(29 210 215)">② P波（押し引き）</text>
+    <path d="M80 130 L 200 255" stroke="#00a08a" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <text x="120" y="250" font-size="13" class="svgt">③ S波（横ゆれ）</text>
+    <rect x="600" y="104" width="20" height="30" rx="3" fill="#257de0"/><line x1="610" y1="134" x2="610" y2="152" stroke="#257de0" stroke-width="3"/>
+    <text x="610" y="172" text-anchor="middle" font-size="12" class="svgs">ジオフォン（くいで地面に挿す）</text>
+    <defs><marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#257de0"/></marker></defs>
+  </svg>
+  <figcaption>地面の上で生まれた揺れは、エネルギーの約 2/3 が<b>表面波</b>として地表に沿って広がります。表面波は円が広がるように薄まる（距離の 1/2 乗で弱まる）ので、地中に広がる波（距離に比例して弱まる）より遠くまで届きます。</figcaption>
+  </figure>
+
+  <h2>2. 遠くほど弱くなる 2 つの理由</h2>
+  <p>揺れが弱くなる理由は 2 つあります。<b>① 広がって薄まる</b>（池に石を投げたときの波紋と同じ）と、<b>② 地面に吸収される</b>（土の粒がこすれ合って熱になる）です。②は<b>土がやわらかいほど、周波数が高いほど</b>強く効きます。</p>
+  <figure>
+  <svg viewBox="0 0 760 240" role="img" aria-label="地面の種類と揺れの減り方">
+    <line x1="60" y1="200" x2="730" y2="200" stroke="currentColor"/><line x1="60" y1="20" x2="60" y2="200" stroke="currentColor"/>
+    <text x="395" y="230" text-anchor="middle" class="svgs" font-size="12">距離 →</text>
+    <text x="20" y="110" class="svgs" font-size="12" transform="rotate(-90 20 110)">揺れの大きさ</text>
+    <path d="M60 30 C 120 120, 160 185, 260 198" fill="none" stroke="#c62828" stroke-width="3"/>
+    <rect x="470" y="24" width="20" height="4" fill="#c62828"/><text x="498" y="31" font-size="13" fill="#c62828">泥・湿地（すぐ消える）</text>
+    <path d="M60 30 C 160 110, 300 175, 480 196" fill="none" stroke="#e07a1f" stroke-width="3"/>
+    <rect x="470" y="46" width="20" height="4" fill="#e07a1f"/><text x="498" y="53" font-size="13" fill="#e07a1f">ふつうの土</text>
+    <path d="M60 30 C 200 90, 420 150, 720 185" fill="none" stroke="#257de0" stroke-width="3"/>
+    <rect x="470" y="68" width="20" height="4" fill="#257de0"/><text x="498" y="75" font-size="13" fill="#257de0">硬い地盤・岩盤（遠くまで届く）</text>
+  </svg>
+  <figcaption>Woods と Jedele（1985）は地面を 4 つに分けて「吸収の強さ」をまとめました。このツールの地面の選択肢はこの分類です。岩盤は揺れをよく伝えますが、硬いので足音で生まれる揺れ自体は小さくなります。</figcaption>
+  </figure>
+
+  <h2>3. 何が揺れの「雑音」になるのか</h2>
+  <p>地面は何もいなくても常に揺れています。遠くの道路の車、工場、風で揺れる木、海の波（脈動）などです。センサー自身にも電気的な雑音があります。探知できるかどうかは、<b>相手の揺れが、これら雑音のゆらぎをどれだけ上回るか</b>で決まります。</p>
+  <figure>
+  <svg viewBox="0 0 760 200" role="img" aria-label="雑音の種類">
+    <g font-size="30" text-anchor="middle"><text x="90" y="80">🚗</text><text x="250" y="80">🌳</text><text x="410" y="80">🏭</text><text x="570" y="80">🌊</text><text x="700" y="80">🔌</text></g>
+    <g font-size="13" text-anchor="middle" class="svgt"><text x="90" y="110">交通の揺れ</text><text x="250" y="110">風で揺れる木</text><text x="410" y="110">機械・工事</text><text x="570" y="110">波（脈動）</text><text x="700" y="110">センサー雑音</text></g>
+    <g font-size="12" text-anchor="middle" class="svgs"><text x="90" y="132">5〜50 Hz</text><text x="250" y="132">風速の 2〜3 乗で増加</text><text x="410" y="132">特定の周波数</text><text x="570" y="132">1 Hz 以下が中心</text><text x="700" y="132">感度の低い所で増加</text></g>
+    <text x="380" y="180" text-anchor="middle" font-size="13" class="svgt">静かな山奥と幹線道路沿いでは、背景の揺れが 1,000 倍近く違います（Peterson の雑音モデル）。</text>
+  </svg>
+  </figure>
+
+  <h2>4. 足音・車両・ヘリの「揺れの指紋」</h2>
+  <table>
+    <tr><th>相手</th><th>主な周波数</th><th>特徴</th><th>実機センサーの探知距離の例</th></tr>
+    <tr><td>🚶 歩く人</td><td>10〜60 Hz</td><td>1 秒に約 2 回の衝撃がくり返す（歩調）。この規則性で人と判定</td><td>30〜100 m</td></tr>
+    <tr><td>🚙 装輪車両</td><td>5〜40 Hz</td><td>エンジン回転とタイヤの低い連続した揺れ</td><td>90〜400 m</td></tr>
+    <tr><td>🛡️ 装軌車両（戦車）</td><td>20〜80 Hz</td><td>キャタピラの板が一定の間隔で地面をたたく（速さに比例した周波数）</td><td>120〜550 m</td></tr>
+    <tr><td>🚁 ヘリコプター</td><td>10〜30 Hz</td><td>回転翼の音（毎秒十数回）が地面を揺らす。マイクとの組み合わせで判定</td><td>小型 1 km、大型 5 km 近く</td></tr>
+  </table>
+  <p class="small">探知距離の例は、米国の国防技術情報センター（DSIAC）がまとめた無人地上センサー（UGS）の仕様一覧と、Sandia 研究所のヘリ探知器の報告から。このツールの初期値は、これらの値に合うように調整しています。</p>
+
+  <h2>5. 海の底でも揺れを感じる</h2>
+  <p>船や潜水艦の出す低い音は、海底に届くと海底を揺らします。海底に置いた<b>海底地震計</b>や、通信用の<b>海底光ファイバー（DAS）</b>で、この揺れを感じ取れます。最近の研究では、海底ケーブルで数 km 先の船を検出できることが示されています。</p>
+  <figure>
+  <svg viewBox="0 0 760 300" role="img" aria-label="海底センサーで船を探知">
+    <rect x="0" y="60" width="760" height="170" fill="rgba(37,125,224,0.15)"/>
+    <rect x="0" y="230" width="760" height="70" fill="rgba(140,110,60,0.25)"/>
+    <line x1="0" y1="60" x2="760" y2="60" stroke="#257de0" stroke-width="2"/>
+    <text x="120" y="55" font-size="34" text-anchor="middle">🚢</text>
+    <path d="M120 70 L 600 228" stroke="#e07a1f" stroke-width="2.5" marker-end="url(#ar2)"/>
+    <text x="330" y="125" font-size="13" class="svgt">① 水中を伝わる音（数 Hz 以上）</text>
+    <path d="M120 70 L 230 228 Q 420 236 600 232" fill="none" stroke="#b8860b" stroke-width="2.5" stroke-dasharray="7 4"/>
+    <text x="270" y="262" font-size="13" class="svgt">② 海底をはう揺れ（ショルテ波）：低い周波数、近距離</text>
+    <path d="M120 66 L 400 60" stroke="#8a8f98" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <text x="430" y="85" font-size="12" class="svgs">③ 水面での反射と打ち消し合い（ロイドミラー）</text>
+    <circle cx="610" cy="232" r="9" fill="#257de0"/><text x="610" y="290" text-anchor="middle" font-size="12" class="svgs">海底地震計・光ファイバー</text>
+    <text x="70" y="160" font-size="13" class="svgt">水深 H</text><line x1="60" y1="62" x2="60" y2="228" stroke="currentColor" stroke-dasharray="2 3"/>
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e07a1f"/></marker></defs>
+  </svg>
+  <figcaption>浅い海では、波長が水深の 4 倍より長い（周波数が低い）音は水中を遠くまで伝われません（カットオフ周波数）。それより低い揺れは海底の境界波として、真下の近くでだけ感じられます。また水面近くのプロペラ音は水面の反射と打ち消し合い、遠くでは低い音ほど弱まります。</figcaption>
+  </figure>
+
+  <h2>6. 「探知できた」と言える条件</h2>
+  <p>雑音はいつもランダムに揺れているので、たまたま大きく揺れて「何かいる」と勘違いすること（誤警報）があります。このツールでは、<b>誤警報の確率（Pfa）を一定に抑えたうえで、相手がいるときに何%の確率で気づけるか（Pd）</b>を条件に、探知できる最大の距離を求めます。判定の時間を長くしたり、センサーを増やしたりすると、雑音のゆらぎが平均されて小さくなり、遠くの弱い揺れでも判定できるようになります。</p>
+  <div class="callout">ポイント：<b>周波数ごとに「信号÷雑音」を足し合わせる</b>ことで、信号が雑音に勝っている帯域を最大限に使う計算（最適検出器）をしています。グラフ「周波数ごとの信号と雑音」で、オレンジ線が雑音より上の帯域が探知に効いています。</div>
+
+  <h2>7. 実際の使われ方と限界</h2>
+  <ul>
+    <li><b>国境・基地の監視</b>：地面に小型センサー（UGS）を埋め、人や車が通ると無線で知らせる。電池で数週間〜数か月動く。</li>
+    <li><b>光ファイバー（DAS）</b>：1 本のケーブルが 10 m ごとのセンサー数千個になる。パイプライン・国境・海底ケーブルの監視に使われ始めている。</li>
+    <li><b>海底地震計</b>：本来は地震観測用だが、近くを通る船の揺れも記録される。</li>
+    <li><b>限界</b>：探知距離は数十 m〜数 km と、レーダーや音響に比べて短い。地層の不均一や地形で大きく変わるので、実際には現地で試験して調整する。</li>
+  </ul>
+</div>
+</section>
+
+<!-- ================= ⑤ 計算式・参考文献 ================= -->
+<section class="tab" id="tab-ref">
+<div class="doc">
+  <h2>1. 全体の流れ</h2>
+  <p>周波数を 0.3〜300 Hz の 80 区間（対数）に分け、区間ごとに「相手の揺れ S(f)」と「雑音 N(f)」のパワースペクトル密度（PSD, (m/s)²/Hz）を求め、最適（エッカート）検出器の検出指標 d を計算します。</p>
+  <div class="eq">d² = N<sub>s</sub> · T · Σ<sub>f</sub> [ S(f) / N(f) ]² Δf &nbsp;&nbsp;&nbsp; d<sub>req</sub> = z(1−P<sub>fa</sub>) + z(P<sub>d</sub>)</div>
+  <p>N<sub>s</sub>：まとめて処理するセンサー数（独立な雑音を仮定）、T：判定時間、z：標準正規分布の分位点。S≪N の弱信号近似で、d ≥ d<sub>req</sub> となる最大の距離を探知距離とします（対数格子で走査し二分法で詰める）。Pd 0.9・Pfa 10⁻³ では d<sub>req</sub> ≈ 4.37。</p>
+
+  <h2>2. 陸上：振動の伝わり方（Bornitz 式）</h2>
+  <div class="eq">v(r) = v(r<sub>0</sub>) · (r<sub>0</sub>/r)<sup>n</sup> · e<sup>−α(f)(r − r<sub>0</sub>)</sup>, &nbsp; α(f) = α<sub>5</sub> · f/5 = πf / (Q c<sub>R</sub>)</div>
+  <table>
+    <tr><th>地面（Woods &amp; Jedele の分類）</th><th class="n">α<sub>5</sub>（5 Hz, 1/m）</th><th class="n">表面波速度 c<sub>R</sub></th><th class="n">相当する Q</th><th class="n">起振の補正 k<sub>s</sub></th><th class="n">音響→振動結合</th></tr>
+    <tr><td>Ⅰ 軟弱土</td><td class="n">0.02（0.01〜0.03）</td><td class="n">120 m/s</td><td class="n">6.5</td><td class="n">1.5</td><td class="n">8 µm/s/Pa</td></tr>
+    <tr><td>Ⅱ 普通の土</td><td class="n">0.006（0.003〜0.01）</td><td class="n">250 m/s</td><td class="n">10.5</td><td class="n">1</td><td class="n">4 µm/s/Pa</td></tr>
+    <tr><td>Ⅲ 硬い土</td><td class="n">0.0015（0.0003〜0.003）</td><td class="n">400 m/s</td><td class="n">26</td><td class="n">0.55</td><td class="n">2 µm/s/Pa</td></tr>
+    <tr><td>Ⅳ 岩盤</td><td class="n">0.0003（&lt;0.0003）</td><td class="n">1500 m/s</td><td class="n">35</td><td class="n">0.3</td><td class="n">0.6 µm/s/Pa</td></tr>
+  </table>
+  <p>n = 0.5（地表の点源から出る表面波）。r<sub>0</sub> = 10 m。濡れた地面は α を 1.3 倍。起振の補正 k<sub>s</sub> は、同じ力でも硬い地盤ほど揺れが小さくなる効果（剛性の違い）を近似した<b>仮定値</b>です。</p>
+  <p><b>相手の揺れのスペクトル</b>：10 m での速度 rms V<sub>0</sub> を対数正規形 g(f)（中心 f<sub>c</sub>、幅 σ）に配分：S<sub>0</sub>(f) = V<sub>0</sub>² k<sub>s</sub>² g(f)。V<sub>0</sub> は「普通の土・郊外の背景雑音・10 Hz ジオフォン 1 台・Pd 0.9/Pfa 10⁻³・判定 2 秒」で、DSIAC の UGS 仕様一覧の代表値（人 45 m、走る人 75 m、乗用車 250 m、トラック 400 m、装輪装甲車 420 m、戦車 600 m）になるよう校正した値です。</p>
+  <table>
+    <tr><th>相手</th><th class="n">V<sub>0</sub>（10 m, rms）</th><th class="n">f<sub>c</sub></th><th class="n">σ</th></tr>
+    <tr><td>歩く人</td><td class="n">0.32 µm/s</td><td class="n">28 Hz</td><td class="n">0.55</td></tr>
+    <tr><td>走る人</td><td class="n">0.88 µm/s</td><td class="n">30 Hz</td><td class="n">0.55</td></tr>
+    <tr><td>穴掘り</td><td class="n">0.69 µm/s</td><td class="n">40 Hz</td><td class="n">0.7</td></tr>
+    <tr><td>乗用車</td><td class="n">5.6 µm/s</td><td class="n">16 Hz</td><td class="n">0.7</td></tr>
+    <tr><td>トラック</td><td class="n">12 µm/s</td><td class="n">12 Hz</td><td class="n">0.7</td></tr>
+    <tr><td>装輪装甲車</td><td class="n">16 µm/s</td><td class="n">14 Hz</td><td class="n">0.7</td></tr>
+    <tr><td>戦車</td><td class="n">200 µm/s</td><td class="n">25 Hz</td><td class="n">0.6</td></tr>
+  </table>
+  <p>歩き方：忍び足 −12 dB、荷物 +3 dB（仮定）。速さ：振幅 ∝ 速さ（+20 log(v/v<sub>ref</sub>)、仮定）。</p>
+  <p><b>ヘリコプター（音響→地震結合）</b>：p(s) = P<sub>100</sub> (100/s) 10<sup>−A s/20000</sup>、s は斜距離、A は空気中の追加減衰（dB/km, 初期値 3）。地面の速度 v = C<sub>as</sub>·p。C<sub>as</sub> は 1〜10 µm/s/Pa 程度（Sabatier ら）。P<sub>100</sub> = 0.77 Pa（約 92 dB）は Sandia の報告（中型で数 km）に合わせた値。</p>
+
+  <h2>3. 陸上：雑音</h2>
+  <div class="eq">N(f)² = [N<sub>10</sub>(10/f)<sup>0.7</sup>]² + [1.5×10<sup>−9</sup>(U/5)<sup>2.5</sup>(10/f) · k<sub>site</sub> k<sub>mount</sub>]² + N<sub>sensor</sub>(f)²</div>
+  <table>
+    <tr><th>背景</th><th class="n">N<sub>10</sub>（m/s/√Hz）</th><th>目安</th></tr>
+    <tr><td>とても静か</td><td class="n">4×10⁻¹⁰</td><td>Peterson NLNM（10 Hz で約 6×10⁻¹¹）の数倍</td></tr>
+    <tr><td>静か</td><td class="n">2×10⁻⁹</td><td>農村</td></tr>
+    <tr><td>ふつう</td><td class="n">2×10⁻⁸</td><td>郊外（校正の基準）</td></tr>
+    <tr><td>騒がしい</td><td class="n">2×10⁻⁷</td><td>Peterson NHNM（10 Hz で約 4×10⁻⁷）程度</td></tr>
+    <tr><td>とても騒がしい</td><td class="n">1×10⁻⁶</td><td>工事・鉄道沿線</td></tr>
+  </table>
+  <p>風の項は経験的な<b>仮定モデル</b>（森林 k<sub>site</sub>=3、地表置き k<sub>mount</sub>=3、埋設 0.3）。センサー自己雑音：ジオフォンは N<sub>0</sub>[1 + (f<sub>n</sub>/f)²]（固有周波数以下で感度が f² で落ちる）、加速度計は a<sub>0</sub>/(2πf)、DAS は 10 m ゲージで速度換算 1×10⁻⁸ m/s/√Hz（仮定）。</p>
+
+  <h2>4. 海底：水中経路</h2>
+  <div class="eq">SL(f) = L<sub>pk</sub> − 10 log[1 + (f/f<sub>pk</sub>)²] + 50 log(v/v<sub>ref</sub>) &nbsp; [dB re 1µPa²/Hz @1m]</div>
+  <div class="eq">TL = 20 log H + 10 log(R/H) + b·(R−H)/(2H/tan15°) + α<sub>Thorp</sub>R − 10 log F<sub>LM</sub> + L<sub>cut</sub></div>
+  <p>浅海の円筒拡散（R &lt; H では球面拡散）、海底反射 1 回あたりの損失 b（泥 3、砂 1.2、礫 0.8、岩 0.5 dB；15° の代表角で反射回数を見積もる）、Thorp の吸収。ロイドミラー：F = 4x²/(1+2x²)、x = max(k z<sub>s</sub> H / R, π z<sub>s</sub>/(2H))（2 つめは第 1 モードの角度で下限を与える近似）。カットオフ f<sub>c</sub> = c<sub>w</sub> / [4H √(1 − (c<sub>w</sub>/c<sub>b</sub>)²)] より下では L<sub>cut</sub> = 8.686·0.3·k√((f<sub>c</sub>/f)²−1)·(R−H) dB を加える（近似）。</p>
+  <p>海底の速度 v = p/(ρc) · K<sub>b</sub>（泥 0.9、砂 0.7、礫 0.6、岩 0.4：硬い海底ほど動きにくい、近似）。</p>
+  <p><b>海底境界波（ショルテ波）</b>：真下の圧力から励起（浅い音源ほど低周波を励起、係数 0.3 は仮定）、r<sup>−1/2</sup> で広がり e<sup>−πf r/(Q<sub>s</sub> c<sub>s</sub>)</sup> で減衰（c<sub>s</sub>：泥 60、砂 200、礫 350、岩 1400 m/s；Q<sub>s</sub> 15〜60）。</p>
+  <table>
+    <tr><th>目標</th><th class="n">L<sub>pk</sub></th><th class="n">f<sub>pk</sub></th><th class="n">v<sub>ref</sub></th><th class="n">音源深さ</th></tr>
+    <tr><td>大型商船</td><td class="n">162</td><td class="n">40 Hz</td><td class="n">15 kn</td><td class="n">6 m</td></tr>
+    <tr><td>漁船</td><td class="n">148</td><td class="n">60 Hz</td><td class="n">8 kn</td><td class="n">3 m</td></tr>
+    <tr><td>水上戦闘艦</td><td class="n">145</td><td class="n">60 Hz</td><td class="n">15 kn</td><td class="n">5 m</td></tr>
+    <tr><td>高速艇</td><td class="n">140</td><td class="n">120 Hz</td><td class="n">30 kn</td><td class="n">1 m</td></tr>
+    <tr><td>潜水艦（シュノーケル）</td><td class="n">140</td><td class="n">40 Hz</td><td class="n">6 kn</td><td class="n">15 m</td></tr>
+    <tr><td>潜水艦（電池）</td><td class="n">115</td><td class="n">50 Hz</td><td class="n">5 kn</td><td class="n">60 m</td></tr>
+    <tr><td>原子力潜水艦</td><td class="n">122</td><td class="n">50 Hz</td><td class="n">10 kn</td><td class="n">100 m</td></tr>
+    <tr><td>UUV</td><td class="n">100</td><td class="n">150 Hz</td><td class="n">4 kn</td><td class="n">30 m</td></tr>
+  </table>
+  <p class="small">商船は McKenna ら（2012）の実測程度、その他は公開文献の教科書的な値（運用上の機微な値ではありません）。</p>
+
+  <h2>5. 海底：雑音</h2>
+  <p>海の背景音：Coates（1990）による Wenz 曲線の近似（乱流・船舶 D・風・熱雑音）を、同じ変換 p/(ρc)·K<sub>b</sub> で速度にする。海底の地震学的雑音（仮定）：2×10⁻⁸(1+SS/2)·(浅海補正)·f<sup>−2.2</sup> + 3×10⁻⁸ u²(2/f)<sup>1.5</sup>（u：潮流 m/s）、埋設で 0.3 倍。ハイドロフォン（比較用）は自己雑音 50 dB re 1µPa²/Hz、境界波の圧力感度 0.05 倍。</p>
+
+  <h2>6. 校正の確認（初期設定での計算値）</h2>
+  <table>
+    <tr><th>項目</th><th>文献値</th><th>このツール</th></tr>
+    <tr><td>人（UGS 地震センサー）</td><td>30〜100 m（DSIAC 一覧）、REMBASS 3〜50 m</td><td>郊外 45 m、静か 85 m、騒がしい 7 m</td></tr>
+    <tr><td>装輪車両</td><td>90〜400 m</td><td>郊外 250〜420 m、静か 360〜530 m</td></tr>
+    <tr><td>装軌車両</td><td>120〜550 m</td><td>郊外 600 m、静か 720 m</td></tr>
+    <tr><td>ヘリ（音響＋地震）</td><td>小型約 1 km、大型 5 km 近く（Sandia 1985）</td><td>中型 2.5 km（郊外）〜4.3 km（静か）</td></tr>
+    <tr><td>海底 DAS による船舶</td><td>3 km 以上（Ramirez-Torres ら 2025）、底引き網漁船 2.5 km（Wienecke ら）</td><td>水深 50 m・砂：商船 約 5.7 km、漁船 約 1.6 km（10 ch）</td></tr>
+  </table>
+
+  <h2>7. 参考文献</h2>
+  <ol class="small">
+    <li>Woods, R. D. &amp; Jedele, L. P. (1985) Energy-attenuation relationships from construction vibrations. ASCE Proc. Vibration Problems in Geotechnical Engineering. （地面の 4 分類と α）</li>
+    <li>Bornitz, G. (1931) Über die Ausbreitung der von Großkolbenmaschinen erzeugten Bodenschwingungen in die Tiefe. Springer.（距離減衰の式）</li>
+    <li>California Department of Transportation (2020) Transportation and Construction Vibration Guidance Manual.（Bornitz 式と土質分類の解説）</li>
+    <li>Peterson, J. (1993) Observations and modeling of seismic background noise. USGS Open-File Report 93-322.（NLNM/NHNM）</li>
+    <li>DSIAC (2018) Unattended Ground Sensor Survey. <a href="https://dsiac.dtic.mil/technical-inquiries/notable/unattended-ground-sensor-survey/">dsiac.dtic.mil</a>（UGS の探知距離一覧）</li>
+    <li>FAS. REMBASS / I-REMBASS. <a href="https://man.fas.org/dod-101/sys/land/rembass.htm">man.fas.org</a></li>
+    <li>Sandia National Laboratories (1985) A new passive helicopter detector. <a href="https://www.osti.gov/biblio/5275021">OSTI 5275021</a></li>
+    <li>Sabatier, J. M. et al. (1986) Acoustically induced seismic waves. J. Acoust. Soc. Am. 80, 646.（音響→地震結合）</li>
+    <li>Scholl, J. F., Clare, L. P., Agre, J. R. (1999) Seismic attenuation characterization using tracked vehicles. <a href="https://apps.dtic.mil/sti/pdfs/ADA390058.pdf">DTIC ADA390058</a></li>
+    <li>Succi, G. et al. (2001) Problems in seismic detection and tracking. Proc. SPIE 4040 / Pakhomov, A. et al. (2003) Seismic footstep signal characterization. Proc. SPIE 5071.</li>
+    <li>Ramirez-Torres, E. E. et al. (2025) Vessel detection and localization using distributed acoustic sensing in submarine optical fiber cables. <a href="https://arxiv.org/abs/2509.11614">arXiv:2509.11614</a></li>
+    <li>McKenna, M. F. et al. (2012) Underwater radiated noise from modern commercial ships. J. Acoust. Soc. Am. 131, 92.</li>
+    <li>Coates, R. F. W. (1990) The Ambient Noise Level / Wenz, G. M. (1962) Acoustic ambient noise in the ocean. J. Acoust. Soc. Am. 34, 1936.</li>
+    <li>Jensen, F. B. et al. (2011) Computational Ocean Acoustics, 2nd ed. Springer.（浅海のカットオフ、ロイドミラー）</li>
+    <li>Urick, R. J. (1983) Principles of Underwater Sound, 3rd ed.（検出指標・ロイドミラー）</li>
+    <li>Gómez-García, C. &amp; Bean, C. J. (2024) Ocean acoustic wave propagation and source localization using OBS. EGU24-5502.</li>
+  </ol>
+  <p class="small">注意：すべて公開文献にもとづく教科書レベルの近似です。地層の不均一・地形・センサー設置状態で、実際の探知距離は大きく（数倍）変わります。「仮定」と書いた係数は、文献値がないため妥当な範囲で置いた値です。</p>
+</div>
+</section>
+</main>
+<footer>地震波・振動 探知計算ツール ― 公開文献にもとづく教育用の近似計算です。</footer>
+
+<script>
+"use strict";
+/* ================= 定数・ユーティリティ ================= */
+const C0 = 299792458, KB = 1.380649e-23, T0 = 290, RE = 6371e3;
+const dB = x => 10 * Math.log10(x), lin = x => Math.pow(10, x / 10);
+const DEG = Math.PI / 180;
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x);
+  if (a < 1e-9) return "0";
+  if (a >= 1e5 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtR(m) {
+  if (!isFinite(m)) return "—";
+  if (m <= 0) return "0";
+  if (m >= 1000) return fmtNum(m / 1000, m >= 1e5 ? 4 : 3) + " km";
+  return fmtNum(m, 3) + " m";
+}
+function fmtKm(m) { return !isFinite(m) ? "—" : m <= 0 ? "×" : m >= 1e5 ? Math.round(m / 1000).toLocaleString("ja-JP") : fmtNum(m / 1000, 3); }
+function fmtDur(s) {
+  if (!isFinite(s)) return "—";
+  if (s <= 0) return "0";
+  if (s < 1e-3) return fmtNum(s * 1e6) + " µs";
+  if (s < 1) return fmtNum(s * 1e3) + " ms";
+  if (s < 120) return fmtNum(s) + " 秒";
+  if (s < 7200) return fmtNum(s / 60) + " 分";
+  return fmtNum(s / 3600) + " 時間";
+}
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function logTicks(lo, hi) { const t = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const m of [1, 2, 5]) { const v = m * Math.pow(10, e); if (v >= lo * 0.999 && v <= hi * 1.001) t.push(v); } return t; }
+function axes(ctx, box, xr, yr, xt, yt, xfmt, yfmt, xlabel, ylabel, logx, logy) {
+  const { l, t, r, b } = box;
+  const X = logx ? v => l + (Math.log10(v) - Math.log10(xr[0])) / (Math.log10(xr[1]) - Math.log10(xr[0])) * (r - l) : v => l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l);
+  const Y = logy ? v => b - (Math.log10(v) - Math.log10(yr[0])) / (Math.log10(yr[1]) - Math.log10(yr[0])) * (b - t) : v => b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t);
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1; ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yt) { const y = Y(v); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); ctx.fillText(yfmt(v), l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, b); ctx.stroke(); ctx.fillText(xfmt(v), x, b + 5); }
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillText(xlabel, (l + r) / 2, b + 22);
+  ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { X, Y };
+}
+function line(ctx, pts, color, width = 2, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) { if (!isFinite(x) || !isFinite(y)) { started = false; continue; } if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = ev => { const r = cv.getBoundingClientRect(); const res = fn(ev.clientX - r.left, ev.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = ev.clientX - r.left + 14; if (x + tw > r.width) x = ev.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, ev.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+function kmFmt(v) { return v >= 1000 ? (v / 1000) + "千" : String(+v.toPrecision(3)); }
+
+/* ================= 地震波・振動探知エンジン ================= */
+const RHO_W = 1025, C_W = 1500;
+const lin10 = x => Math.pow(10, x / 10), dB10 = x => 10 * Math.log10(x);
+const FBINS = (() => { const a = [], n = 80, f0 = 0.3, f1 = 300; for (let i = 0; i < n; i++) { const lo = f0 * Math.pow(f1 / f0, i / n), hi = f0 * Math.pow(f1 / f0, (i + 1) / n); a.push({ f: Math.sqrt(lo * hi), lo, hi, df: hi - lo }); } return a; })();
+function lognorm(f, fc, s) { return Math.exp(-Math.pow(Math.log(f / fc), 2) / (2 * s * s)) / (f * s * Math.sqrt(2 * Math.PI)); }
+function erfinv(x) { const a = 0.147, l = Math.log(1 - x * x), t = 2 / (Math.PI * a) + l / 2; return Math.sign(x) * Math.sqrt(Math.sqrt(t * t - l / a) - t); }
+function zq(p) { return Math.SQRT2 * erfinv(2 * p - 1); }
+function dReq(pd, pfa) { return zq(1 - pfa) + zq(pd); }
+
+/* ---------- 陸上：土質（Woods & Jedele 1985 の分類） ---------- */
+// a5 = 5 Hz での材料減衰係数 [1/m]（表の代表値）。Q は a = πf/(Q c_R) から逆算。Cas は音響→地面振動の結合係数 [(m/s)/Pa]
+const SOILS = {
+  c1: { name: "Ⅰ 軟弱土（泥・湿地・盛土）", short: "軟弱土", ks: 1.5, a5: 0.02, cR: 120, Cas: 8e-6, ex: "田んぼ、湿地、ゆるい盛土。スコップが簡単に入る" },
+  c2: { name: "Ⅱ 普通の土（砂・粘土）", short: "普通の土", ks: 1, a5: 0.006, cR: 250, Cas: 4e-6, ex: "畑、草地、ふつうの地面。スコップで掘れる" },
+  c3: { name: "Ⅲ 硬い土（締まった砂礫）", short: "硬い土", ks: 0.55, a5: 0.0015, cR: 400, Cas: 2e-6, ex: "締まった砂利、硬い粘土。つるはしが必要" },
+  c4: { name: "Ⅳ 岩盤", short: "岩盤", ks: 0.3, a5: 0.0003, cR: 1500, Cas: 0.6e-6, ex: "岩の地面。ハンマーでないと削れない" },
+};
+for (const k in SOILS) SOILS[k].Q = Math.PI * 5 / (SOILS[k].a5 * SOILS[k].cR);
+function soilAlpha(s, f, wet) { return s.a5 * (f / 5) * (wet ? 1.3 : 1); }
+
+/* ---------- 陸上：背景の地面振動（速度 PSD @10Hz [m/s/√Hz]） ---------- */
+const LAND_NOISE = {
+  q0: { name: "とても静か（山奥・岩盤）", n10: 4e-10, ex: "人も車もいない山奥。Peterson の低雑音モデルに近い" },
+  q1: { name: "静か（草原・農地）", n10: 2e-9, ex: "道路から数 km 離れた畑や草原" },
+  q2: { name: "ふつう（郊外・道路 0.5 km）", n10: 2e-8, ex: "近くに道路や家がある郊外" },
+  q3: { name: "騒がしい（市街地・幹線道路沿い）", n10: 2e-7, ex: "交通の多い道路や工場の近く（Peterson の高雑音モデル程度）" },
+  q4: { name: "とても騒がしい（工事・鉄道沿線）", n10: 1e-6, ex: "重機や列車が近くを通る" },
+};
+function landEnvNoise(f, n10) { return n10 * Math.pow(10 / f, 0.7); } // 低周波ほど大きい（周辺の交通・機械の振動）
+function windNoise(f, U, site, mount) { // 風が木・草・センサーを揺らす振動（仮定のモデル）
+  if (U <= 0) return 0;
+  return 1.5e-9 * Math.pow(U / 5, 2.5) * Math.pow(10 / f, 1.0) * site * mount;
+}
+
+/* ---------- センサー（自己雑音：速度換算 PSD） ---------- */
+// type: geo=ジオフォン(固有周波数 fn 以下で感度∝f^2), acc=加速度計(雑音 a/2πf), bb=広帯域, das=光ファイバー
+const SENSORS = {
+  geo10: { name: "ジオフォン（10 Hz）", em: "🔩", type: "geo", n0: 3e-9, fn: 10, fmax: 250, ex: "国境監視用の小型地中センサー（UGS）によく使われる、くいで地面に挿す振動計" },
+  geo45: { name: "ジオフォン（4.5 Hz）", em: "🧭", type: "geo", n0: 1.5e-9, fn: 4.5, fmax: 250, ex: "地震探査や海底地震計で使う、低い周波数まで測れる振動計" },
+  mems: { name: "高性能MEMS加速度計", em: "📟", type: "acc", a0: 2.5e-7, fmax: 300, ex: "25 ng/√Hz 級の半導体加速度計。小さく省電力" },
+  phone: { name: "スマホ級の加速度計", em: "📱", type: "acc", a0: 2.5e-4, fmax: 200, ex: "スマートフォンやゲーム機に入っている安価な加速度計（25 µg/√Hz 級）" },
+  bb: { name: "広帯域地震計", em: "🏛️", type: "bb", n0: 1e-10, fn: 0.03, fmax: 80, ex: "地震観測所で使う超高感度の地震計。設置に手間がかかる" },
+  das: { name: "光ファイバー（DAS）", em: "🧵", type: "das", n0: 1e-8, fn: 1, fmax: 200, ex: "地中に埋めた光ファイバーそのものを、10 m ごとの振動センサーとして使う方式" },
+};
+function sensorNoise(sens, f) {
+  if (sens.type === "acc") return sens.a0 / (2 * Math.PI * f);
+  const lo = 1 + Math.pow(sens.fn / f, 2) * (sens.type === "geo" ? 1 : 0.2);
+  const hi = f > sens.fmax ? Math.pow(f / sens.fmax, 4) : 1;
+  return sens.n0 * lo * hi;
+}
+
+/* ---------- 陸上の目標 ---------- */
+// V0: 10 m 地点での速度 rms [m/s]（周波数帯全体）, fc/sg: スペクトル中心と幅（対数正規）, v: 速さ[m/s]
+// air: ヘリなど空気中の音が地面を揺らす（P100: 100 m 地点の音圧 rms [Pa]）
+const LAND_TGT = [
+  { id: "walk", name: "歩く人", em: "🚶", V0: 3.2e-7, fc: 28, sg: 0.55, v: 1.4, mass: 75, ex: "普通に歩く大人（約 75 kg）。1 秒に約 2 歩、かかとが着く衝撃が 10〜60 Hz の振動になる" },
+  { id: "run", name: "走る人", em: "🏃", V0: 8.8e-7, fc: 30, sg: 0.55, v: 3.5, mass: 75, ex: "走ると足が地面をたたく力が体重の 2〜3 倍になり、振動が大きくなる" },
+  { id: "dig", name: "穴掘り・トンネル", em: "⛏️", V0: 6.9e-7, fc: 40, sg: 0.7, v: 0, mass: 0, ex: "つるはし・シャベルで掘る作業。動かないが、規則的な打撃が続く" },
+  { id: "car", name: "乗用車・SUV", em: "🚙", V0: 5.6e-6, fc: 16, sg: 0.7, v: 10, mass: 2000, ex: "未舗装路を時速 36 km 程度で走る約 2 t の車" },
+  { id: "truck", name: "トラック", em: "🚚", V0: 1.2e-5, fc: 12, sg: 0.7, v: 10, mass: 10000, ex: "約 10 t の中型トラック。重く、低い周波数の振動が強い" },
+  { id: "apc", name: "装輪装甲車", em: "🛻", V0: 1.6e-5, fc: 14, sg: 0.7, v: 10, mass: 20000, ex: "8 輪・約 20 t の装甲車" },
+  { id: "tank", name: "戦車（キャタピラ）", em: "🛡️", V0: 2.0e-4, fc: 25, sg: 0.6, v: 8, mass: 50000, ex: "約 50 t の戦車。キャタピラの板が地面をたたく音（20〜80 Hz）が非常に強い" },
+  { id: "heli", name: "ヘリコプター（低空）", em: "🚁", air: true, P100: 0.77, fc: 18, sg: 0.35, v: 40, h: 60, ex: "高度 60 m を飛ぶ中型ヘリ。回転翼の音（10〜30 Hz）が空気から地面を揺らす" },
+];
+const GAIT = { normal: { name: "普通", g: 0 }, stealth: { name: "忍び足（ゆっくり・かかとを着けない）", g: -12 }, load: { name: "重い荷物（+30 kg）", g: 3 } };
+
+function landSignalPSD(t, f, r, env) {
+  const soil = SOILS[env.soil];
+  if (t.air) { // 空気中の音 → 地面振動
+    const s = Math.sqrt(r * r + t.h * t.h);
+    const pA = t.P100 * (100 / s) * Math.pow(10, -env.airEx * s / 1000 / 20);
+    const v = pA * soil.Cas * env.couple;
+    return v * v * lognorm(f, t.fc, t.sg) * lin10(env.srcAdj || 0);
+  }
+  const r0 = 10, n = soil.n || 0.5, a = soilAlpha(soil, f, env.wet);
+  const g = Math.pow(r0 / Math.max(r, 0.5), 2 * n) * Math.exp(-2 * a * (r - r0));
+  return t.V0 * t.V0 * soil.ks * soil.ks * lognorm(f, t.fc, t.sg) * g * lin10(env.srcAdj || 0) * env.couple * env.couple;
+}
+function landNoisePSD(f, env, sens) {
+  const ne = landEnvNoise(f, LAND_NOISE[env.noise].n10);
+  const nw = windNoise(f, env.wind, env.site, env.mountW);
+  const ns = sensorNoise(sens, f);
+  return { env: ne * ne * env.couple * env.couple, wind: nw * nw, sens: ns * ns };
+}
+
+/* ---------- 海：海底の種類 ---------- */
+// cb: 海底の音速, b: 1回の反射での損失[dB], Kb: 音圧→海底の上下動 の変換係数, cs/Qs: 海底境界波（ショルテ波）の速さとQ
+const SEABEDS = {
+  mud: { name: "泥", cb: 1560, b: 3.0, Kb: 0.9, cs: 60, Qs: 15, ex: "やわらかい泥。音をよく吸収する" },
+  sand: { name: "砂", cb: 1750, b: 1.2, Kb: 0.7, cs: 200, Qs: 20, ex: "ふつうの砂の海底" },
+  gravel: { name: "礫（砂利）", cb: 1900, b: 0.8, Kb: 0.6, cs: 350, Qs: 25, ex: "砂利や貝殻の海底" },
+  rock: { name: "岩", cb: 3000, b: 0.5, Kb: 0.4, cs: 1400, Qs: 60, ex: "岩盤の海底。境界波がよく伝わる" },
+};
+/* ---------- 海の目標（放射雑音のスペクトルレベル） ---------- */
+// Lpk: dB re 1µPa²/Hz @1m（fpk 以下でほぼ平ら）, vref: その時の速さ[kn], zs: 音源深さ[m]
+const SEA_TGT = [
+  { id: "merchant", name: "大型商船", em: "🚢", Lpk: 162, fpk: 40, vref: 15, zs: 6, ex: "全長 300 m 級のコンテナ船・タンカー。プロペラの音が大きい（McKenna ら 2012 の実測程度）" },
+  { id: "trawler", name: "漁船（底引き網）", em: "🎣", Lpk: 148, fpk: 60, vref: 8, zs: 3, ex: "網を海底で引く漁船。網が海底をこする振動も出る" },
+  { id: "warship", name: "水上戦闘艦", em: "⚓", Lpk: 145, fpk: 60, vref: 15, zs: 5, ex: "静音化した護衛艦・フリゲート（巡航速力）" },
+  { id: "fast", name: "高速艇", em: "🚤", Lpk: 140, fpk: 120, vref: 30, zs: 1, ex: "小型の高速ボート。高い周波数の音が中心" },
+  { id: "snort", name: "潜水艦（シュノーケル）", em: "🌫️", Lpk: 140, fpk: 40, vref: 6, zs: 15, ex: "ディーゼル機関で充電中の通常動力潜水艦。機関の振動が大きい" },
+  { id: "ssk", name: "潜水艦（電池で潜航）", em: "🐋", Lpk: 115, fpk: 50, vref: 5, zs: 60, ex: "電池だけで静かに進む通常動力潜水艦" },
+  { id: "ssn", name: "原子力潜水艦", em: "☢️", Lpk: 122, fpk: 50, vref: 10, zs: 100, ex: "原子炉の冷却ポンプなど止められない機械音がある" },
+  { id: "uuv", name: "無人潜水機（UUV）", em: "🤖", Lpk: 100, fpk: 150, vref: 4, zs: 30, ex: "電池で動く小型の無人潜水機" },
+];
+const SEA_SENS = {
+  obs: { name: "海底地震計（ジオフォン 3 成分）", em: "📍", kind: "vel", n0: 1.5e-9, fn: 4.5, fmax: 250, bur: 1, ex: "海底に沈めて置く地震計。上下・水平の 3 方向の揺れを測る" },
+  obsb: { name: "埋設型の海底振動センサー", em: "⛏️", kind: "vel", n0: 1.5e-9, fn: 4.5, fmax: 250, bur: 0.3, ex: "海底の泥に埋めて、潮の流れによる揺れを減らしたもの" },
+  hyd: { name: "海底ハイドロフォン（音圧）", em: "🎙️", kind: "p", p0: 50, fmax: 300, ex: "比較用：振動ではなく水中の音圧を測る従来のマイク（dB re 1µPa²/Hz の自己雑音 50）" },
+  das: { name: "海底ケーブル（DAS）", em: "🧵", kind: "vel", n0: 1.5e-8, fn: 1, fmax: 200, bur: 0.5, ex: "海底の通信用光ファイバーを 10 m ごとの振動センサーにする方式" },
+};
+function coatesNL(f, D, w) { // dB re 1µPa²/Hz, Coates (1990) 版 Wenz モデル。f[Hz]
+  const fk = f / 1000;
+  const n1 = 17 - 30 * Math.log10(fk);
+  const n2 = 40 + 20 * (D - 0.5) + 26 * Math.log10(fk) - 60 * Math.log10(fk + 0.03);
+  const n3 = 50 + 7.5 * Math.sqrt(w) + 20 * Math.log10(fk) - 40 * Math.log10(fk + 0.4);
+  const n4 = -15 + 20 * Math.log10(fk);
+  return { turb: n1, ship: n2, wind: n3, therm: n4 };
+}
+const P2V = 1e-6 / (RHO_W * C_W); // 1 µPa → m/s（平面波）
+function seaCutoff(H, sb) { return C_W / (4 * H * Math.sqrt(1 - Math.pow(C_W / sb.cb, 2))); }
+function seaSL(t, f, kn) { return t.Lpk - 10 * Math.log10(1 + Math.pow(f / t.fpk, 2)) + 50 * Math.log10(Math.max(kn, 0.5) / t.vref); }
+function seaWaterTL(f, r, H, zs, sb) { // 水中の音の伝わり：浅海（円筒拡散）＋海底反射損失＋ロイドミラー＋カットオフ
+  const R = Math.max(Math.sqrt(r * r + Math.pow(H - zs, 2)), 1);
+  let TL = R < H ? 20 * Math.log10(R) : 20 * Math.log10(H) + 10 * Math.log10(R / H);
+  const skip = 2 * H / Math.tan(15 * Math.PI / 180);
+  TL += sb.b * Math.max(0, R - H) / skip;
+  const fk = f / 1000, thorp = 0.11 * fk * fk / (1 + fk * fk) + 44 * fk * fk / (4100 + fk * fk) + 2.75e-4 * fk * fk + 0.003; // dB/km
+  TL += thorp * R / 1000;
+  const k = 2 * Math.PI * f / C_W, zr = H;
+  const x = Math.max(k * zs * zr / R, Math.PI * zs / (2 * H));
+  const F = 4 * x * x / (1 + 2 * x * x);
+  TL -= 10 * Math.log10(Math.min(F, 2));
+  const fc = seaCutoff(H, sb);
+  if (f < fc && R > H) TL += 8.686 * k * Math.sqrt(Math.pow(fc / f, 2) - 1) * 0.3 * (R - H);
+  return TL;
+}
+function seaSignalPSD(t, f, r, env, sens) {
+  const sb = SEABEDS[env.bed], zs = Math.min(t.zs, env.H - 2);
+  const SL = seaSL(t, f, env.kn) + (env.srcAdj || 0);
+  const pw = lin10(SL - seaWaterTL(f, r, env.H, zs, sb)); // µPa²/Hz
+  // 海底境界波（ショルテ波）：真下の圧力から励起され、海底に沿って r^-1/2 で広がり Q で減衰
+  const r0 = Math.max(env.H - zs, 5);
+  const exc = Math.exp(-2 * (2 * Math.PI * f / sb.cs) * zs * 0.15); // 浅い音源ほど低周波を励起
+  const ps0 = lin10(SL - 20 * Math.log10(r0)) * 0.3 * exc;
+  const rr = Math.max(r, r0);
+  const psch = ps0 * (r0 / rr) * Math.exp(-2 * Math.PI * f * (rr - r0) / (sb.Qs * sb.cs));
+  if (sens.kind === "p") return { w: pw, s: psch * 0.05 }; // µPa²/Hz
+  const k2 = P2V * P2V * sb.Kb * sb.Kb;
+  return { w: pw * k2, s: psch * P2V * P2V };
+}
+function seaNoisePSD(f, env, sens) {
+  const nl = coatesNL(f, env.ship, env.windKn * 0.514);
+  const amb = lin10(nl.turb) + lin10(nl.ship) + lin10(nl.wind) + lin10(nl.therm); // µPa²/Hz
+  const sb = SEABEDS[env.bed];
+  // 海底の地震学的雑音（脈動の裾＋潮流によるゆれ）：低周波で急増
+  const shallow = env.H < 200 ? 1 + (200 - env.H) / 100 : 1;
+  const nseis = 2e-8 * (1 + env.SS / 2) * shallow * Math.pow(1 / f, 2.2) * (sens.bur || 1) + 3e-8 * env.cur * env.cur * Math.pow(2 / f, 1.5) * (sens.bur || 1);
+  if (sens.kind === "p") return { amb, seis: (nseis * nseis) / (P2V * P2V) * 0.05, sens: lin10(sens.p0) };
+  const ns = sensorNoise({ type: "geo", n0: sens.n0, fn: sens.fn, fmax: sens.fmax }, f);
+  return { amb: amb * P2V * P2V * sb.Kb * sb.Kb, seis: nseis * nseis, sens: ns * ns };
+}
+
+/* ---------- 検出指標と探知距離 ---------- */
+// エッカート（最適）検出器：d² = N·T·Σ (S/N)² Δf（S≪N の近似）。必要値 d_req = z(1−Pfa)+z(Pd)
+function bandOK(f, p) { return f >= p.fmin && f <= p.fmax; }
+function detIndex(p, r, detail) {
+  let s2 = 0; const rows = detail ? [] : null;
+  for (const b of FBINS) {
+    if (!bandOK(b.f, p)) { if (rows) rows.push(null); continue; }
+    let S, N, parts;
+    if (p.mode === "land") {
+      S = landSignalPSD(p.tgt, b.f, r, p.env);
+      parts = landNoisePSD(b.f, p.env, p.sens); N = parts.env + parts.wind + parts.sens;
+    } else {
+      const sg = seaSignalPSD(p.tgt, b.f, r, p.env, p.sens); S = sg.w + sg.s;
+      parts = seaNoisePSD(b.f, p.env, p.sens); N = parts.amb + parts.seis + parts.sens; parts.sw = sg.w; parts.ss = sg.s;
+    }
+    const q = S / N; s2 += q * q * b.df;
+    if (rows) rows.push({ f: b.f, S, N, parts });
+  }
+  const d = Math.sqrt(p.N * p.T * s2);
+  return detail ? { d, rows } : d;
+}
+function solveRange(p, rmax) {
+  const need = dReq(p.pd, p.pfa);
+  const g = []; const n = 160, r0 = 1, r1 = rmax || 2e5;
+  for (let i = 0; i <= n; i++) g.push(r0 * Math.pow(r1 / r0, i / n));
+  let last = -1;
+  for (let i = 0; i <= n; i++) if (detIndex(p, g[i]) >= need) last = i;
+  if (last < 0) return 0;
+  if (last === n) return Infinity;
+  let a = g[last], b = g[last + 1];
+  for (let k = 0; k < 30; k++) { const m = Math.sqrt(a * b); if (detIndex(p, m) >= need) a = m; else b = m; }
+  return a;
+}
+
+
+/* ================= 画面の状態 ================= */
+const STORE = "seismic-detection-tool-v1";
+let MODE = "land", TGT = "walk", SENS = "geo10", RES = null, anim = true;
+const PAL = ["#257de0", "#f47230", "#00a08a", "#8a5cd6", "#c62828", "#b8860b", "#2f9e44", "#d6336c"];
+const DEF = {
+  land: { tgt: "walk", sens: "geo10", soil: "c2", noise: "q2", wind: 3, site: "1", mount: "spike", wet: false, T: 2, fmin: 1, fmax: 250, rEval: 30 },
+  sea: { tgt: "merchant", sens: "obs", H: 50, bed: "sand", ship: "0.5", windKn: 10, cur: 0.2, T: 10, fmin: 1, fmax: 250, rEval: 3000 },
+};
+function tgtList() { return MODE === "land" ? LAND_TGT : SEA_TGT; }
+function sensMap() { return MODE === "land" ? SENSORS : SEA_SENS; }
+function curTgt() { return tgtList().find(t => t.id === TGT) || tgtList()[0]; }
+function num(id, d) { const v = parseFloat($(id).value); return isFinite(v) ? v : d; }
+
+function fillSelects() {
+  $("soil").innerHTML = Object.entries(SOILS).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join("");
+  $("noise").innerHTML = Object.entries(LAND_NOISE).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join("");
+  $("bed").innerHTML = Object.entries(SEABEDS).map(([k, s]) => `<option value="${k}">${s.name}（${s.ex}）</option>`).join("");
+}
+function renderButtons() {
+  $("tgtBtns").innerHTML = tgtList().map(t => `<button data-id="${t.id}" class="${t.id === TGT ? "active" : ""}"><span class="em">${t.em}</span>${t.name}</button>`).join("");
+  $("sensBtns").innerHTML = Object.entries(sensMap()).map(([k, s]) => `<button data-id="${k}" class="${k === SENS ? "active" : ""}"><span class="em">${s.em}</span>${s.name}</button>`).join("");
+  document.querySelectorAll("#modeBtns button").forEach(b => b.classList.toggle("active", b.dataset.m === MODE));
+  document.body.classList.toggle("sea", MODE === "sea");
+  $("modeDesc").textContent = MODE === "land" ? "地面に挿した・埋めたセンサーで、人や車両の揺れを感じ取る" : "海底に置いたセンサーで、船や潜水艦が出す低い音・振動を感じ取る";
+}
+function setTgt(id, fill = true) {
+  TGT = id; const t = curTgt();
+  $("tgtDesc").textContent = t.ex;
+  if (fill) {
+    if (MODE === "land") { $("spd").value = +(t.v * 3.6).toFixed(1); if (t.air) $("heliH").value = t.h; $("gait").value = "normal"; }
+    else { $("kn").value = t.vref; $("zs").value = t.zs; }
+  }
+  $("rowHeliH").classList.toggle("hidden", !t.air);
+  $("gait").disabled = !(t.id === "walk" || t.id === "run");
+  $("spd").disabled = !!(t.id === "dig");
+  renderButtons();
+}
+function setSens(id, fill = true) {
+  SENS = id; const s = sensMap()[id];
+  $("sensDesc").textContent = s.ex;
+  if (fill) $("nSens").value = (id === "das") ? 10 : 1;
+  renderButtons();
+}
+function setMode(m, fill = true) {
+  MODE = m; const d = DEF[m];
+  if (fill) {
+    for (const k of ["soil", "noise", "wind", "site", "mount", "H", "bed", "ship", "windKn", "cur", "T", "fmin", "fmax", "rEval"]) if (d[k] !== undefined) $(k).value = d[k];
+    if (d.wet !== undefined) $("wet").checked = d.wet;
+    $("pd").value = 0.9; $("pfa").value = 0.001; $("srcAdj").value = 0; $("airEx").value = 3;
+    setTgt(d.tgt); setSens(d.sens);
+  }
+  renderButtons();
+}
+
+/* 入力 → 計算パラメータ */
+function readParams() {
+  const t0 = curTgt();
+  const p = { mode: MODE, fmin: num("fmin", 1), fmax: num("fmax", 250), N: Math.max(1, Math.round(num("nSens", 1))), T: Math.max(0.05, num("T", 2)), pd: clamp(num("pd", 0.9), 0.5, 0.999), pfa: clamp(num("pfa", 1e-3), 1e-12, 0.3) };
+  const adj = num("srcAdj", 0);
+  if (MODE === "land") {
+    const t = Object.assign({}, t0);
+    let a = adj;
+    if (t.id === "walk" || t.id === "run") a += GAIT[$("gait").value].g;
+    const spd = num("spd", t0.v * 3.6) / 3.6;
+    if (!t.air && t0.v > 0 && t.id !== "dig") a += 20 * Math.log10(Math.max(spd, 0.05) / t0.v);
+    if (t.air) t.h = Math.max(5, num("heliH", t0.h));
+    t.vNow = t.id === "dig" ? 0 : spd;
+    const mt = $("mount").value;
+    p.tgt = t; p.sens = SENSORS[SENS];
+    p.env = { soil: $("soil").value, noise: $("noise").value, wind: Math.max(0, num("wind", 0)), site: parseFloat($("site").value), mountW: mt === "surf" ? 3 : mt === "bury" ? 0.3 : 1, couple: mt === "surf" ? 0.7 : 1, airEx: Math.max(0, num("airEx", 3)), wet: $("wet").checked, srcAdj: a };
+  } else {
+    const t = Object.assign({}, t0);
+    p.env = { H: Math.max(5, num("H", 50)), bed: $("bed").value, ship: parseFloat($("ship").value), windKn: Math.max(0, num("windKn", 10)), cur: Math.max(0, num("cur", 0.2)), kn: Math.max(0.5, num("kn", t0.vref)), srcAdj: adj };
+    p.env.SS = clamp(Math.round(p.env.windKn / 6), 0, 6);
+    t.zs = clamp(num("zs", t0.zs), 0.5, p.env.H - 1);
+    t.vNow = p.env.kn * 0.5144;
+    p.tgt = t; p.sens = SEA_SENS[SENS];
+  }
+  return p;
+}
+function saveState() {
+  const ids = ["gait", "spd", "heliH", "kn", "zs", "nSens", "mount", "soil", "noise", "wind", "site", "H", "bed", "ship", "windKn", "cur", "pd", "pfa", "T", "fmin", "fmax", "airEx", "srcAdj", "rEval"];
+  const o = { MODE, TGT, SENS, wet: $("wet").checked }; for (const i of ids) o[i] = $(i).value;
+  try { localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) { }
+}
+function loadState() {
+  let o; try { o = JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) { o = null; }
+  if (!o || !o.MODE) return false;
+  setMode(o.MODE, true);
+  if (tgtList().some(t => t.id === o.TGT)) setTgt(o.TGT, false);
+  if (sensMap()[o.SENS]) setSens(o.SENS, false);
+  for (const k in o) if (!["MODE", "TGT", "SENS", "wet"].includes(k) && $(k)) $(k).value = o[k];
+  $("wet").checked = !!o.wet;
+  setTgt(TGT, false);
+  return true;
+}
+
+/* ================= ① 計算 ================= */
+const NOISE_NAMES = { env: "まわりの振動", wind: "風による揺れ", sens: "センサー自身の雑音", amb: "海の音（波・遠くの船）", seis: "海底の揺れ（うねり・潮流）" };
+function analyze(p) {
+  const R = solveRange(p);
+  const rRef = isFinite(R) && R > 0 ? R : num("rEval", 30);
+  const det = detIndex(p, rRef, true);
+  let best = null, bw = -1;
+  for (const r of det.rows) { if (!r) continue; const w = Math.pow(r.S / r.N, 2) * r.f; if (w > bw) { bw = w; best = r; } }
+  let dom = null;
+  if (best) { const parts = best.parts, keys = MODE === "land" ? ["env", "wind", "sens"] : ["amb", "seis", "sens"]; dom = keys.reduce((a, k) => parts[k] > parts[a] ? k : a, keys[0]); }
+  return { p, R, rRef, best, dom, need: dReq(p.pd, p.pfa) };
+}
+function update() {
+  const p = readParams();
+  const res = analyze(p); RES = res;
+  const t = p.tgt, R = res.R;
+  $("hR").textContent = R === Infinity ? "200 km 超" : R <= 0 ? "探知不可" : fmtR(R);
+  $("hRSub").textContent = `探知確率 ${Math.round(p.pd * 100)}%・誤警報 ${fmtNum(p.pfa)}（${fmtNum(p.T)} 秒ごとの判定）`;
+  const v = t.vNow;
+  if (v > 0 && R > 0 && isFinite(R)) { $("hT").textContent = fmtDur(R / v); $("hTSub").textContent = `相手がまっすぐ ${fmtNum(v * 3.6)} km/h で近づく場合`; }
+  else { $("hT").textContent = "—"; $("hTSub").textContent = v > 0 ? "" : "相手は移動しない（作業の振動）"; }
+  if (res.best) { $("hF").textContent = fmtNum(res.best.f, 2) + " Hz"; $("hFSub").textContent = MODE === "sea" ? (res.best.f < seaCutoff(p.env.H, SEABEDS[p.env.bed]) ? "カットオフより下：海底を伝わる揺れ" : "水中を伝わる低い音") : res.best.f < 20 ? "低い揺れ（「ずしん」という帯域）" : "やや高い揺れ（「コツコツ」という衝撃）"; }
+  $("hN").textContent = res.dom ? NOISE_NAMES[res.dom] : "—";
+  $("hNSub").textContent = res.best ? `${fmtNum(res.best.f, 2)} Hz 付近で最大の雑音` : "";
+  // 派生表示
+  if (MODE === "land") {
+    const soil = SOILS[p.env.soil];
+    $("tgtDerived").innerHTML = t.air ? `100 m での音圧 ${fmtNum(t.P100)} Pa（${fmtNum(20 * Math.log10(t.P100 / 2e-5), 3)} dB）／地面への結合 ${fmtNum(soil.Cas * 1e6)} µm/s per Pa` :
+      `10 m 地点の揺れ（速度 rms）${fmtNum(t.V0 * soil.ks * Math.pow(10, p.env.srcAdj / 20) * 1e6, 3)} µm/s ／ 中心 ${t.fc} Hz ／ 地面の減衰 ${fmtNum(soilAlpha(soil, t.fc, p.env.wet), 2)} /m（${t.fc} Hz）`;
+  } else {
+    const sb = SEABEDS[p.env.bed];
+    $("tgtDerived").innerHTML = `放射雑音 ${fmtNum(seaSL(t, t.fpk, p.env.kn) + p.env.srcAdj, 3)} dB re 1µPa²/Hz @1m（${t.fpk} Hz）／ 水中を伝わる下限（カットオフ）${fmtNum(seaCutoff(p.env.H, sb), 2)} Hz`;
+  }
+  // メッセージ
+  const m = [];
+  if (R <= 0) m.push(["bad", "この条件では、センサーの真上（または 1 m 以内）でも探知できません。"]);
+  if (res.dom === "sens") m.push(["info", "センサー自身の雑音が一番の制約です。高感度のセンサー（4.5 Hz ジオフォン・広帯域地震計）にするか、数を増やすと距離が伸びます。"]);
+  if (res.dom === "env") m.push(["info", "まわりの振動（交通・機械）が一番の制約です。センサーを良くしても伸びにくく、静かな場所に置くか、判定時間を長くするのが有効です。"]);
+  if (res.dom === "wind") m.push(["warn", "風で揺れる木・草・センサーの雑音が一番の制約です。センサーを埋める・木から離すと改善します。"]);
+  if (res.dom === "amb") m.push(["info", "海の背景音（波・遠くの船）が一番の制約です。これは音圧センサーでも振動センサーでも同じように効きます。"]);
+  if (res.dom === "seis") m.push(["warn", "海底の揺れ（うねり・潮流）が一番の制約です。センサーを海底に埋めると減ります。"]);
+  if (MODE === "land" && !t.air && R > 3000) m.push(["warn", "数 km を超える値は、地層の不均一・地形で実際にはかなり短くなることがあります（目安として扱ってください）。"]);
+  if (MODE === "land" && t.air) m.push(["info", "ヘリは空気中の音が地面を揺らす「音響→地震結合」で探知します。マイクを組み合わせると誤警報を減らせます（Sandia 研究所の方式）。"]);
+  if (MODE === "land" && p.env.soil === "c4" && !t.air) m.push(["info", "岩盤は揺れを遠くまで伝えますが、硬いので足音などでは揺れ自体が小さくなります。"]);
+  if (MODE === "sea") {
+    const fc = seaCutoff(p.env.H, SEABEDS[p.env.bed]);
+    m.push(["info", `水深 ${fmtNum(p.env.H)} m では、約 ${fmtNum(fc, 2)} Hz より低い音は水中を遠くまで伝われません。それより低い揺れは海底の境界波（ショルテ波）として近くだけに届きます。`]);
+    if (p.sens.kind === "p") m.push(["info", "比較用の音圧センサー（ハイドロフォン）です。水中の音に対しては振動センサーとほぼ同じ距離になります。振動センサーの強みは、方向がわかることと、海底を伝わる低い揺れを拾えることです。"]);
+    if (t.zs < 10 && ["merchant", "warship", "trawler", "fast"].includes(t.id)) m.push(["info", "水面近くの音源は、水面での反射と打ち消し合い（ロイドミラー効果）で、遠くでは低い周波数ほど弱くなります。"]);
+  }
+  $("msgs").innerHTML = m.map(([c, s]) => `<li class="${c}"><span class="ic">${c === "bad" ? "✕" : c === "warn" ? "!" : "i"}</span>${s}</li>`).join("");
+  drawD(res); drawSp(res); saveState();
+  if ($("tab-compare").classList.contains("active")) updateCompare();
+  if ($("tab-plan").classList.contains("active")) updatePlan();
+}
+
+function drawD(res) {
+  const cv = $("cvD"), { ctx, w, h } = setupCanvas(cv), p = res.p;
+  const R = res.R, xmax = Math.min(2e5, Math.max(1000, isFinite(R) && R > 0 ? R * 8 : 1000)), xr = [1, xmax];
+  const pts = []; for (let i = 0; i <= 120; i++) { const r = xr[0] * Math.pow(xr[1] / xr[0], i / 120); pts.push([r, detIndex(p, r)]); }
+  const ymax = Math.max(100, res.need * 10), yr = [0.01, Math.min(1e6, ymax)];
+  const box = { l: 56, t: 10, r: w - 12, b: h - 40 };
+  const { X, Y } = axes(ctx, box, xr, yr, logTicks(xr[0], xr[1]).filter(v => [1, 2, 5].includes(+String(v)[0]) && (String(v)[0] === "1" || xr[1] / xr[0] < 1e4)), logTicks(yr[0], yr[1]).filter(v => String(v)[0] === "1"), v => v >= 1000 ? v / 1000 + " km" : v + " m", v => fmtNum(v), "センサーからの距離", "検出指標 d", true, true);
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  line(ctx, pts.map(([r, d]) => [X(r), Y(clamp(d, yr[0] * 0.5, yr[1] * 2))]), css("--s-sig"), 2.5);
+  line(ctx, [[box.l, Y(res.need)], [box.r, Y(res.need)]], css("--s-thr"), 1.5, [6, 4]);
+  if (R > 0 && isFinite(R)) { ctx.fillStyle = css("--s-sig"); ctx.beginPath(); ctx.arc(X(R), Y(res.need), 5, 0, 7); ctx.fill(); ctx.fillStyle = css("--text-primary"); const nearR = X(R) > box.r - 200; ctx.textAlign = nearR ? "right" : "left"; ctx.textBaseline = "top"; ctx.fillText("探知距離 " + fmtR(R), X(R) + (nearR ? -7 : 7), Y(res.need) + 5); }
+  ctx.restore();
+  ctx.fillStyle = css("--s-thr"); ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText("必要 d = " + fmtNum(res.need), box.r - 4, Y(res.need) - 3);
+  attachHover(cv, $("ttD"), (mx) => { if (mx < box.l || mx > box.r) return null; const r = Math.pow(10, Math.log10(xr[0]) + (mx - box.l) / (box.r - box.l) * Math.log10(xr[1] / xr[0])); const d = detIndex(p, r); return `${fmtR(r)}：d = ${fmtNum(d)} ${d >= res.need ? "<b class='ok'>探知</b>" : "<span class='ng'>未探知</span>"}`; });
+}
+function drawSp(res) {
+  const p = res.p, r = num("rEval", MODE === "land" ? 30 : 3000);
+  $("spR").textContent = fmtR(r);
+  const det = detIndex(Object.assign({}, p, { fmin: 0.3, fmax: 300 }), r, true);
+  const cv = $("cvSp"), { ctx, w, h } = setupCanvas(cv);
+  const isP = p.sens.kind === "p";
+  const series = MODE === "land" ? [["S", "相手の振動", "--s-sig", []], ["env", "まわりの振動", "--s-env", [5, 3]], ["wind", "風による揺れ", "--s-wind", [5, 3]], ["sens", "センサー雑音", "--s-sens", [2, 3]]]
+    : [["sw", "相手の音（水中経由）", "--s-sig", []], ["ss", "相手の揺れ（海底の境界波）", "--s-sch", []], ["amb", "海の音", "--s-env", [5, 3]], ["seis", "海底の揺れ", "--s-wind", [5, 3]], ["sens", "センサー雑音", "--s-sens", [2, 3]]];
+  $("spLegend").innerHTML = series.map(s => `<span class="${s[3].length ? "dash" : ""}" style="--c:var(${s[2]})">${s[1]}</span>`).join("");
+  const val = (row, k) => k === "S" ? row.S : row.parts[k];
+  let lo = Infinity, hi = 0;
+  for (const row of det.rows) if (row) for (const s of series) { const v = Math.sqrt(val(row, s[0])); if (v > 0 && isFinite(v)) { hi = Math.max(hi, v); if (s[0] !== "ss" && s[0] !== "sw" && s[0] !== "S") lo = Math.min(lo, v); } }
+  const yr = [Math.pow(10, Math.floor(Math.log10(lo)) - 1), Math.pow(10, Math.ceil(Math.log10(hi)))], xr = [0.3, 300];
+  const box = { l: 62, t: 10, r: w - 12, b: h - 40 };
+  const unit = isP ? "µPa/√Hz" : "m/s/√Hz";
+  const { X, Y } = axes(ctx, box, xr, yr, [0.3, 1, 3, 10, 30, 100, 300], logTicks(yr[0], yr[1]).filter(v => String(v)[0] === "1"), v => v + "", v => v.toExponential(0), "周波数 Hz", unit, true, true);
+  ctx.fillStyle = css("--surface-2"); ctx.globalAlpha = 0.7;
+  if (p.fmin > xr[0]) ctx.fillRect(box.l, box.t, X(Math.min(p.fmin, xr[1])) - box.l, box.b - box.t);
+  if (p.fmax < xr[1]) ctx.fillRect(X(Math.max(p.fmax, xr[0])), box.t, box.r - X(Math.max(p.fmax, xr[0])), box.b - box.t);
+  ctx.globalAlpha = 1;
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  for (const s of series) line(ctx, det.rows.filter(Boolean).map(row => [X(row.f), Y(Math.max(Math.sqrt(val(row, s[0])), yr[0] * 0.1))]), css(s[2]), s[0] === "S" || s[0] === "sw" ? 2.5 : 1.8, s[3]);
+  ctx.restore();
+  attachHover(cv, $("ttSp"), (mx) => { if (mx < box.l || mx > box.r) return null; const f = Math.pow(10, Math.log10(xr[0]) + (mx - box.l) / (box.r - box.l) * Math.log10(xr[1] / xr[0])); const row = det.rows.filter(Boolean).reduce((a, b) => Math.abs(Math.log(b.f / f)) < Math.abs(Math.log(a.f / f)) ? b : a); return `<b>${fmtNum(row.f, 3)} Hz</b><br>` + series.map(s => `${s[1]}：${Math.sqrt(val(row, s[0])).toExponential(1)}`).join("<br>"); });
+}
+
+/* 上から見た図（アニメーション） */
+let animT0 = performance.now();
+function drawPlan(now) {
+  const cv = $("cvPlan"); if (!cv.offsetParent) return;
+  const { ctx, w, h } = setupCanvas(cv); if (!RES) return;
+  const R = RES.R, t = RES.p.tgt, cx = w / 2, cy = h / 2, rad = Math.min(w, h) / 2 - 20;
+  const Rv = isFinite(R) && R > 0 ? R : (R === Infinity ? 2e5 : 10);
+  const span = Rv * 1.7, sc = rad / span;
+  // 背景（地面または海）
+  ctx.fillStyle = MODE === "land" ? "rgba(140,110,60,0.10)" : "rgba(37,125,224,0.08)"; ctx.fillRect(0, 0, w, h);
+  // 目盛り円
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.font = "11px system-ui";
+  const step = niceTicks(0, span, 3)[1] || span / 3;
+  for (let r = step; r <= span; r += step) { ctx.beginPath(); ctx.arc(cx, cy, r * sc, 0, 7); ctx.stroke(); ctx.fillText(fmtR(r), cx + r * sc * 0.71 + 3, cy - r * sc * 0.71); }
+  // 探知範囲
+  if (R > 0) { ctx.fillStyle = css("--s-sig"); ctx.globalAlpha = 0.16; ctx.beginPath(); ctx.arc(cx, cy, Math.min(Rv * sc, rad * 3), 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = css("--s-sig"); ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1; }
+  // 目標の移動
+  const tt = ((now - animT0) / 1000) % 8, frac = anim ? tt / 8 : 0.55;
+  const off = Rv * 0.45, x0 = -span * 1.05, x1 = span * 1.05, px = x0 + (x1 - x0) * frac, py = off * (t.id === "dig" ? 0 : 1);
+  const tx = t.id === "dig" ? cx + Rv * 0.6 * sc : cx + px * sc, ty = cy - py * sc;
+  const dist = t.id === "dig" ? Rv * 0.6 : Math.hypot(px, py), inside = R > 0 && dist <= Rv;
+  // 波紋
+  for (let k = 0; k < 4; k++) { const ph = ((now / 1000 * 0.9 + k / 4) % 1); ctx.strokeStyle = css("--s-sig"); ctx.globalAlpha = (1 - ph) * 0.5; ctx.beginPath(); ctx.arc(tx, ty, ph * rad * 0.5, 0, 7); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  if (t.id !== "dig") { ctx.setLineDash([4, 4]); ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(cx + x0 * sc, ty); ctx.lineTo(cx + x1 * sc, ty); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.font = "22px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(t.em, tx, ty);
+  // センサー
+  ctx.fillStyle = css("--accent"); ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 7); ctx.fill();
+  ctx.font = "12px system-ui"; ctx.fillStyle = css("--text-primary"); ctx.fillText("センサー", cx, cy + 16);
+  ctx.textAlign = "left"; ctx.font = "13px system-ui"; ctx.fillStyle = inside ? css("--bad") : css("--text-secondary");
+  ctx.fillText(inside ? "● 検知！ 距離 " + fmtR(dist) : "○ まだ気づかない（距離 " + fmtR(dist) + "）", 10, 16);
+}
+function tick(now) { drawPlan(now); requestAnimationFrame(tick); }
+
+/* ================= ② 比較 ================= */
+function heat(R, lo, hi) {
+  if (!(R > 0)) return `<td class="heat ng">×</td>`;
+  const a = isFinite(R) ? clamp((Math.log10(R) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)), 0, 1) : 1;
+  return `<td class="heat" style="background:rgba(37,125,224,${(0.08 + 0.42 * a).toFixed(2)})">${R === Infinity ? "200 km超" : fmtR(R)}</td>`;
+}
+function landTgtParams(base, t) {
+  const q = JSON.parse(JSON.stringify(base)); q.sens = base.sens; q.tgt = Object.assign({}, t, { vNow: t.v });
+  q.env.srcAdj = num("srcAdj", 0); return q;
+}
+function seaTgtParams(base, t) {
+  const q = JSON.parse(JSON.stringify(base)); q.sens = base.sens; q.tgt = Object.assign({}, t, { zs: Math.min(t.zs, base.env.H - 1), vNow: t.vref * 0.5144 });
+  q.env.kn = t.vref; q.env.srcAdj = num("srcAdj", 0); return q;
+}
+function matrix(el, cols, colName, mkP) {
+  const rows = tgtList().map(t => cols.map(c => solveRange(mkP(t, c))));
+  const all = rows.flat().filter(v => v > 0 && isFinite(v)); const lo = Math.min(...all, 1), hi = Math.max(...all, 10);
+  $(el).innerHTML = `<table><tr><th>相手</th>${cols.map(c => `<th class="n">${colName(c)}</th>`).join("")}</tr>` +
+    tgtList().map((t, i) => `<tr><td>${t.em} ${t.name}</td>${rows[i].map(R => heat(R, lo, hi)).join("")}</tr>`).join("") + "</table>";
+}
+function updateCompare() {
+  const base = readParams();
+  if (MODE === "land") {
+    matrix("tblSoil", Object.keys(SOILS), k => SOILS[k].short, (t, k) => { const q = landTgtParams(base, t); q.env.soil = k; return q; });
+    matrix("tblNoise", Object.keys(LAND_NOISE), k => LAND_NOISE[k].name.replace(/（.*/, ""), (t, k) => { const q = landTgtParams(base, t); q.env.noise = k; return q; });
+  } else {
+    matrix("tblBed", Object.keys(SEABEDS), k => SEABEDS[k].name, (t, k) => { const q = seaTgtParams(base, t); q.env.bed = k; return q; });
+    matrix("tblDepth", [20, 50, 100, 300, 1000], H => H + " m", (t, H) => { const q = seaTgtParams(base, t); q.env.H = H; q.tgt.zs = Math.min(t.zs, H - 1); return q; });
+  }
+  // センサー比較
+  const sm = sensMap(), keys = Object.keys(sm);
+  const Rs = keys.map(k => { const q = readParams(); q.sens = sm[k]; q.N = k === "das" ? Math.max(q.N, 10) : (k === SENS ? q.N : 1); return solveRange(q); });
+  { const cv = $("cvSens"), { ctx, w, h } = setupCanvas(cv); const box = { l: 190, t: 8, r: w - 70, b: h - 34 };
+    const pos = Rs.filter(v => v > 0 && isFinite(v)); const xr = [Math.pow(10, Math.floor(Math.log10(Math.min(...pos, 10)))), Math.pow(10, Math.ceil(Math.log10(Math.max(...pos, 100))))];
+    const X = v => box.l + (Math.log10(v) - Math.log10(xr[0])) / (Math.log10(xr[1]) - Math.log10(xr[0])) * (box.r - box.l);
+    ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (const v of logTicks(xr[0], xr[1]).filter(v => String(v)[0] === "1")) { ctx.beginPath(); ctx.moveTo(X(v), box.t); ctx.lineTo(X(v), box.b); ctx.stroke(); ctx.fillText(fmtR(v), X(v), box.b + 4); }
+    const bh = (box.b - box.t) / keys.length;
+    keys.forEach((k, i) => { const y = box.t + i * bh; ctx.fillStyle = css("--text-primary"); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(sm[k].em + " " + sm[k].name, box.l - 6, y + bh / 2);
+      const R = Rs[i]; if (R > 0) { ctx.fillStyle = k === SENS ? css("--s-sig") : css("--accent"); ctx.fillRect(box.l, y + bh * 0.18, X(Math.min(R, xr[1])) - box.l, bh * 0.64); ctx.fillStyle = css("--text-primary"); ctx.textAlign = "left"; ctx.fillText(fmtR(R), X(Math.min(R, xr[1])) + 4, y + bh / 2); } else { ctx.fillStyle = css("--bad"); ctx.textAlign = "left"; ctx.fillText("×", box.l + 4, y + bh / 2); } });
+  }
+  $("sensNote").textContent = MODE === "land" ? "オレンジが①で選んだセンサー。DAS は 10 チャンネル以上をまとめた場合。安価な加速度計は自己雑音が大きく、足音には向きません。" : "オレンジが①で選んだセンサー。DAS は 10 チャンネル以上をまとめた場合。音圧（ハイドロフォン）は比較用です。";
+  // 掃引グラフ
+  const cv = $("cvSweep"), { ctx, w, h } = setupCanvas(cv); const box = { l: 60, t: 10, r: w - 12, b: h - 40 };
+  const tl = tgtList(); let xs, xr, xlab, xlog, mk;
+  if (MODE === "land") { xs = []; for (let i = 0; i <= 24; i++) xs.push(1e-10 * Math.pow(1e5, i / 24)); xr = [1e-10, 1e-5]; xlab = "まわりの振動（10 Hz での速さ m/s/√Hz）"; xlog = true;
+    mk = (t, x) => { const q = landTgtParams(base, t); q.env.noise = "_x"; LAND_NOISE._x = { n10: x }; return q; };
+    $("sweepTitle").textContent = "まわりの振動の大きさと探知距離"; $("sweepNote").textContent = "右へ行くほど騒がしい場所。左端で頭打ちになるのは、センサー自身の雑音が効いてくるため。";
+  } else { xs = []; for (let i = 0; i <= 20; i++) xs.push(i * 2); xr = [0, 40]; xlab = "海上の風速（ノット）"; xlog = false;
+    mk = (t, x) => { const q = seaTgtParams(base, t); q.env.windKn = x; q.env.SS = clamp(Math.round(x / 6), 0, 6); return q; };
+    $("sweepTitle").textContent = "海の荒れ具合と探知距離"; $("sweepNote").textContent = "風が強いと波の音と海底の揺れが増え、静かな目標ほど探知距離が縮みます。";
+  }
+  const data = tl.map(t => xs.map(x => [x, solveRange(mk(t, x))]));
+  delete LAND_NOISE._x;
+  const all = data.flat().map(d => d[1]).filter(v => v > 0 && isFinite(v));
+  const yr = [Math.pow(10, Math.floor(Math.log10(Math.min(...all, 10)))), Math.pow(10, Math.ceil(Math.log10(Math.max(...all, 100))))];
+  const { X, Y } = axes(ctx, box, xr, yr, xlog ? logTicks(xr[0], xr[1]).filter(v => String(v)[0] === "1") : niceTicks(xr[0], xr[1]), logTicks(yr[0], yr[1]).filter(v => String(v)[0] === "1"), v => xlog ? v.toExponential(0) : String(v), v => fmtR(v), xlab, "探知距離", xlog, true);
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  data.forEach((d, i) => line(ctx, d.map(([x, R]) => [X(x), R > 0 ? Y(Math.min(R, yr[1])) : NaN]), PAL[i % PAL.length], tl[i].id === TGT ? 3 : 1.6));
+  ctx.restore();
+  $("sweepLegend").innerHTML = tl.map((t, i) => `<span style="--c:${PAL[i % PAL.length]}">${t.name}</span>`).join("");
+  attachHover(cv, $("ttSweep"), mx => { if (mx < box.l || mx > box.r) return null; let j = 0, bd = 1e9; xs.forEach((x, k) => { const dd = Math.abs(X(x) - mx); if (dd < bd) { bd = dd; j = k; } }); return `<b>${xlog ? xs[j].toExponential(1) : xs[j] + " kn"}</b><br>` + tl.map((t, i) => `${t.name}：${fmtR(data[i][j][1])}`).join("<br>"); });
+}
+
+/* ================= ③ 対策・配置 ================= */
+function updatePlan() {
+  const base = readParams(), L = Math.max(0.01, num("lineL", 10)) * 1000, ov = parseFloat($("overlap").value), cost = Math.max(0, num("unitCost", 0));
+  const isDas = SENS === "das";
+  const rows = tgtList().map(t => { const q = MODE === "land" ? landTgtParams(base, t) : seaTgtParams(base, t); q.N = base.N; const R = solveRange(q); return { t, R, v: q.tgt.vNow }; });
+  $("tblPlan").innerHTML = `<table><tr><th>相手</th><th class="n">探知距離</th><th class="n">センサー間隔</th><th class="n">${isDas ? "ケーブル長" : "必要な台数"}</th>${isDas ? "" : '<th class="n">概算費用</th>'}<th class="n">横切る時の警報時間</th></tr>` + rows.map(({ t, R, v }) => {
+    if (!(R > 0)) return `<tr><td>${t.em} ${t.name}</td><td class="n ng">探知不可</td><td class="n">—</td><td class="n">—</td>${isDas ? "" : '<td class="n">—</td>'}<td class="n">—</td></tr>`;
+    const Rr = Math.min(R, 2e5), s = 2 * Rr * ov, n = Math.ceil(L / s) + 1;
+    const cross = v > 0 ? fmtDur(2 * Rr / v) : "—";
+    return `<tr class="click" data-id="${t.id}"><td>${t.em} ${t.name}</td><td class="n">${fmtR(R)}</td><td class="n">${isDas ? "（線状）" : fmtR(s)}</td><td class="n">${isDas ? fmtR(L) + `（${Math.round(L / 10).toLocaleString("ja-JP")} ch）` : n.toLocaleString("ja-JP") + " 台"}</td>${isDas ? "" : `<td class="n">${cost > 0 ? (n * cost).toLocaleString("ja-JP") + " 万円" : "—"}</td>`}<td class="n">${cross}</td></tr>`;
+  }).join("") + "</table><p class='small'>センサー間隔＝探知距離×2×重ね率。警報時間は、監視線をまっすぐ横切る相手が探知範囲（幅 2R）を通り抜けるまでの時間です。行をクリックすると下の図がその相手になります。</p>";
+  document.querySelectorAll("#tblPlan tr.click").forEach(tr => tr.onclick = () => { setTgt(tr.dataset.id); update(); });
+  // 監視線の図
+  const cur = rows.find(r => r.t.id === TGT) || rows[0];
+  { const cv = $("cvLine"), { ctx, w, h } = setupCanvas(cv); const R = Math.min(cur.R, 2e5);
+    if (!(R > 0)) { ctx.fillStyle = css("--text-secondary"); ctx.fillText("この相手は探知できません", 20, 30); $("lineNote").textContent = ""; }
+    else {
+      const s = 2 * R * ov, nShow = isDas ? 0 : Math.min(7, Math.ceil(L / s) + 1), spanM = isDas ? Math.max(6 * R, 1) : Math.max((nShow - 1) * s + 2 * R, 1), sc = (w - 40) / spanM, cy = h / 2, x0 = 20 + (isDas ? 0 : R * sc);
+      ctx.fillStyle = MODE === "land" ? "rgba(140,110,60,0.10)" : "rgba(37,125,224,0.08)"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = css("--text-secondary"); ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(10, cy); ctx.lineTo(w - 10, cy); ctx.stroke(); ctx.setLineDash([]);
+      if (isDas) { ctx.fillStyle = css("--s-sig"); ctx.globalAlpha = 0.18; ctx.fillRect(10, cy - R * sc, w - 20, 2 * R * sc); ctx.globalAlpha = 1; ctx.strokeStyle = css("--accent"); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(10, cy); ctx.lineTo(w - 10, cy); ctx.stroke(); ctx.lineWidth = 1; }
+      else for (let i = 0; i < nShow; i++) { const x = x0 + i * s * sc; ctx.fillStyle = css("--s-sig"); ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.arc(x, cy, R * sc, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = css("--s-sig"); ctx.stroke(); ctx.fillStyle = css("--accent"); ctx.beginPath(); ctx.arc(x, cy, 4, 0, 7); ctx.fill(); }
+      // 横切る相手
+      const gx = isDas ? w / 2 : x0 + s * sc / 2; ctx.strokeStyle = css("--bad"); ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(gx, 8); ctx.lineTo(gx, h - 8); ctx.stroke(); ctx.setLineDash([]);
+      ctx.font = "18px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(cur.t.em, gx, 18);
+      ctx.font = "12px system-ui"; ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.fillText(isDas ? "光ファイバーケーブル（線全体がセンサー）" : `センサー間隔 ${fmtR(s)}（一部のみ表示）`, 12, h - 10);
+      $("lineNote").textContent = isDas ? `ケーブルの両側 ${fmtR(R)} の帯で探知。すき間はありません。` : ov === 1 ? "範囲がちょうど接するだけなので、センサー同士の中間（赤い点線）では探知の確率が下がります。" : "隣の範囲と重ねているので、センサーの中間（赤い点線）を通っても探知できます。";
+    }
+  }
+  // 速さと探知距離
+  const cv = $("cvCt"), { ctx, w, h } = setupCanvas(cv), box = { l: 60, t: 10, r: w - 12, b: h - 40 };
+  const tl = tgtList().filter(t => MODE === "sea" || (!t.air && t.id !== "dig"));
+  const fr = []; for (let i = 0; i <= 16; i++) fr.push(0.25 * Math.pow(8, i / 16));
+  const data = tl.map(t => fr.map(f => { const q = MODE === "land" ? landTgtParams(base, t) : seaTgtParams(base, t); if (MODE === "land") q.env.srcAdj += 20 * Math.log10(f); else q.env.kn = t.vref * f; return [f, solveRange(q)]; }));
+  const all = data.flat().map(d => d[1]).filter(v => v > 0 && isFinite(v));
+  const yr = [Math.pow(10, Math.floor(Math.log10(Math.min(...all, 10)))), Math.pow(10, Math.ceil(Math.log10(Math.max(...all, 100))))];
+  const { X, Y } = axes(ctx, box, [0.25, 2], yr, [0.25, 0.5, 1, 2], logTicks(yr[0], yr[1]).filter(v => String(v)[0] === "1"), v => "×" + v, v => fmtR(v), "ふだんの速さに対する倍率", "探知距離", true, true);
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  data.forEach((d, i) => line(ctx, d.map(([f, R]) => [X(f), R > 0 ? Y(Math.min(R, yr[1])) : NaN]), PAL[i % PAL.length], tl[i].id === TGT ? 3 : 1.6));
+  ctx.restore();
+  $("ctLegend").innerHTML = tl.map((t, i) => `<span style="--c:${PAL[i % PAL.length]}">${t.name}</span>`).join("");
+  $("ctTitle").textContent = "速さを落とすと探知距離はどれだけ縮む？";
+  $("ctNote").textContent = MODE === "land" ? "陸上では振動の大きさが速さにほぼ比例（20 log）すると仮定。人は忍び足にするとさらに約 −12 dB。" : "船の放射雑音は速さの約 5 乗（50 log）で増えると仮定。半分の速さで約 −15 dB。";
+  attachHover(cv, $("ttCt"), mx => { if (mx < box.l || mx > box.r) return null; let j = 0, bd = 1e9; fr.forEach((x, k) => { const dd = Math.abs(X(x) - mx); if (dd < bd) { bd = dd; j = k; } }); return `<b>×${fmtNum(fr[j], 2)}</b><br>` + tl.map((t, i) => `${t.name}：${fmtR(data[i][j][1])}`).join("<br>"); });
+}
+
+/* ================= 初期化 ================= */
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "compare") updateCompare();
+  if (name === "plan") updatePlan();
+  if (name === "calc" && RES) { drawD(RES); drawSp(RES); }
+}
+function init() {
+  fillSelects();
+  $("modeBtns").onclick = ev => { const b = ev.target.closest("button"); if (b && b.dataset.m !== MODE) { setMode(b.dataset.m); update(); } };
+  $("tgtBtns").onclick = ev => { const b = ev.target.closest("button"); if (b) { setTgt(b.dataset.id); update(); } };
+  $("sensBtns").onclick = ev => { const b = ev.target.closest("button"); if (b) { setSens(b.dataset.id); update(); } };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll("#animSeg button").forEach(b => b.onclick = () => { anim = b.dataset.v === "1"; document.querySelectorAll("#animSeg button").forEach(x => x.classList.toggle("active", x === b)); });
+  document.querySelectorAll("#tab-calc input, #tab-calc select").forEach(el => el.addEventListener("input", update));
+  document.querySelectorAll("#tab-plan input, #tab-plan select").forEach(el => el.addEventListener("input", updatePlan));
+  $("resetBtn").onclick = () => { try { localStorage.removeItem(STORE); } catch (e) { } setMode(MODE); update(); };
+  if (!loadState()) setMode("land");
+  update();
+  window.addEventListener("resize", () => { if (RES) { drawD(RES); drawSp(RES); if ($("tab-compare").classList.contains("active")) updateCompare(); if ($("tab-plan").classList.contains("active")) updatePlan(); } });
+  requestAnimationFrame(tick);
+}
+document.addEventListener("DOMContentLoaded", init);
+
+</script>
+</body>
+</html>
