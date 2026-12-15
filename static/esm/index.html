@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESM（電波傍受・逆探知）計算ツール</title>
+<meta name="claude:search" content="レーダーや無線の電波を、ESM（電波傍受・逆探知装置）で何km先から傍受できるかを計算する日本語のインタラクティブ計算ツール。主ビーム・サイドローブの傍受距離、相手レーダーに探知される距離との比較（片道と往復）、電波の水平線と回折（ITU-R P.526）、海面反射、大気・降雨減衰、受信機感度、傍受確率（窓の一致）、方位測定精度と三角測量による位置誤差、EMCON・LPIの効果を計算。初心者向けの図解解説と計算式・参考文献付き。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+</head>
+<body>
+<style>
+:root{--s-main:#e07a1f;--s-side:#b8860b;--s-radar:#257de0;--s-hor:#8a8f98;--s-ok:#0a9a76}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])){--s-main:#f0973f;--s-side:#d9a521;--s-radar:#4a9af0;--s-ok:#2cc79c}}
+.typebtns.t4{grid-template-columns:repeat(4,1fr)}
+.typebtns button .em{display:block;font-size:18px;line-height:1.2}
+.typebtns button{font-size:12px;line-height:1.25}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;margin:4px 0}
+.modebtns.m3{grid-template-columns:1fr 1fr 1fr}
+.modebtns button{font-size:12.5px;line-height:1.3}
+td.best{font-weight:700}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:9px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-secondary);margin-left:4px}
+.ok{color:var(--good)}.ng{color:var(--bad)}
+.cell-main{color:var(--s-main);font-weight:600}.cell-side{color:var(--s-side)}.cell-radar{color:var(--s-radar)}
+</style>
+
+<header>
+  <h1>📻 ESM（電波傍受・逆探知）計算ツール <a class="crosslink" href="../radar/">📡 レーダー版</a></h1>
+  <p>相手が出している電波（レーダー・無線）を、何km先で「聞き取れる」か。相手のレーダーに見つかる前に気づけるか、どのくらいの確率で捉え、どの程度の精度で位置が分かるかを計算します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="calc" class="active">① 傍受距離の計算</button>
+    <button data-tab="poi">② 傍受確率・位置の特定</button>
+    <button data-tab="compare">③ 比較（電波源・受信機・EMCON）</button>
+    <button data-tab="learn">④ やさしい解説（図解）</button>
+    <button data-tab="ref">⑤ 計算式・補正・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ===================== ① 計算 ===================== -->
+<section class="tab active" id="tab-calc">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>相手が出している電波（電波源）</h2>
+    <div class="typebtns t4" id="emBtns"></div>
+    <div class="typedesc" id="emDesc"></div>
+    <div class="row"><label>主ビーム（いちばん強い向き）の向き<span class="hint">回転するレーダーは時々こちらを向く</span></label><select id="eMode">
+      <option value="scan">回転・走査中（ときどき当たる）</option>
+      <option value="track">こちらを向いている（追尾・全方向）</option>
+      <option value="away">こちらを向かない（サイドローブのみ）</option></select></div>
+    <div class="row"><label>電波源の高さ<span class="hint">アンテナの海面・地面からの高さ</span></label><div class="pair"><input id="eH" type="number" min="0.5" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="derived" id="emDerived"></div>
+    <details class="advanced"><summary>詳細：電波源の性能（教科書的な値・自由に変更可）</summary>
+      <div class="row"><label>周波数<span class="hint">GHz</span></label><input id="eF" type="number" min="0.003" step="any"></div>
+      <div class="row"><label>送信尖頭電力<span class="hint">kW（1 W = 0.001 kW）</span></label><input id="ePt" type="number" min="0" step="any"></div>
+      <div class="row"><label>アンテナ利得（主ビーム）<span class="hint">dBi</span></label><input id="eG" type="number" step="any"></div>
+      <div class="row"><label>サイドローブの強さ<span class="hint">dB（主ビームとの比。−30＝1/1000）</span></label><input id="eSll" type="number" max="0" step="any"></div>
+      <div class="row"><label>水平ビーム幅<span class="hint">度（3 dB幅）</span></label><input id="eBw" type="number" min="0.1" max="360" step="any"></div>
+      <div class="row"><label>回転（走査）周期<span class="hint">秒（1回りの時間）</span></label><input id="eScan" type="number" min="0" step="any"></div>
+      <div class="row"><label>パルス繰返し周波数 PRF<span class="hint">Hz（0＝連続波・通信）</span></label><input id="ePrf" type="number" min="0" step="any"></div>
+      <div class="row"><label>パルス幅<span class="hint">µs</span></label><input id="eTau" type="number" min="0" step="any"></div>
+      <div class="row"><label>信号の帯域幅<span class="hint">MHz（パルス圧縮・LPIで広い）</span></label><input id="eBs" type="number" min="0.001" step="any"></div>
+      <div class="row"><label>レーダーの雑音指数<span class="hint">dB（相手がこちらを探知する計算用）</span></label><input id="eNf" type="number" step="any"></div>
+      <div class="row"><label>レーダーの損失<span class="hint">dB（積分損失・処理損失を含む）</span></label><input id="eL" type="number" step="any"></div>
+      <div class="row"><label>レーダーの必要S/N<span class="hint">dB（探知確率90%程度で約13 dB）</span></label><input id="eSnr" type="number" step="any"></div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">2</span>聞き取る側（ESM受信機）</h2>
+    <div class="typebtns t4" id="rxBtns"></div>
+    <div class="typedesc" id="rxDesc"></div>
+    <div class="row"><label>受信アンテナの高さ<span class="hint">マスト・飛行高度など</span></label><div class="pair"><input id="rH" type="number" min="0.5" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>自分のレーダー反射断面積<span class="hint">m²（相手レーダーに映る大きさ）</span></label><input id="rRcs" type="number" min="0.0001" step="any"></div>
+    <div class="row"><label>相手との接近速度<span class="hint">km/h（先に気づいてからの余裕時間に使用）</span></label><input id="rV" type="number" min="0" step="any"></div>
+    <div class="derived" id="rxDerived"></div>
+    <details class="advanced"><summary>詳細：受信機の性能</summary>
+      <div class="row"><label>受信できる周波数（下限）<span class="hint">GHz</span></label><input id="rFmin" type="number" min="0.001" step="any"></div>
+      <div class="row"><label>受信できる周波数（上限）<span class="hint">GHz</span></label><input id="rFmax" type="number" min="0.001" step="any"></div>
+      <div class="row"><label>雑音帯域幅<span class="hint">MHz（広いほど雑音が多い）</span></label><input id="rBn" type="number" min="0.001" step="any"></div>
+      <div class="row"><label>雑音指数<span class="hint">dB</span></label><input id="rNf" type="number" min="0" step="any"></div>
+      <div class="row"><label>必要なS/N<span class="hint">dB（パルスを確実に検出・測定する値）</span></label><input id="rSnr" type="number" step="any"></div>
+      <div class="row"><label>受信アンテナ利得<span class="hint">dBi</span></label><input id="rG" type="number" step="any"></div>
+      <div class="row"><label>偏波・ケーブル損失<span class="hint">dB（円偏波アンテナで直線偏波を受けると約3 dB）</span></label><input id="rL" type="number" min="0" step="any"></div>
+      <div class="row"><label>感度を直接指定<span class="hint">dBm（空欄＝上の値から計算）</span></label><input id="rSens" type="number" step="any" placeholder="自動"></div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">3</span>電波の通り道（天候・大気）</h2>
+    <div class="row"><label>天候</label><select id="wx">
+      <option value="0">晴れ・曇り</option><option value="2">小雨 2 mm/h</option><option value="8">雨 8 mm/h</option><option value="25">強い雨 25 mm/h</option><option value="60">豪雨 60 mm/h</option></select></div>
+    <div class="row"><label>電波の曲がり方（大気屈折）<span class="hint">水平線の先まで届くかに影響</span></label><select id="kSel">
+      <option value="1.333">標準（地球半径の4/3倍）</option><option value="1">屈折が弱い（電波が届きにくい）</option><option value="2">屈折が強い（やや遠くまで届く）</option><option value="5">ダクト気味（異常に遠くまで届く）</option></select></div>
+    <details class="advanced"><summary>詳細：伝搬の補正</summary>
+      <label class="chk"><input type="checkbox" id="mpOn"> 海面・地面の反射（2波の干渉）を考える</label>
+      <div class="row"><label>海の状態<span class="hint">波が高いほど反射が乱れて弱まる</span></label><select id="seaSel">
+        <option value="0">鏡のような海・平地</option><option value="0.05">さざ波（シーステート1）</option><option value="0.2">シーステート2</option><option value="0.4" selected>シーステート3</option><option value="0.8">シーステート4</option><option value="1.3">シーステート5</option></select></div>
+      <div class="row"><label>雨域の広さ<span class="hint">km（経路のうち雨の区間の上限）</span></label><input id="rainCell" type="number" min="1" step="any" value="20"></div>
+      <div class="row"><label>大気減衰<span class="hint">ITU-R P.676 由来の近似</span></label><select id="atmOn"><option value="1">考慮する</option><option value="0">考慮しない</option></select></div>
+      <div class="derived" id="envDerived"></div>
+    </details>
+  </div>
+  <div class="small"><button class="btn ghost" id="resetBtn">初期値に戻す</button> 設定はこのブラウザに自動保存されます。</div>
+</div>
+
+<div>
+  <div class="hero">
+    <div class="tile main"><div class="lab">主ビームを傍受できる距離</div><div class="val" id="hMain">—</div><div class="sub" id="hMainSub"></div></div>
+    <div class="tile"><div class="lab">サイドローブを傍受できる距離</div><div class="val" id="hSide">—</div><div class="sub" id="hSideSub"></div></div>
+    <div class="tile"><div class="lab">相手のレーダーが自分を探知する距離</div><div class="val" id="hRadar">—</div><div class="sub" id="hRadarSub"></div></div>
+    <div class="tile"><div class="lab">どちらが先に気づく？</div><div class="val" id="hAdv">—</div><div class="sub" id="hAdvSub"></div></div>
+  </div>
+  <ul class="msgs" id="msgs"></ul>
+
+  <div class="panel">
+    <h2>距離と「受信の余裕」 ― 0 dBより上なら傍受・探知できる</h2>
+    <div class="legend"><span style="--c:var(--s-main)">ESM：主ビームを受信</span><span style="--c:var(--s-side)">ESM：サイドローブを受信</span><span style="--c:var(--s-radar)">相手レーダー：自分のエコー</span><span class="dash" style="--c:var(--s-hor)">電波の水平線</span></div>
+    <div class="chartbox"><canvas id="cvMargin" height="320"></canvas><div class="tooltip" id="ttMargin"></div></div>
+    <p class="small">ESMは電波を<b>片道</b>受けるので距離の2乗で弱まり、レーダーは<b>往復</b>の反射を受けるので距離の4乗で弱まります。そのため傾きが違い、多くの場合ESMの線の方が遠くまで0 dBを超えます。水平線（点線）を越えると、どちらも急に弱まります。</p>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>上から見た傍受範囲 <span class="seg" id="planSeg" style="margin-left:auto"><button data-v="1" class="active">回転</button><button data-v="0">停止</button></span></h2>
+      <div class="chartbox"><canvas id="cvPlan" height="360"></canvas></div>
+      <p class="small">中央が電波源。<span style="color:var(--s-main)">■</span>は主ビームが向いた方向で傍受できる範囲、<span style="color:var(--s-side)">■</span>は常に（サイドローブで）傍受できる範囲、<span style="color:var(--s-radar)">青い円</span>は相手レーダーが自分を探知できる距離です。</p>
+    </div>
+    <div class="panel">
+      <h2>受信側の高さを変えると？</h2>
+      <div class="legend"><span style="--c:var(--s-main)">主ビーム傍受</span><span style="--c:var(--s-side)">サイドローブ傍受</span><span style="--c:var(--s-radar)">相手レーダーの探知</span><span class="dash" style="--c:var(--s-hor)">水平線</span></div>
+      <div class="chartbox"><canvas id="cvHeight" height="360"></canvas><div class="tooltip" id="ttHeight"></div></div>
+      <p class="small">縦軸が受信側の高さ（ログ目盛）。高く上がるほど水平線が遠くなり、遠くの電波源を傍受できます。◆が現在の設定です。（相手レーダーの上下方向のビームの形は考えていません）</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>計算の内訳（主ビーム傍受距離での値）</h2>
+    <table id="budget"></table>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ② 傍受確率・位置 ===================== -->
+<section class="tab" id="tab-poi">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>状況</h2>
+    <div class="row"><label>相手（電波源）までの距離<span class="hint">km（空欄＝自動：傍受距離の7割）</span></label><input id="pR" type="number" min="0.01" step="any" placeholder="自動"></div>
+    <div class="row"><label>聞き続ける時間<span class="hint">秒</span></label><input id="pT" type="number" min="0.1" step="any" value="60"></div>
+    <div class="row"><label>1回の検出に必要なパルス数<span class="hint">種類の判別には数〜数十パルス必要</span></label><input id="pK" type="number" min="1" step="1" value="5"></div>
+    <div class="derived" id="poiDerived"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>受信機の捜し方</h2>
+    <div class="row"><label>方向の捜し方</label><select id="pSp"><option value="omni">全方向を同時に受信</option><option value="rot">指向性アンテナを回して捜す</option></select></div>
+    <div id="pSpRot">
+      <div class="row"><label>受信ビーム幅<span class="hint">度</span></label><input id="pSpBw" type="number" min="1" max="360" step="any"></div>
+      <div class="row"><label>受信アンテナの回転周期<span class="hint">秒</span></label><input id="pSpT" type="number" min="0.01" step="any"></div>
+    </div>
+    <div class="row"><label>周波数の捜し方</label><select id="pFq"><option value="wide">広帯域で全範囲を同時に受信</option><option value="sweep">狭い帯域を少しずつずらす（掃引）</option></select></div>
+    <div id="pFqSw">
+      <div class="row"><label>瞬時帯域幅<span class="hint">MHz（一度に聞ける幅）</span></label><input id="pFqB" type="number" min="0.01" step="any"></div>
+      <div class="row"><label>1ステップの滞在時間<span class="hint">ミリ秒</span></label><input id="pFqD" type="number" min="0.001" step="any"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>方位測定と位置の特定</h2>
+    <div class="row"><label>方位測定（DF）の方式</label><select id="pDf">
+      <option value="amp">振幅比較（複数アンテナの強さの比）</option>
+      <option value="intf">干渉計（位相差）</option>
+      <option value="beam">高利得アンテナの回転（最大方向）</option></select></div>
+    <details class="advanced"><summary>詳細：方位測定の性能</summary>
+      <div class="row"><label>アンテナのビーム幅<span class="hint">度（振幅比較・回転方式）</span></label><input id="pDfBw" type="number" min="1" step="any"></div>
+      <div class="row"><label>干渉計のアンテナ間隔<span class="hint">m</span></label><input id="pDfD" type="number" min="0.01" step="any"></div>
+      <div class="row"><label>装置の誤差（下限）<span class="hint">度 RMS（設置・校正・多重反射など）</span></label><input id="pDfF" type="number" min="0" step="any"></div>
+    </details>
+    <div class="row"><label>位置の求め方</label><select id="pLoc"><option value="two">2か所の受信点で三角測量</option><option value="move">1機（1隻）が移動しながら方位を重ねる</option></select></div>
+    <div class="row" id="pLocTwo"><label>受信点の間隔（基線長）<span class="hint">km</span></label><input id="pBase" type="number" min="0" step="any" value="30"></div>
+    <div id="pLocMove">
+      <div class="row"><label>自分の速度<span class="hint">km/h</span></label><input id="pMv" type="number" min="0" step="any" value="400"></div>
+      <div class="row"><label>方位を測り続ける時間<span class="hint">分（相手は止まっていると仮定）</span></label><input id="pMt" type="number" min="0" step="any" value="5"></div>
+    </div>
+  </div>
+</div>
+
+<div>
+  <div class="hero">
+    <div class="tile main"><div class="lab">観測時間内に傍受できる確率</div><div class="val" id="qPoi">—</div><div class="sub" id="qPoiSub"></div></div>
+    <div class="tile"><div class="lab">最初に傍受するまでの平均時間</div><div class="val" id="qMit">—</div><div class="sub" id="qMitSub"></div></div>
+    <div class="tile"><div class="lab">方位の誤差（1σ）</div><div class="val" id="qDf">—</div><div class="sub" id="qDfSub"></div></div>
+    <div class="tile"><div class="lab">位置の誤差（CEP：半数が入る円）</div><div class="val" id="qCep">—</div><div class="sub" id="qCepSub"></div></div>
+  </div>
+  <ul class="msgs" id="pmsgs"></ul>
+  <div class="panel">
+    <h2>「窓」が重なったときだけ傍受できる（時間の流れ）</h2>
+    <div class="chartbox"><canvas id="cvWin" height="230"></canvas></div>
+    <p class="small">それぞれの帯は「条件が満たされている時間」です。相手の主ビームがこちらを向いている・受信アンテナが相手を向いている・受信機がその周波数を聞いている、が<b>全部同時</b>に起きたとき（緑の印）に傍受できます。開始のタイミングはランダムに選んだ一例です。</p>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>聞き続けた時間と傍受確率</h2>
+      <div class="chartbox"><canvas id="cvPoi" height="300"></canvas><div class="tooltip" id="ttPoi"></div></div>
+      <p class="small">線は計算式、点は乱数で開始タイミングを変えた400回の模擬実験の結果です。</p>
+    </div>
+    <div class="panel">
+      <h2>方位線の交わりで位置を出す</h2>
+      <div class="chartbox"><canvas id="cvLoc" height="300"></canvas></div>
+      <p class="small">受信点（▲）から相手（★）への方位線と、その誤差の幅（扇形）。扇形が重なる部分が、相手がいそうな範囲です。楕円は2σ（約86%が入る）誤差楕円。基線が短い・相手が遠いと細長くなり、距離方向の誤差が大きくなります。</p>
+    </div>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ③ 比較 ===================== -->
+<section class="tab" id="tab-compare">
+  <div class="panel">
+    <h2>電波源 × 受信機 ― 主ビーム／サイドローブの傍受距離</h2>
+    <p class="small">天候・大気は①の設定、高さは各プリセットの代表値を使います。<span class="cell-main">太字＝主ビーム</span>／<span class="cell-side">サイドローブ</span>／<span class="cell-radar">相手レーダーの探知距離</span>（受信側のプリセットのRCSを使用）。セルをクリックすると①でその組み合わせを選びます。</p>
+    <div style="overflow-x:auto"><table id="cmpMatrix"></table></div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>送信電力を絞ると？（EMCON・電力管理）</h2>
+      <div class="legend"><span style="--c:var(--s-main)">ESM：主ビーム</span><span style="--c:var(--s-side)">ESM：サイドローブ</span><span style="--c:var(--s-radar)">レーダーの探知</span></div>
+      <div class="chartbox"><canvas id="cvPow" height="320"></canvas><div class="tooltip" id="ttPow"></div></div>
+      <p class="small">①の組み合わせで、送信電力だけを変えた場合。ESM（片道）の距離は電力の<b>平方根</b>、レーダー（往復）の距離は<b>4乗根</b>で変わるため、電力を下げるほど「探知されずに探知する」方向に近づきます。これがLPIレーダーの考え方です（ただし水平線で頭打ち）。</p>
+    </div>
+    <div class="panel">
+      <h2>相手が電波を出す工夫と、傍受距離の変化</h2>
+      <table id="cmpEmcon"></table>
+      <p class="small">①の組み合わせをもとに一つずつ変えた場合。サイドローブを下げると「横から盗み聞き」されにくく、出力を絞ると主ビームでも聞かれにくくなります。完全に止める（電波を出さない＝EMCON）と、ESMでは何も分かりません。</p>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>天候・大気屈折による違い（①の組み合わせ）</h2>
+      <table id="cmpWx"></table>
+    </div>
+    <div class="panel">
+      <h2>受信側の高さによる違い（①の組み合わせ）</h2>
+      <table id="cmpAlt"></table>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ④ 解説 ===================== -->
+<section class="tab" id="tab-learn"><div class="doc">
+<h2>1. ESMとは？ ― 「電波を出すと、聞かれる」</h2>
+<p>レーダーや無線機は、自分から電波を出して仕事をします。電波は相手にも届くので、相手が受信機を用意していれば「どこかで電波を出している者がいる」ことが分かってしまいます。この<b>電波を受信して、出している相手の種類・方向・位置を知る</b>しくみを <b>ESM</b>（Electronic Support Measures、電子戦支援）と呼びます。航空機に付いている<b>レーダー警報受信機（RWR）</b>や、艦艇・潜水艦の逆探知装置、地上の電波傍受局はみなESMの仲間です。</p>
+<figure><svg viewBox="0 0 760 220" role="img" aria-label="レーダーの電波を遠くのESMが先に受信するようす">
+<rect x="0" y="170" width="760" height="50" fill="#4a90c2" opacity=".25"/>
+<g transform="translate(60,140)"><rect x="-30" y="10" width="60" height="18" fill="#6b7280"/><rect x="-6" y="-20" width="12" height="30" fill="#6b7280"/><rect x="-18" y="-26" width="36" height="7" fill="#e07a1f"/></g>
+<text x="60" y="200" text-anchor="middle" class="svgt" font-size="13">レーダー（電波源）</text>
+<g fill="none" stroke="#e07a1f" stroke-width="2"><path d="M100,110 q12,10 0,20"/><path d="M130,100 q22,20 0,40"/><path d="M165,90 q32,30 0,60"/><path d="M205,80 q42,40 0,80"/><path d="M250,72 q52,48 0,96"/></g>
+<text x="300" y="60" class="svgs" font-size="12">片道で届く電波（距離の2乗で弱まる）</text>
+<g fill="none" stroke="#257de0" stroke-width="1.6" stroke-dasharray="4 3"><path d="M330,140 q-16,-10 0,-20"/><path d="M300,148 q-26,-18 0,-36"/></g>
+<g transform="translate(360,140)"><rect x="-26" y="10" width="52" height="16" fill="#9aa1ab"/><rect x="-4" y="-12" width="8" height="22" fill="#9aa1ab"/></g>
+<text x="360" y="200" text-anchor="middle" class="svgt" font-size="13">レーダーには見える距離</text>
+<text x="360" y="112" text-anchor="middle" class="svgs" font-size="11">往復で戻る反射（4乗で弱まる）</text>
+<g transform="translate(640,140)"><rect x="-26" y="10" width="52" height="16" fill="#0a9a76"/><rect x="-4" y="-20" width="8" height="30" fill="#0a9a76"/><circle cx="0" cy="-24" r="6" fill="none" stroke="#0a9a76" stroke-width="2"/></g>
+<text x="640" y="200" text-anchor="middle" class="svgt" font-size="13">ESM（聞くだけ）</text>
+<text x="640" y="95" text-anchor="middle" class="svgt" font-size="13" font-weight="700">ここでも聞こえる！</text>
+<path d="M290,120 L590,120" stroke="#e07a1f" stroke-width="2" marker-end="url(#ar1)"/>
+<defs><marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#e07a1f"/></marker></defs>
+</svg><figcaption>レーダーが相手を見つけるには、電波が往復しなければなりません。ESMは片道を受けるだけなので、ふつうはレーダーよりずっと遠くで気づけます。</figcaption></figure>
+<p>ESMの大きな特徴は、<b>自分からは電波を出さない（パッシブ）</b>ことです。気づかれずに相手を見張れるので、艦艇・潜水艦・哨戒機などでは最初の「耳」として使われます。反対に、電波を出す側は「出せば聞かれる」ことを前提に、出す時間・出力・向きを管理します（EMCON、エムコン）。</p>
+
+<h2>2. 片道と往復 ― 2乗と4乗の差</h2>
+<p>電波は距離が2倍になると、届く強さが1/4（2乗）になります。ESMはこの<b>片道</b>だけです。レーダーは、届いた電波が相手に当たって跳ね返り、また同じ距離を戻ってくるので、強さは<b>1/16（4乗）</b>になります。</p>
+<figure><svg viewBox="0 0 760 250" role="img" aria-label="片道と往復で強さが距離とともに減るようすの比較">
+<line x1="70" y1="210" x2="720" y2="210" stroke="currentColor"/><line x1="70" y1="20" x2="70" y2="210" stroke="currentColor"/>
+<text x="395" y="240" text-anchor="middle" class="svgs" font-size="12">距離 →</text>
+<text x="30" y="115" class="svgs" font-size="12" transform="rotate(-90 30 115)" text-anchor="middle">受け取る強さ（対数）</text>
+<path d="M80,30 L700,150" stroke="#e07a1f" stroke-width="3" fill="none"/>
+<path d="M80,30 L420,200" stroke="#257de0" stroke-width="3" fill="none"/>
+<line x1="70" y1="140" x2="720" y2="140" stroke="#e07a1f" stroke-dasharray="6 4"/>
+<line x1="70" y1="120" x2="720" y2="120" stroke="#257de0" stroke-dasharray="6 4"/>
+<text x="560" y="105" class="svgt" font-size="12" fill="#257de0">レーダーの受信感度</text>
+<text x="560" y="160" class="svgt" font-size="12">ESMの受信感度</text>
+<text x="600" y="132" class="svgt" font-size="12" font-weight="700" fill="#e07a1f">片道（ESM）</text>
+<text x="300" y="185" class="svgt" font-size="12" font-weight="700" fill="#257de0">往復（レーダー）</text>
+<line x1="260" y1="120" x2="260" y2="210" stroke="#257de0" stroke-width="1.5"/><text x="260" y="226" text-anchor="middle" font-size="12" fill="#257de0">レーダーが見つける</text>
+<line x1="644" y1="140" x2="644" y2="210" stroke="#e07a1f" stroke-width="1.5"/><text x="644" y="226" text-anchor="middle" font-size="12" fill="#e07a1f">ESMが聞こえる</text>
+</svg><figcaption>対数目盛で描くと、片道は緩やか、往復は2倍の傾きで下がります。感度の線と交わる点が、それぞれの「届く距離」です。</figcaption></figure>
+<div class="callout">同じ電波源で比べると、ESMの傍受距離は<b>送信電力の平方根</b>、レーダーの探知距離は<b>4乗根</b>に比例します。電力を1/100に絞ると、ESMに聞かれる距離は1/10になりますが、レーダーの探知距離は約1/3にしか縮みません。これが「電力を絞って、探知されずに探知する」LPIレーダーの基本的な考え方です。</div>
+
+<h2>3. 主ビームとサイドローブ</h2>
+<p>レーダーのアンテナは、電波を細いビーム（<b>主ビーム</b>）に集めて出します。しかし実際には、横や後ろにも弱い電波が漏れます（<b>サイドローブ</b>）。主ビームに比べて1/100〜1/10000程度（−20〜−40 dB）ですが、ESMにとっては十分に聞こえることがあります。</p>
+<figure><svg viewBox="0 0 760 260" role="img" aria-label="アンテナパターン：主ビームとサイドローブ">
+<g transform="translate(200,130)">
+<path d="M0,0 L300,-14 Q330,0 300,14 Z" fill="#e07a1f" opacity=".55"/>
+<g fill="#b8860b" opacity=".55"><path d="M0,0 L60,-40 Q70,-30 64,-22 Z"/><path d="M0,0 L60,40 Q70,30 64,22 Z"/><path d="M0,0 L10,-70 Q22,-68 22,-60 Z"/><path d="M0,0 L10,70 Q22,68 22,60 Z"/><path d="M0,0 L-50,-40 Q-58,-30 -52,-24 Z"/><path d="M0,0 L-50,40 Q-58,30 -52,24 Z"/><path d="M0,0 L-60,-6 Q-66,0 -60,6 Z"/></g>
+<circle r="5" fill="currentColor"/>
+</g>
+<text x="420" y="104" class="svgt" font-size="13" font-weight="700">主ビーム（遠くまで届く）</text>
+<text x="240" y="60" class="svgt" font-size="13">サイドローブ（弱いが全方向に漏れる）</text>
+<g transform="translate(590,200)"><circle r="40" fill="none" stroke="#b8860b" stroke-dasharray="4 3"/><circle r="90" fill="none" stroke="#e07a1f" stroke-dasharray="4 3" opacity=".6"/></g>
+</svg><figcaption>回転する捜索レーダーは、主ビームが数秒に一度だけこちらを向きます。そのときは遠くでも聞こえ、それ以外の時間はサイドローブだけが届きます。</figcaption></figure>
+<p>このツールでは、主ビームがこちらを向いたときの<b>主ビーム傍受距離</b>と、いつでも届く<b>サイドローブ傍受距離</b>を分けて計算します。射撃管制レーダーのように<b>こちらを追尾しているとき</b>は、主ビームがずっと当たり続けるので、レーダー警報受信機（RWR）が強く鳴ります。</p>
+
+<h2>4. 地球は丸い ― 電波の水平線</h2>
+<p>マイクロ波（レーダーの電波）はほぼまっすぐ進むため、地球の丸みの陰には届きにくくなります。大気でわずかに下へ曲がるため、見通しは幾何学的な水平線より約15%遠くなります（地球の半径を4/3倍にして考える）。</p>
+<figure><svg viewBox="0 0 760 230" role="img" aria-label="電波の水平線：アンテナの高さで見通し距離が決まる">
+<path d="M0,230 Q380,120 760,230" fill="#4a90c2" opacity=".25" stroke="#4a90c2"/>
+<line x1="120" y1="185" x2="120" y2="140" stroke="currentColor" stroke-width="3"/>
+<line x1="640" y1="190" x2="640" y2="70" stroke="currentColor" stroke-width="3"/>
+<line x1="120" y1="140" x2="640" y2="70" stroke="#e07a1f" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="120" y="130" text-anchor="middle" class="svgt" font-size="12">電波源</text>
+<text x="640" y="60" text-anchor="middle" class="svgt" font-size="12">高い受信アンテナ</text>
+<line x1="640" y1="190" x2="640" y2="175" stroke="#b8860b" stroke-width="3"/>
+<text x="630" y="200" text-anchor="end" class="svgs" font-size="12">低いと地球の陰で届かない →</text>
+<text x="380" y="215" text-anchor="middle" class="svgt" font-size="13">見通し距離 ≈ 4.12 × (√h₁ + √h₂) km　（h は m）</text>
+</svg><figcaption>例：電波源20 m・受信20 mなら約37 km、受信側が高度3000 mの航空機なら約240 km。高く上がるほど遠くの電波を聞けます。</figcaption></figure>
+<p>水平線の先でも、電波は地球の表面に沿って少し回り込みます（回折）。ただし急激に弱くなるので、ふつうは水平線が実質的な限界です。逆に、海の上で暖かく湿った空気の層ができると、電波がその層に閉じ込められて<b>水平線のはるか先まで届く</b>ことがあります（ダクト）。このときは予想外に遠くで傍受されたり、逆に遠くの電波が聞こえたりします。</p>
+
+<h2>5. 受信機の種類 ― 広く浅く、狭く深く</h2>
+<table>
+<tr><th>方式</th><th>得意なこと</th><th>苦手なこと</th><th>感度の目安</th></tr>
+<tr><td>結晶ビデオ（広帯域）</td><td>全周波数を同時に聞ける。安価・高速</td><td>感度が低い。周波数は分からない</td><td>−40〜−55 dBm</td></tr>
+<tr><td>瞬時周波数測定（IFM）</td><td>1パルスで周波数が分かる</td><td>同時に2つ来ると混乱</td><td>−50〜−65 dBm</td></tr>
+<tr><td>チャネライズド・デジタル</td><td>広い範囲を細かく同時に分析</td><td>大きく高価・処理量が膨大</td><td>−60〜−75 dBm</td></tr>
+<tr><td>スーパーヘテロダイン（掃引）</td><td>感度が高く、細かく分析できる</td><td>一度に狭い帯域しか聞けない（見逃し）</td><td>−80〜−95 dBm</td></tr>
+</table>
+<p class="small">値は教科書（Wiley, Tsui, Adamy など）に示される一般的な範囲です。感度は「雑音の強さ（帯域幅と雑音指数で決まる）＋検出に必要なS/N」で決まります。帯域を広くすると見逃しは減りますが、雑音も増えて感度が下がる ― これが受信機設計の基本的なトレードオフです。</p>
+
+<h2>6. 傍受確率 ― 「窓」が重ならないと聞こえない</h2>
+<p>電波が十分に強くても、いつでも聞こえるわけではありません。回転するレーダーの主ビームは数秒に一度、ほんの一瞬しかこちらを向きません。受信機の方も、周波数を少しずつずらして聞いていれば、そのときに別の周波数を聞いているかもしれません。</p>
+<figure><svg viewBox="0 0 760 200" role="img" aria-label="時間の窓が重なったときだけ傍受できる">
+<text x="10" y="45" class="svgt" font-size="12">相手の主ビーム</text><text x="10" y="95" class="svgt" font-size="12">受信機の周波数</text>
+<g fill="#e07a1f"><rect x="140" y="32" width="18" height="20"/><rect x="330" y="32" width="18" height="20"/><rect x="545" y="32" width="18" height="20"/><rect x="710" y="32" width="18" height="20"/></g>
+<g fill="#257de0"><rect x="120" y="82" width="40" height="20"/><rect x="260" y="82" width="40" height="20"/><rect x="400" y="82" width="40" height="20"/><rect x="540" y="82" width="40" height="20"/><rect x="680" y="82" width="40" height="20"/></g>
+<line x1="130" y1="120" x2="740" y2="120" stroke="currentColor"/>
+<g fill="#0a9a76"><circle cx="152" cy="135" r="7"/><circle cx="554" cy="135" r="7"/><circle cx="716" cy="135" r="7"/></g>
+<text x="10" y="140" class="svgt" font-size="12" font-weight="700">傍受できた</text>
+<text x="380" y="180" text-anchor="middle" class="svgs" font-size="12">時間 →　（両方の窓が重なったときだけ聞こえる）</text>
+</svg><figcaption>2つの窓（長さ τ₁, τ₂、周期 T₁, T₂）がランダムに重なる平均の間隔は、およそ T₁T₂ ÷ (τ₁+τ₂) です。</figcaption></figure>
+<p>このため、ESMの性能は「どれだけ遠くで聞こえるか（感度）」だけでなく、「どれだけ早く確実に捉えられるか（<b>傍受確率 POI</b>）」でも評価されます。全方向・全周波数を同時に聞く受信機はPOIが高く、高感度の掃引式受信機は遠くまで聞こえても見逃しが増えます。</p>
+
+<h2>7. 方位を測る・位置を出す</h2>
+<p>ESMは電波の来る<b>方向</b>を測れます（方位測定、DF）。複数のアンテナで強さを比べる方式（振幅比較）は簡単ですが誤差が数度、アンテナ間の位相差を測る干渉計は1度程度まで精度が上がります。ただし、方向だけでは<b>距離</b>は分かりません。</p>
+<figure><svg viewBox="0 0 760 260" role="img" aria-label="2か所からの方位線で三角測量">
+<g transform="translate(380,40)"><path d="M0,-12 L3.5,-3.8 12.4,-3.8 5.3,1.6 7.9,10.1 0,5 -7.9,10.1 -5.3,1.6 -12.4,-3.8 -3.5,-3.8Z" fill="#e07a1f"/></g>
+<polygon points="160,220 375,40 390,44" fill="#257de0" opacity=".18"/><polygon points="600,220 370,44 386,40" fill="#257de0" opacity=".18"/>
+<line x1="160" y1="220" x2="382" y2="42" stroke="#257de0" stroke-width="1.5"/><line x1="600" y1="220" x2="378" y2="42" stroke="#257de0" stroke-width="1.5"/>
+<polygon points="160,206 150,226 170,226" fill="#0a9a76"/><polygon points="600,206 590,226 610,226" fill="#0a9a76"/>
+<text x="160" y="246" text-anchor="middle" class="svgt" font-size="12">受信点A</text><text x="600" y="246" text-anchor="middle" class="svgt" font-size="12">受信点B</text>
+<line x1="170" y1="232" x2="590" y2="232" stroke="currentColor" stroke-dasharray="3 3"/><text x="380" y="228" text-anchor="middle" class="svgs" font-size="12">基線</text>
+<ellipse cx="380" cy="42" rx="14" ry="22" fill="none" stroke="#c62828" stroke-width="2"/>
+<text x="410" y="40" class="svgt" font-size="12">誤差の範囲</text>
+</svg><figcaption>離れた2か所（または移動しながらの複数地点）で方位を測り、その交点から位置を出します（三角測量）。基線が長いほど、交わる角度が大きくなって位置が正確になります。</figcaption></figure>
+<p>さらに、受信したパルスの周波数・パルス幅・繰返し周期・回転周期などを、あらかじめ集めておいた<b>電波の特徴の一覧（ライブラリ）</b>と照らし合わせると、「どんな種類のレーダーか」まで推定できます。このための情報収集をELINT（電子情報）と呼びます。</p>
+
+<h2>8. 電波を出す側の対策</h2>
+<ul>
+<li><b>EMCON（電波管制）</b>：必要なとき以外は電波を出さない。ESMに対して最も確実です。</li>
+<li><b>出力管理</b>：必要な距離が見えるだけの出力に絞る（2.の平方根則）。</li>
+<li><b>低サイドローブアンテナ</b>：横への漏れを減らし、主ビーム以外からの傍受を防ぐ。</li>
+<li><b>LPIレーダー</b>：弱い電力を長い時間・広い帯域に広げて送り、受信側で処理して積み上げる。ESMからは雑音のように見えにくい。</li>
+<li><b>周波数や繰返しの変化（アジリティ）</b>：ライブラリ照合や追跡を難しくする。</li>
+</ul>
+<p>反対に、ESM側は高く上がる（航空機・マスト）、感度を上げる、広い帯域を同時に聞く、複数の受信点で協力する、といった工夫で対抗します。</p>
+
+<h2>9. この計算でわからないこと（限界）</h2>
+<ul>
+<li>電波源・受信機の値は教科書的な代表値です。実在の装置の性能ではありません。</li>
+<li>レーダーの上下方向のビームの形（高い所や真上が見えにくい等）は考えていません。</li>
+<li>陸上の地形・建物の陰、多数の電波が同時に来る密な環境（パルスの重なり・処理の飽和）は扱いません。</li>
+<li>ダクトは「地球の見かけの半径を大きくする」簡単な扱いで、実際のダクト伝搬はさらに複雑です。</li>
+<li>傍受確率は、各周期の開始タイミングがランダムで互いに無関係と仮定した近似です。</li>
+<li>「傍受できる」は信号を検出できることを意味し、種類の識別や意図の推定まで保証するものではありません。</li>
+</ul>
+</div></section>
+
+<!-- ===================== ⑤ 計算式 ===================== -->
+<section class="tab" id="tab-ref"><div class="doc">
+<h2>計算に用いた式</h2>
+<h3>1. ESMの受信電力（片道の伝搬）</h3>
+<div class="eq">P<sub>r</sub> = P<sub>t</sub> + G<sub>t</sub>(θ) + G<sub>r</sub> − L<sub>fs</sub>(R) − L<sub>atm</sub> − L<sub>rain</sub> − L<sub>prop</sub> − L<sub>pol</sub> + L<sub>bw</sub>　[dBm]</div>
+<p>自由空間損失 L<sub>fs</sub> = 20 log<sub>10</sub>(4πR/λ)。G<sub>t</sub>(θ) は主ビーム利得 G<sub>t</sub>、またはサイドローブ利得 G<sub>t</sub> + SLL（SLL：主ビーム比 dB）。L<sub>bw</sub> = 10 log<sub>10</sub>(min(1, B<sub>n</sub>/B<sub>s</sub>))：信号帯域 B<sub>s</sub> が受信機の雑音帯域 B<sub>n</sub> より広い（LPI・広帯域信号）と、一部の電力しか取り込めない補正。ESMは<b>尖頭電力</b>で1パルスごとに検出する前提です。</p>
+<h3>2. 受信機の感度</h3>
+<div class="eq">S = −174 + 10 log<sub>10</sub>B<sub>n</sub>[Hz] + NF + (S/N)<sub>req</sub>　[dBm]</div>
+<p>傍受の余裕 M<sub>ESM</sub>(R) = P<sub>r</sub>(R) − S。M ≥ 0 となる<b>最も遠い距離</b>を、対数目盛の距離格子を遠い方から調べて求め、二分法で詰めます（2波干渉で余裕が波打つ場合にも正しく最遠点を拾うため）。</p>
+<h3>3. 相手レーダーが自分を探知する距離（エネルギー形のレーダー方程式）</h3>
+<div class="eq">SNR = <span class="frac"><span>P<sub>avg</sub> T<sub>d</sub> G<sub>t</sub><sup>2</sup> λ<sup>2</sup> σ</span><span>(4π)<sup>3</sup> R<sup>4</sup> k T<sub>0</sub> F L</span></span>　・　F<sub>p</sub><sup>4</sup></div>
+<p>P<sub>avg</sub> = P<sub>t</sub>·PRF·τ（PRF = 0 の連続波は P<sub>t</sub>）、T<sub>d</sub>：目標に当たっている時間（回転時 T<sub>scan</sub>·θ<sub>B</sub>/360、追尾時 20 ms）。パルス圧縮・コヒーレント積分を含めた「受け取ったエネルギー」で書いた形で、LPI（連続波）レーダーも同じ式で扱えます。F<sub>p</sub><sup>4</sup>：往復の伝搬損失（片道損失の2倍 dB）。探知条件 SNR ≥ (S/N)<sub>req</sub>。</p>
+<h3>4. 電波の水平線と回折（ITU-R P.526 平滑球面大地）</h3>
+<div class="eq">d<sub>LOS</sub> = √(2a<sub>e</sub>h<sub>1</sub>) + √(2a<sub>e</sub>h<sub>2</sub>)　、　a<sub>e</sub> = k × 6371 km</div>
+<p>見通し外の回折損失は ITU-R P.526 の平滑球面大地の第1項近似：20 log(E/E<sub>0</sub>) = F(X) + G(Y<sub>1</sub>) + G(Y<sub>2</sub>)、X = 2.188β f<sup>1/3</sup>a<sub>e</sub><sup>−2/3</sup>d、Y = 9.575×10<sup>−3</sup>β f<sup>2/3</sup>a<sub>e</sub><sup>−1/3</sup>h（f：MHz、d・a<sub>e</sub>：km、h：m、β = 1、K = 0.001）。F(X) = 11 + 10 log X − 17.6X（X ≥ 1.6）、−20 log X − 5.6488X<sup>1.425</sup>（X &lt; 1.6）。G(Y) = 17.6(B−1.1)<sup>0.5</sup> − 5 log(B−1.1) − 8（B &gt; 2）、20 log(B + 0.1B<sup>3</sup>)（10K &lt; B ≤ 2）など。見通し内では損失 0 とし、見通し距離の 0.75〜1 倍の区間で回折損失へ滑らかにつなぎます。</p>
+<h3>5. 海面反射（2波干渉、オプション）</h3>
+<div class="eq">F<sup>2</sup> = 1 + ρ<sup>2</sup> − 2ρ cos(2π·2h<sub>1</sub>'h<sub>2</sub>'/(λd))　、　ρ = D·exp[−2(2πσ<sub>h</sub> sinψ/λ)<sup>2</sup>]</div>
+<p>反射係数 −1（水平偏波・海面）、σ<sub>h</sub>：波高の標準偏差（シーステートから）、h'：地球の丸みで下がった実効高、D：球面による発散係数。見通し内でのみ適用します。</p>
+<h3>6. 大気・降雨減衰</h3>
+<p>大気ガス：ITU-R P.676 の海面標準大気の比減衰を補間し、経路の平均高度 h̄ に応じて exp(−h̄/3 km) で減らします（高い所ほど空気が薄い）。降雨：ITU-R P.838-3 の γ = kR<sup>α</sup>（水平偏波）、雨の区間は「雨域の広さ」と、高度 3 km（融解層）より下の部分に限定。</p>
+<h3>7. 傍受確率（窓の一致）</h3>
+<div class="eq">ν = <span class="frac"><span>∏ τ'<sub>i</sub></span><span>∏ T<sub>i</sub></span></span> · Σ <span class="frac"><span>1</span><span>τ'<sub>i</sub></span></span>　、　P(T) = 1 − (1 − P<sub>0</sub>) exp(−νT/(1−P<sub>0</sub>))</div>
+<p>各窓 i（相手の主ビーム、受信アンテナの向き、受信周波数）の長さ τ<sub>i</sub>・周期 T<sub>i</sub>。k パルスを受けるのに必要な時間 δ = k/PRF を引いた τ'<sub>i</sub> = τ<sub>i</sub> − δ で「十分に長く重なる」条件を表します（Self &amp; Smith の考え方）。P<sub>0</sub> = ∏ τ'<sub>i</sub>/T<sub>i</sub>：最初から重なっている確率。主ビームの窓の幅は、余裕 M に応じてガウス形ビームで θ<sub>eff</sub> = 2θ<sub>B</sub>√(M/12) と広がる補正を入れています（近いほど長く聞こえる）。</p>
+<h3>8. 方位精度と位置の誤差</h3>
+<p>振幅比較：σ<sub>θ</sub> ≈ θ<sub>B</sub>/(2√SNR)、干渉計：σ<sub>θ</sub> ≈ λ/(2πd√(2·SNR))、回転ビーム：σ<sub>θ</sub> ≈ θ<sub>B</sub>/(1.6√(2·SNR))。いずれも装置誤差 σ<sub>0</sub> と二乗和。位置は各受信点の方位誤差を距離に換算し（r<sub>i</sub>σ<sub>θ</sub>）、フィッシャー情報行列 J = Σ n<sub>i</sub>n<sub>i</sub><sup>T</sup>/(r<sub>i</sub>σ<sub>θ</sub>)<sup>2</sup>（n<sub>i</sub>：視線に直交する単位ベクトル）の逆行列を誤差共分散とします。CEP ≈ 0.589(σ<sub>a</sub> + σ<sub>b</sub>)（楕円が細長いときは近似が粗くなります）。</p>
+
+<h2>単純なモデルに加えた補正（まとめ）</h2>
+<table>
+<tr><th>補正</th><th>根拠</th><th>効く場面</th></tr>
+<tr><td>電波の水平線（4/3地球）と回折</td><td>ITU-R P.453 / P.526</td><td>水上・低高度。ほとんどの場合、実際の限界</td></tr>
+<tr><td>大気屈折の変化・ダクト</td><td>有効地球半径係数 k</td><td>夏の海上など</td></tr>
+<tr><td>海面反射の2波干渉</td><td>平面大地2波モデル＋粗面・発散係数</td><td>低い周波数・低いアンテナ</td></tr>
+<tr><td>大気ガス・降雨減衰（高度補正つき）</td><td>ITU-R P.676 近似、P.838-3</td><td>Ku帯以上・強雨</td></tr>
+<tr><td>偏波損失</td><td>円偏波受信で直線偏波を受ける（3 dB）</td><td>広帯域スパイラルアンテナ</td></tr>
+<tr><td>帯域不整合</td><td>B<sub>n</sub>/B<sub>s</sub></td><td>LPI・広帯域信号を狭帯域で受信</td></tr>
+<tr><td>主ビーム窓の距離依存</td><td>ガウス形ビーム近似</td><td>傍受確率（近距離ほど長く聞こえる）</td></tr>
+<tr><td>必要パルス数</td><td>重なりの最小時間 k/PRF</td><td>識別に多くのパルスが必要な場合</td></tr>
+</table>
+
+<h2>参考文献・資料</h2>
+<ol>
+<li>R. G. Wiley, <i>ELINT: The Interception and Analysis of Radar Signals</i>, Artech House, 2006（第2〜4章：傍受距離・受信機・傍受確率）.</li>
+<li>D. Adamy, <i>EW 101: A First Course in Electronic Warfare</i>, Artech House, 2001; <i>EW 102</i>, 2004.</li>
+<li>D. C. Schleher, <i>Electronic Warfare in the Information Age</i>, Artech House, 1999（LPIと傍受比）.</li>
+<li>P. E. Pace, <i>Detecting and Classifying Low Probability of Intercept Radar</i>, 2nd ed., Artech House, 2009.</li>
+<li>J. B. Tsui, <i>Microwave Receivers with Electronic Warfare Applications</i>, Wiley, 1986 / SciTech, 2005.</li>
+<li>F. Neri, <i>Introduction to Electronic Defense Systems</i>, 2nd ed., Artech House, 2001.</li>
+<li>R. A. Poisel, <i>Electronic Warfare Target Location Methods</i>, 2nd ed., Artech House, 2012（方位測定・三角測量）.</li>
+<li>A. G. Self, B. G. Smith, "Intercept time and its prediction," <i>IEE Proc. F</i>, vol. 132, no. 4, 1985（窓の一致による傍受確率）.</li>
+<li>M. I. Skolnik, <i>Introduction to Radar Systems</i>, 3rd ed., McGraw-Hill, 2001; <i>Radar Handbook</i>, 3rd ed., 2008.</li>
+<li>ITU-R P.526「回折による伝搬」、P.453（大気屈折）、P.676（大気ガス減衰）、P.838-3（降雨減衰の比減衰）.</li>
+<li>L. V. Blake, <i>Radar Range-Performance Analysis</i>, Artech House, 1986（海面反射・パターン伝搬係数）.</li>
+</ol>
+<p class="small">本ツールは教育・概算用です。電波源・受信機のプリセットは教科書に示される一般的な範囲の値で、特定の実在装置の性能を示すものではありません。</p>
+</div></section>
+</main>
+<footer>ESM（電波傍受・逆探知）計算ツール — 教育・概算用。単一HTMLファイル、外部通信なし。</footer>
+
+<script>
+"use strict";
+/* ================= 定数・ユーティリティ ================= */
+const C0 = 299792458, KB = 1.380649e-23, T0 = 290, RE = 6371e3;
+const dB = x => 10 * Math.log10(x), lin = x => Math.pow(10, x / 10);
+const DEG = Math.PI / 180;
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x);
+  if (a < 1e-9) return "0";
+  if (a >= 1e5 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtR(m) {
+  if (!isFinite(m)) return "—";
+  if (m <= 0) return "0";
+  if (m >= 1000) return fmtNum(m / 1000, m >= 1e5 ? 4 : 3) + " km";
+  return fmtNum(m, 3) + " m";
+}
+function fmtKm(m) { return !isFinite(m) ? "—" : m <= 0 ? "×" : m >= 1e5 ? Math.round(m / 1000).toLocaleString("ja-JP") : fmtNum(m / 1000, 3); }
+function fmtDur(s) {
+  if (!isFinite(s)) return "—";
+  if (s <= 0) return "0";
+  if (s < 1e-3) return fmtNum(s * 1e6) + " µs";
+  if (s < 1) return fmtNum(s * 1e3) + " ms";
+  if (s < 120) return fmtNum(s) + " 秒";
+  if (s < 7200) return fmtNum(s / 60) + " 分";
+  return fmtNum(s / 3600) + " 時間";
+}
+function fmtF(g) { return g >= 1 ? fmtNum(g) + " GHz" : fmtNum(g * 1000) + " MHz"; }
+function bandName(fGHz) {
+  const b = [[0.003,0.03,"HF"],[0.03,0.3,"VHF"],[0.3,1,"UHF"],[1,2,"L帯"],[2,4,"S帯"],[4,8,"C帯"],[8,12,"X帯"],[12,18,"Ku帯"],[18,27,"K帯"],[27,40,"Ka帯"],[40,110,"ミリ波"]];
+  for (const [a, c, n] of b) if (fGHz >= a && fGHz < c) return n;
+  return "";
+}
+function fmtW(kW) { const w = kW * 1000; return w >= 1e6 ? fmtNum(w / 1e6) + " MW" : w >= 1000 ? fmtNum(w / 1000) + " kW" : w >= 1 ? fmtNum(w) + " W" : fmtNum(w * 1000) + " mW"; }
+
+/* ================= 伝搬 ================= */
+const ATM = [[1,0.0055],[2,0.0068],[3,0.0076],[5,0.0087],[8,0.0105],[10,0.0125],[15,0.026],[20,0.10],[22.2,0.19],[25,0.14],[30,0.10],[35,0.105],[40,0.13],[45,0.20],[50,0.45],[54,2.5],[57,10],[60,15],[63,10],[66,2],[70,0.45],[77,0.30],[80,0.28],[94,0.37],[100,0.42],[110,0.8]];
+function interpLogLog(tab, f) {
+  if (f <= tab[0][0]) return tab[0][1] * Math.pow(f / tab[0][0], 0.2);
+  for (let i = 1; i < tab.length; i++) if (f <= tab[i][0]) {
+    const [f1, v1] = tab[i - 1], [f2, v2] = tab[i];
+    const t = Math.log(f / f1) / Math.log(f2 / f1);
+    return Math.exp(Math.log(v1) + t * (Math.log(v2) - Math.log(v1)));
+  }
+  return tab[tab.length - 1][1];
+}
+// ITU-R P.838-3 水平偏波 kH, αH
+const RAIN = [[1,0.0000259,0.9691],[2,0.0000847,1.0664],[3,0.000139,1.2322],[4,0.0001071,1.6009],[5,0.0002162,1.6969],[6,0.0007056,1.59],[8,0.004115,1.3905],[10,0.01217,1.2571],[12,0.02386,1.1825],[15,0.04481,1.1233],[20,0.09164,1.0568],[25,0.1571,0.9991],[30,0.2403,0.9485],[35,0.3374,0.9047],[40,0.4431,0.8673],[50,0.66,0.8084],[60,0.8606,0.7656],[70,1.0315,0.7345],[80,1.1704,0.7115],[90,1.2807,0.6944],[100,1.3671,0.6815]];
+function rainAtt(f, R) {
+  if (!(R > 0)) return 0;
+  if (f < 1) return RAIN[0][1] * Math.pow(f, 2) * Math.pow(R, RAIN[0][2]);
+  const fc = clamp(f, 1, 100); let i = 1;
+  while (i < RAIN.length - 1 && fc > RAIN[i][0]) i++;
+  const [f1, k1, a1] = RAIN[i - 1], [f2, k2, a2] = RAIN[i];
+  const t = Math.log(fc / f1) / Math.log(f2 / f1);
+  const k = Math.exp(Math.log(k1) + t * (Math.log(k2) - Math.log(k1)));
+  const al = a1 + t * (a2 - a1);
+  return k * Math.pow(R, al);
+}
+// ITU-R P.526 平滑球面大地の回折（第1項）：自由空間に対する損失 [dB]（負なら見通し内）
+function diffLoss(dKm, h1, h2, fMHz, aeKm) {
+  const b = 1, K = 1e-3;
+  const X = 2.188 * b * Math.cbrt(fMHz) * Math.pow(aeKm, -2 / 3) * dKm;
+  const F = X >= 1.6 ? 11 + 10 * Math.log10(X) - 17.6 * X : -20 * Math.log10(X) - 5.6488 * Math.pow(X, 1.425);
+  const G = h => {
+    const B = 9.575e-3 * b * Math.pow(fMHz, 2 / 3) * Math.pow(aeKm, -1 / 3) * h;
+    if (B > 2) return 17.6 * Math.sqrt(B - 1.1) - 5 * Math.log10(B - 1.1) - 8;
+    if (B > 10 * K) return 20 * Math.log10(B + 0.1 * B * B * B);
+    if (B > K / 10) return 2 + 20 * Math.log10(K) + 9 * Math.log10(B / K) * (Math.log10(B / K) + 1);
+    return 2 + 20 * Math.log10(K);
+  };
+  return -(F + G(h1) + G(h2));
+}
+// 片道の伝搬損失（自由空間を除く）[dB]
+function makeProp(env, fGHz, h1, h2) {
+  const lam = C0 / (fGHz * 1e9), ae = env.k * RE, fMHz = fGHz * 1000;
+  const dLOS = Math.sqrt(2 * ae * h1) + Math.sqrt(2 * ae * h2);
+  const gasK = env.atm ? interpLogLog(ATM, fGHz) * Math.exp(-Math.min((h1 + h2) / 2, 30000) / 3000) : 0;
+  const rainK = rainAtt(fGHz, env.rain);
+  const hr = 3000;
+  const rainFrac = (h1 >= hr && h2 >= hr) ? 0 : (h1 <= hr && h2 <= hr) ? 1 : (hr - Math.min(h1, h2)) / Math.abs(h1 - h2);
+  function twoRay(d) {
+    // 実効高（地球の丸み）と発散係数を入れた2波干渉
+    const d1 = d * h1 / (h1 + h2), d2 = d - d1;
+    const e1 = Math.max(h1 - d1 * d1 / (2 * ae), 0.01), e2 = Math.max(h2 - d2 * d2 / (2 * ae), 0.01);
+    const psi = (e1 + e2) / d;
+    const D = 1 / Math.sqrt(1 + 2 * d1 * d2 / (ae * d * Math.max(psi, 1e-6)));
+    const rho = D * Math.exp(-2 * Math.pow(2 * Math.PI * env.sea * Math.sin(psi) / lam, 2));
+    const ph = 2 * Math.PI * 2 * e1 * e2 / (lam * d);
+    const F2 = Math.max(1 + rho * rho - 2 * rho * Math.cos(ph), 1e-6);
+    return -dB(F2); // 損失（負＝強め合い）
+  }
+  function parts(d) {
+    const gas = gasK * d / 1000;
+    const rain = rainK * Math.min(d / 1000, env.cell) * rainFrac;
+    const dif = Math.max(0, diffLoss(d / 1000, h1, h2, fMHz, ae / 1000));
+    let pf;
+    if (!env.mp || d >= dLOS) pf = dif;
+    else {
+      const tr = twoRay(d), x = d / dLOS;
+      const w = x > 0.85 ? Math.pow((x - 0.85) / 0.15, 2) : 0;
+      pf = (1 - w) * tr + w * dif;
+    }
+    return { gas, rain, pf, total: gas + rain + pf };
+  }
+  return { lam, dLOS, parts, loss: d => parts(d).total };
+}
+
+/* ================= プリセット（教科書的な代表値） ================= */
+const EMIT = [
+  { id: "nav", em: "🧭", name: "航海レーダー", cat: "radar", f: 9.41, pt: 25, g: 30, sll: -28, bw: 1.2, scan: 2.5, prf: 1500, tau: 0.25, bs: 4, h: 20, mode: "scan", nf: 5, L: 8, snr: 13, desc: "船の衝突防止用。X帯で回転しながら常時電波を出しているため、ESMで最も聞きやすい電波源の一つ。" },
+  { id: "surf", em: "🚢", name: "対水上捜索レーダー", cat: "radar", f: 5.5, pt: 150, g: 33, sll: -32, bw: 1.5, scan: 3, prf: 1000, tau: 0.5, bs: 2, h: 30, mode: "scan", nf: 4, L: 8, snr: 13, desc: "艦艇が海面の目標を捜す中出力レーダー（C帯の例）。" },
+  { id: "air", em: "📡", name: "対空捜索レーダー", cat: "radar", f: 3.0, pt: 500, g: 36, sll: -35, bw: 1.5, scan: 5, prf: 600, tau: 20, bs: 2, h: 30, mode: "scan", nf: 3, L: 8, snr: 13, desc: "遠くの航空機を捜す大出力のS帯レーダー。長いパルスを圧縮して距離分解能を得る。" },
+  { id: "aew", em: "✈️", name: "早期警戒機のレーダー", cat: "radar", f: 3.2, pt: 1000, g: 33, sll: -40, bw: 1.5, scan: 10, prf: 300, tau: 30, bs: 2, h: 9000, mode: "scan", nf: 3, L: 9, snr: 13, desc: "高度約9 kmから広く見張る。高い所にあるため水平線がとても遠く、遠くまで電波が届く。低サイドローブ。" },
+  { id: "fcr", em: "🎯", name: "射撃管制レーダー", cat: "radar", f: 9.6, pt: 30, g: 40, sll: -35, bw: 1.0, scan: 0, prf: 4000, tau: 0.5, bs: 2, h: 25, mode: "track", nf: 4, L: 7, snr: 13, desc: "目標を追尾して武器を誘導する。追尾中は主ビームが当たり続けるため、狙われた側の警報受信機が強く反応する。" },
+  { id: "afcr", em: "🛩️", name: "戦闘機の機上レーダー", cat: "radar", f: 10, pt: 5, g: 34, sll: -35, bw: 3, scan: 2, prf: 15000, tau: 1, bs: 10, h: 6000, mode: "scan", nf: 4, L: 8, snr: 13, desc: "機首のレーダー。高いPRF（パルスドップラー）で前方を走査する。" },
+  { id: "lpi", em: "🕶️", name: "LPIレーダー（連続波）", cat: "radar", f: 9.4, pt: 0.001, g: 30, sll: -30, bw: 1.2, scan: 2.5, prf: 0, tau: 0, bs: 50, h: 20, mode: "scan", nf: 5, L: 8, snr: 13, desc: "わずか1 W程度の連続波（FMCW）を広い帯域に広げて送る「傍受されにくい」レーダー。" },
+  { id: "dl", em: "📶", name: "戦術データリンク", cat: "comm", f: 1.0, pt: 0.2, g: 3, sll: 0, bw: 360, scan: 0, prf: 0, tau: 0, bs: 3, h: 20, mode: "track", nf: 5, L: 5, snr: 10, desc: "部隊間でデータをやり取りするL帯の無線（全方向アンテナ）。" },
+  { id: "vhf", em: "📻", name: "VHF無線機", cat: "comm", f: 0.15, pt: 0.025, g: 2, sll: 0, bw: 360, scan: 0, prf: 0, tau: 0, bs: 0.025, h: 10, mode: "track", nf: 5, L: 5, snr: 10, desc: "音声通信用の無線機（25 W）。低い周波数は地形の陰にもやや回り込む。" },
+  { id: "satcom", em: "🛰️", name: "衛星通信アンテナ", cat: "comm", f: 14, pt: 0.1, g: 42, sll: -35, bw: 1.2, scan: 0, prf: 0, tau: 0, bs: 10, h: 25, mode: "away", nf: 3, L: 5, snr: 10, desc: "空の衛星へ向けたKu帯のアンテナ。主ビームは水平方向には来ないが、横への漏れ（サイドローブ）は届く。" },
+  { id: "drone", em: "🎮", name: "ドローンの操縦電波", cat: "comm", f: 2.4, pt: 0.0001, g: 2, sll: 0, bw: 360, scan: 0, prf: 0, tau: 0, bs: 20, h: 1.5, mode: "track", nf: 5, L: 5, snr: 10, desc: "地上の送信機からの2.4 GHz帯の操縦電波（100 mW）。" },
+  { id: "custom", em: "✏️", name: "自分で入力", cat: "radar", f: 9.4, pt: 10, g: 30, sll: -30, bw: 2, scan: 4, prf: 1000, tau: 1, bs: 1, h: 20, mode: "scan", nf: 4, L: 8, snr: 13, desc: "下の「詳細」で数値を自由に入力してください。" }
+];
+const RX = [
+  { id: "rwr", em: "🛡️", name: "レーダー警報受信機（RWR）", fmin: 2, fmax: 18, bn: 2000, nf: 10, snr: 15, g: 0, L: 3, h: 6000, rcs: 5, sp: "omni", fq: "wide", fqB: 16000, fqD: 1, df: "amp", dfBw: 90, dfD: 0.1, dfF: 8, spBw: 90, spT: 1, desc: "航空機に付く広帯域（結晶ビデオ）の警報受信機。全方向・全周波数を同時に聞けるが、感度は低め。" },
+  { id: "ship", em: "🚢", name: "艦艇のESM", fmin: 0.5, fmax: 18, bn: 500, nf: 10, snr: 14, g: 3, L: 3, h: 25, rcs: 3000, sp: "omni", fq: "wide", fqB: 17500, fqD: 1, df: "amp", dfBw: 30, dfD: 0.3, dfF: 3, spBw: 30, spT: 2, desc: "マスト上の多ビームアンテナで全周を同時に監視する。" },
+  { id: "sub", em: "⚓", name: "潜水艦のESMマスト", fmin: 1, fmax: 18, bn: 1000, nf: 12, snr: 14, g: 0, L: 3, h: 4, rcs: 0.5, sp: "omni", fq: "wide", fqB: 17000, fqD: 1, df: "amp", dfBw: 70, dfD: 0.1, dfF: 5, spBw: 70, spT: 1, desc: "潜望鏡深度で水面からわずかに出したマスト。アンテナが低いため水平線が近い。" },
+  { id: "air", em: "🛩️", name: "哨戒機のESM", fmin: 0.5, fmax: 18, bn: 200, nf: 8, snr: 13, g: 5, L: 3, h: 3000, rcs: 50, sp: "omni", fq: "wide", fqB: 17500, fqD: 1, df: "intf", dfBw: 60, dfD: 0.5, dfF: 1, spBw: 60, spT: 1, desc: "高い所から広い範囲を聞く。デジタル受信機と干渉計で方位を精密に測る。" },
+  { id: "sigint", em: "🏢", name: "地上の電波傍受局", fmin: 0.02, fmax: 18, bn: 10, nf: 6, snr: 12, g: 15, L: 1, h: 50, rcs: 1000, sp: "rot", fq: "sweep", fqB: 10, fqD: 20, df: "beam", dfBw: 20, dfD: 1, dfF: 1, spBw: 20, spT: 10, desc: "高利得の指向性アンテナと高感度の掃引式受信機。遠くまで聞けるが、向きと周波数を順に捜すので見逃しやすい。" },
+  { id: "sdr", em: "📟", name: "小型受信機（SDR）", fmin: 0.03, fmax: 6, bn: 20, nf: 6, snr: 10, g: 0, L: 0, h: 1.5, rcs: 1, sp: "omni", fq: "sweep", fqB: 20, fqD: 10, df: "amp", dfBw: 90, dfD: 0.2, dfF: 10, spBw: 90, spT: 1, desc: "手で持てるソフトウェア無線機。安価だが周波数を少しずつ掃引して捜す。ドローン探知などに使われる。" },
+  { id: "sat", em: "🛰️", name: "電波収集衛星（高度600 km）", fmin: 0.5, fmax: 18, bn: 100, nf: 5, snr: 13, g: 15, L: 3, h: 600000, rcs: 10, sp: "omni", fq: "wide", fqB: 17500, fqD: 1, df: "intf", dfBw: 60, dfD: 2, dfF: 0.5, spBw: 60, spT: 1, desc: "宇宙から地表の電波を聞く。水平線は約2800 km先だが、距離が遠いぶん電波は弱い。" }
+];
+const EMIT_FIELDS = { eF: "f", ePt: "pt", eG: "g", eSll: "sll", eBw: "bw", eScan: "scan", ePrf: "prf", eTau: "tau", eBs: "bs", eNf: "nf", eL: "L", eSnr: "snr", eH: "h" };
+const RX_FIELDS = { rFmin: "fmin", rFmax: "fmax", rBn: "bn", rNf: "nf", rSnr: "snr", rG: "g", rL: "L", rH: "h", rRcs: "rcs", pSpBw: "spBw", pSpT: "spT", pFqB: "fqB", pFqD: "fqD", pDfBw: "dfBw", pDfD: "dfD", pDfF: "dfF" };
+const RX_SEL = { pSp: "sp", pFq: "fq", pDf: "df" };
+
+/* ================= 計算エンジン ================= */
+function rxSens(r) { return isFinite(r.sens) ? r.sens : -174 + dB(r.bn * 1e6) + r.nf + r.snr; }
+function inBand(e, r) { return e.f >= r.fmin * 0.999 && e.f <= r.fmax * 1.001; }
+
+// 余裕 M(d) が 0 以上となる最遠の距離（対数格子を遠方から走査→二分法）
+function solveRange(mFn, upper) {
+  if (!(upper > 1)) return 0;
+  const N = 420, lo = Math.max(1, upper * 1e-6);
+  const r = i => lo * Math.pow(upper / lo, i / (N - 1));
+  let prev = r(N - 1);
+  if (mFn(prev) >= 0) return prev;
+  for (let i = N - 2; i >= 0; i--) {
+    const d = r(i);
+    if (mFn(d) >= 0) {
+      let a = d, b = prev;
+      for (let k = 0; k < 40; k++) { const m = Math.sqrt(a * b); if (mFn(m) >= 0) a = m; else b = m; }
+      return a;
+    }
+    prev = d;
+  }
+  return 0;
+}
+
+function compute(e, r, env) {
+  const prop = makeProp(env, e.f, e.h, r.h);
+  const lam = prop.lam;
+  const S = rxSens(r);
+  const ptDbm = dB(e.pt * 1e6); // kW→mW
+  const Lbw = Math.min(0, dB(r.bn / e.bs));
+  const fsl = d => 20 * Math.log10(4 * Math.PI * d / lam);
+  const band = inBand(e, r) && e.pt > 0;
+  const dmin = Math.abs(e.h - r.h); // 高度差より近づけない
+  const esmM = gOff => d => d < dmin ? -Infinity : ptDbm + e.g + gOff + r.g - r.L + Lbw - fsl(d) - prop.loss(d) - S;
+  const esmUpper = gOff => Math.min(5e7, Math.pow(10, (ptDbm + e.g + gOff + r.g - r.L + Lbw - S - 20 * Math.log10(4 * Math.PI / lam)) / 20) * (env.mp ? 2.01 : 1.001));
+  const rangeFor = gOff => band ? solveRange(esmM(gOff), esmUpper(gOff)) : 0;
+  const omni = e.bw >= 359;
+  const sll = omni ? 0 : e.sll;
+  const Rmain = e.mode === "away" ? 0 : rangeFor(0);
+  const Rside = rangeFor(sll);
+  // 相手レーダーの探知（エネルギー形）
+  let Rradar = NaN, radarE = null;
+  if (e.cat === "radar" && e.pt > 0) {
+    const duty = e.prf > 0 ? Math.min(1, e.prf * e.tau * 1e-6) : 1;
+    const Td = e.mode === "track" || e.scan <= 0 ? 0.02 : e.scan * Math.min(e.bw, 360) / 360;
+    const Pavg = e.pt * 1e3 * duty;
+    const Gl = lin(e.g);
+    const num = Pavg * Td * Gl * Gl * lam * lam * r.rcs;
+    const den = Math.pow(4 * Math.PI, 3) * KB * T0 * lin(e.nf) * lin(e.L);
+    const k0 = dB(num / den) - e.snr; // 余裕 = k0 − 40log d − 2L
+    radarE = { duty, Td, Pavg, k0 };
+    const mR = d => d < dmin ? -Infinity : k0 - 40 * Math.log10(d) - 2 * prop.loss(d);
+    if (e.mode === "away") Rradar = NaN;
+    else Rradar = solveRange(mR, Math.min(5e7, Math.pow(10, k0 / 40) * (env.mp ? 2.01 : 1.001)));
+    radarE.mFn = mR;
+  }
+  return { e, r, env, prop, lam, S, ptDbm, Lbw, fsl, band, esmM, rangeFor, Rmain, Rside, Rradar, radarE, sll, omni };
+}
+
+/* ================= 状態 ================= */
+let curE = "nav", curR = "ship";
+const STORE = "esmTool.v1";
+function num(id) { const v = parseFloat($(id).value); return v; }
+function readEmit() {
+  const e = { id: curE, cat: EMIT.find(x => x.id === curE).cat, mode: $("eMode").value };
+  for (const [id, k] of Object.entries(EMIT_FIELDS)) e[k] = num(id);
+  if (!(e.h > 0)) e.h = 1;
+  e.bs = e.bs > 0 ? e.bs : 1; e.bw = clamp(e.bw || 1, 0.1, 360); e.sll = Math.min(0, e.sll || 0);
+  if (e.bw >= 359 && e.mode === "away") e.mode = "track";
+  return e;
+}
+function readRx() {
+  const r = { id: curR };
+  for (const [id, k] of Object.entries(RX_FIELDS)) r[k] = num(id);
+  for (const [id, k] of Object.entries(RX_SEL)) r[k] = $(id).value;
+  r.sens = num("rSens");
+  if (!(r.h > 0)) r.h = 1;
+  if (!(r.rcs > 0)) r.rcs = 1;
+  return r;
+}
+function readEnv() {
+  return { rain: +$("wx").value, k: +$("kSel").value, mp: $("mpOn").checked, sea: +$("seaSel").value, cell: Math.max(1, num("rainCell") || 20), atm: $("atmOn").value === "1" };
+}
+function presetEnv(rain, k) { const e = readEnv(); if (rain !== undefined) e.rain = rain; if (k !== undefined) e.k = k; return e; }
+function setEmit(id, fill = true) {
+  curE = id; const p = EMIT.find(x => x.id === id);
+  if (fill) { for (const [fid, k] of Object.entries(EMIT_FIELDS)) $(fid).value = p[k]; $("eMode").value = p.mode; }
+  document.querySelectorAll("#emBtns button").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+  $("emDesc").textContent = p.desc;
+}
+function setRx(id, fill = true) {
+  curR = id; const p = RX.find(x => x.id === id);
+  if (fill) { for (const [fid, k] of Object.entries(RX_FIELDS)) $(fid).value = p[k]; for (const [fid, k] of Object.entries(RX_SEL)) $(fid).value = p[k]; $("rSens").value = ""; }
+  document.querySelectorAll("#rxBtns button").forEach(b => b.classList.toggle("active", b.dataset.id === id));
+  $("rxDesc").textContent = p.desc;
+}
+const ALL_IDS = () => Object.keys(EMIT_FIELDS).concat(Object.keys(RX_FIELDS), Object.keys(RX_SEL), ["eMode", "rSens", "rV", "wx", "kSel", "seaSel", "rainCell", "atmOn", "pR", "pT", "pK", "pLoc", "pBase", "pMv", "pMt"]);
+function saveState() {
+  try { const s = { curE, curR, mp: $("mpOn").checked, v: {} }; for (const id of ALL_IDS()) s.v[id] = $(id).value; localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {}
+}
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (!s) return false;
+    setEmit(s.curE || "nav", true); setRx(s.curR || "ship", true);
+    for (const id of ALL_IDS()) if (s.v && s.v[id] !== undefined) $(id).value = s.v[id];
+    $("mpOn").checked = !!s.mp; return true;
+  } catch (e) { return false; }
+}
+
+/* ================= 描画ユーティリティ ================= */
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function logTicks(lo, hi) { const t = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) for (const m of [1, 2, 5]) { const v = m * Math.pow(10, e); if (v >= lo * 0.999 && v <= hi * 1.001) t.push(v); } return t; }
+function axes(ctx, box, xr, yr, xt, yt, xfmt, yfmt, xlabel, ylabel, logx, logy) {
+  const { l, t, r, b } = box;
+  const X = logx ? v => l + (Math.log10(v) - Math.log10(xr[0])) / (Math.log10(xr[1]) - Math.log10(xr[0])) * (r - l) : v => l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l);
+  const Y = logy ? v => b - (Math.log10(v) - Math.log10(yr[0])) / (Math.log10(yr[1]) - Math.log10(yr[0])) * (b - t) : v => b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t);
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1; ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yt) { const y = Y(v); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); ctx.fillText(yfmt(v), l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, b); ctx.stroke(); ctx.fillText(xfmt(v), x, b + 5); }
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillText(xlabel, (l + r) / 2, b + 22);
+  ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { X, Y };
+}
+function line(ctx, pts, color, width = 2, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) { if (!isFinite(x) || !isFinite(y)) { started = false; continue; } if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = ev => { const r = cv.getBoundingClientRect(); const res = fn(ev.clientX - r.left, ev.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = ev.clientX - r.left + 14; if (x + tw > r.width) x = ev.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, ev.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+function kmFmt(v) { return v >= 1000 ? (v / 1000) + "千" : String(+v.toPrecision(3)); }
+
+/* ================= ① 計算タブ ================= */
+let RES = null;
+function update() {
+  const e = readEmit(), r = readRx(), env = readEnv();
+  const res = compute(e, r, env); RES = res;
+  const lam = res.lam;
+  // 派生値
+  const eirp = res.ptDbm + e.g;
+  $("emDerived").innerHTML = `${bandName(e.f)} ${fmtF(e.f)}（波長 ${fmtNum(lam * 100)} cm）／ 尖頭電力 ${fmtW(e.pt)}<br>実効放射電力 EIRP：主ビーム ${fmtNum(eirp - 30)} dBW・サイドローブ ${fmtNum(eirp + res.sll - 30)} dBW` +
+    (e.cat === "radar" && res.radarE ? `<br>平均電力 ${fmtNum(res.radarE.Pavg)} W（デューティ ${fmtNum(res.radarE.duty * 100)}%）、目標に当たる時間 ${fmtDur(res.radarE.Td)}` : "");
+  $("rxDerived").innerHTML = `受信感度 ${fmtNum(res.S)} dBm（${isFinite(r.sens) ? "直接指定" : "= −174 + 10log B + NF + S/N"}）／ 受信範囲 ${fmtF(r.fmin)}〜${fmtF(r.fmax)}<br>電波の水平線（相手との見通し）${fmtR(res.prop.dLOS)}`;
+  $("envDerived").innerHTML = `大気減衰 ${fmtNum(res.env.atm ? interpLogLog(ATM, e.f) : 0)} dB/km（海面）、降雨減衰 ${fmtNum(rainAtt(e.f, env.rain))} dB/km、有効地球半径 ${fmtNum(env.k * 6371, 4)} km`;
+  // ヒーロー
+  $("hMain").textContent = e.mode === "away" ? "（来ない）" : fmtR(res.Rmain);
+  $("hMainSub").textContent = e.mode === "away" ? "主ビームはこちらを向かない設定" : e.mode === "scan" && !res.omni ? `主ビームが${fmtNum(e.scan)}秒ごとにこちらを向いた瞬間に` : res.omni ? "全方向アンテナ（常に届く）" : "主ビームが当たり続けている";
+  $("hSide").textContent = res.omni ? "（全方向）" : fmtR(res.Rside);
+  $("hSideSub").textContent = res.omni ? "主ビームと同じ" : `いつでも届く横への漏れ（${fmtNum(res.sll)} dB）`;
+  const RmaxE = Math.max(res.Rmain, res.Rside);
+  if (e.cat === "radar" && e.mode !== "away") {
+    $("hRadar").textContent = fmtR(res.Rradar);
+    $("hRadarSub").textContent = `自分のRCS ${fmtNum(r.rcs)} m² が往復で映る距離`;
+    const v = num("rV") / 3.6;
+    if (RmaxE <= 0 && res.Rradar <= 0) { $("hAdv").textContent = "どちらも×"; $("hAdvSub").textContent = "この距離関係では互いに気づかない"; }
+    else if (RmaxE >= res.Rradar) {
+      const ratio = res.Rradar > 0 ? RmaxE / res.Rradar : Infinity;
+      $("hAdv").innerHTML = `<span class="ok">ESMが先</span>`;
+      $("hAdvSub").textContent = (isFinite(ratio) ? `${fmtNum(ratio, 2)}倍遠くで気づく` : "相手は探知できない") + (v > 0 && res.Rradar > 0 ? `／余裕 約${fmtDur((RmaxE - res.Rradar) / v)}` : "");
+    } else {
+      $("hAdv").innerHTML = `<span class="ng">レーダーが先</span>`;
+      $("hAdvSub").textContent = `相手が ${fmtR(res.Rradar - RmaxE)} 手前で先に探知` + (v > 0 ? `（約${fmtDur((res.Rradar - RmaxE) / v)}早い）` : "");
+    }
+  } else {
+    $("hRadar").textContent = "—"; $("hRadarSub").textContent = e.cat === "comm" ? "通信の電波（レーダーではない）" : "主ビームが来ないため対象外";
+    $("hAdv").innerHTML = RmaxE > 0 ? `<span class="ok">聞こえる</span>` : `<span class="ng">聞こえない</span>`;
+    $("hAdvSub").textContent = RmaxE > 0 ? `最大 ${fmtR(RmaxE)} 先から傍受` : "感度・距離・周波数を見直してください";
+  }
+  // メッセージ
+  const msgs = [];
+  if (!inBand(e, r)) msgs.push(["bad", "✕", `この受信機は ${fmtF(r.fmin)}〜${fmtF(r.fmax)} しか受信できないため、${fmtF(e.f)} の電波は傍受できません。`]);
+  if (e.pt <= 0) msgs.push(["bad", "✕", "送信電力が0（電波を出していない＝EMCON）なので、ESMでは何も分かりません。"]);
+  const dl = res.prop.dLOS;
+  if (RmaxE > 0 && RmaxE > dl * 0.9 && RmaxE < dl * 1.35) msgs.push(["info", "ℹ", `傍受距離は電波の水平線（${fmtR(dl)}）でほぼ頭打ちです。受信アンテナを高くすると伸びます（「受信側の高さ」の図）。`]);
+  if (RmaxE > dl * 1.35) msgs.push(["warn", "!", `水平線（${fmtR(dl)}）の先まで回折で届く計算です。屈折の設定（ダクト等）に敏感な領域です。`]);
+  if (e.cat === "radar" && e.mode !== "away" && res.Rradar > RmaxE && RmaxE >= 0) msgs.push(["bad", "!", `相手のレーダーの方が遠くで自分を見つけます。${e.id === "lpi" ? "電力を極端に絞ったLPIレーダーの典型的な結果です。" : "受信機の感度を上げるか、RCSを下げる必要があります。"}`]);
+  if (e.cat === "radar" && !res.omni && res.Rside > res.Rradar && res.Rradar > 0) msgs.push(["info", "ℹ", "サイドローブだけでも、相手に見つかる前に存在に気づけます。"]);
+  if (res.Lbw < -0.5) msgs.push(["warn", "!", `信号の帯域（${fmtNum(e.bs)} MHz）が受信機の帯域より広く、${fmtNum(-res.Lbw)} dB 分の電力を取りこぼしています。`]);
+  if (env.rain > 0 && rainAtt(e.f, env.rain) * Math.min(env.cell, RmaxE / 1000) > 3) msgs.push(["info", "ℹ", `雨で ${fmtNum(rainAtt(e.f, env.rain) * Math.min(env.cell, RmaxE / 1000))} dB 弱まっています（高い周波数ほど影響大）。`]);
+  $("msgs").innerHTML = msgs.map(([c, i, t]) => `<li class="${c}"><span class="ic">${i}</span>${t}</li>`).join("");
+  budget(res);
+  drawMargin(res);
+  drawHeight(res);
+  planPrep(res);
+  updatePoi();
+  if ($("tab-compare").classList.contains("active")) updateCompare();
+  saveState();
+}
+
+function budget(res) {
+  const { e, r } = res;
+  let d = res.Rmain > 0 ? res.Rmain : res.Rside > 0 ? res.Rside : res.prop.dLOS * 0.5;
+  const g = res.Rmain > 0 ? 0 : res.sll;
+  const p = res.prop.parts(d);
+  const pr = res.ptDbm + e.g + g + r.g - r.L + res.Lbw - res.fsl(d) - p.total;
+  const rows = [
+    ["評価する距離", fmtR(d), res.Rmain > 0 ? "主ビーム傍受距離" : "サイドローブ傍受距離"],
+    ["送信尖頭電力", fmtNum(res.ptDbm, 4) + " dBm", fmtW(e.pt)],
+    ["送信アンテナ利得", "+" + fmtNum(e.g + g, 4) + " dBi", g ? `サイドローブ（主ビーム${fmtNum(g)} dB）` : "主ビーム"],
+    ["受信アンテナ利得", fmtNum(r.g, 3) + " dBi", ""],
+    ["自由空間損失", "−" + fmtNum(res.fsl(d), 4) + " dB", "20log(4πR/λ)"],
+    ["大気ガス減衰", (p.gas > 1e-9 ? "−" : "") + fmtNum(p.gas, 3) + " dB", "高度補正つき"],
+    ["降雨減衰", (p.rain > 1e-9 ? "−" : "") + fmtNum(p.rain, 3) + " dB", ""],
+    [res.env.mp ? "水平線・回折／海面反射" : "水平線・回折", (p.pf > 1e-9 ? "−" : p.pf < -1e-9 ? "+" : "") + fmtNum(Math.abs(p.pf), 3) + " dB", p.pf < 0 ? "反射波との強め合い" : ""],
+    ["偏波・ケーブル損失", (r.L > 0 ? "−" : "") + fmtNum(r.L, 3) + " dB", ""],
+    ["帯域の不整合", fmtNum(res.Lbw, 3) + " dB", "受信帯域 ÷ 信号帯域"],
+    ["受信電力", fmtNum(pr, 4) + " dBm", ""],
+    ["受信感度", fmtNum(res.S, 4) + " dBm", ""],
+    ["余裕", fmtNum(pr - res.S, 3) + " dB", "0 dB＝ちょうど傍受できる"]
+  ];
+  if (res.radarE && isFinite(res.Rradar) && res.Rradar > 0) rows.push(["（参考）相手レーダーの必要S/N", fmtNum(e.snr) + " dB", `探知距離 ${fmtR(res.Rradar)}`]);
+  $("budget").innerHTML = "<tr><th>項目</th><th class='n'>値</th><th>備考</th></tr>" + rows.map(x => `<tr><td>${x[0]}</td><td class="n">${x[1]}</td><td class="small">${x[2]}</td></tr>`).join("");
+}
+
+function drawMargin(res) {
+  const cv = $("cvMargin"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 52, t: 12, r: w - 12, b: h - 40 };
+  const big = Math.max(res.Rmain, res.Rside, isFinite(res.Rradar) ? res.Rradar : 0, res.prop.dLOS);
+  const xr = [100, Math.max(2000, big * 1.6)];
+  const yr = [-40, 60];
+  const { X, Y } = axes(ctx, box, xr.map(v => v / 1000), yr, logTicks(xr[0] / 1000, xr[1] / 1000), niceTicks(yr[0], yr[1], 5), kmFmt, v => v + "", "距離 (km)", "余裕 (dB)", true);
+  // 水平線
+  const xh = X(res.prop.dLOS / 1000);
+  if (xh < box.r) { ctx.fillStyle = css("--surface-2"); ctx.globalAlpha = .7; ctx.fillRect(xh, box.t, box.r - xh, box.b - box.t); ctx.globalAlpha = 1; line(ctx, [[xh, box.t], [xh, box.b]], css("--s-hor"), 1.5, [5, 4]); ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.fillText("水平線の先", xh + 4, box.t + 10); }
+  line(ctx, [[box.l, Y(0)], [box.r, Y(0)]], css("--text-primary"), 1.2);
+  const N = 300, ds = []; for (let i = 0; i < N; i++) ds.push(xr[0] * Math.pow(xr[1] / xr[0], i / (N - 1)));
+  const series = [];
+  const cy = v => Y(clamp(v, yr[0] - 5, yr[1] + 5));
+  if (res.band) {
+    if (res.e.mode !== "away") series.push(["主ビーム", css("--s-main"), d => res.esmM(0)(d)]);
+    if (!res.omni) series.push(["サイドローブ", css("--s-side"), d => res.esmM(res.sll)(d)]);
+  }
+  if (res.radarE && res.e.mode !== "away") series.push(["相手レーダー", css("--s-radar"), d => res.radarE.mFn(d)]);
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  for (const [, c, f] of series) line(ctx, ds.map(d => [X(d / 1000), cy(f(d))]), c, 2.2);
+  ctx.restore();
+  const marks = [[res.Rmain, css("--s-main")], [res.Rside, css("--s-side")], [res.Rradar, css("--s-radar")]];
+  for (const [R, c] of marks) if (R > xr[0] && R < xr[1] && !(res.omni && c === css("--s-side"))) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(X(R / 1000), Y(0), 4.5, 0, 7); ctx.fill(); }
+  attachHover(cv, $("ttMargin"), (mx) => {
+    if (mx < box.l || mx > box.r) return null;
+    const d = xr[0] * Math.pow(xr[1] / xr[0], (mx - box.l) / (box.r - box.l)) ;
+    return `<b>${fmtR(d)}</b><br>` + series.map(([n, c, f]) => `<span style="color:${c}">●</span> ${n}：${fmtNum(f(d))} dB`).join("<br>");
+  });
+}
+
+function drawHeight(res) {
+  const cv = $("cvHeight"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 58, t: 12, r: w - 12, b: h - 40 };
+  const hmax = Math.max(20000, res.r.h * 1.5), hs = [];
+  for (let i = 0; i < 26; i++) hs.push(1 * Math.pow(hmax / 1, i / 25));
+  const env = res.env, e = res.e;
+  const rows = hs.map(hh => { const rr = Object.assign({}, res.r, { h: hh }); const q = compute(e, rr, env); return { h: hh, m: q.Rmain, s: q.Rside, rd: q.Rradar, los: q.prop.dLOS }; });
+  const xmax = Math.max(...rows.map(o => Math.max(o.m, o.s, isFinite(o.rd) ? o.rd : 0)), 1000) * 1.1;
+  const xr = [0, Math.min(xmax, Math.max(...rows.map(o => o.los)) * 1.1) / 1000];
+  const yr = [1, hmax];
+  const { X, Y } = axes(ctx, box, xr, yr, niceTicks(xr[0], xr[1], 6), logTicks(yr[0], yr[1]).filter((v, i, a) => a.length < 10 || String(v)[0] !== "2"), kmFmt, v => v >= 1000 ? (v / 1000) + " km" : v + " m", "距離 (km)", "受信側の高さ", false, true);
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  line(ctx, rows.map(o => [X(o.los / 1000), Y(o.h)]), css("--s-hor"), 1.5, [5, 4]);
+  if (e.mode !== "away") line(ctx, rows.map(o => [X(o.m / 1000), Y(o.h)]), css("--s-main"), 2.4);
+  if (!res.omni) line(ctx, rows.map(o => [X(o.s / 1000), Y(o.h)]), css("--s-side"), 2.2);
+  if (res.radarE && e.mode !== "away") line(ctx, rows.map(o => [X(o.rd / 1000), Y(o.h)]), css("--s-radar"), 2.2);
+  const R0 = Math.max(res.Rmain, res.Rside);
+  ctx.fillStyle = css("--text-primary"); ctx.beginPath(); const px = X(R0 / 1000), py = Y(res.r.h); ctx.moveTo(px, py - 6); ctx.lineTo(px + 6, py); ctx.lineTo(px, py + 6); ctx.lineTo(px - 6, py); ctx.fill();
+  ctx.restore();
+  attachHover(cv, $("ttHeight"), (mx, my) => {
+    if (my < box.t || my > box.b) return null;
+    const hh = Math.pow(10, Math.log10(yr[0]) + (box.b - my) / (box.b - box.t) * (Math.log10(yr[1]) - Math.log10(yr[0])));
+    let i = 0; while (i < rows.length - 1 && rows[i + 1].h < hh) i++;
+    const o = rows[i];
+    return `<b>高さ ${fmtR(o.h)}</b><br>主ビーム ${fmtR(o.m)}<br>サイドローブ ${fmtR(o.s)}` + (res.radarE ? `<br>相手レーダー ${fmtR(o.rd)}` : "") + `<br>水平線 ${fmtR(o.los)}`;
+  });
+}
+
+/* ---- 上から見た図（回転アニメーション） ---- */
+let PLAN = null, planAnim = true, planAng = 0, planLast = 0;
+function planPrep(res) {
+  const e = res.e, tab = [];
+  const lo = res.omni ? 0 : res.sll;
+  if (res.band) for (let g = 0; g >= lo - 0.01; g -= Math.max(0.5, -lo / 40)) tab.push([g, res.rangeFor(g)]);
+  PLAN = { res, tab };
+  drawPlan();
+}
+function planR(g) {
+  const t = PLAN.tab; if (!t.length) return 0;
+  if (g >= t[0][0]) return t[0][1];
+  for (let i = 1; i < t.length; i++) if (g >= t[i][0]) { const [g1, r1] = t[i - 1], [g2, r2] = t[i]; return r2 + (r1 - r2) * (g - g2) / (g1 - g2); }
+  return t[t.length - 1][1];
+}
+function drawPlan() {
+  if (!PLAN) return;
+  const res = PLAN.res, e = res.e;
+  const cv = $("cvPlan"), { ctx, w, h } = setupCanvas(cv);
+  const cx = w / 2, cy = h / 2, rad = Math.min(w, h) / 2 - 22;
+  const Rm = e.mode === "away" ? 0 : res.Rmain;
+  const big = Math.max(Rm, res.Rside, isFinite(res.Rradar) && e.mode !== "away" ? res.Rradar : 0, 1);
+  const sc = rad / (big * 1.08);
+  // 距離リング
+  const ticks = niceTicks(0, big * 1.08 / 1000, 4);
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left";
+  for (const t of ticks) if (t > 0) { ctx.beginPath(); ctx.arc(cx, cy, t * 1000 * sc, 0, 7); ctx.stroke(); ctx.fillText(kmFmt(t) + " km", cx + t * 1000 * sc * 0.71 + 3, cy - t * 1000 * sc * 0.71); }
+  // 主ビーム方向
+  let ang = e.mode === "track" ? -Math.PI / 2 : e.mode === "away" ? Math.PI / 2 : planAng;
+  // 主ビームの掃いた範囲（回転時）
+  if (e.mode === "scan" && !res.omni && Rm > 0) { ctx.fillStyle = css("--s-main"); ctx.globalAlpha = .1; ctx.beginPath(); ctx.arc(cx, cy, Rm * sc, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.setLineDash([4, 4]); ctx.strokeStyle = css("--s-main"); ctx.beginPath(); ctx.arc(cx, cy, Rm * sc, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  // 現在のパターン
+  if (res.band) {
+    ctx.beginPath();
+    for (let i = 0; i <= 720; i++) {
+      const th = (i / 720) * 2 * Math.PI - Math.PI; // ビーム方向からの角度
+      const thd = Math.abs(th) / DEG;
+      const g = res.omni ? 0 : Math.max(-12 * Math.pow(thd / e.bw, 2), res.sll);
+      const R = e.mode === "away" && g > res.sll ? planR(res.sll) : planR(g);
+      const a = ang + th, x = cx + Math.cos(a) * R * sc, y = cy + Math.sin(a) * R * sc;
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.closePath(); ctx.fillStyle = css("--s-main"); ctx.globalAlpha = .45; ctx.fill(); ctx.globalAlpha = 1;
+    if (!res.omni && res.Rside > 0) { ctx.fillStyle = css("--s-side"); ctx.globalAlpha = .55; ctx.beginPath(); ctx.arc(cx, cy, res.Rside * sc, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  }
+  if (res.radarE && e.mode !== "away" && res.Rradar > 0) { ctx.strokeStyle = css("--s-radar"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, res.Rradar * sc, 0, 7); ctx.stroke(); ctx.lineWidth = 1; }
+  // 水平線
+  if (res.prop.dLOS * sc < rad * 1.2) { ctx.strokeStyle = css("--s-hor"); ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.arc(cx, cy, res.prop.dLOS * sc, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.fillStyle = css("--text-primary"); ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 7); ctx.fill();
+  ctx.textAlign = "left"; ctx.fillStyle = css("--text-secondary");
+  ctx.fillText(e.mode === "scan" && !res.omni ? `主ビーム回転中（実際は${fmtNum(e.scan)}秒で1周）` : e.mode === "track" ? "主ビーム固定（上方向＝受信側）" : res.omni ? "全方向アンテナ" : "主ビームは下方向（こちらを向かない）", 6, 14);
+  if (!res.band) { ctx.fillStyle = css("--bad"); ctx.fillText("周波数範囲外・電波なし：傍受できません", 6, 30); }
+}
+function planTick(t) {
+  if (planAnim && PLAN && PLAN.res.e.mode === "scan" && !PLAN.res.omni && $("tab-calc").classList.contains("active")) {
+    const dt = planLast ? (t - planLast) / 1000 : 0; planAng = (planAng + dt * 2 * Math.PI / 4) % (2 * Math.PI); drawPlan();
+  }
+  planLast = t; requestAnimationFrame(planTick);
+}
+
+/* ================= ② 傍受確率・位置 ================= */
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function poiModel(res, R, pk) {
+  const e = res.e, r = res.r;
+  const mMain = res.band && e.mode !== "away" ? res.esmM(0)(R) : -Infinity;
+  const mSide = res.band ? res.esmM(res.sll)(R) : -Infinity;
+  const W = []; let emitCont = false, use = null, note = "";
+  const delta = e.prf > 0 ? pk / e.prf : 1e-4;
+  if (!res.band) return { none: "周波数範囲外または電波なし", mMain, mSide };
+  if (res.omni) { if (mMain >= 0) { emitCont = true; use = mMain; } }
+  else if (mSide >= 0) { emitCont = true; use = e.mode === "away" ? mSide : mMain; note = "サイドローブでも常に受信できる距離"; }
+  else if (e.mode === "track" && mMain >= 0) { emitCont = true; use = mMain; }
+  else if (e.mode === "scan" && mMain >= 0) {
+    use = mMain;
+    if (e.scan > 0) {
+      const th = Math.min(360, 2 * e.bw * Math.sqrt(Math.min(mMain, -res.sll) / 12));
+      W.push({ name: "相手の主ビームがこちらを向く", tau: e.scan * th / 360, T: e.scan, c: "--s-main" });
+      note = `主ビームが当たる幅 ${fmtNum(th)}°（余裕が大きいほど広がる）`;
+    } else emitCont = true;
+  }
+  if (use === null) return { none: "この距離では電波が弱すぎて傍受できません", mMain, mSide };
+  if (r.sp === "rot") W.push({ name: "受信アンテナが相手を向く", tau: r.spT * Math.min(r.spBw, 360) / 360, T: r.spT, c: "--s-radar" });
+  if (r.fq === "sweep") {
+    const N = Math.ceil((r.fmax - r.fmin) * 1000 / Math.max(r.fqB, 1e-3));
+    if (N > 1) W.push({ name: `受信機がその周波数を聞く（${N}ステップ）`, tau: r.fqD / 1000, T: N * r.fqD / 1000, c: "--s-side" });
+  }
+  let bad = null;
+  for (const w of W) { w.tp = w.tau - delta; if (w.tp <= 0) bad = w; }
+  if (bad) return { none: `「${bad.name}」の窓（${fmtDur(bad.tau)}）の間に必要なパルス数（${pk}個＝${fmtDur(delta)}）が届きません`, mMain, mSide, W, delta, use };
+  let P0 = 1, s = 0; for (const w of W) { P0 *= w.tp / w.T; s += 1 / w.tp; }
+  const nu = W.length ? P0 * s : Infinity;
+  let P, mean;
+  if (W.length === 1) { // 窓が1つ：開始位相が一様なら厳密に P = (τ'+t)/T
+    const w = W[0]; P = T => Math.min(1, (w.tp + T) / w.T); mean = Math.pow(w.T - w.tp, 2) / (2 * w.T) + delta;
+  } else if (W.length) {
+    P = T => 1 - (1 - P0) * Math.exp(-nu * T / Math.max(1 - P0, 1e-9)); mean = (1 - P0) * (1 - P0) / nu + delta;
+  } else { P = () => 1; mean = delta; }
+  return { W, P0, nu, P, mean, delta, use, mMain, mSide, note, emitCont };
+}
+function firstHit(W, ph, tmax, t0 = 0) {
+  // 各窓の [φ, φ+τ'] が同時に開いている最初の時刻
+  let t = t0;
+  for (let it = 0; it < 200000 && t <= tmax; it++) {
+    let moved = false;
+    for (let i = 0; i < W.length; i++) {
+      const w = W[i], x = ((t + ph[i]) % w.T + w.T) % w.T;
+      if (x > w.tp) { t += w.T - x; moved = true; }
+    }
+    if (!moved) return t;
+  }
+  return Infinity;
+}
+let POI = null;
+function updatePoi() {
+  const res = RES; if (!res) return;
+  const e = res.e, r = res.r;
+  const Rauto = 0.7 * Math.max(res.Rmain, res.Rside);
+  const R = num("pR") > 0 ? num("pR") * 1000 : Rauto;
+  const pk = Math.max(1, Math.round(num("pK") || 1)), Tobs = Math.max(0.1, num("pT") || 60);
+  $("pSpRot").classList.toggle("hidden", r.sp !== "rot");
+  $("pFqSw").classList.toggle("hidden", r.fq !== "sweep");
+  $("pLocTwo").classList.toggle("hidden", $("pLoc").value !== "two");
+  $("pLocMove").classList.toggle("hidden", $("pLoc").value !== "move");
+  const pm = poiModel(res, R, pk);
+  POI = { pm, R, Tobs, pk };
+  $("poiDerived").innerHTML = `評価距離 ${fmtR(R)}${num("pR") > 0 ? "" : "（自動）"}<br>余裕：主ビーム ${isFinite(pm.mMain) ? fmtNum(pm.mMain) + " dB" : "—"}、サイドローブ ${isFinite(pm.mSide) ? fmtNum(pm.mSide) + " dB" : "—"}` + (e.prf > 0 ? `<br>${pk}パルス受けるのに ${fmtDur(pk / e.prf)}` : "<br>連続波（パルスなし）");
+  const msgs = [];
+  if (pm.none) {
+    $("qPoi").textContent = "0%"; $("qPoiSub").textContent = pm.none; $("qMit").textContent = "—"; $("qMitSub").textContent = "";
+    msgs.push(["bad", "✕", pm.none]);
+  } else {
+    const P = pm.P(Tobs);
+    $("qPoi").textContent = fmtNum(P * 100, 3) + "%"; $("qPoiSub").textContent = `${fmtDur(Tobs)} 聞き続けた場合`;
+    $("qMit").textContent = fmtDur(pm.mean); $("qMitSub").textContent = pm.W.length ? `窓の数 ${pm.W.length}、最初から重なる確率 ${fmtNum(pm.P0 * 100)}%` : "常に受信できる（待ち時間なし）";
+    if (pm.note) msgs.push(["info", "ℹ", pm.note + "。"]);
+    if (P < 0.5) msgs.push(["warn", "!", "見逃しやすい条件です。全方向・広帯域の受信機にするか、長く聞き続ける必要があります。"]);
+  }
+  // 方位精度
+  let sig = NaN;
+  if (pm.use !== null && pm.use !== undefined && isFinite(pm.use)) {
+    const snr = lin(pm.use + r.snr);
+    let sn;
+    if (r.df === "intf") sn = (res.lam / (2 * Math.PI * r.dfD * Math.sqrt(2 * snr))) / DEG;
+    else if (r.df === "beam") sn = r.dfBw / (1.6 * Math.sqrt(2 * snr));
+    else sn = r.dfBw / (2 * Math.sqrt(snr));
+    sig = Math.sqrt(sn * sn + r.dfF * r.dfF);
+    $("qDf").textContent = fmtNum(sig, 2) + "°"; $("qDfSub").textContent = `S/N ${fmtNum(pm.use + r.snr)} dB（雑音分 ${fmtNum(sn, 2)}°＋装置 ${fmtNum(r.dfF)}°）`;
+  } else { $("qDf").textContent = "—"; $("qDfSub").textContent = "傍受できないため測定不可"; }
+  // 位置
+  const L = $("pLoc").value === "two" ? (num("pBase") || 0) * 1000 : (num("pMv") || 0) / 3.6 * (num("pMt") || 0) * 60;
+  let loc = null;
+  if (isFinite(sig) && L > 1) {
+    const st = [[-L / 2, 0], [L / 2, 0]], tg = [0, R], sr = sig * DEG;
+    let a = 0, b = 0, c = 0;
+    for (const s of st) { const dx = tg[0] - s[0], dy = tg[1] - s[1], rr = Math.hypot(dx, dy); const n = [-dy / rr, dx / rr]; const wgt = 1 / Math.pow(rr * sr, 2); a += wgt * n[0] * n[0]; b += wgt * n[0] * n[1]; c += wgt * n[1] * n[1]; }
+    const det = a * c - b * b;
+    if (det > 0) {
+      const ia = c / det, ib = -b / det, ic = a / det;
+      const tr = ia + ic, dd = Math.sqrt(Math.max(0, (ia - ic) * (ia - ic) / 4 + ib * ib));
+      const l1 = tr / 2 + dd, l2 = Math.max(tr / 2 - dd, 0);
+      const angE = 0.5 * Math.atan2(2 * ib, ia - ic);
+      loc = { st, tg, sa: Math.sqrt(l1), sb: Math.sqrt(l2), angE, L, sr };
+      loc.cep = 0.589 * (loc.sa + loc.sb);
+    }
+  }
+  if (loc) {
+    $("qCep").textContent = fmtR(loc.cep);
+    $("qCepSub").textContent = `誤差楕円 1σ：長径 ${fmtR(loc.sa)} × 短径 ${fmtR(loc.sb)}（基線 ${fmtR(L)}）`;
+    if (loc.sa / Math.max(loc.sb, 1e-9) > 4) msgs.push(["info", "ℹ", "基線が距離に比べて短く、距離方向に細長い誤差になっています（方向は分かるが距離があいまい）。"]);
+  } else { $("qCep").textContent = "—"; $("qCepSub").textContent = isFinite(sig) ? "基線が0：方向だけで距離は分かりません" : ""; }
+  $("pmsgs").innerHTML = msgs.map(([c, i, t]) => `<li class="${c}"><span class="ic">${i}</span>${t}</li>`).join("");
+  drawWin(pm, e);
+  drawPoi(pm, Tobs);
+  drawLoc(loc, R, sig);
+  saveState();
+}
+
+function drawWin(pm, e) {
+  const cv = $("cvWin");
+  const nRows = 3; cv.setAttribute("height", Math.max(120, nRows * 34 + 50));
+  const { ctx, w, h } = setupCanvas(cv);
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left";
+  if (pm.none && !pm.W) { ctx.fillText(pm.none, 10, 30); return; }
+  const W = pm.W || [];
+  const rows = [];
+  if (!W.find(x => x.c === "--s-main")) rows.push({ name: pm.emitCont ? "相手の電波（常に届く）" : "相手の電波", cont: true, c: "--s-main" });
+  for (const x of W) rows.push(Object.assign({ cont: false }, x));
+  const RX_ = RES.r;
+  if (RX_.sp !== "rot") rows.push({ name: "受信アンテナ（全方向）", cont: true, c: "--s-radar" });
+  if (!W.find(x => x.c === "--s-side")) rows.push({ name: "受信周波数（広帯域）", cont: true, c: "--s-side" });
+  const span = W.length ? Math.min(Math.max(...W.map(x => x.T)) * 2.5, Math.max(...W.map(x => x.T)) * 2.5) : 1;
+  const l = 190, r = w - 10, top = 10, rh = 34;
+  const X = t => l + t / span * (r - l);
+  const rand = rng(7), ph = W.map(x => rand() * x.T);
+  rows.forEach((row, i) => {
+    const y = top + i * rh;
+    ctx.fillStyle = css("--text-primary"); ctx.textAlign = "left"; ctx.fillText(row.name, 4, y + 14);
+    ctx.fillStyle = css(row.c); ctx.globalAlpha = .8;
+    if (row.cont) ctx.fillRect(l, y + 4, r - l, 18);
+    else {
+      const j = W.indexOf(W.find(x => x === row) || row); const k = W.findIndex(x => x.name === row.name);
+      for (let s = -ph[k]; s < span; s += row.T) { const a = Math.max(s, 0), b = Math.min(s + row.tau, span); if (b > a) ctx.fillRect(X(a), y + 4, Math.max(X(b) - X(a), 1.5), 18); }
+    }
+    ctx.globalAlpha = 1;
+  });
+  const yb = top + rows.length * rh + 4;
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, yb); ctx.lineTo(r, yb); ctx.stroke();
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center";
+  for (const t of niceTicks(0, span, 6)) { ctx.fillText(fmtDur(t), X(t), yb + 14); }
+  // 重なり
+  ctx.fillStyle = css("--s-ok");
+  if (!pm.none) {
+    if (!W.length) { ctx.fillRect(l, yb - 6, r - l, 5); }
+    else {
+      const step = Math.min(...W.map(x => x.tp));
+      let t = 0;
+      for (let n = 0; n < 2000; n++) {
+        t = firstHit(W, ph, span, t);
+        if (!(t < span)) break;
+        ctx.fillRect(X(t) - 1.5, yb - 9, 4, 8);
+        t += step;
+      }
+    }
+  }
+  ctx.textAlign = "left"; ctx.fillStyle = css("--text-primary"); ctx.fillText(pm.none ? "✕ 傍受できない" : "● 傍受できる時間", 4, yb + 2);
+}
+
+function drawPoi(pm, Tobs) {
+  const cv = $("cvPoi"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 48, t: 12, r: w - 12, b: h - 40 };
+  if (pm.none) { ctx.fillStyle = css("--text-secondary"); ctx.fillText("傍受できない条件です", box.l + 10, box.t + 20); return; }
+  const tmax = Math.max(Math.min(Math.max(4 * pm.mean, Tobs < 6 * pm.mean ? Tobs : 0), 20 * Tobs), 1e-3);
+  const { X, Y } = axes(ctx, box, [0, tmax], [0, 100], niceTicks(0, tmax, 6), [0, 25, 50, 75, 100], v => fmtDur(v), v => v + "%", "聞き続けた時間", "傍受確率", false);
+  const pts = []; for (let i = 0; i <= 200; i++) { const t = tmax * i / 200; pts.push([X(t), Y(100 * pm.P(t))]); }
+  line(ctx, pts, css("--s-main"), 2.4);
+  // モンテカルロ
+  if (pm.W.length) {
+    const rand = rng(12345), hits = [];
+    for (let n = 0; n < 400; n++) hits.push(firstHit(pm.W, pm.W.map(x => rand() * x.T), tmax) + pm.delta);
+    ctx.fillStyle = css("--text-primary");
+    for (let i = 1; i <= 16; i++) { const t = tmax * i / 16; const p = hits.filter(x => x <= t).length / 400; ctx.beginPath(); ctx.arc(X(t), Y(100 * p), 3.5, 0, 7); ctx.fill(); }
+  }
+  line(ctx, [[X(Tobs), box.t], [X(Tobs), box.b]], css("--text-secondary"), 1, [4, 4]);
+  attachHover(cv, $("ttPoi"), mx => { if (mx < box.l || mx > box.r) return null; const t = (mx - box.l) / (box.r - box.l) * tmax; return `${fmtDur(t)}：${fmtNum(100 * pm.P(t))}%`; });
+}
+
+function drawLoc(loc, R, sig) {
+  const cv = $("cvLoc"), { ctx, w, h } = setupCanvas(cv);
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left";
+  if (!isFinite(sig)) { ctx.fillText("傍受できないため方位を測れません", 10, 24); return; }
+  const L = loc ? loc.L : 0;
+  const halfW = Math.max(L / 2, R * 0.35) * 1.25, top = R * 1.2, bottom = -R * 0.1;
+  const sc = Math.min((w - 20) / (2 * halfW), (h - 30) / (top - bottom));
+  const ox = w / 2, oy = h - 18 - (-bottom) * sc;
+  const P = (x, y) => [ox + x * sc, oy - y * sc];
+  const st = loc ? loc.st : [[0, 0]];
+  const sr = sig * DEG;
+  for (const s of st) {
+    const [sx, sy] = P(s[0], s[1]);
+    const a0 = Math.atan2(R - s[1], 0 - s[0]);
+    const Lr = Math.hypot(R - s[1], -s[0]) * 1.08;
+    ctx.fillStyle = css("--s-radar"); ctx.globalAlpha = .18; ctx.beginPath(); ctx.moveTo(sx, sy);
+    for (const a of [a0 - 2 * sr, a0 + 2 * sr]) { const [x, y] = P(s[0] + Math.cos(a) * Lr, s[1] + Math.sin(a) * Lr); ctx.lineTo(x, y); }
+    ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+    const [ex, ey] = P(s[0] + Math.cos(a0) * Lr, s[1] + Math.sin(a0) * Lr);
+    line(ctx, [[sx, sy], [ex, ey]], css("--s-radar"), 1.4);
+    ctx.fillStyle = css("--s-ok"); ctx.beginPath(); ctx.moveTo(sx, sy - 8); ctx.lineTo(sx + 7, sy + 5); ctx.lineTo(sx - 7, sy + 5); ctx.fill();
+  }
+  const [tx, ty] = P(0, R);
+  if (loc) {
+    ctx.strokeStyle = css("--bad"); ctx.lineWidth = 2; ctx.beginPath();
+    ctx.ellipse(tx, ty, Math.max(2 * loc.sa * sc, 1), Math.max(2 * loc.sb * sc, 1), -loc.angE, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
+  }
+  ctx.fillStyle = css("--s-main"); ctx.font = "16px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("★", tx, ty); ctx.font = "12px system-ui"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left";
+  ctx.fillText(`相手まで ${fmtR(R)}　方位誤差 ±${fmtNum(sig, 2)}°（扇形は±2σ）`, 6, h - 4);
+  if (loc) {
+    // 拡大図
+    const px = 2 * loc.sa * sc;
+    if (px < 25) {
+      const bw = 120, bh = 90, bx = w - bw - 6, by = 22;
+      ctx.fillStyle = css("--surface-1"); ctx.strokeStyle = css("--border"); ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh);
+      const s2 = (bh * 0.38) / (2 * loc.sa);
+      ctx.strokeStyle = css("--bad"); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(bx + bw / 2, by + bh / 2 - 4, 2 * loc.sa * s2, Math.max(2 * loc.sb * s2, 0.8), -loc.angE, 0, 7); ctx.stroke(); ctx.lineWidth = 1;
+      ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.fillText(`拡大：長径 ${fmtR(4 * loc.sa)}`, bx + bw / 2, by + bh - 6);
+    }
+  } else { ctx.fillText("受信点が1つ：方向は分かるが距離は分からない", 6, 14); }
+}
+
+/* ================= ③ 比較 ================= */
+function updateCompare() {
+  const env = readEnv();
+  // マトリクス
+  let html = "<tr><th>電波源 ＼ 受信機</th>" + RX.map(r => `<th>${r.em} ${r.name}<br><span class="small">高さ ${fmtR(r.h)}</span></th>`).join("") + "</tr>";
+  for (const ep of EMIT.filter(x => x.id !== "custom")) {
+    html += `<tr><td>${ep.em} ${ep.name}</td>`;
+    for (const rp of RX) {
+      const res = compute(Object.assign({}, ep), Object.assign({ sens: NaN }, rp), env);
+      const cellM = ep.mode === "away" ? "—" : fmtKm(res.Rmain);
+      const cellS = res.omni ? "" : ` / <span class="cell-side">${fmtKm(res.Rside)}</span>`;
+      const cellR = res.radarE && ep.mode !== "away" ? `<br><span class="cell-radar small">探知 ${fmtKm(res.Rradar)}</span>` : "";
+      html += `<td class="n" style="cursor:pointer" data-e="${ep.id}" data-r="${rp.id}"><span class="cell-main">${cellM}</span>${cellS}${cellR}</td>`;
+    }
+    html += "</tr>";
+  }
+  $("cmpMatrix").innerHTML = html + `<tr><td colspan="${RX.length + 1}" class="small">単位 km。×＝傍受できない（周波数範囲外を含む）。</td></tr>`;
+  $("cmpMatrix").querySelectorAll("td[data-e]").forEach(td => td.onclick = () => { setEmit(td.dataset.e); setRx(td.dataset.r); showTab("calc"); update(); });
+  // EMCON
+  const e0 = readEmit(), r0 = readRx();
+  const cases = [
+    ["現在の設定", {}],
+    ["出力を1/10に（−10 dB）", { pt: e0.pt / 10 }],
+    ["出力を1/100に（−20 dB）", { pt: e0.pt / 100 }],
+    ["サイドローブを10 dB下げる", { sll: Math.min(0, e0.sll - 10) }],
+    ["LPI化（1 W・連続波・帯域50 MHz）", { pt: 0.001, prf: 0, tau: 0, bs: 50 }],
+    ["主ビームを向けない", { mode: "away" }],
+    ["電波を出さない（EMCON）", { pt: 0 }]
+  ];
+  let t2 = "<tr><th>電波源の工夫</th><th class='n'>主ビーム傍受</th><th class='n'>サイドローブ傍受</th><th class='n'>相手レーダーの探知</th></tr>";
+  for (const [n, ch] of cases) {
+    const e = Object.assign({}, e0, ch);
+    if (e.bw >= 359 && e.mode === "away") continue;
+    const q = compute(e, r0, env);
+    t2 += `<tr><td>${n}</td><td class="n">${e.mode === "away" ? "—" : fmtR(q.Rmain)}</td><td class="n">${q.omni ? "—" : fmtR(q.Rside)}</td><td class="n">${q.radarE && e.mode !== "away" ? fmtR(q.Rradar) : "—"}</td></tr>`;
+  }
+  $("cmpEmcon").innerHTML = t2;
+  // 天候
+  let t3 = "<tr><th>条件</th><th class='n'>主ビーム</th><th class='n'>サイドローブ</th><th class='n'>レーダー探知</th></tr>";
+  const wxs = [["晴れ", 0, undefined], ["雨 8 mm/h", 8, undefined], ["強い雨 25 mm/h", 25, undefined], ["豪雨 60 mm/h", 60, undefined], ["屈折が弱い（k=1）", undefined, 1], ["標準（k=4/3）", undefined, 4 / 3], ["屈折が強い（k=2）", undefined, 2], ["ダクト気味（k=5）", undefined, 5]];
+  for (const [n, rain, k] of wxs) { const q = compute(e0, r0, presetEnv(rain, k)); t3 += `<tr><td>${n}</td><td class="n">${e0.mode === "away" ? "—" : fmtR(q.Rmain)}</td><td class="n">${q.omni ? "—" : fmtR(q.Rside)}</td><td class="n">${q.radarE && e0.mode !== "away" ? fmtR(q.Rradar) : "—"}</td></tr>`; }
+  $("cmpWx").innerHTML = t3;
+  // 高さ
+  let t4 = "<tr><th>受信側の高さ</th><th class='n'>水平線</th><th class='n'>主ビーム</th><th class='n'>サイドローブ</th></tr>";
+  for (const hh of [2, 5, 25, 100, 1000, 3000, 10000]) { const q = compute(e0, Object.assign({}, r0, { h: hh }), env); t4 += `<tr><td>${fmtR(hh)}</td><td class="n">${fmtR(q.prop.dLOS)}</td><td class="n">${e0.mode === "away" ? "—" : fmtR(q.Rmain)}</td><td class="n">${q.omni ? "—" : fmtR(q.Rside)}</td></tr>`; }
+  $("cmpAlt").innerHTML = t4;
+  drawPow(e0, r0, env);
+}
+function drawPow(e0, r0, env) {
+  const cv = $("cvPow"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 58, t: 12, r: w - 12, b: h - 40 };
+  const offs = []; for (let o = -50; o <= 10; o += 2.5) offs.push(o);
+  const rows = offs.map(o => { const q = compute(Object.assign({}, e0, { pt: e0.pt * lin(o) }), r0, env); return { o, m: q.Rmain, s: q.Rside, rd: q.Rradar, omni: q.omni, rad: !!q.radarE }; });
+  const vals = rows.flatMap(x => [x.m, x.s, x.rd]).filter(v => isFinite(v) && v > 0);
+  const ymax = Math.max(...vals, 1000) * 1.3, ymin = Math.max(Math.min(...vals, ymax / 1000) * 0.7, 10);
+  const { X, Y } = axes(ctx, box, [-50, 10], [ymin / 1000, ymax / 1000], niceTicks(-50, 10, 6), logTicks(ymin / 1000, ymax / 1000), v => (v > 0 ? "+" : "") + v + " dB", kmFmt, "送信電力の変化（いまの設定比）", "距離 (km)", false, true);
+  const Yc = v => v > 0 ? Y(v / 1000) : NaN;
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  if (e0.mode !== "away") line(ctx, rows.map(x => [X(x.o), Yc(x.m)]), css("--s-main"), 2.4);
+  if (!rows[0].omni) line(ctx, rows.map(x => [X(x.o), Yc(x.s)]), css("--s-side"), 2.2);
+  if (rows[0].rad && e0.mode !== "away") line(ctx, rows.map(x => [X(x.o), Yc(x.rd)]), css("--s-radar"), 2.2);
+  ctx.restore();
+  line(ctx, [[X(0), box.t], [X(0), box.b]], css("--text-secondary"), 1, [4, 4]);
+  attachHover(cv, $("ttPow"), mx => { if (mx < box.l || mx > box.r) return null; const o = -50 + (mx - box.l) / (box.r - box.l) * 60; let best = rows[0]; for (const x of rows) if (Math.abs(x.o - o) < Math.abs(best.o - o)) best = x; return `<b>${best.o > 0 ? "+" : ""}${best.o} dB</b>（${fmtW(e0.pt * lin(best.o))}）<br>主ビーム ${fmtR(best.m)}<br>サイドローブ ${fmtR(best.s)}` + (best.rad ? `<br>レーダー探知 ${fmtR(best.rd)}` : ""); });
+}
+
+/* ================= 初期化 ================= */
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "compare") updateCompare();
+  if (name === "poi") updatePoi();
+  if (name === "calc" && RES) { drawMargin(RES); drawHeight(RES); drawPlan(); }
+}
+function init() {
+  $("emBtns").innerHTML = EMIT.map(p => `<button data-id="${p.id}"><span class="em">${p.em}</span>${p.name}</button>`).join("");
+  $("rxBtns").innerHTML = RX.map(p => `<button data-id="${p.id}"><span class="em">${p.em}</span>${p.name}</button>`).join("");
+  $("emBtns").onclick = ev => { const b = ev.target.closest("button"); if (b) { setEmit(b.dataset.id); update(); } };
+  $("rxBtns").onclick = ev => { const b = ev.target.closest("button"); if (b) { setRx(b.dataset.id); update(); } };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll("#planSeg button").forEach(b => b.onclick = () => { planAnim = b.dataset.v === "1"; document.querySelectorAll("#planSeg button").forEach(x => x.classList.toggle("active", x === b)); });
+  if (!loadState()) { setEmit("nav"); setRx("ship"); }
+  document.querySelectorAll("#tab-calc input, #tab-calc select").forEach(el => el.addEventListener("input", update));
+  document.querySelectorAll("#tab-poi input, #tab-poi select").forEach(el => el.addEventListener("input", updatePoi));
+  $("resetBtn").onclick = () => { try { localStorage.removeItem(STORE); } catch (e) {} setEmit("nav"); setRx("ship"); $("wx").value = "0"; $("kSel").value = "1.333"; $("mpOn").checked = false; $("seaSel").value = "0.4"; $("rainCell").value = 20; $("atmOn").value = "1"; $("rV").value = 30; $("pR").value = ""; $("pT").value = 60; $("pK").value = 5; $("pLoc").value = "two"; $("pBase").value = 30; $("pMv").value = 400; $("pMt").value = 5; update(); };
+  if (!$("rV").value) $("rV").value = 30;
+  update();
+  window.addEventListener("resize", () => { if (RES) { drawMargin(RES); drawHeight(RES); drawPlan(); updatePoi(); if ($("tab-compare").classList.contains("active")) updateCompare(); } });
+  requestAnimationFrame(planTick);
+}
+document.addEventListener("DOMContentLoaded", init);
+
+</script>
+</body>
+</html>
