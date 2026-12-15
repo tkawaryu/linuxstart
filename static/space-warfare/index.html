@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宇宙戦 計算ツール（被監視ウィンドウ・SSA・電波妨害・軌道機動）</title>
+<meta name="claude:search" content="宇宙領域（宇宙戦）の基礎を計算する日本語のインタラクティブツール。地上の地点が偵察衛星・SAR衛星・電波収集衛星・大規模コンステレーションに何分おきに見られるか（被監視ウィンドウ・見られない時間帯）、宇宙状況監視（SSA）で地上の望遠鏡やレーダーが衛星・デブリをどこまで見つけられるか（等級・SNR・ステルス化の効果）、GNSS妨害の有効半径と衛星通信の妨害耐性（J/S、拡散利得、ビーム外）、軌道機動の燃料と追跡を外す効果（ホーマン遷移・面変更・位相調整・CW方程式）を計算。初心者向け図解解説と計算式・参考文献付き。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+<style>
+.modebtns.three{grid-template-columns:repeat(3,1fr)}
+.modebtns.four{grid-template-columns:repeat(4,1fr)}
+.hero .tile .val{font-size:23px}
+td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)} td.mid{color:var(--warn);font-weight:600}
+.scroll{max-height:340px;overflow:auto}
+.row input[type=checkbox]{width:auto;margin-right:4px}
+.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;background:var(--surface-2);border:1px solid var(--border)}
+.notice{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:8px;padding:8px 12px;margin:8px 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+.cards .c{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.cards .c b{display:block;font-size:14.5px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌌 宇宙戦 計算ツール</h1>
+  <p>宇宙を「見る・見られる・妨げる・動く」の4つの面から、教科書レベルの式で計算します。①地上が衛星に何分おきに見られるか ②地上から衛星をどこまで見つけられるか（宇宙状況監視 SSA）③衛星通信・GNSSへの電波妨害 ④軌道機動の燃料と追跡を外す効果。サーバー不要、このファイル1つで動作します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="watch" class="active">① 上空の目（被監視ウィンドウ）</button>
+    <button data-tab="ssa">② 宇宙状況監視（SSA）</button>
+    <button data-tab="jam">③ 電波妨害（衛星通信・GNSS）</button>
+    <button data-tab="man">④ 軌道機動・追跡回避</button>
+    <button data-tab="learn">⑤ やさしい解説（図解）</button>
+    <button data-tab="ref">⑥ 計算式・参考文献</button>
+  </nav>
+</header>
+<main>
+<section class="tab active" id="tab-watch">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>見られる側（地上の地点）</h2>
+    <div class="row"><label>地点プリセット</label><select id="wSite">
+      <option value="35.68,139.77">東京</option><option value="26.21,127.68">那覇</option><option value="43.06,141.35">札幌</option><option value="33.59,130.40">福岡</option><option value="0,0">赤道（北緯0°）</option><option value="60,10">高緯度（北緯60°）</option><option value="custom">カスタム</option></select></div>
+    <div class="row"><label>緯度 [°N]</label><input id="wLat" type="number" step="0.1" value="35.68"></div>
+    <div class="row"><label>経度 [°E]</label><input id="wLon" type="number" step="0.1" value="139.77"></div>
+    <div class="row"><label>開始日時（UTC）</label><input id="wStart" type="datetime-local" value="2026-12-15T00:00"></div>
+    <div class="row"><label>計算期間</label><select id="wDur"><option value="24">24 時間</option><option value="48" selected>48 時間</option><option value="72">72 時間</option></select></div>
+    <div class="row"><label>表示の時差 [h]<span class="hint">日本時間は +9</span></label><input id="wTz" type="number" step="1" value="9"></div>
+    <div class="row"><label>隠したい活動の長さ [h]<span class="hint">これ以上の「見られない窓」を数える</span></label><input id="wAct" type="number" step="0.5" min="0.5" value="2"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>見る側（衛星群）</h2>
+    <div class="full"><select id="wPreset">
+      <option value="opt">光学偵察衛星 2機（太陽同期 500 km）</option>
+      <option value="sar">SAR衛星 4機（太陽同期 550 km）</option>
+      <option value="elint">電波収集衛星 3機（傾斜 63°, 1,000 km）</option>
+      <option value="small" selected>小型光学コンステ 24機（太陽同期 500 km, 6面）</option>
+      <option value="sarc">小型SARコンステ 36機（太陽同期 560 km, 6面）</option>
+      <option value="mega">大規模コンステ 72機（550 km, 傾斜 53°, 12面）</option>
+      <option value="custom">カスタム</option></select></div>
+    <div class="typedesc" id="wPresetDesc"></div>
+    <div style="margin-top:8px" class="modebtns four" id="wSensor">
+      <button data-v="opt" class="active">光学</button><button data-v="ir">赤外</button><button data-v="sar">SAR</button><button data-v="esm">電波収集</button></div>
+    <div class="typedesc" id="wSensorDesc"></div>
+    <div class="row"><label>高度 [km]</label><input id="wH" type="number" value="500"></div>
+    <div class="row"><label><input type="checkbox" id="wSSO" checked>太陽同期（傾斜を自動）</label><span class="small" id="wSSOi"></span></div>
+    <div class="row"><label>軌道傾斜角 [°]</label><input id="wInc" type="number" step="0.1" value="97.4"></div>
+    <div class="row"><label>衛星数 T / 軌道面 P</label><div class="pair"><input id="wT" type="number" min="1" max="120" value="24"><input id="wP" type="number" min="1" max="24" value="6"></div></div>
+    <div class="row"><label>位相ずらし F<span class="hint">Walker 型の面間の位相</span></label><input id="wF" type="number" min="0" value="1"></div>
+    <div class="row"><label>軌道面の広がり [°]<span class="hint">昇交点赤経を何度に配るか</span></label><input id="wSpread" type="number" value="180"></div>
+    <div class="row"><label>降交点地方時 / 基準RAAN<span class="hint">太陽同期: 時刻（例 10.5）／他: 度</span></label><input id="wLtan" type="number" step="0.5" value="10.5"></div>
+    <details class="advanced"><summary>センサーの見える範囲（詳細）</summary>
+      <div class="row"><label>最大オフナディア角 [°]</label><input id="wEtaMax" type="number" value="30"></div>
+      <div class="row"><label>最小オフナディア角 [°]<span class="hint">SAR は真下を見られない</span></label><input id="wEtaMin" type="number" value="0"></div>
+      <div class="row"><label>最低仰角 [°]</label><input id="wElMin" type="number" value="10"></div>
+      <div class="row"><label>光学に必要な太陽高度 [°]</label><input id="wSunMin" type="number" value="10"></div>
+      <div class="row"><label>雲の確率 [%]<span class="hint">光学・赤外のみ影響</span></label><input id="wCloud" type="number" min="0" max="100" value="50"></div>
+      <div class="row"><label>時間刻み [s]</label><input id="wStep" type="number" min="5" max="120" value="20"></div>
+    </details>
+  </div>
+</div>
+<div>
+  <div class="hero" id="wHero"></div>
+  <ul class="msgs" id="wMsgs"></ul>
+  <div class="panel">
+    <h2>タイムライン（上：昼夜、太線：見られている時間、緑：活動に使える「見られない窓」）</h2>
+    <div class="chartbox"><canvas id="wTL"></canvas><div class="tooltip" id="wTLtt"></div></div>
+    <div class="legend"><span style="--c:var(--series-1)">見られている（衛星ごと）</span><span style="--c:var(--series-3)">見られない窓（活動長さ以上）</span><span style="--c:#f2c94c">昼（太陽高度&gt;0）</span></div>
+  </div>
+  <div class="grid2">
+  <div class="panel">
+    <h2>空白時間（ギャップ）の分布</h2>
+    <div class="chartbox"><canvas id="wGap"></canvas><div class="tooltip" id="wGaptt"></div></div>
+    <div class="small">横軸：ギャップの長さ、縦軸：その長さ以上のギャップの合計時間の割合。活動長さの縦線より右の部分が「隠れて動ける時間」です。</div>
+  </div>
+  <div class="panel">
+    <h2>衛星数を変えたら？（同じ配置で T だけ変更）</h2>
+    <div class="chartbox"><canvas id="wSweep"></canvas><div class="tooltip" id="wSweeptt"></div></div>
+    <div class="small">平均待ち時間（ランダムな時刻から次に見られるまで）と最長の空白時間。衛星数が倍になると待ち時間はおよそ半分になります。</div>
+  </div>
+  </div>
+  <div class="panel">
+    <h2>通過（観測機会）の一覧</h2>
+    <div class="scroll"><table id="wTbl"></table></div>
+  </div>
+</div>
+</div>
+</section>
+<section class="tab" id="tab-ssa">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>見つけたい物体（衛星・デブリ）</h2>
+    <div class="full"><select id="sObj">
+      <option value="0.01,0.15">デブリ片 1 cm</option>
+      <option value="0.1,0.15">デブリ片 10 cm</option>
+      <option value="0.2,0.2">超小型衛星（CubeSat 級, 約 20 cm）</option>
+      <option value="1.5,0.2" selected>小型衛星（約 1.5 m）</option>
+      <option value="5,0.25">大型衛星（太陽電池パネル込み 約 5 m）</option>
+      <option value="15,0.25">大型構造物（約 15 m）</option>
+      <option value="custom">カスタム</option></select></div>
+    <div class="row"><label>等価直径 d [m]</label><input id="sD" type="number" step="0.01" value="1.5"></div>
+    <div class="row"><label>反射率（アルベド）ρ</label><input id="sRho" type="number" step="0.01" min="0.005" max="1" value="0.2"></div>
+    <div class="row"><label>高度 h [km]</label><div class="pair"><input id="sH" type="number" value="800"><select id="sHp"><option value="">—</option><option value="400">ISS級</option><option value="800">LEO</option><option value="20200">MEO</option><option value="35786">GEO</option></select></div></div>
+    <div class="row"><label>観測仰角 E [°]</label><input id="sE" type="number" min="5" max="90" value="45"></div>
+    <div class="row"><label>位相角 φ [°]<span class="hint">太陽-物体-観測者の角度。0 で満月状態</span></label><input id="sPhi" type="number" min="0" max="170" value="60"></div>
+    <details class="advanced"><summary>ステルス化（シグネチャ低減）</summary>
+      <div class="row"><label>反射率を下げる（黒色塗装など）→ ρ'</label><input id="sRhoS" type="number" step="0.01" min="0.005" value="0.04"></div>
+      <div class="row"><label>RCS 低減量 [dB]<span class="hint">形状・電波吸収材</span></label><input id="sRcsRed" type="number" value="15"></div>
+    </details>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>光学望遠鏡（夜間・物体は日照）</h2>
+    <div class="full"><select id="sTel">
+      <option value="0.25">小型望遠鏡 口径 25 cm</option>
+      <option value="0.5" selected>中型望遠鏡 口径 50 cm</option>
+      <option value="1.0">大型望遠鏡 口径 1 m</option>
+      <option value="3.5">超大型（宇宙監視専用級）口径 3.5 m</option>
+      <option value="custom">カスタム</option></select></div>
+    <div class="row"><label>口径 D [m]</label><input id="sAp" type="number" step="0.05" value="0.5"></div>
+    <div class="row"><label>露光時間 t [s]</label><input id="sT" type="number" step="0.1" value="1"></div>
+    <div style="margin:6px 0" class="modebtns" id="sTrack"><button data-v="obj" class="active">物体を追尾</button><button data-v="star">恒星追尾（流れる）</button></div>
+    <div class="row"><label>夜空の明るさ [等/秒角²]<span class="hint">暗い空 21.5 / 郊外 19 / 都市 17</span></label><input id="sSky" type="number" step="0.5" value="20.5"></div>
+    <div class="row"><label>観測者の太陽伏角 [°]<span class="hint">日没後なら太陽は地平線下</span></label><input id="sDep" type="number" value="15"></div>
+    <details class="advanced"><summary>望遠鏡・検出器の詳細</summary>
+      <div class="row"><label>シーイング FWHM [秒角]</label><input id="sSee" type="number" step="0.1" value="2.5"></div>
+      <div class="row"><label>画素の視野 [秒角]</label><input id="sPix" type="number" step="0.1" value="2"></div>
+      <div class="row"><label>量子効率×透過率</label><input id="sQE" type="number" step="0.05" value="0.5"></div>
+      <div class="row"><label>読み出しノイズ [e⁻]</label><input id="sRN" type="number" value="10"></div>
+      <div class="row"><label>探知に必要な SNR</label><input id="sK" type="number" value="6"></div>
+    </details>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>地上レーダー（昼夜・天候に強い）</h2>
+    <div class="full"><select id="sRad">
+      <option value="435,300,40,500,6,0.1">UHF 大型フェーズドアレイ（監視用）</option>
+      <option value="3000,150,45,450,6,0.05" selected>S バンド 監視レーダー（フェンス型）</option>
+      <option value="10000,30,55,400,5,0.5">X バンド 追尾・画像レーダー</option>
+      <option value="custom">カスタム</option></select></div>
+    <div class="row"><label>周波数 [MHz]</label><input id="sF" type="number" value="3000"></div>
+    <div class="row"><label>平均電力 [kW]</label><input id="sPav" type="number" value="150"></div>
+    <div class="row"><label>アンテナ利得 [dBi]（送受同じ）</label><input id="sG" type="number" value="45"></div>
+    <details class="advanced"><summary>レーダーの詳細</summary>
+      <div class="row"><label>雑音温度 Ts [K]</label><input id="sTs" type="number" value="450"></div>
+      <div class="row"><label>損失 L [dB]</label><input id="sL" type="number" value="6"></div>
+      <div class="row"><label>照射時間 [s]</label><input id="sDw" type="number" step="0.01" value="0.05"></div>
+      <div class="row"><label>探知に必要な SNR [dB]</label><input id="sSnr" type="number" value="13"></div>
+      <div class="row"><label>RCS を手入力 [m²]<span class="hint">空欄なら直径から球で計算</span></label><input id="sRcs" type="number" step="any" placeholder="自動"></div>
+    </details>
+  </div>
+</div>
+<div>
+  <div class="hero" id="sHero"></div>
+  <ul class="msgs" id="sMsgs"></ul>
+  <div class="panel">
+    <h2>高度ごとの「見つけられる最小の大きさ」</h2>
+    <div class="chartbox"><canvas id="sChart"></canvas><div class="tooltip" id="sCharttt"></div></div>
+    <div class="legend"><span style="--c:var(--series-1)">光学（現在の設定）</span><span style="--c:var(--series-2)">レーダー</span><span class="dash" style="--c:var(--series-1)">光学（ステルス化）</span><span class="dash" style="--c:var(--series-2)">レーダー（ステルス化）</span></div>
+    <div class="small">線より上の大きさの物体なら見つけられます。レーダーは距離の4乗で弱くなるため高い軌道（静止軌道）が苦手で、光学は2乗なので遠くまで届きます。ただし光学は「夜・晴れ・物体に日が当たっている」ときだけです。</div>
+  </div>
+  <div class="panel">
+    <h2>早見表（直径 × 高度）</h2>
+    <table id="sTbl" style="font-size:12.5px"></table>
+    <div class="small">各セル：光学 / レーダー。✓ は探知可、✗ は不可。等級は数字が大きいほど暗い。</div>
+  </div>
+  <div class="panel">
+    <h2>光学で見える条件（日照と夜）</h2>
+    <div class="chartbox"><canvas id="sShadow"></canvas></div>
+    <div class="small" id="sShadowTxt"></div>
+  </div>
+</div>
+</div>
+</section>
+<section class="tab" id="tab-jam">
+<div class="modebtns" id="jMode" style="max-width:520px;margin-bottom:12px"><button data-v="gnss" class="active">GNSS（測位衛星）妨害</button><button data-v="sat">衛星通信の妨害</button></div>
+<div class="layout" id="jGnss">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>測位信号（届く側）</h2>
+    <div class="row"><label>衛星信号の受信電力 [dBW]<span class="hint">GPS L1 C/A の規格最小値 −158.5</span></label><input id="gPs" type="number" step="0.5" value="-158.5"></div>
+    <div class="row"><label>周波数 [MHz]</label><input id="gF" type="number" value="1575.42"></div>
+    <div class="row"><label>受信機の高さ [m]</label><input id="gHr" type="number" value="2"></div>
+    <div class="row"><label>妨害方向のアンテナ利得 [dBi]<span class="hint">低仰角方向は小さめ</span></label><input id="gGj" type="number" value="-3"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>妨害機（ジャマー）</h2>
+    <div class="full"><select id="gJam">
+      <option value="-10">小型の違法ジャマー（約 0.1 W）</option>
+      <option value="10" selected>車載級（約 10 W）</option>
+      <option value="30">大型地上局（約 1 kW）</option>
+      <option value="custom">カスタム</option></select></div>
+    <div class="row"><label>実効放射電力 EIRP [dBW]</label><input id="gEirp" type="number" value="10"></div>
+    <div class="row"><label>妨害機の高さ [m]<span class="hint">高いほど見通し距離が延びる</span></label><input id="gHj" type="number" value="10"></div>
+    <div class="row"><label>距離による追加損失 [dB/km]<span class="hint">地形・建物の簡易減衰。0 で自由空間</span></label><input id="gAtt" type="number" step="0.1" value="0"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>受信機の耐妨害性（許容 J/S）</h2>
+    <table id="gRxTbl"></table>
+    <div class="small">値は公開文献の概略値（受信機の設計で大きく変わる）。CRPA = 複数素子で妨害方向に感度の穴（ヌル）を向けるアンテナ。</div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="gHero"></div>
+  <ul class="msgs" id="gMsgs"></ul>
+  <div class="panel">
+    <h2>距離と J/S（妨害対信号比）</h2>
+    <div class="chartbox"><canvas id="gChart"></canvas><div class="tooltip" id="gCharttt"></div></div>
+    <div class="small">J/S が受信機の許容値（横線）を超える距離の内側では測位できなくなります。信号は 2万 km 先の衛星から届くため非常に弱く、数 W の妨害でも数 km〜数十 km に影響します。</div>
+  </div>
+  <div class="panel">
+    <h2>影響範囲のイメージ（上から見た図）</h2>
+    <div class="chartbox"><canvas id="gMap"></canvas></div>
+  </div>
+</div>
+</div>
+
+<div class="layout hidden" id="jSat">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>通信回線</h2>
+    <div class="modebtns" id="cDir"><button data-v="up" class="active">アップリンク妨害（衛星を狙う）</button><button data-v="down">ダウンリンク妨害（端末を狙う）</button></div>
+    <div class="full" style="margin-top:6px"><select id="cPreset">
+      <option value="geo">静止衛星（GEO）の軍用・商用回線</option>
+      <option value="leo">低軌道コンステの端末回線（LEO 550 km）</option>
+      <option value="custom">カスタム</option></select></div>
+    <div class="row"><label>衛星までの距離 [km]</label><input id="cR" type="number" value="38000"></div>
+    <div class="row"><label>周波数 [GHz]</label><input id="cF" type="number" step="0.1" value="8"></div>
+    <div class="row"><label>端末の EIRP [dBW]</label><input id="cEu" type="number" value="50"></div>
+    <div class="row"><label>衛星の G/T [dB/K]</label><input id="cGT" type="number" value="0"></div>
+    <div class="row"><label>衛星の EIRP [dBW]</label><input id="cEs" type="number" value="40"></div>
+    <div class="row"><label>端末の G/T [dB/K]（主ビーム）</label><input id="cGTt" type="number" value="15"></div>
+    <div class="row"><label>データ速度 [kbps]</label><input id="cRb" type="number" value="512"></div>
+    <div class="row"><label>必要 Eb/N0 [dB]</label><input id="cReq" type="number" step="0.5" value="5"></div>
+    <div class="row"><label>スペクトル拡散（帯域 MHz）<span class="hint">0 で拡散なし</span></label><input id="cSS" type="number" value="0"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>妨害機</h2>
+    <div class="row"><label>妨害 EIRP [dBW]</label><input id="cEj" type="number" value="60"></div>
+    <div class="row"><label>妨害の帯域 [MHz]</label><input id="cBj" type="number" step="0.1" value="2"></div>
+    <div class="row"><label>妨害機の位置（受ける側のアンテナから見て）</label><select id="cPos">
+      <option value="0">主ビームの中（0 dB）</option>
+      <option value="-3">ビームの縁（−3 dB）</option>
+      <option value="-20" selected>サイドローブ（−20 dB）</option>
+      <option value="-35">ヌル形成アンテナで抑圧（−35 dB）</option>
+      <option value="-45">遠いサイドローブ（地上の端末を低仰角から, −45 dB）</option></select></div>
+    <div class="row" id="cDjRow"><label>端末から妨害機までの距離 [km]<span class="hint">ダウンリンク妨害のとき</span></label><input id="cDj" type="number" value="20"></div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="cHero"></div>
+  <ul class="msgs" id="cMsgs"></ul>
+  <div class="panel">
+    <h2>妨害の強さと回線マージン</h2>
+    <div class="chartbox"><canvas id="cChart"></canvas><div class="tooltip" id="cCharttt"></div></div>
+    <div class="legend" id="cLegend"></div>
+    <div class="small">マージンが 0 dB を下回ると通信が切れます。拡散やヌル形成で線が右へ動く（＝より強い妨害が必要になる）ことに注目してください。</div>
+  </div>
+</div>
+</div>
+</section>
+<section class="tab" id="tab-man">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>衛星</h2>
+    <div class="row"><label>現在の高度 [km]</label><input id="mH" type="number" value="500"></div>
+    <div class="row"><label>乾燥質量 [kg]</label><input id="mM" type="number" value="500"></div>
+    <div class="row"><label>推進系</label><select id="mIsp">
+      <option value="220">ヒドラジン一液式（Isp 220 s）</option>
+      <option value="310" selected>二液式（Isp 310 s）</option>
+      <option value="1500">ホールスラスタ（電気推進, Isp 1500 s）</option>
+      <option value="custom">カスタム</option></select></div>
+    <div class="row"><label>比推力 Isp [s]</label><input id="mIspV" type="number" value="310"></div>
+    <div class="row"><label>搭載推進剤 [kg]</label><input id="mProp" type="number" value="60"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>機動の種類</h2>
+    <div class="row"><label>高度変更：目標高度 [km]</label><input id="mH2" type="number" value="550"></div>
+    <div class="row"><label>軌道面変更：傾斜角の変化 [°]</label><input id="mDi" type="number" step="0.1" value="1"></div>
+    <div class="row"><label>通過時刻をずらしたい量 [分]</label><input id="mShift" type="number" value="10"></div>
+    <div class="row"><label>それを何日で達成するか [日]</label><input id="mDays" type="number" value="3"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>追跡を外す（カストディ喪失）</h2>
+    <div class="row"><label>小さな機動 Δv [m/s]（進行方向）</label><input id="mDv" type="number" step="0.1" value="1"></div>
+    <div class="row"><label>相手のセンサー視野 [°]</label><input id="mFov" type="number" step="0.1" value="1"></div>
+    <div class="row"><label>相手からの距離 [km]</label><input id="mRng" type="number" value="1000"></div>
+    <div class="row"><label>相手が再観測するまで [h]</label><input id="mRevisit" type="number" step="0.5" value="12"></div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="mHero"></div>
+  <ul class="msgs" id="mMsgs"></ul>
+  <div class="grid2">
+  <div class="panel">
+    <h2>機動ごとの Δv と推進剤</h2>
+    <table id="mTbl"></table>
+    <div class="small">Δv（速度変化量）は「機動の値段」。推進剤はロケット方程式で求めます。軌道面の変更は非常に高価です。</div>
+  </div>
+  <div class="panel">
+    <h2>機動後の予報位置からのずれ（CW 方程式）</h2>
+    <div class="chartbox"><canvas id="mChart"></canvas><div class="tooltip" id="mCharttt"></div></div>
+    <div class="small">進行方向にわずかに加速すると、軌道が少し高く（周期が長く）なり、時間とともに予報より後ろへずれていきます。ずれが相手の視野の半分を超えると「見失い」です。</div>
+  </div>
+  </div>
+  <div class="panel">
+    <h2>通過時刻ずらし：必要な Δv と日数の関係</h2>
+    <div class="chartbox"><canvas id="mChart2"></canvas><div class="tooltip" id="mChart2tt"></div></div>
+    <div class="small">ゆっくり（日数をかけて）ずらすほど少ない Δv で済みます。相手の「通過予報」を外して、予報時刻に合わせた隠蔽行動を無効にするイメージです。</div>
+  </div>
+</div>
+</div>
+</section>
+<section class="tab" id="tab-learn"><div class="doc">
+<div class="callout">このページは、宇宙戦（宇宙領域での活動）を「見る・見られる・妨げる・動く」という4つの視点で、はじめての人にもわかるように説明します。計算はすべて公開の教科書レベルの式で、実在の装備の性能を表すものではありません。</div>
+
+<h2>0. 宇宙戦とは何か</h2>
+<p>現代の軍事活動は、偵察・通信・測位（GPSなど）・ミサイル警戒の多くを人工衛星に頼っています。そのため宇宙は陸・海・空に並ぶ「領域」とされ、①宇宙から地上を<b>見る</b>、②地上から宇宙の物体を<b>見張る</b>（宇宙状況監視, SSA）、③衛星の電波を<b>妨げる</b>、④衛星が<b>動いて</b>相手の予測を外す、といった駆け引きが生まれます。衛星そのものを壊す対衛星兵器（ASAT）は別のツールで扱います。</p>
+<div class="cards">
+<div class="c"><b>① 見る（宇宙→地上）</b>偵察衛星はいつでも真上にいるわけではありません。軌道で決まる「通過」のときだけ見られます。</div>
+<div class="c"><b>② 見張る（地上→宇宙）</b>望遠鏡やレーダーで衛星やデブリを探し、軌道を記録します（カタログ化）。</div>
+<div class="c"><b>③ 妨げる（電波）</b>衛星からの電波はとても弱いので、地上の小さな妨害電波でも受信を邪魔できます。</div>
+<div class="c"><b>④ 動く（軌道機動）</b>燃料を使って軌道を変えると、相手の予報が外れます。ただし燃料は限られています。</div>
+</div>
+
+<h2>1. 軌道の種類 ― 高さで性格が決まる</h2>
+<figure><svg viewBox="0 0 760 300" role="img" aria-label="軌道の種類">
+<defs><radialGradient id="eg" cx="40%" cy="40%"><stop offset="0" stop-color="#6fb3ff"/><stop offset="1" stop-color="#1d5fae"/></radialGradient></defs>
+<circle cx="200" cy="150" r="40" fill="url(#eg)"/><text x="200" y="155" text-anchor="middle" fill="#fff" font-size="13">地球</text>
+<circle cx="200" cy="150" r="52" fill="none" stroke="#257de0" stroke-width="2"/>
+<circle cx="200" cy="150" r="90" fill="none" stroke="#00b894" stroke-width="2" stroke-dasharray="6 4"/>
+<circle cx="200" cy="150" r="135" fill="none" stroke="#f47230" stroke-width="2"/>
+<ellipse cx="250" cy="150" rx="150" ry="70" transform="rotate(-25 200 150)" fill="none" stroke="#a86a00" stroke-width="2" stroke-dasharray="2 4"/>
+<circle cx="252" cy="150" r="5" fill="#257de0"/><circle cx="290" cy="150" r="5" fill="#00b894"/><circle cx="335" cy="150" r="5" fill="#f47230"/>
+<g font-size="13" class="svgt">
+<text x="420" y="60" fill="#257de0">● 低軌道 LEO（約 200〜2,000 km）</text><text x="436" y="78" class="svgs" font-size="12">約 90〜120 分で一周。偵察・SAR・通信網</text>
+<text x="420" y="115" fill="#00b894">● 中軌道 MEO（約 20,000 km）</text><text x="436" y="133" class="svgs" font-size="12">約 12 時間で一周。GPS などの測位衛星</text>
+<text x="420" y="170" fill="#f47230">● 静止軌道 GEO（35,786 km）</text><text x="436" y="188" class="svgs" font-size="12">24 時間で一周し空の一点に静止。通信・警戒</text>
+<text x="420" y="225" fill="#a86a00">● 長楕円軌道 HEO（モルニア軌道など）</text><text x="436" y="243" class="svgs" font-size="12">高緯度の上空に長く留まる。北極域の通信・警戒</text>
+</g></svg><figcaption>図1 軌道の高さと役割。高いほど一度に広い範囲を見渡せますが、遠いぶん細かいものは見えにくくなります（図は縮尺どおりではありません）。</figcaption></figure>
+
+<h2>2. 上空の目：何分おきに見られるか（タブ①）</h2>
+<figure><svg viewBox="0 0 760 260" role="img" aria-label="衛星の視野と通過">
+<path d="M20 220 Q380 170 740 220" fill="none" stroke="#7a8a99" stroke-width="2"/>
+<text x="30" y="245" class="svgs" font-size="12">地表</text>
+<circle cx="380" cy="40" r="9" fill="#257de0"/><text x="395" y="36" class="svgt" font-size="13">衛星（高度 h）</text>
+<path d="M380 40 L300 196 L460 196 Z" fill="#257de0" opacity=".15" stroke="#257de0"/>
+<path d="M380 40 L380 192" stroke="#257de0" stroke-dasharray="4 3"/>
+<path d="M380 80 A40 40 0 0 1 402 76" fill="none" stroke="#c62828"/><text x="404" y="92" fill="#c62828" font-size="12">オフナディア角 η</text>
+<path d="M120 60 L640 60" stroke="#257de0" stroke-dasharray="2 6"/><text x="120" y="54" class="svgs" font-size="12">軌道（約 7.6 km/s で移動）→</text>
+<rect x="370" y="186" width="20" height="10" fill="#f47230"/><text x="300" y="215" font-size="12" fill="#f47230">見られたくない活動</text>
+<text x="520" y="150" class="svgs" font-size="12">見える範囲 ＝ 首を振れる角度（η）</text>
+<text x="520" y="168" class="svgs" font-size="12">光学は昼だけ・雲で遮られる</text>
+<text x="520" y="186" class="svgs" font-size="12">SAR・電波収集は昼夜・雲に関係なし</text>
+</svg><figcaption>図2 衛星はセンサーを斜めに向けられる範囲（オフナディア角）の中だけを観測できます。通過は数分間で、その間だけ「見られている」状態になります。</figcaption></figure>
+<p>低軌道の衛星は約1時間半で地球を一周しますが、地球が下で自転しているため、同じ場所の上空に戻ってくるのは多くて1日に数回です。衛星が1〜2機なら<b>見られていない時間</b>が何時間も続き、その間に部隊を動かす「通過予報に合わせた隠蔽（いんぺい）」が昔から行われてきました。</p>
+<p>しかし最近は小型衛星を数十〜数千機打ち上げる<b>コンステレーション</b>が増え、空白時間が数十分以下になりつつあります。タブ①では衛星の数・高度・センサーの種類を変えて、「隠れて動ける時間」がどう減るかを確かめられます。</p>
+<div class="callout"><b>平均待ち時間</b>：ランダムな時刻から「次に見られる」までの平均。空白が g₁, g₂, … のとき Σg²／(2×全期間) で求めます。長い空白が1つあると、それだけで平均が大きくなります。</div>
+
+<h2>3. 宇宙状況監視（SSA）：衛星やデブリを見つける（タブ②）</h2>
+<figure><svg viewBox="0 0 760 280" role="img" aria-label="日照と夜の条件">
+<g stroke="#f2c94c" stroke-width="2"><line x1="10" y1="80" x2="180" y2="80"/><line x1="10" y1="140" x2="180" y2="140"/><line x1="10" y1="200" x2="180" y2="200"/></g>
+<text x="20" y="60" font-size="13" fill="#a86a00">☀ 太陽光</text>
+<circle cx="300" cy="140" r="90" fill="url(#eg)"/>
+<path d="M300 50 L740 50 L740 230 L300 230" fill="#000" opacity=".18"/>
+<text x="560" y="140" class="svgs" font-size="12">地球の影</text>
+<path d="M300 50 A90 90 0 0 1 300 230" fill="#0b1f3a" opacity=".55"/>
+<circle cx="373" cy="88" r="4" fill="#c62828"/><text x="318" y="128" fill="#fff" font-size="11">観測者（夜）</text>
+<circle cx="430" cy="30" r="6" fill="#00b894"/><text x="440" y="26" font-size="12" fill="#00b894">日照中の衛星 → 見える</text>
+<circle cx="470" cy="160" r="6" fill="#7a8a99"/><text x="480" y="176" font-size="12" class="svgs">影の中の衛星 → 光学では見えない</text>
+<line x1="373" y1="88" x2="430" y2="30" stroke="#00b894" stroke-dasharray="4 3"/>
+</svg><figcaption>図3 望遠鏡で衛星を見るには「観測者は夜（空が暗い）」かつ「衛星には太陽が当たっている」必要があります。低軌道の衛星は日没後・夜明け前の数時間だけ、静止衛星はほぼ一晩中見えます。</figcaption></figure>
+<p>衛星は自分で光らず、太陽光を反射して光ります。明るさは「等級」で表し、数字が大きいほど暗くなります（5等違うと100倍）。望遠鏡は口径が大きいほど暗い物体まで見え、空が暗いほど有利です。</p>
+<p>レーダーは昼夜・天候に関係なく使えますが、電波が往復するので<b>距離の4乗</b>で弱くなります。光学は太陽光を一方向に受け取るだけなので<b>距離の2乗</b>。このため、低軌道はレーダー、静止軌道は光学望遠鏡が主役になります。</p>
+<p>見つけにくい衛星にするには、黒く塗って反射率を下げる（光学）、電波を反射しにくい形や吸収材を使う（レーダー）方法があります。タブ②の「ステルス化」で効果を比べられます。反射率を 1/5 にすると等級は約 1.7 等暗くなり、RCS を 10 dB 下げるとレーダーの探知距離は約 0.56 倍になります。</p>
+
+<h2>4. 電波妨害：衛星通信と測位を邪魔する（タブ③）</h2>
+<figure><svg viewBox="0 0 760 260" role="img" aria-label="妨害の構図">
+<rect x="350" y="12" width="40" height="22" fill="#257de0"/><rect x="320" y="18" width="28" height="10" fill="#9cc3f0"/><rect x="392" y="18" width="28" height="10" fill="#9cc3f0"/>
+<text x="430" y="28" class="svgt" font-size="13">衛星（2万〜3.6万 km 先）</text>
+<line x1="370" y1="36" x2="200" y2="200" stroke="#257de0" stroke-width="1" stroke-dasharray="3 4"/>
+<text x="210" y="110" fill="#257de0" font-size="12">とても弱い信号 S</text>
+<circle cx="200" cy="210" r="8" fill="#00b894"/><text x="140" y="240" fill="#00b894" font-size="12">受信機（端末・GNSS）</text>
+<path d="M560 210 l10 -30 l10 30 z" fill="#c62828"/><text x="540" y="240" fill="#c62828" font-size="12">妨害機（数 km 先）</text>
+<path d="M556 195 Q380 170 212 205" fill="none" stroke="#c62828" stroke-width="3"/>
+<text x="350" y="178" fill="#c62828" font-size="12">近いので強い妨害 J</text>
+<text x="40" y="40" class="svgt" font-size="13">J/S ＝ 妨害の強さ ÷ 信号の強さ</text>
+<text x="40" y="60" class="svgs" font-size="12">許容値を超えると受信できない</text>
+</svg><figcaption>図4 衛星の電波は遠くから来るため受信時には非常に弱く（GPS は熱雑音より弱い）、近くの小さな妨害電波で埋もれてしまいます。</figcaption></figure>
+<p><b>GNSS 妨害</b>：GPS の信号は地上で約 10⁻¹⁶ W しかありません。そのため数 W の妨害機でも数 km 〜数十 km の範囲で測位を失わせることがあります。受信機側の対策は、拡散符号の利得を大きく使える軍用信号、慣性航法との組み合わせ、妨害方向に感度の穴を向ける<b>アダプティブアンテナ（CRPA）</b>などです。</p>
+<p><b>衛星通信の妨害</b>：アップリンク妨害は衛星の受信機を狙うので、衛星の視野内（ビーム内）なら広い地域の通信を一度に妨害できます。ダウンリンク妨害は端末の近くから行い、影響は局所的です。対策は、<b>スペクトル拡散</b>（信号を広い帯域に広げて妨害を薄める）、<b>スポットビーム</b>と<b>ヌル形成</b>（妨害機の方向の感度を下げる）、周波数を高くしてビームを鋭くすることです。</p>
+
+<h2>5. 軌道機動：動いて予報を外す（タブ④）</h2>
+<figure><svg viewBox="0 0 760 240" role="img" aria-label="機動後のずれ">
+<path d="M40 150 Q380 60 720 150" fill="none" stroke="#7a8a99" stroke-width="2" stroke-dasharray="6 4"/>
+<path d="M40 150 Q360 70 640 140" fill="none" stroke="#f47230" stroke-width="2"/>
+<circle cx="560" cy="110" r="7" fill="#7a8a99"/><text x="540" y="96" class="svgs" font-size="12">予報位置</text>
+<circle cx="470" cy="104" r="7" fill="#f47230"/><text x="420" y="132" fill="#f47230" font-size="12">実際の位置（後ろへずれる）</text>
+<path d="M560 230 L515 110 L605 110 Z" fill="#257de0" opacity=".15" stroke="#257de0"/><text x="610" y="210" fill="#257de0" font-size="12">相手の望遠鏡の視野</text>
+<text x="40" y="200" class="svgt" font-size="12">わずかに加速 → 少し高い軌道 → 周期が長くなり、遅れが毎周たまる</text>
+</svg><figcaption>図5 進行方向に加速すると、直感とは逆に「遅れて」いきます（高い軌道ほど遅いため）。ずれは時間に比例して大きくなり、相手の視野から外れると追跡を失います。</figcaption></figure>
+<p>衛星を動かすには推進剤が必要です。必要な「速度の変化量 Δv」が機動の値段で、高度を少し変える程度なら数 m/s〜数十 m/s ですが、軌道面（傾き）を 1° 変えるだけで低軌道なら約 130 m/s も必要です。そのため実際の機動は、高度を少し変えて<b>時間とともに位置をずらす</b>方法が中心です。</p>
+<p>1 m/s のわずかな機動でも、半日後には予報位置から百 km 以上ずれます。相手が再び観測するまでにずれが視野より大きくなると、相手は衛星を見失います（カストディの喪失）。逆に監視側から見ると、<b>再観測の間隔を短くすること</b>が機動する衛星を見失わないための鍵です。</p>
+
+<h2>6. このツールの限界</h2>
+<ul>
+<li>軌道は円軌道＋地球の扁平による軌道面の回転（J2）のみ。大気抵抗・太陽輻射圧などは無視しています。</li>
+<li>地球は球、大気による光の減衰や電波の降雨減衰は省略しています。</li>
+<li>センサー・妨害機・受信機の数値は教科書や公開資料にある概略値で、特定の装備を表すものではありません。</li>
+<li>タブ①の衛星群は架空の配置例です。実在のコンステレーションの軌道とは異なります。</li>
+</ul>
+</div></section>
+<section class="tab" id="tab-ref"><div class="doc">
+<h2>① 被監視ウィンドウ（軌道と可視判定）</h2>
+<p>円軌道（半径 a = R<sub>E</sub> + h）を一定の角速度で回し、地球扁平（J2）による昇交点赤経の歳差だけを入れます。</p>
+<div class="eq">n = √(μ / a³)　　Ω̇ = −<span class="frac"><span>3</span><span>2</span></span> n J₂ (R<sub>E</sub>/a)² cos i</div>
+<p>太陽同期軌道は Ω̇ = 0.9856 °/日 となる i を逆算（cos i = −Ω̇<sub>SSO</sub> ÷ (1.5 n J₂ (R<sub>E</sub>/a)²)）。降交点地方時 LTDN から、昇交点地方時 = LTDN + 12 h とし、初期の昇交点赤経を Ω₀ = α<sub>☉</sub> + (昇交点地方時 − 12)×15° として決めます（α<sub>☉</sub>：太陽の赤経）。</p>
+<p>衛星の位置（慣性系）：r = a[cos Ω cos u − sin Ω sin u cos i, sin Ω cos u + cos Ω sin u cos i, sin u sin i]。地点は球の地球上に置き、グリニッジ恒星時 θ<sub>G</sub> = 280.46061837° + 360.98564736629°×(JD − 2451545.0) で回転させます（Meeus）。</p>
+<p>可視条件：地点→衛星ベクトル ρ について、仰角 E = asin(ρ·û/|ρ|) ≥ E<sub>min</sub>、オフナディア角 η = ∠(−r, −ρ) が η<sub>min</sub> ≤ η ≤ η<sub>max</sub>。光学は地点の太陽高度 ≥ 設定値。太陽方向は Meeus の低精度式（精度約 0.01°）。</p>
+<div class="eq">平均待ち時間 W = <span class="frac"><span>Σ g<sub>k</sub>²</span><span>2 T</span></span>　（g<sub>k</sub>：空白時間、T：全期間）</div>
+<p>雲の影響（光学・赤外）は、各通過が独立に確率 c で遮られるとして「実効観測回数 = N(1−c)」で表示します。</p>
+
+<h2>② 宇宙状況監視（SSA）</h2>
+<h3>斜距離</h3>
+<div class="eq">R = √((R<sub>E</sub>+h)² − R<sub>E</sub>² cos²E) − R<sub>E</sub> sin E</div>
+<h3>衛星の見かけの等級（拡散反射球）</h3>
+<div class="eq">m = m<sub>☉</sub> − 2.5 log₁₀ <span class="frac"><span>ρ A F(φ)</span><span>R²</span></span>,　F(φ) = <span class="frac"><span>2</span><span>3π²</span></span>[(π − φ) cos φ + sin φ]</div>
+<p>m<sub>☉</sub> = −26.74、A = πd²/4。</p>
+<h3>望遠鏡の限界等級</h3>
+<p>0 等級の光子束を F₀ = 2×10¹⁰ photons/s/m²（無フィルタのシリコン検出器、0.4〜0.9 µm の概略値）とし、</p>
+<div class="eq">S = 0.5 F₀ 10<sup>−0.4m</sup> (πD²/4) η<sub>QE</sub> t<sub>eff</sub>,　SNR = <span class="frac"><span>S</span><span>√(S + N<sub>pix</sub>(B + RN²))</span></span></div>
+<p>0.5 はシーイング円（直径 FWHM）に入る光の割合、N<sub>pix</sub> = π(FWHM/2)² ÷ 画素²、B は空の背景（露光 t 全体）。恒星追尾では衛星が流れるため、1 つのシーイング円に留まる時間 t<sub>eff</sub> = min(t, FWHM/ω) に短くなります。角速度 ω ≈ (v − ω<sub>E</sub> a)/R（地上固定）に恒星の動き ω<sub>E</sub> を考慮した簡易値です。</p>
+<p>天頂の衛星が日照になる最低高度（観測者の太陽伏角 s）：h<sub>min</sub> = R<sub>E</sub>(1/cos s − 1)。</p>
+<h3>レーダー（電力×時間形式）</h3>
+<div class="eq">SNR = <span class="frac"><span>P<sub>av</sub> G² λ² σ t<sub>d</sub></span><span>(4π)³ R⁴ k T<sub>s</sub> L</span></span></div>
+<p>球の RCS：光学領域 σ = πr²、レイリー領域 σ = 9πr²(kr)⁴（k = 2π/λ）。両者の小さい方を採り、共振（Mie）領域の振動は無視しています。</p>
+
+<h2>③ 電波妨害</h2>
+<div class="eq">J = EIRP<sub>J</sub> + G<sub>R→J</sub> − L<sub>fs</sub>(d) − α d,　L<sub>fs</sub> = 32.44 + 20 log f[MHz] + 20 log d[km]</div>
+<div class="eq">J/S = J − S,　有効半径：J/S = (J/S)<sub>許容</sub> となる d（ただし見通し距離 d<sub>LOS</sub> = 4.12(√h<sub>J</sub> + √h<sub>R</sub>) km 以内）</div>
+<p>許容 J/S の目安（Kaplan & Hegarty ほか）：民生 C/A コード 約 24 dB、軍用 P(Y)/M コード 約 37 dB、慣性航法との統合 +10 dB 程度、CRPA アンテナ +25 dB 程度。</p>
+<div class="eq">C/N₀ = EIRP − L<sub>fs</sub> + G/T + 228.6,　J₀ = J − 10 log₁₀ max(B<sub>J</sub>, B<sub>sig</sub>)</div>
+<div class="eq">E<sub>b</sub>/(N₀+J₀) = <span class="frac"><span>C / R<sub>b</sub></span><span>N₀ + J₀</span></span>,　マージン = E<sub>b</sub>/(N₀+J₀) − (E<sub>b</sub>/N₀)<sub>必要</sub></div>
+<p>B<sub>sig</sub> は拡散なしならデータ速度、拡散ありなら拡散帯域。妨害が信号帯域より狭くても、拡散受信機では逆拡散で広げられるため J₀ = J / B<sub>sig</sub> と同じ扱いになります（処理利得 = B<sub>ss</sub>/R<sub>b</sub>）。</p>
+
+<h2>④ 軌道機動</h2>
+<div class="eq">ホーマン：Δv₁ = v₁(√(2r₂/(r₁+r₂)) − 1),　Δv₂ = v₂(1 − √(2r₁/(r₁+r₂))),　t = π√(((r₁+r₂)/2)³/μ)</div>
+<div class="eq">面変更：Δv = 2 v sin(Δi/2)</div>
+<div class="eq">位相（通過時刻）調整：dT/da = 3π√(a/μ),　Δa = <span class="frac"><span>Δt</span><span>N · dT/da</span></span>,　Δv ≈ <span class="frac"><span>v Δa</span><span>a</span></span>（上げて戻す 2 回分のホーマン）</div>
+<div class="eq">ロケット方程式：m<sub>p</sub> = m₀(1 − e<sup>−Δv/(I<sub>sp</sub> g₀)</sup>)</div>
+<div class="eq">CW（Clohessy–Wiltshire）方程式、進行方向インパルス Δv：x(t) = <span class="frac"><span>2Δv</span><span>n</span></span>(1 − cos nt),　y(t) = <span class="frac"><span>Δv</span><span>n</span></span>(4 sin nt − 3nt)</div>
+<p>x：動径方向、y：進行方向。見失い判定：|y| と x の合成ずれ ＞ R·tan(FOV/2)。</p>
+
+<h2>補正・簡略化の一覧</h2>
+<table><tr><th>項目</th><th>このツール</th><th>本来の扱い</th></tr>
+<tr><td>軌道</td><td>円軌道 + J2 歳差</td><td>SGP4（TLE）や数値積分、大気抵抗</td></tr>
+<tr><td>地球形状</td><td>球（R<sub>E</sub> = 6378.137 km）</td><td>WGS84 楕円体</td></tr>
+<tr><td>衛星の反射</td><td>拡散反射球</td><td>太陽電池パネルの鏡面反射（フレア）で数等明るくなることがある</td></tr>
+<tr><td>大気</td><td>減光なし</td><td>低仰角で 0.2〜1 等の減光</td></tr>
+<tr><td>RCS</td><td>球の近似</td><td>形状・姿勢で大きく変動（NASA SEM で統計的に扱う）</td></tr>
+<tr><td>電波伝搬</td><td>自由空間 + 見通し + 任意の減衰</td><td>地形回折・多重波・降雨減衰</td></tr>
+</table>
+
+<h2>参考文献</h2>
+<ol>
+<li>D. A. Vallado, <i>Fundamentals of Astrodynamics and Applications</i>, 4th ed., Microcosm Press, 2013.（軌道・J2・恒星時・CW 方程式）</li>
+<li>H. D. Curtis, <i>Orbital Mechanics for Engineering Students</i>, 4th ed., Butterworth-Heinemann, 2020.（ホーマン遷移・面変更・ロケット方程式）</li>
+<li>J. R. Wertz, D. F. Everett, J. J. Puschell (eds.), <i>Space Mission Engineering: The New SMAD</i>, Microcosm Press, 2011.（カバレッジ・リンク計算）</li>
+<li>J. Meeus, <i>Astronomical Algorithms</i>, 2nd ed., Willmann-Bell, 1998.（太陽位置・恒星時）</li>
+<li>M. D. Hejduk, "Specular and Diffuse Components in Spherical Satellite Photometric Modeling," AMOS Conference, 2011.（拡散球の位相関数）</li>
+<li>J. R. Shell, "Optimizing Orbital Debris Monitoring with Optical Telescopes," AMOS Conference, 2010.（望遠鏡の SNR・流れ像）</li>
+<li>M. I. Skolnik, <i>Introduction to Radar Systems</i>, 3rd ed., McGraw-Hill, 2001.（レーダー方程式・球の RCS）</li>
+<li>E. D. Kaplan, C. J. Hegarty (eds.), <i>Understanding GPS/GNSS: Principles and Applications</i>, 3rd ed., Artech House, 2017.（受信電力・耐妨害性）</li>
+<li>IS-GPS-200, <i>NAVSTAR GPS Space Segment / Navigation User Interfaces</i>.（L1 C/A 最小受信電力 −158.5 dBW）</li>
+<li>D. Adamy, <i>EW 101 / EW 102</i>, Artech House.（J/S・通信妨害・拡散の処理利得）</li>
+<li>W. H. Clohessy, R. S. Wiltshire, "Terminal Guidance System for Satellite Rendezvous," <i>J. Aerospace Sciences</i>, 27(9), 1960.</li>
+<li>内閣府 宇宙開発戦略推進事務局「宇宙安全保障構想」2023年。（宇宙領域の位置づけ・SSA の背景）</li>
+</ol>
+</div></section>
+</main>
+<footer>宇宙戦 計算ツール ― 教科書レベルの簡易モデルによる学習用。実在の装備・衛星の性能を示すものではありません。</footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const num = id => parseFloat($(id).value);
+const MU = 398600.4418, RE = 6378.137, J2 = 1.08263e-3, WE = 7.2921159e-5, D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const KB = 1.380649e-23, C0 = 299792458, G0 = 9.80665;
+const cssv = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const db = x => 10 * Math.log10(x), undb = x => Math.pow(10, x / 10);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+function fmt(x, d = 1) { if (!isFinite(x)) return "—"; return x.toLocaleString("ja-JP", { maximumFractionDigits: d, minimumFractionDigits: 0 }); }
+function fmtSig(x, s = 3) { if (!isFinite(x)) return "—"; if (x === 0) return "0"; const e = Math.floor(Math.log10(Math.abs(x))); const d = Math.max(0, s - 1 - e); return x.toLocaleString("ja-JP", { maximumFractionDigits: d }); }
+function fmtLen(m) { if (!isFinite(m)) return "—"; if (m < 0.01) return fmtSig(m * 1000, 2) + " mm"; if (m < 1) return fmtSig(m * 100, 2) + " cm"; if (m < 1000) return fmtSig(m, 3) + " m"; return fmtSig(m / 1000, 3) + " km"; }
+function fmtDur(h) { if (!isFinite(h)) return "—"; if (h < 1) return fmt(h * 60, 0) + " 分"; const H = Math.floor(h), M = Math.round((h - H) * 60); return M === 60 ? (H + 1) + " 時間" : H + " 時間" + (M ? " " + M + " 分" : ""); }
+function tile(lab, val, sub, main) { return `<div class="tile${main ? " main" : ""}"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub || ""}</div></div>`; }
+function msgs(el, arr) { $(el).innerHTML = arr.map(([k, t]) => `<li class="${k}"><span class="ic">${k === "bad" ? "⚠" : k === "warn" ? "！" : "ℹ"}</span>${t}</li>`).join(""); }
+function segInit(id, cb) { const el = $(id); el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { el.querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b)); cb && cb(b.dataset.v); })); }
+function segVal(id) { const b = $(id).querySelector("button.active"); return b ? b.dataset.v : null; }
+function segSet(id, v) { $(id).querySelectorAll("button").forEach(x => x.classList.toggle("active", x.dataset.v === v)); }
+
+function setupCanvas(cv, h) { const dpr = window.devicePixelRatio || 1; const w = cv.clientWidth || cv.parentElement.clientWidth || 600; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + "px"; const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h }; }
+function niceTicks(a, b, n) { const span = b - a; const step0 = span / n; const p = Math.pow(10, Math.floor(Math.log10(step0))); const m = step0 / p; const st = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; const t = []; for (let v = Math.ceil(a / st) * st; v <= b + st * 1e-9; v += st) t.push(+v.toPrecision(12)); return t; }
+function logTicks(a, b) { const t = []; for (let e = Math.floor(Math.log10(a)); e <= Math.ceil(Math.log10(b)); e++) for (const m of (Math.log10(b / a) > 4 ? [1] : [1, 2, 5])) { const v = m * Math.pow(10, e); if (v >= a * 0.999 && v <= b * 1.001) t.push(v); } return t; }
+// generic line chart
+function lineChart(cv, o) {
+  const H = o.h || 300; const { g, w, h } = setupCanvas(cv, H);
+  const L = 62, R = 16, T = 14, B = 42; const pw = w - L - R, ph = h - T - B;
+  const fx = o.xlog ? v => L + (Math.log10(v) - Math.log10(o.xmin)) / (Math.log10(o.xmax) - Math.log10(o.xmin)) * pw : v => L + (v - o.xmin) / (o.xmax - o.xmin) * pw;
+  const fy = o.ylog ? v => T + ph - (Math.log10(v) - Math.log10(o.ymin)) / (Math.log10(o.ymax) - Math.log10(o.ymin)) * ph : v => T + ph - (v - o.ymin) / (o.ymax - o.ymin) * ph;
+  const ix = o.xlog ? px => Math.pow(10, Math.log10(o.xmin) + (px - L) / pw * (Math.log10(o.xmax) - Math.log10(o.xmin))) : px => o.xmin + (px - L) / pw * (o.xmax - o.xmin);
+  g.clearRect(0, 0, w, h); g.font = "11.5px sans-serif"; g.lineWidth = 1;
+  const grid = cssv("--grid"), ts = cssv("--text-secondary"), tp = cssv("--text-primary");
+  const xt = o.xticks || (o.xlog ? logTicks(o.xmin, o.xmax) : niceTicks(o.xmin, o.xmax, 7));
+  const yt = o.yticks || (o.ylog ? logTicks(o.ymin, o.ymax) : niceTicks(o.ymin, o.ymax, 6));
+  g.strokeStyle = grid; g.fillStyle = ts; g.textAlign = "center";
+  for (const v of xt) { const x = fx(v); g.beginPath(); g.moveTo(x, T); g.lineTo(x, T + ph); g.stroke(); g.fillText((o.fmtX || fmtSig)(v), x, T + ph + 15); }
+  g.textAlign = "right";
+  for (const v of yt) { const y = fy(v); g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke(); g.fillText((o.fmtY || fmtSig)(v), L - 5, y + 4); }
+  g.textAlign = "center"; g.fillText(o.xlabel || "", L + pw / 2, h - 6);
+  g.save(); g.translate(13, T + ph / 2); g.rotate(-Math.PI / 2); g.fillText(o.ylabel || "", 0, 0); g.restore();
+  g.save(); g.beginPath(); g.rect(L, T, pw, ph); g.clip();
+  for (const b of (o.bands || [])) { g.fillStyle = b.color; const y1 = fy(b.y1), y2 = fy(b.y2); g.fillRect(L, Math.min(y1, y2), pw, Math.abs(y2 - y1)); }
+  for (const hl of (o.hlines || [])) { g.strokeStyle = hl.color; g.setLineDash(hl.dash || [5, 4]); g.beginPath(); const y = fy(hl.y); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke(); g.setLineDash([]); if (hl.label) { g.fillStyle = hl.color; g.textAlign = "left"; g.fillText(hl.label, L + 4, y - 4); } }
+  for (const vl of (o.vlines || [])) { g.strokeStyle = vl.color; g.setLineDash(vl.dash || [5, 4]); g.beginPath(); const x = fx(vl.x); g.moveTo(x, T); g.lineTo(x, T + ph); g.stroke(); g.setLineDash([]); if (vl.label) { g.fillStyle = vl.color; g.textAlign = "left"; g.fillText(vl.label, x + 4, T + 12); } }
+  for (const s of o.series) {
+    g.strokeStyle = s.color; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []); g.beginPath(); let pen = false;
+    for (const [x, y] of s.pts) { if (!isFinite(y) || (o.ylog && y <= 0)) { pen = false; continue; } const X = fx(x), Y = fy(clamp(y, o.ylog ? o.ymin / 10 : o.ymin - (o.ymax - o.ymin), o.ylog ? o.ymax * 10 : o.ymax + (o.ymax - o.ymin))); if (!pen) { g.moveTo(X, Y); pen = true; } else g.lineTo(X, Y); }
+    g.stroke(); g.setLineDash([]); g.lineWidth = 1;
+    for (const p of (s.marks || [])) { g.fillStyle = s.color; g.beginPath(); g.arc(fx(p[0]), fy(p[1]), 4.5, 0, 7); g.fill(); }
+  }
+  for (const p of (o.points || [])) { g.fillStyle = p.color; g.beginPath(); g.arc(fx(p.x), fy(p.y), 5, 0, 7); g.fill(); if (p.label) { g.textAlign = "left"; g.fillStyle = tp; g.fillText(p.label, fx(p.x) + 7, fy(p.y) - 6); } }
+  g.restore(); g.strokeStyle = cssv("--border"); g.strokeRect(L, T, pw, ph);
+  const tt = $(cv.id + "tt");
+  if (tt) {
+    cv.onmousemove = e => {
+      const r = cv.getBoundingClientRect(); const px = e.clientX - r.left; if (px < L || px > L + pw) { tt.style.display = "none"; return; }
+      const xv = ix(px); let html = `<b>${o.xlabel ? o.xlabel.split("[")[0] : "x"}: ${(o.fmtX || fmtSig)(xv)}</b>`;
+      for (const s of o.series) { if (s.noTip || !s.pts.length) continue; let best = s.pts[0]; for (const p of s.pts) if (Math.abs(p[0] - xv) < Math.abs(best[0] - xv)) best = p; html += `<br><span style="color:${s.color}">■</span> ${s.name}: ${(o.fmtTip || o.fmtY || fmtSig)(best[1])}`; }
+      tt.innerHTML = html; tt.style.display = "block"; tt.style.left = Math.min(px + 14, w - 220) + "px"; tt.style.top = (e.clientY - r.top + 10) + "px";
+    };
+    cv.onmouseleave = () => tt.style.display = "none";
+  }
+  return { fx, fy };
+}
+
+/* ========== ① 被監視ウィンドウ ========== */
+const W_PRESETS = {
+  opt: { h: 500, sso: true, inc: 97.4, T: 2, P: 1, F: 0, spread: 0, ltan: 10.5, sensor: "opt", desc: "高分解能の光学偵察衛星を同じ軌道面に 2 機（180° 間隔）。昼だけ・晴れのときだけ撮影できる典型的な配置です。" },
+  sar: { h: 550, sso: true, inc: 97.6, T: 4, P: 2, F: 1, spread: 90, ltan: 6, sensor: "sar", desc: "合成開口レーダー衛星 4 機（2 面×2 機、朝夕軌道）。昼夜・雲に関係なく撮像できますが、真下は見られません。" },
+  elint: { h: 1000, sso: false, inc: 63.4, T: 3, P: 1, F: 0, spread: 0, ltan: 0, sensor: "esm", desc: "電波を傍受する衛星 3 機の編隊（傾斜 63°, 高度 1,000 km）。地平線近くまでの広い範囲の電波発射を捉えます（電波を出していなければ見つからない）。" },
+  small: { h: 500, sso: true, inc: 97.4, T: 24, P: 6, F: 1, spread: 90, ltan: 9, sensor: "opt", desc: "小型光学衛星 24 機（6 面×4 機）。1 機の性能は控えめでも、数で再訪を短くする最近の方式です。" },
+  sarc: { h: 560, sso: true, inc: 97.6, T: 36, P: 6, F: 1, spread: 180, ltan: 0, sensor: "sar", desc: "小型 SAR 衛星 36 機（6 面×6 機）。昼夜・天候を問わず 1 時間前後で再訪できる規模です。" },
+  mega: { h: 550, sso: false, inc: 53, T: 72, P: 12, F: 1, spread: 360, ltan: 0, sensor: "opt", desc: "傾斜 53° の大規模コンステレーション 72 機（12 面×6 機）。仮にカメラを載せた場合の頻度を見る架空の例です。" }
+};
+const W_SENSORS = {
+  opt: { etaMax: 30, etaMin: 0, el: 10, day: true, cloud: true, desc: "光学：分解能は高いが、昼（太陽高度が設定値以上）かつ晴れのときだけ。" },
+  ir: { etaMax: 30, etaMin: 0, el: 10, day: false, cloud: true, desc: "赤外：夜も熱で見えるが、雲は通らない。分解能は光学より粗い。" },
+  sar: { etaMax: 45, etaMin: 15, el: 10, day: false, cloud: false, desc: "SAR：昼夜・雲に関係なし。オフナディア 15〜45° の帯状の範囲を見る（真下は不可）。" },
+  esm: { etaMax: 70, etaMin: 0, el: 5, day: false, cloud: false, desc: "電波収集：地平線近くまで見渡せるが、こちらが電波を出しているときだけ探知される。" }
+};
+function ssoInc(h) { const a = RE + h, n = Math.sqrt(MU / a ** 3); const need = 2 * Math.PI / (365.2422 * 86400); const c = -need / (1.5 * n * J2 * (RE / a) ** 2); return Math.abs(c) <= 1 ? Math.acos(c) * R2D : NaN; }
+function julian(ms) { return ms / 86400000 + 2440587.5; }
+function gmst(JD) { return (((280.46061837 + 360.98564736629 * (JD - 2451545)) % 360) + 360) % 360 * D2R; }
+function sunVec(JD) { const n = JD - 2451545; const L = (280.460 + 0.9856474 * n) * D2R, g = (357.528 + 0.9856003 * n) * D2R; const lam = L + (1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * D2R; const eps = (23.439 - 4e-7 * n) * D2R; return [Math.cos(lam), Math.cos(eps) * Math.sin(lam), Math.sin(eps) * Math.sin(lam)]; }
+function wParams() {
+  const sso = $("wSSO").checked; const h = num("wH");
+  let inc = sso ? ssoInc(h) : num("wInc"); if (sso && isFinite(inc)) $("wInc").value = inc.toFixed(2);
+  const sens = segVal("wSensor");
+  return { lat: num("wLat"), lon: num("wLon"), start: Date.parse($("wStart").value + ":00Z"), dur: num("wDur"), tz: num("wTz"), act: num("wAct"), h, sso, inc, T: Math.max(1, Math.round(num("wT"))), P: Math.max(1, Math.round(num("wP"))), F: Math.round(num("wF")) || 0, spread: num("wSpread"), ltan: num("wLtan"), sens, etaMax: num("wEtaMax"), etaMin: num("wEtaMin"), elMin: num("wElMin"), sunMin: num("wSunMin"), cloud: clamp(num("wCloud"), 0, 100) / 100, step: clamp(num("wStep") || 20, 5, 120) };
+}
+function wSimulate(p, Toverride) {
+  const T = Toverride || p.T; const P = Math.min(p.P, T); const S = Math.ceil(T / P);
+  const a = RE + p.h, n = Math.sqrt(MU / a ** 3); const inc = p.inc * D2R;
+  const Od = -1.5 * n * J2 * (RE / a) ** 2 * Math.cos(inc);
+  const JD0 = julian(p.start); const s0 = sunVec(JD0); const raSun = Math.atan2(s0[1], s0[0]);
+  const O0 = p.sso ? raSun + (p.ltan + 12 - 12) * 15 * D2R : p.ltan * D2R;
+  const sats = []; let k = 0;
+  for (let pl = 0; pl < P && k < T; pl++) for (let s = 0; s < S && k < T; s++, k++) sats.push({ O: O0 + (P > 1 ? pl * p.spread / P : 0) * D2R, u: (s * 360 / S + pl * p.F * 360 / T) * D2R, pl });
+  const sens = W_SENSORS[p.sens]; const g0 = gmst(JD0);
+  const lat = p.lat * D2R, lon = p.lon * D2R; const cl = Math.cos(lat), sl = Math.sin(lat);
+  const dt = p.step, N = Math.floor(p.dur * 3600 / dt) + 1;
+  const cosEtaMax = Math.cos(p.etaMax * D2R), cosEtaMin = Math.cos(p.etaMin * D2R), sinElMin = Math.sin(p.elMin * D2R), sinSunMin = Math.sin(p.sunMin * D2R);
+  const cov = new Uint8Array(N); const sunEl = new Float32Array(N); const per = sats.map(() => new Uint8Array(N)); const info = sats.map(() => new Float32Array(N * 2));
+  const cosi = Math.cos(inc), sini = Math.sin(inc); let sv = s0;
+  for (let i = 0; i < N; i++) {
+    const t = i * dt; const th = g0 + WE * t + lon;
+    const up = [cl * Math.cos(th), cl * Math.sin(th), sl]; const rs = [RE * up[0], RE * up[1], RE * up[2]];
+    if (i % 90 === 0) sv = sunVec(JD0 + t / 86400);
+    const sse = sv[0] * up[0] + sv[1] * up[1] + sv[2] * up[2]; sunEl[i] = Math.asin(clamp(sse, -1, 1)) * R2D;
+    if (sens.day && sse < sinSunMin) continue;
+    for (let j = 0; j < sats.length; j++) {
+      const st = sats[j]; const O = st.O + Od * t, u = st.u + n * t;
+      const cO = Math.cos(O), sO = Math.sin(O), cu = Math.cos(u), su = Math.sin(u);
+      const r = [a * (cO * cu - sO * su * cosi), a * (sO * cu + cO * su * cosi), a * su * sini];
+      const rho = [r[0] - rs[0], r[1] - rs[1], r[2] - rs[2]]; const d = Math.hypot(rho[0], rho[1], rho[2]);
+      const se = (rho[0] * up[0] + rho[1] * up[1] + rho[2] * up[2]) / d; if (se < sinElMin) continue;
+      const ce = (r[0] * rho[0] + r[1] * rho[1] + r[2] * rho[2]) / (a * d); // cos(off-nadir)
+      if (ce < cosEtaMax || ce > cosEtaMin + 1e-12) continue;
+      per[j][i] = 1; cov[i] = 1; info[j][2 * i] = Math.acos(clamp(ce, -1, 1)) * R2D; info[j][2 * i + 1] = Math.asin(se) * R2D;
+    }
+  }
+  return { sats, cov, per, info, sunEl, dt, N, S, P };
+}
+function intervals(arr, N) { const out = []; let s = -1; for (let i = 0; i < N; i++) { if (arr[i] && s < 0) s = i; if (!arr[i] && s >= 0) { out.push([s, i]); s = -1; } } if (s >= 0) out.push([s, N]); return out; }
+function wStats(sim, p) {
+  const { cov, N, dt } = sim; const ivs = intervals(cov, N); const gaps = []; let prev = 0;
+  for (const [a, b] of ivs) { if (a > prev) gaps.push([prev, a]); prev = b; } if (prev < N) gaps.push([prev, N]);
+  const Th = N * dt / 3600; const gh = gaps.map(([a, b]) => (b - a) * dt / 3600);
+  const covFrac = 1 - gh.reduce((s, x) => s + x, 0) / Th; const wait = gh.reduce((s, x) => s + x * x, 0) / (2 * Th);
+  const maxGap = Math.max(0, ...gh); const meanGap = gh.length ? gh.reduce((s, x) => s + x, 0) / gh.length : 0;
+  const win = gaps.filter((g, i) => gh[i] >= p.act); const winH = win.reduce((s, [a, b]) => s + (b - a) * dt / 3600, 0);
+  return { ivs, gaps, gh, covFrac, wait, maxGap, meanGap, win, winH, Th, nAcc: ivs.length };
+}
+function wFmtTime(p, idx, dt) { const d = new Date(p.start + idx * dt * 1000 + p.tz * 3600000); const z = x => String(x).padStart(2, "0"); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}`; }
+function updateWatch() {
+  const p = wParams(); $("wSSOi").textContent = p.sso ? (isFinite(p.inc) ? `i = ${p.inc.toFixed(2)}°` : "この高度では不可") : "";
+  $("wInc").disabled = p.sso; $("wSensorDesc").textContent = W_SENSORS[p.sens].desc;
+  if (!isFinite(p.inc) || !isFinite(p.start)) { msgs("wMsgs", [["bad", "入力を確認してください（太陽同期は高度約 6,000 km 以下）。"]]); return; }
+  const sim = wSimulate(p); const st = wStats(sim, p); window._wsim = { sim, st, p };
+  const sens = W_SENSORS[p.sens]; const effN = sens.cloud ? st.nAcc * (1 - p.cloud) : st.nAcc;
+  $("wHero").innerHTML = tile("平均待ち時間（次に見られるまで）", fmtDur(st.wait), "ランダムな時刻から", true) + tile("最長の空白", fmtDur(st.maxGap), "期間中で一番長く見られない時間") + tile("見られている時間の割合", fmt(st.covFrac * 100, 1) + " %", `観測機会 ${st.nAcc} 回 / ${p.dur} 時間`) + tile(`${p.act} 時間以上の「見られない窓」`, st.win.length + " 回", `合計 ${fmtDur(st.winH)}`) + (sens.cloud ? tile("雲を考えた実効観測回数", fmt(effN, 1) + " 回", `雲の確率 ${fmt(p.cloud * 100, 0)} %`) : "");
+  const M = [];
+  M.push(["info", `衛星 ${sim.sats.length} 機（${sim.P} 面）、1 周 ${fmt(2 * Math.PI * Math.sqrt((RE + p.h) ** 3 / MU) / 60, 1)} 分。地点 ${fmt(p.lat, 2)}°N, ${fmt(p.lon, 2)}°E。時刻は UTC${p.tz >= 0 ? "+" : ""}${p.tz} で表示。`]);
+  if (st.nAcc === 0) M.push(["warn", "期間中に一度も観測されません。高緯度・低傾斜の組み合わせ（緯度 > 傾斜角 + 見える範囲）や、光学で夜が長い季節などが原因です。"]);
+  if (sens.day) M.push(["info", "光学は昼だけなので、夜はまるごと「見られない窓」になります。夜間の行動が隠蔽の基本になる理由です。"]);
+  if (p.sens === "esm") M.push(["info", "電波収集衛星に対しては、通過時刻に電波を止める（EMCON）ことで探知を避けられます。"]);
+  if (st.wait < 0.5) M.push(["bad", "平均待ちが 30 分未満です。通過予報に合わせて隠れる方法はほぼ通用しません（常時監視に近い）。"]);
+  else if (st.win.length === 0) M.push(["warn", `${p.act} 時間以上続く空白がありません。活動を分割するか、偽装・遮蔽に頼る必要があります。`]);
+  if (sens.day) M.push(["info", "右下の「衛星数を変えたら？」で線が途中から平らになるのは、夜の空白は光学衛星をいくら増やしても埋まらないためです（赤外・SAR に切り替えると下がり続けます）。"]);
+  msgs("wMsgs", M);
+  drawTimeline(sim, st, p); drawGapDist(st, p); drawSweep(p); wTable(sim, p);
+}
+function drawTimeline(sim, st, p) {
+  const nRows = sim.sats.length <= 16 ? sim.sats.length : sim.P; const rowH = nRows > 12 ? 9 : 14;
+  const H = 70 + nRows * rowH + 40; const cv = $("wTL"); const { g, w, h } = setupCanvas(cv, H);
+  const L = 70, R = 12, pw = w - L - R; const N = sim.N; const fx = i => L + i / (N - 1) * pw;
+  g.clearRect(0, 0, w, h); g.font = "11px sans-serif"; const ts = cssv("--text-secondary");
+  // day/night
+  for (let i = 0; i < N - 1; i++) { const e = sim.sunEl[i]; g.fillStyle = e > 0 ? "rgba(242,201,76,.55)" : e > -12 ? "rgba(120,130,170,.35)" : "rgba(30,40,80,.55)"; g.fillRect(fx(i), 8, fx(i + 1) - fx(i) + 0.5, 14); }
+  g.fillStyle = ts; g.textAlign = "right"; g.fillText("昼／夜", L - 6, 19);
+  // coverage combined
+  const y0 = 30; g.fillText("全体", L - 6, y0 + 12);
+  g.fillStyle = cssv("--surface-2"); g.fillRect(L, y0, pw, 16);
+  for (const [a, b] of st.win) { g.fillStyle = cssv("--series-3"); g.globalAlpha = .55; g.fillRect(fx(a), y0, fx(b) - fx(a), 16); g.globalAlpha = 1; }
+  g.fillStyle = cssv("--series-1"); for (const [a, b] of st.ivs) g.fillRect(fx(a), y0, Math.max(2, fx(b) - fx(a)), 16);
+  // per rows
+  const y1 = 56;
+  for (let r = 0; r < nRows; r++) {
+    const y = y1 + r * rowH; g.fillStyle = ts; g.textAlign = "right"; if (rowH >= 12 || r % 2 === 0) g.fillText(sim.sats.length <= 16 ? "衛星" + (r + 1) : "面" + (r + 1), L - 6, y + rowH - 3);
+    g.fillStyle = cssv("--grid"); g.fillRect(L, y + rowH - 1, pw, 1);
+    g.fillStyle = cssv("--series-1");
+    sim.sats.forEach((s, j) => { if ((sim.sats.length <= 16 ? j : s.pl) !== r) return; for (const [a, b] of intervals(sim.per[j], N)) g.fillRect(fx(a), y + 2, Math.max(2, fx(b) - fx(a)), rowH - 4); });
+  }
+  // time axis
+  const ya = y1 + nRows * rowH + 6; g.fillStyle = ts; g.textAlign = "center"; const stepH = p.dur > 48 ? 12 : 6;
+  const off = ((p.start / 3600000 + p.tz) % 24 + 24) % 24;
+  for (let hh = Math.ceil(off / stepH) * stepH - off; hh <= p.dur; hh += stepH) { const x = L + hh / p.dur * pw; g.fillRect(x, ya - 4, 1, 4); const lt = Math.round(hh + off) % 24; g.fillText(lt + "時", x, ya + 10); }
+  g.fillText(`時刻（UTC${p.tz >= 0 ? "+" : ""}${p.tz}）`, L + pw / 2, ya + 26);
+  const tt = $("wTLtt");
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const px = e.clientX - r.left; if (px < L || px > L + pw) { tt.style.display = "none"; return; } const i = Math.round((px - L) / pw * (N - 1)); const covd = sim.cov[i]; let gapTxt = ""; for (const [a, b] of st.gaps) if (i >= a && i < b) gapTxt = `<br>この空白：${fmtDur((b - a) * sim.dt / 3600)}`; tt.innerHTML = `<b>${wFmtTime(p, i, sim.dt)}</b><br>太陽高度 ${fmt(sim.sunEl[i], 0)}°<br>${covd ? "見られている" : "見られていない"}${gapTxt}`; tt.style.display = "block"; tt.style.left = Math.min(px + 12, w - 180) + "px"; tt.style.top = (e.clientY - r.top + 8) + "px"; };
+  cv.onmouseleave = () => tt.style.display = "none";
+}
+function drawGapDist(st, p) {
+  const tot = st.Th; const sorted = st.gh.slice().sort((a, b) => a - b); const xmax = Math.max(p.act * 1.5, Math.ceil((st.maxGap || 1) * 1.1));
+  const pts = []; for (let i = 0; i <= 200; i++) { const x = i / 200 * xmax; const s = sorted.filter(g => g >= x).reduce((q, g) => q + g, 0); pts.push([x, s / tot * 100]); }
+  lineChart($("wGap"), { h: 240, xmin: 0, xmax, ymin: 0, ymax: 100, xlabel: "空白の長さ [時間]", ylabel: "その長さ以上の空白の合計 [%]", series: [{ name: "累積割合", color: cssv("--series-1"), pts }], vlines: [{ x: p.act, color: cssv("--series-3"), label: "活動の長さ" }], fmtY: v => fmt(v, 0), fmtTip: v => fmt(v, 1) + " %" });
+}
+let sweepTimer;
+function drawSweep(p) {
+  clearTimeout(sweepTimer);
+  sweepTimer = setTimeout(() => {
+    const Ts = [1, 2, 3, 4, 6, 8, 12, 16, 24, 36, 48, 72, 96].filter(t => t >= Math.min(p.P, 1)); const q = Object.assign({}, p, { step: Math.max(p.step, 30) });
+    const w = [], m = [];
+    for (const T of Ts) { const pp = Object.assign({}, q, { P: Math.min(p.P, T) }); const s = wSimulate(pp, T); const st = wStats(s, pp); w.push([T, Math.max(st.wait, 0.01)]); m.push([T, Math.max(st.maxGap, 0.01)]); }
+    lineChart($("wSweep"), { h: 240, xlog: true, ylog: true, xmin: 1, xmax: 96, ymin: 0.05, ymax: 48, xlabel: "衛星数 T [機]", ylabel: "時間 [h]", series: [{ name: "平均待ち", color: cssv("--series-1"), pts: w, marks: w.filter(x => x[0] === p.T) }, { name: "最長空白", color: cssv("--series-2"), pts: m, marks: m.filter(x => x[0] === p.T) }], fmtTip: v => fmtDur(v), fmtY: v => fmtSig(v, 2) });
+  }, 60);
+}
+function wTable(sim, p) {
+  const rows = [];
+  sim.sats.forEach((s, j) => { for (const [a, b] of intervals(sim.per[j], sim.N)) { let eta = 90, el = 0; for (let i = a; i < b; i++) { eta = Math.min(eta, sim.info[j][2 * i]); el = Math.max(el, sim.info[j][2 * i + 1]); } rows.push({ a, b, j, eta, el, sun: sim.sunEl[a] }); } });
+  rows.sort((x, y) => x.a - y.a);
+  $("wTbl").innerHTML = `<tr><th>開始</th><th class="n">長さ</th><th>衛星</th><th class="n">最小オフナディア</th><th class="n">最大仰角</th><th class="n">太陽高度</th></tr>` + rows.slice(0, 300).map(r => `<tr><td>${wFmtTime(p, r.a, sim.dt)}</td><td class="n">${fmt((r.b - r.a) * sim.dt / 60, 1)} 分</td><td>衛星${r.j + 1}（面${sim.sats[r.j].pl + 1}）</td><td class="n">${fmt(r.eta, 1)}°</td><td class="n">${fmt(r.el, 0)}°</td><td class="n">${fmt(r.sun, 0)}°</td></tr>`).join("") + (rows.length ? "" : `<tr><td colspan="6">観測機会なし</td></tr>`);
+}
+function applyWPreset(k) {
+  const q = W_PRESETS[k]; if (!q) return; $("wH").value = q.h; $("wSSO").checked = q.sso; $("wInc").value = q.inc; $("wT").value = q.T; $("wP").value = q.P; $("wF").value = q.F; $("wSpread").value = q.spread; $("wLtan").value = q.ltan; $("wPresetDesc").textContent = q.desc; segSet("wSensor", q.sensor); applyWSensor(q.sensor);
+}
+function applyWSensor(k) { const s = W_SENSORS[k]; $("wEtaMax").value = s.etaMax; $("wEtaMin").value = s.etaMin; $("wElMin").value = s.el; }
+
+/* ========== ② SSA ========== */
+const MSUN = -26.74, F0 = 2e10, ARCS = Math.PI / 180 / 3600;
+function slantR(h, E) { const e = E * D2R; return Math.sqrt((RE + h) ** 2 - (RE * Math.cos(e)) ** 2) - RE * Math.sin(e); }
+function phaseF(phi) { const f = phi * D2R; return 2 / (3 * Math.PI ** 2) * ((Math.PI - f) * Math.cos(f) + Math.sin(f)); }
+function satMag(d, rho, Rkm, phi) { const A = Math.PI * d * d / 4; return MSUN - 2.5 * Math.log10(rho * A * phaseF(phi) / (Rkm * 1000) ** 2); }
+function sParams() { return { d: num("sD"), rho: num("sRho"), h: num("sH"), E: num("sE"), phi: num("sPhi"), rhoS: num("sRhoS"), red: num("sRcsRed"), D: num("sAp"), t: num("sT"), track: segVal("sTrack"), sky: num("sSky"), dep: num("sDep"), see: num("sSee"), pix: num("sPix"), qe: num("sQE"), rn: num("sRN"), k: num("sK"), f: num("sF") * 1e6, pav: num("sPav") * 1e3, G: undb(num("sG")), Ts: num("sTs"), L: undb(num("sL")), dw: num("sDw"), snr: num("sSnr"), rcs: parseFloat($("sRcs").value) }; }
+function optLimit(p, h, Rkm) {
+  const a = RE + h, v = Math.sqrt(MU / a); const wg = Math.abs(v - WE * a) / Rkm; const ws = Math.hypot(wg, WE);
+  const fw = p.see * ARCS; const tEff = p.track === "obj" ? p.t : Math.min(p.t, fw / ws);
+  const Ap = Math.PI * p.D * p.D / 4; const npix = Math.max(1, Math.PI * (p.see / 2) ** 2 / (p.pix * p.pix));
+  const B = F0 * Math.pow(10, -0.4 * p.sky) * p.pix * p.pix * Ap * p.qe * p.t; const k = p.k;
+  const S = (k * k + Math.sqrt(k ** 4 + 4 * k * k * npix * (B + p.rn * p.rn))) / 2;
+  return { mlim: -2.5 * Math.log10(S / (0.5 * F0 * Ap * p.qe * tEff)), tEff, ws, B, npix };
+}
+function dMinOpt(p, h, Rkm, rho) { const m = optLimit(p, h, Rkm).mlim; return Math.sqrt(4 * (Rkm * 1000) ** 2 * Math.pow(10, -0.4 * (m - MSUN)) / (rho * Math.PI * phaseF(p.phi))); }
+function sphereRcs(d, lam) { const r = d / 2, x = 2 * Math.PI * r / lam; return Math.PI * r * r * Math.min(1, 9 * x ** 4); }
+function radarSnr(p, sigma, Rkm) { const lam = C0 / p.f; return p.pav * p.G * p.G * lam * lam * sigma * p.dw / ((4 * Math.PI) ** 3 * (Rkm * 1000) ** 4 * KB * p.Ts * p.L); }
+function dMinRad(p, Rkm, redDb) { const req = undb(p.snr + (redDb || 0)) / radarSnr(p, 1, Rkm); const lam = C0 / p.f; let lo = 1e-5, hi = 1e4; if (sphereRcs(hi, lam) < req) return Infinity; for (let i = 0; i < 60; i++) { const m = Math.sqrt(lo * hi); if (sphereRcs(m, lam) < req) lo = m; else hi = m; } return hi; }
+function updateSsa() {
+  const p = sParams(); const R = slantR(p.h, p.E); const lam = C0 / p.f;
+  const m = satMag(p.d, p.rho, R, p.phi), mS = satMag(p.d, p.rhoS, R, p.phi); const ol = optLimit(p, p.h, R);
+  const sig = isFinite(p.rcs) && p.rcs > 0 ? p.rcs : sphereRcs(p.d, lam); const snr = db(radarSnr(p, sig, R)); const snrS = snr - p.red;
+  const hmin = RE * (1 / Math.cos(p.dep * D2R) - 1); const lit = p.h > hmin;
+  const RmaxR = R * Math.pow(undb(snr - p.snr), 0.25), RmaxRS = R * Math.pow(undb(snrS - p.snr), 0.25);
+  const optOK = m <= ol.mlim, radOK = snr >= p.snr;
+  $("sHero").innerHTML = tile("斜距離", fmt(R, 0) + " km", `高度 ${fmt(p.h, 0)} km・仰角 ${p.E}°`) +
+    tile("見かけの等級", fmt(m, 1) + " 等", `ステルス化：${fmt(mS, 1)} 等`, true) +
+    tile("望遠鏡の限界等級", fmt(ol.mlim, 1) + " 等", `${optOK ? "✓ 見える" : "✗ 暗すぎる"}（余裕 ${fmt(ol.mlim - m, 1)} 等）${lit ? "" : "・ただし影の中"}`) +
+    tile("レーダー SNR", fmt(snr, 1) + " dB", `${radOK ? "✓" : "✗"} 必要 ${p.snr} dB・RCS ${fmtSig(sig, 2)} m²`, true) +
+    tile("レーダー探知距離", fmt(RmaxR, 0) + " km", `ステルス化：${fmt(RmaxRS, 0)} km`);
+  const M = [];
+  M.push([lit ? "info" : "warn", lit ? `観測者の太陽伏角 ${p.dep}° のとき、高度 ${fmt(hmin, 0)} km 以上の天頂の衛星は日に照らされています（光学で見える条件）。` : `高度 ${fmt(p.h, 0)} km は地球の影の中です（日照には ${fmt(hmin, 0)} km 以上が必要）。光学では見えず、レーダーだけが頼りです。`]);
+  if (p.track === "star") M.push(["info", `恒星追尾では物体が流れ、1 つの像に留まる時間は ${fmtSig(ol.tEff, 2)} 秒（見かけの角速度 ${fmtSig(ol.ws / ARCS, 3)} 秒角/秒）。物体追尾より限界等級が下がります。`]);
+  if (p.h > 15000 && !radOK) M.push(["info", "高い軌道はレーダーには遠すぎ、光学望遠鏡が主役になります（光学は距離の 2 乗、レーダーは 4 乗で弱くなる）。"]);
+  if (p.rhoS < p.rho) M.push(["info", `反射率を ${p.rho} → ${p.rhoS} にすると ${fmt(mS - m, 1)} 等暗くなり、光学で見つかる距離は ${fmt(Math.sqrt(p.rhoS / p.rho), 2)} 倍に。RCS を ${p.red} dB 下げるとレーダー探知距離は ${fmt(Math.pow(undb(-p.red), 0.25), 2)} 倍になります。`]);
+  if (p.d < 0.1) M.push(["warn", "10 cm 未満のデブリは地上からの追跡が難しく、カタログに載らない「見えない脅威」になります。"]);
+  msgs("sMsgs", M);
+  // chart
+  const hs = []; for (let i = 0; i <= 80; i++) hs.push(200 * Math.pow(40000 / 200, i / 80));
+  const pO = [], pR = [], pOS = [], pRS = [];
+  for (const h of hs) { const r = slantR(h, p.E); pO.push([h, dMinOpt(p, h, r, p.rho)]); pOS.push([h, dMinOpt(p, h, r, p.rhoS)]); pR.push([h, dMinRad(p, r, 0)]); pRS.push([h, dMinRad(p, r, p.red)]); }
+  lineChart($("sChart"), { h: 300, xlog: true, ylog: true, xmin: 200, xmax: 40000, ymin: 0.001, ymax: 100, xlabel: "高度 [km]", ylabel: "見つけられる最小の直径 [m]", series: [{ name: "光学", color: cssv("--series-1"), pts: pO }, { name: "レーダー", color: cssv("--series-2"), pts: pR }, { name: "光学（ステルス）", color: cssv("--series-1"), dash: [6, 4], pts: pOS }, { name: "レーダー（ステルス）", color: cssv("--series-2"), dash: [6, 4], pts: pRS }], points: [{ x: clamp(p.h, 200, 40000), y: clamp(p.d, 0.001, 100), color: cssv("--series-3"), label: "対象物" }], fmtX: v => v >= 1000 ? fmtSig(v / 1000, 2) + "千" : fmtSig(v, 2), fmtY: v => fmtLen(v), fmtTip: v => fmtLen(v) });
+  // table
+  const H = [[400, "LEO 400"], [800, "LEO 800"], [1500, "LEO 1500"], [20200, "MEO"], [35786, "GEO"]], Dm = [0.01, 0.1, 0.3, 1, 5];
+  let t = `<tr><th style="white-space:nowrap">直径＼高度</th>${H.map(x => `<th class="n">${x[1]}</th>`).join("")}</tr>`;
+  for (const d of Dm) { t += `<tr><th style="white-space:nowrap">${fmtLen(d)}</th>`; for (const [h] of H) { const r = slantR(h, p.E); const mm = satMag(d, p.rho, r, p.phi), ml = optLimit(p, h, r).mlim; const sn = db(radarSnr(p, sphereRcs(d, lam), r)); const o = mm <= ml, rr = sn >= p.snr; t += `<td class="n ${o && rr ? "ok" : o || rr ? "mid" : "ng"}">${fmt(mm, 1)}等${o ? "✓" : "✗"} / ${fmt(sn, 0)}dB${rr ? "✓" : "✗"}</td>`; } t += "</tr>"; }
+  $("sTbl").innerHTML = t;
+  // shadow chart
+  const sh = []; for (let s = 0; s <= 45; s += 0.5) sh.push([s, RE * (1 / Math.cos(s * D2R) - 1)]);
+  lineChart($("sShadow"), { h: 220, xmin: 0, xmax: 45, ymin: 0, ymax: 2000, xlabel: "観測者の太陽伏角（日没後の深さ）[°]", ylabel: "日照になる最低高度 [km]", series: [{ name: "影の境界", color: cssv("--text-secondary"), pts: sh }], bands: [], points: [{ x: clamp(p.dep, 0, 45), y: clamp(p.h, 0, 2000), color: lit ? cssv("--good") : cssv("--bad"), label: lit ? "日照（見える）" : "影（見えない）" }], fmtY: v => fmt(v, 0) });
+  $("sShadowTxt").innerHTML = `線より上の衛星は日に照らされ、下は地球の影の中です。空が十分暗くなる伏角 12〜18° では、高度 ${fmt(RE * (1 / Math.cos(12 * D2R) - 1), 0)}〜${fmt(RE * (1 / Math.cos(18 * D2R) - 1), 0)} km 以上の衛星だけが見えます。静止衛星は春分・秋分の前後（深夜の数十分）を除き一晩中日照です。`;
+}
+
+/* ========== ③ 電波妨害 ========== */
+function fmtW(w) { return w >= 1e6 ? fmtSig(w / 1e6, 3) + " MW" : w >= 1e3 ? fmtSig(w / 1e3, 3) + " kW" : w >= 1 ? fmtSig(w, 3) + " W" : fmtSig(w * 1e3, 3) + " mW"; }
+const RX = [["民生受信機（C/A コード）", 24], ["軍用受信機（P(Y)/M コード）", 37], ["軍用 + 慣性航法と統合", 47], ["軍用 + CRPA アンテナ", 62]];
+const RXC = ["--bad", "--warn", "--series-1", "--good"];
+function fspl(dkm, fMHz) { return 32.44 + 20 * Math.log10(fMHz) + 20 * Math.log10(Math.max(dkm, 1e-6)); }
+function gnssParams() { return { Ps: num("gPs"), f: num("gF"), hr: num("gHr"), Gj: num("gGj"), E: num("gEirp"), hj: num("gHj"), att: Math.max(0, num("gAtt") || 0), tol: RX.map((_, i) => num("gTol" + i)) }; }
+function gnssJS(p, d) { return p.E + p.Gj - fspl(d, p.f) - p.att * d - p.Ps; }
+function gnssRadius(p, tol) { let lo = 1e-4, hi = 1e5; if (gnssJS(p, lo) < tol) return 0; for (let i = 0; i < 80; i++) { const m = Math.sqrt(lo * hi); if (gnssJS(p, m) >= tol) lo = m; else hi = m; } return lo; }
+function updateGnss() {
+  const p = gnssParams(); const los = 4.12 * (Math.sqrt(Math.max(p.hj, 0)) + Math.sqrt(Math.max(p.hr, 0)));
+  const rad = p.tol.map(t => gnssRadius(p, t)); const eff = rad.map(r => Math.min(r, los));
+  $("gHero").innerHTML = tile("1 km 先での J/S", fmt(gnssJS(p, 1), 0) + " dB", `妨害 ${fmt(p.E, 0)} dBW（${fmtW(undb(p.E))}）`) + RX.map((r, i) => tile(r[0] + " の妨害半径", eff[i] < 0.01 ? "〜0" : (eff[i] < 1 ? fmt(eff[i] * 1000, 0) + " m" : fmt(eff[i], 1) + " km"), rad[i] > los ? `見通し距離 ${fmt(los, 1)} km で頭打ち（電波だけなら ${fmt(rad[i], 0)} km）` : `許容 J/S ${p.tol[i]} dB`, i === 0)).join("");
+  const M = [["info", `衛星からの信号は ${p.Ps} dBW ＝ ${undb(p.Ps).toExponential(1).replace("e", "×10^")} W。受信機の熱雑音（約 −204 dBW/Hz × 2 MHz ≒ −141 dBW）より約 ${fmt(-141 - p.Ps, 0)} dB も弱く、拡散符号の利得で取り出しています。`]];
+  M.push(["info", `妨害機の高さ ${p.hj} m・受信機 ${p.hr} m の見通し距離は約 ${fmt(los, 1)} km。航空機やドローンに載せた妨害機（高さ 1,000 m → ${fmt(4.12 * (Math.sqrt(1000) + Math.sqrt(p.hr)), 0)} km）は影響範囲が一気に広がります。`]);
+  if (eff[0] > 10) M.push(["warn", `民生受信機は半径 ${fmt(eff[0], 0)} km の範囲で測位を失います。船舶・航空機・スマートフォン・通信網の時刻同期などに広く影響します。`]);
+  M.push(["info", "なりすまし（スプーフィング）は妨害より弱い電力で偽の位置を信じ込ませる手法で、J/S の考え方だけでは評価できません。"]);
+  msgs("gMsgs", M);
+  const pts = []; for (let i = 0; i <= 120; i++) { const d = 0.1 * Math.pow(1e4, i / 120); pts.push([d, d <= los ? gnssJS(p, d) : NaN]); }
+  const pts2 = pts.map(([d]) => [d, d > los ? gnssJS(p, d) : NaN]);
+  lineChart($("gChart"), { h: 280, xlog: true, xmin: 0.1, xmax: 1000, ymin: -20, ymax: 120, xlabel: "妨害機からの距離 [km]", ylabel: "J/S [dB]", series: [{ name: "J/S（見通し内）", color: cssv("--series-2"), pts }, { name: "（見通し外：実際はさらに弱い）", color: cssv("--text-secondary"), dash: [4, 4], pts: pts2, noTip: true }], hlines: RX.map((r, i) => ({ y: p.tol[i], color: cssv(RXC[i]), label: r[0] + " 許容 " + p.tol[i] + " dB" })), vlines: [{ x: los, color: cssv("--text-secondary"), label: "見通し距離" }], fmtX: v => fmtSig(v, 2), fmtTip: v => fmt(v, 1) + " dB" });
+  // map
+  const cv = $("gMap"); const { g, w, h } = setupCanvas(cv, 300); g.clearRect(0, 0, w, h);
+  const maxR = Math.max(...eff, 0.01, los * 0.3); const sc = (Math.min(w, h) / 2 - 20) / Math.max(maxR, Math.min(los, maxR * 1.3));
+  const cx = w / 2, cy = h / 2; g.font = "12px sans-serif";
+  g.strokeStyle = cssv("--text-secondary"); g.setLineDash([5, 4]); g.beginPath(); g.arc(cx, cy, Math.min(los * sc, Math.min(w, h)), 0, 7); g.stroke(); g.setLineDash([]);
+  for (let i = 0; i < RX.length; i++) { const r = eff[i] * sc; g.fillStyle = cssv(RXC[i]); g.globalAlpha = 0.18; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.globalAlpha = 1; g.strokeStyle = cssv(RXC[i]); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); }
+  g.fillStyle = cssv("--bad"); g.beginPath(); g.moveTo(cx, cy - 8); g.lineTo(cx - 6, cy + 5); g.lineTo(cx + 6, cy + 5); g.fill();
+  g.textAlign = "left"; RX.forEach((r, i) => { g.fillStyle = cssv(RXC[i]); g.fillText(`■ ${r[0]}：${eff[i] < 1 ? fmt(eff[i] * 1000, 0) + " m" : fmt(eff[i], 1) + " km"}`, 8, 18 + i * 17); });
+  g.fillStyle = cssv("--text-secondary"); g.fillText(`┄ 見通し距離 ${fmt(los, 1)} km`, 8, 18 + 4 * 17);
+  // scale bar
+  const sb = niceTicks(0, maxR, 3)[1] || maxR / 2; g.strokeStyle = cssv("--text-primary"); g.beginPath(); g.moveTo(w - 20 - sb * sc, h - 14); g.lineTo(w - 20, h - 14); g.stroke(); g.textAlign = "right"; g.fillStyle = cssv("--text-primary"); g.fillText(sb < 1 ? fmt(sb * 1000, 0) + " m" : fmtSig(sb, 2) + " km", w - 20, h - 20);
+}
+const C_PRESETS = { geo: { R: 38000, f: 8, Eu: 50, GT: 0, Es: 40, GTt: 15, Rb: 512, req: 5, SS: 0 }, leo: { R: 1100, f: 12, Eu: 38, GT: 5, Es: 36, GTt: 8, Rb: 20000, req: 3, SS: 0 } };
+function cParams() { return { dir: segVal("cDir"), R: num("cR"), f: num("cF"), Eu: num("cEu"), GT: num("cGT"), Es: num("cEs"), GTt: num("cGTt"), Rb: num("cRb") * 1e3, req: num("cReq"), SS: Math.max(0, num("cSS") || 0) * 1e6, Ej: num("cEj"), Bj: Math.max(1e-3, num("cBj")) * 1e6, dG: num("cPos"), dj: num("cDj") }; }
+function satLink(p, Ej, o) {
+  o = o || {}; const SS = o.SS !== undefined ? o.SS : p.SS; const dG = o.dG !== undefined ? o.dG : p.dG;
+  const L = fspl(p.R, p.f * 1000); let CN0, JN0;
+  if (p.dir === "up") { CN0 = p.Eu - L + p.GT + 228.6; JN0 = Ej - L + p.GT + 228.6 + dG; }
+  else { CN0 = p.Es - L + p.GTt + 228.6; JN0 = Ej - fspl(p.dj, p.f * 1000) + p.GTt + 228.6 + dG; }
+  const Bsig = SS > 0 ? SS : p.Rb; const Beff = Math.max(p.Bj, Bsig); const J0N0 = JN0 - db(Beff);
+  const EbN0 = CN0 - db(p.Rb); const EbNJ = EbN0 - db(1 + undb(J0N0)); const clear = EbN0 - p.req;
+  const need = db(Math.max(undb(clear) - 1, 1e-12)) + db(Beff) - (JN0 - Ej);
+  return { CN0, EbN0, EbNJ, margin: EbNJ - p.req, clear, J0N0, Ejneed: clear > 0 ? need : -Infinity, Gp: SS > 0 ? db(SS / p.Rb) : 0, L };
+}
+function updateSat() {
+  const p = cParams(); $("cDjRow").style.display = p.dir === "down" ? "" : "none";
+  const r = satLink(p, p.Ej);
+  $("cHero").innerHTML = tile("晴天時のマージン", fmt(r.clear, 1) + " dB", `Eb/N0 ${fmt(r.EbN0, 1)} dB（必要 ${p.req} dB）`) + tile("妨害下のマージン", fmt(r.margin, 1) + " dB", r.margin >= 0 ? "✓ 通信を維持" : "✗ 通信断", true) + tile("回線を切るのに必要な妨害", fmt(r.Ejneed, 0) + " dBW", isFinite(r.Ejneed) ? `${fmtW(undb(r.Ejneed))} 相当の EIRP` : "妨害なしでも不成立") + tile("拡散の処理利得", fmt(r.Gp, 1) + " dB", p.SS > 0 ? `帯域 ${fmtSig(p.SS / 1e6, 3)} MHz ÷ ${fmtSig(p.Rb / 1e3, 3)} kbps` : "拡散なし");
+  const M = [];
+  if (p.dir === "up") M.push(["info", "アップリンク妨害は衛星の受信機を狙うため、衛星のビーム内なら遠く離れた場所からでも、その衛星を使う全員の通信を一度に妨害できます。"]);
+  else M.push(["info", "ダウンリンク妨害は端末の近くから行う局所的な妨害です。端末のアンテナは衛星（上空）を向いているので、地上の妨害機は弱いサイドローブで受けることになり、地形でも遮られます。"]);
+  if (r.margin < 0) M.push(["bad", `妨害でマージンが ${fmt(r.margin, 1)} dB になり通信が切れます。拡散を広げる・妨害方向にヌルを向ける・データ速度を下げる（1/10 で +10 dB）などで回復できます。`]);
+  if (p.Bj > (p.SS || p.Rb)) M.push(["info", `妨害の帯域（${fmtSig(p.Bj / 1e6, 3)} MHz）が信号より広いため、妨害電力のうち信号帯域に入るのは一部だけです。妨害側は帯域を絞って狙うと効率が上がります。`]);
+  msgs("cMsgs", M);
+  const xs = []; for (let e = -20; e <= 110; e += 1) xs.push(e);
+  const mk = o => xs.map(e => [e, satLink(p, e, o).margin]);
+  const series = [{ name: "現在の設定", color: cssv("--series-1"), pts: mk({}), width: 3 }];
+  if (p.SS > 0) series.push({ name: "拡散なし", color: cssv("--series-2"), pts: mk({ SS: 0 }), dash: [5, 4] }); else series.push({ name: "拡散 100 MHz", color: cssv("--series-3"), pts: mk({ SS: 100e6 }), dash: [5, 4] });
+  if (p.dG > -35) series.push({ name: "ヌル形成（−35 dB）", color: cssv("--good"), pts: mk({ dG: -35 }), dash: [2, 3] });
+  if (p.dG < 0) series.push({ name: "主ビーム内の妨害（0 dB）", color: cssv("--bad"), pts: mk({ dG: 0 }), dash: [2, 3] });
+  $("cLegend").innerHTML = series.map(q => `<span class="${q.dash ? "dash" : ""}" style="--c:${q.color}">${q.name}</span>`).join("");
+  lineChart($("cChart"), { h: 300, xmin: -20, xmax: 110, ymin: -40, ymax: Math.max(30, Math.ceil(r.clear / 10) * 10 + 5), xlabel: "妨害機の EIRP [dBW]", ylabel: "回線マージン [dB]", series, hlines: [{ y: 0, color: cssv("--bad"), label: "通信断の境界" }], vlines: [{ x: p.Ej, color: cssv("--text-secondary"), label: "現在の妨害" }], fmtTip: v => fmt(v, 1) + " dB", fmtX: v => fmt(v, 0) });
+}
+function applyCPreset(k) { const q = C_PRESETS[k]; if (!q) return; for (const [id, key] of [["cR", "R"], ["cF", "f"], ["cEu", "Eu"], ["cGT", "GT"], ["cEs", "Es"], ["cGTt", "GTt"], ["cRb", "Rb"], ["cReq", "req"], ["cSS", "SS"]]) $(id).value = q[key]; }
+
+/* ========== ④ 軌道機動 ========== */
+function mParams() { return { h: num("mH"), m: num("mM"), isp: num("mIspV"), prop: num("mProp"), h2: num("mH2"), di: num("mDi"), shift: num("mShift"), days: Math.max(0.1, num("mDays")), dv: num("mDv"), fov: num("mFov"), rng: num("mRng"), rev: num("mRevisit") }; }
+function hohmann(h1, h2) { const r1 = RE + h1, r2 = RE + h2, at = (r1 + r2) / 2; const v1 = Math.sqrt(MU / r1), v2 = Math.sqrt(MU / r2); const d1 = Math.abs(v1 * (Math.sqrt(2 * r2 / (r1 + r2)) - 1)), d2 = Math.abs(v2 * (1 - Math.sqrt(2 * r1 / (r1 + r2)))); return { dv: (d1 + d2) * 1000, d1: d1 * 1000, d2: d2 * 1000, t: Math.PI * Math.sqrt(at ** 3 / MU) }; }
+function phasingDv(h, shiftMin, days) { const a = RE + h, v = Math.sqrt(MU / a), T = 2 * Math.PI * Math.sqrt(a ** 3 / MU); const N = days * 86400 / T; const dTda = 3 * Math.PI * Math.sqrt(a / MU); const da = shiftMin * 60 / (N * dTda); return { da, dv: v * da / a * 1000 }; }
+function propFor(dv, m0, isp) { return m0 * (1 - Math.exp(-dv / (isp * G0))); }
+function cw(dvms, n, t) { const dv = dvms / 1000; return { x: 2 * dv / n * (1 - Math.cos(n * t)), y: dv / n * (4 * Math.sin(n * t) - 3 * n * t) }; }
+function updateMan() {
+  const p = mParams(); const a = RE + p.h, v = Math.sqrt(MU / a), n = Math.sqrt(MU / a ** 3); const m0 = p.m + p.prop;
+  const budget = p.isp * G0 * Math.log(m0 / p.m);
+  const ho = hohmann(p.h, p.h2), pc = 2 * v * Math.sin(p.di * D2R / 2) * 1000, ph = phasingDv(p.h, p.shift, p.days);
+  const half = p.rng * Math.tan(p.fov * D2R / 2);
+  let tLose = Infinity; for (let t = 0; t <= 7 * 86400; t += 30) { const c = cw(p.dv, n, t); if (Math.hypot(c.x, c.y) > half) { tLose = t; break; } }
+  const cr = cw(p.dv, n, p.rev * 3600); const offRev = Math.hypot(cr.x, cr.y);
+  $("mHero").innerHTML = tile("搭載推進剤で使える Δv", fmt(budget, 0) + " m/s", `乾燥 ${p.m} kg + 推進剤 ${p.prop} kg・Isp ${p.isp} s`, true) + tile(`通過を ${p.shift} 分ずらす（${p.days} 日で）`, fmt(ph.dv, 2) + " m/s", `高度を一時的に ${fmt(ph.da, 2)} km 変える`) + tile(`Δv ${p.dv} m/s で見失うまで`, isFinite(tLose) ? fmtDur(tLose / 3600) : "7 日以上", `視野の半幅 ${fmt(half, 1)} km`) + tile(`${p.rev} 時間後の予報からのずれ`, fmt(offRev, 0) + " km", offRev > half ? "✗ 相手は見失う" : "✓ まだ視野内", false);
+  const rows = [["高度変更（ホーマン遷移）", `${p.h} → ${p.h2} km`, ho.dv, `遷移時間 ${fmt(ho.t / 60, 0)} 分`], ["軌道面変更", `傾斜 ${p.di}°`, pc, "低軌道では非常に高価"], ["通過時刻ずらし（上げて戻す）", `${p.shift} 分 / ${p.days} 日`, ph.dv, `地上軌跡は赤道で約 ${fmt(RE * WE * p.shift * 60, 0)} km 東西にずれる`], ["追跡外しの小機動", `進行方向 ${p.dv} m/s`, p.dv, "CW 方程式で位置ずれを評価"]];
+  $("mTbl").innerHTML = `<tr><th>機動</th><th>条件</th><th class="n">Δv</th><th class="n">推進剤</th><th class="n">予算で何回</th></tr>` + rows.map(r => { const mp = propFor(r[2], m0, p.isp); const times = r[2] > 0 ? budget / r[2] : Infinity; return `<tr><td>${r[0]}<div class="small">${r[3]}</div></td><td>${r[1]}</td><td class="n">${fmt(r[2], r[2] < 10 ? 2 : 0)} m/s</td><td class="n">${fmtSig(mp, 3)} kg</td><td class="n ${times >= 1 ? "ok" : "ng"}">${isFinite(times) ? fmt(times, times < 10 ? 1 : 0) + " 回" : "—"}</td></tr>`; }).join("");
+  const M = [["info", `高度 ${p.h} km の軌道速度は ${fmt(v, 2)} km/s、周期 ${fmt(2 * Math.PI / n / 60, 1)} 分。`]];
+  if (pc > budget) M.push(["bad", `傾斜角 ${p.di}° の面変更（${fmt(pc, 0)} m/s）は搭載推進剤では不可能です。実際の機動は高度・位相の調整が中心になります。`]);
+  M.push(["info", "監視側の対策：再観測の間隔を短くする（センサーを増やす）、機動を検知したら探索範囲を広げる。機動する衛星は「カタログ上の位置」が当てになりません。"]);
+  if (p.h < 450) M.push(["warn", "低い高度では大気抵抗で高度が下がり続けるため、軌道維持だけで毎年 Δv を消費します（このツールでは省略）。"]);
+  msgs("mMsgs", M);
+  const pts = [], ptsX = [], tmax = Math.max(24, p.rev * 1.5); for (let i = 0; i <= 300; i++) { const t = i / 300 * tmax * 3600; const c = cw(p.dv, n, t); pts.push([t / 3600, Math.hypot(c.x, c.y)]); ptsX.push([t / 3600, Math.abs(c.x)]); }
+  const ymax = Math.max(half * 2, ...pts.map(q => q[1])) * 1.05;
+  lineChart($("mChart"), { h: 260, xmin: 0, xmax: tmax, ymin: 0, ymax, xlabel: "機動からの時間 [h]", ylabel: "予報位置からのずれ [km]", series: [{ name: "合計のずれ", color: cssv("--series-2"), pts }, { name: "うち高さ方向", color: cssv("--series-1"), pts: ptsX, dash: [4, 4] }], hlines: [{ y: half, color: cssv("--series-3"), label: "相手の視野の半幅" }], vlines: [{ x: p.rev, color: cssv("--text-secondary"), label: "再観測" }], fmtTip: v => fmt(v, 1) + " km", fmtX: v => fmt(v, 0) });
+  const ds = []; const curve = [], curve2 = []; for (let i = 0; i <= 100; i++) { const d = 0.5 * Math.pow(60, i / 100); ds.push(d); curve.push([d, phasingDv(p.h, p.shift, d).dv]); curve2.push([d, phasingDv(p.h, p.shift * 3, d).dv]); }
+  lineChart($("mChart2"), { h: 240, xlog: true, ylog: true, xmin: 0.5, xmax: 30, ymin: 0.01, ymax: 1000, xlabel: "かける日数 [日]", ylabel: "必要な Δv [m/s]", series: [{ name: `${p.shift} 分ずらす`, color: cssv("--series-1"), pts: curve, marks: [[p.days, ph.dv]] }, { name: `${p.shift * 3} 分ずらす`, color: cssv("--series-2"), pts: curve2, dash: [5, 4] }], hlines: [{ y: budget, color: cssv("--bad"), label: "搭載推進剤の全 Δv" }], fmtTip: v => fmtSig(v, 3) + " m/s" });
+}
+const ISP = { 220: 220, 310: 310, 1500: 1500 };
+
+/* ========== init ========== */
+function showTab(k) { document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === k)); document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + k)); const f = { watch: updateWatch, ssa: updateSsa, jam: updateJam, man: updateMan }[k]; if (f) f(); }
+function updateJam() { const m = segVal("jMode"); $("jGnss").classList.toggle("hidden", m !== "gnss"); $("jSat").classList.toggle("hidden", m !== "sat"); if (m === "gnss") updateGnss(); else updateSat(); }
+function debounce(f, ms) { let t; return () => { clearTimeout(t); t = setTimeout(f, ms); }; }
+function init() {
+  document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  // ① watch
+  applyWPreset("small");
+  const uw = debounce(updateWatch, 120);
+  document.querySelectorAll("#tab-watch input, #tab-watch select").forEach(e => { if (e.id === "wPreset" || e.id === "wSite") return; e.addEventListener("input", () => { if (["wH", "wInc", "wT", "wP", "wF", "wSpread", "wLtan", "wSSO"].includes(e.id)) $("wPreset").value = "custom"; if (e.id === "wLat" || e.id === "wLon") $("wSite").value = "custom"; uw(); }); });
+  $("wPreset").onchange = e => { if (e.target.value === "custom") $("wPresetDesc").textContent = "自由に設定できます。"; else applyWPreset(e.target.value); updateWatch(); };
+  $("wSite").onchange = e => { if (e.target.value !== "custom") { const [la, lo] = e.target.value.split(","); $("wLat").value = la; $("wLon").value = lo; } updateWatch(); };
+  segInit("wSensor", v => { applyWSensor(v); updateWatch(); });
+  // ② ssa
+  const us = debounce(updateSsa, 60);
+  document.querySelectorAll("#tab-ssa input, #tab-ssa select").forEach(e => { if (["sObj", "sTel", "sRad", "sHp"].includes(e.id)) return; e.addEventListener("input", () => { if (e.id === "sD" || e.id === "sRho") $("sObj").value = "custom"; if (e.id === "sAp") $("sTel").value = "custom"; if (["sF", "sPav", "sG", "sTs", "sL", "sDw"].includes(e.id)) $("sRad").value = "custom"; us(); }); });
+  $("sObj").onchange = e => { if (e.target.value !== "custom") { const [d, r] = e.target.value.split(","); $("sD").value = d; $("sRho").value = r; } updateSsa(); };
+  $("sTel").onchange = e => { if (e.target.value !== "custom") $("sAp").value = e.target.value; updateSsa(); };
+  $("sRad").onchange = e => { if (e.target.value !== "custom") { const v = e.target.value.split(","); ["sF", "sPav", "sG", "sTs", "sL", "sDw"].forEach((id, i) => $(id).value = v[i]); } updateSsa(); };
+  $("sHp").onchange = e => { if (e.target.value) $("sH").value = e.target.value; e.target.value = ""; updateSsa(); };
+  segInit("sTrack", updateSsa);
+  // ③ jam
+  $("gRxTbl").innerHTML = `<tr><th>受信機</th><th class="n">許容 J/S [dB]</th></tr>` + RX.map((r, i) => `<tr><td><span style="color:var(${RXC[i]})">■</span> ${r[0]}</td><td class="n"><input id="gTol${i}" type="number" value="${r[1]}" style="width:70px;padding:3px;border:1px solid var(--border);border-radius:4px;background:var(--surface-1);color:var(--text-primary)"></td></tr>`).join("");
+  const ug = debounce(updateGnss, 50), uc = debounce(updateSat, 50);
+  document.querySelectorAll("#jGnss input, #jGnss select").forEach(e => { if (e.id === "gJam") return; e.addEventListener("input", () => { if (e.id === "gEirp") $("gJam").value = "custom"; ug(); }); });
+  $("gJam").onchange = e => { if (e.target.value !== "custom") $("gEirp").value = e.target.value; updateGnss(); };
+  document.querySelectorAll("#jSat input, #jSat select").forEach(e => { if (e.id === "cPreset") return; e.addEventListener("input", () => { if (!["cEj", "cBj", "cPos", "cDj"].includes(e.id)) $("cPreset").value = "custom"; uc(); }); });
+  $("cPreset").onchange = e => { applyCPreset(e.target.value); updateSat(); };
+  segInit("jMode", updateJam);
+  segInit("cDir", v => { $("cEj").value = v === "up" ? 60 : 10; $("cPos").value = v === "up" ? "-20" : "-45"; updateSat(); });
+  // ④ man
+  const um = debounce(updateMan, 50);
+  document.querySelectorAll("#tab-man input, #tab-man select").forEach(e => { if (e.id === "mIsp") return; e.addEventListener("input", () => { if (e.id === "mIspV") $("mIsp").value = "custom"; um(); }); });
+  $("mIsp").onchange = e => { if (e.target.value !== "custom") $("mIspV").value = e.target.value; updateMan(); };
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => showTab(document.querySelector(".tab.active").id.slice(4)), 150); });
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => showTab(document.querySelector(".tab.active").id.slice(4)));
+  updateWatch();
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
