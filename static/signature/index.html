@@ -1193,7 +1193,9 @@ function renderTable() {
   for (const r of RES.rows) h += `<tr><td>${r.th.name}<div class="small">${r.th.plat}</div></td><td>${STYPE[r.th.s.t].name} → <span class="sw" style="--c:var(--c${COMPS[r.comp].color})"></span>${COMPS[r.comp].short}</td><td class="n">${fmtGoal(r.th.goal)}</td><td class="n">${fmtKm(r.R0)}</td><td class="n">${r.r0.toFixed(2)}</td><td class="n">${fmtKm(r.Rp)}</td><td class="n">${r.rp > 1 ? "✕ " : "✓ "}${r.rp.toFixed(2)}</td>${showT ? `<td class="n">${r.Rp > 0 ? fmtT(r.Rp / t.v) : "—"}</td>` : ""}<td class="n">${fmtDb(r.reqP)}</td><td class="n">${r.th.w}</td></tr>`;
   $("tblMain").innerHTML = h;
 }
-function download(name, text, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+async function download(name, text, type) {
+  try { if (window.claude && window.claude.use) { const d = await window.claude.use("downloads"); if (d) { await d.save({ filename: name, data: text }); return; } } } catch (_) { }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 function exportCsv() {
   const lines = [["目標", "センサー", "搭載", "種類", "シグネチャ", "許容km", "現状km", "倍率", "改善案km", "倍率", "残り必要dB", "重み"].join(",")];
   for (const r of RES.rows) lines.push([TARGETS[S.tgt].name, r.th.name, r.th.plat, STYPE[r.th.s.t].name, COMPS[r.comp].short, r.th.goal, (r.R0 / 1000).toFixed(3), r.r0.toFixed(3), (r.Rp / 1000).toFixed(3), r.rp.toFixed(3), r.reqP === Infinity ? "80超" : r.reqP.toFixed(1), r.th.w].map(v => `"${String(v).replace(/"/g, '""')}"`).join(","));
