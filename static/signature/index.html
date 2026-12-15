@@ -1487,6 +1487,45 @@ const TOOLS = [
   { k: "information-warfare", grp: "ref", name: "情報戦（露出度）", desc: "電波・AIS・携帯・SNS からの位置の漏れ", file: "information-warfare-exposure-calculator.html" },
   { k: "cognitive-warfare", grp: "ref", name: "認知戦", desc: "偽情報の拡散モデル・対策・見分け方", file: "cognitive-warfare-tool.html" }
 ];
+/* 関連ツールのリンク（どのツールも同じ形・同じ表記にそろえる） */
+const TICON = { radar: "📡", sonar: "🔊", infrared: "🌡️", optical: "🔭", esm: "📶", magnetic: "🧲", uep: "⚡", pressure: "💧", wake: "🌊", lidar: "🔦", contrail: "🌫️", seismic: "〰️",
+  "surface-ship": "🚢", submarine: "🛥️", aircraft: "✈️", usv: "🚤", uav: "🛩️", uuv: "🐟", missile: "🚀", satellite: "🛰️", "space-warfare": "🌌", asat: "💥", "information-warfare": "📱", "cognitive-warfare": "🧠" };
+const TREL = {
+  radar: ["esm", "infrared", "optical", "satellite", "aircraft", "missile"],
+  sonar: ["magnetic", "uep", "pressure", "wake", "seismic", "submarine", "uuv"],
+  infrared: ["optical", "radar", "contrail", "aircraft", "missile"],
+  optical: ["infrared", "contrail", "wake", "satellite", "uav"],
+  esm: ["radar", "information-warfare", "surface-ship", "aircraft"],
+  magnetic: ["uep", "pressure", "sonar", "submarine"],
+  uep: ["magnetic", "pressure", "sonar", "submarine"],
+  pressure: ["magnetic", "uep", "wake", "sonar", "surface-ship"],
+  wake: ["optical", "satellite", "lidar", "pressure", "usv", "submarine"],
+  lidar: ["optical", "sonar", "submarine", "uuv"],
+  contrail: ["optical", "infrared", "satellite", "aircraft", "missile"],
+  seismic: ["sonar", "pressure", "submarine"],
+  "surface-ship": ["radar", "esm", "infrared", "optical", "sonar", "magnetic", "uep", "pressure", "wake", "contrail"],
+  submarine: ["sonar", "magnetic", "uep", "pressure", "wake", "lidar", "seismic", "radar", "infrared", "esm"],
+  aircraft: ["radar", "infrared", "optical", "esm", "contrail"],
+  usv: ["radar", "optical", "infrared", "wake", "esm", "sonar"],
+  uav: ["radar", "esm", "infrared", "optical", "aircraft"],
+  uuv: ["sonar", "magnetic", "uep", "lidar"],
+  missile: ["radar", "infrared", "optical", "esm", "contrail"],
+  satellite: ["space-warfare", "asat", "optical", "radar", "wake"],
+  "space-warfare": ["satellite", "asat", "information-warfare"],
+  asat: ["satellite", "space-warfare"],
+  "information-warfare": ["esm", "satellite", "cognitive-warfare"],
+  "cognitive-warfare": ["information-warfare"]
+};
+/* 統合版の中で開くときだけ：見出し横のリンク（ツールごとに数も表記もまちまち）を外し、共通の「関連ツール」バーを先頭に入れる */
+function frameHtml(t, html) {
+  html = html.replace(/<h1([^>]*)>([\s\S]*?)<\/h1>/, (m, a, inner) => "<h1" + a + ">" + inner.replace(/<a [^>]*class="crosslink"[^>]*>[\s\S]*?<\/a>/g, "") + "</h1>");
+  const chips = (TREL[t.k] || []).map(k => { const o = TOOLS.find(x => x.k === k); return o ? `<a class="sig-rel" href="${o.file}" title="${o.desc}">${TICON[k] || ""} ${o.name}</a>` : ""; }).join("");
+  const bar = `<style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}
+.sig-relbar b{margin-right:4px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}
+@media (prefers-color-scheme:dark){.sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}.sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}}</style>
+<div class="sig-relbar"><b>${TICON[t.k] || ""} ${t.name}</b>｜関連ツール：${chips}</div>`;
+  return /<body[^>]*>/.test(html) ? html.replace(/<body[^>]*>/, m => m + bar) : bar + html;
+}
 const toolCache = {};
 let curTool = null;
 async function toolHtml(k) {
@@ -1513,7 +1552,7 @@ async function openTool(k) {
   $("toolTitle").textContent = t.name + " ツール";
   try {
     const html = await toolHtml(k);
-    const fr = $("toolFrame"); fr.srcdoc = html;
+    const fr = $("toolFrame"); fr.srcdoc = frameHtml(t, html);
     fr.onload = () => {
       try {
         fr.contentDocument.addEventListener("click", e => {
