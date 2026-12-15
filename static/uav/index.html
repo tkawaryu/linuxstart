@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UAV・ドローン探知ツール（レーダー・電波探知・赤外線・カメラ・目視・音）</title>
+<meta name="claude:search" content="小型ドローンから大型無人機（MALE・HALE）までのUAVを、レーダー・電波探知・赤外線・カメラ・目視・音響で何km先で探知できるかを計算・比較する日本語の学習用ツール。クラッタ、鳥との区別、場所（海上・郊外・市街地）、天候・昼夜、高度の影響と図解解説つき。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+</head>
+<body>
+<style>
+:root{--s-radar:#257de0;--s-ir:#d63b3b;--s-vis:#0a9a76;--s-ac:#8b5cf6;--s-esm:#e07a1f;--s-eo:#b8860b}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])){--s-radar:#4a9af0;--s-ir:#f06464;--s-vis:#2cc79c;--s-ac:#a78bfa;--s-esm:#f0973f;--s-eo:#d9a521}}
+.sens{border:1px solid var(--border);border-radius:8px;padding:6px 8px;margin:6px 0;border-left:5px solid var(--c)}
+.sens .head{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.sens .head select{margin-left:auto;max-width:230px;padding:3px 4px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-family:inherit;font-size:12.5px}
+.sens.off{opacity:.55}
+.typebtns.t4{grid-template-columns:repeat(4,1fr)}
+.typebtns button .em{display:block;font-size:18px;line-height:1.2}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:4px;vertical-align:middle}
+td.lim{font-size:12px;color:var(--text-secondary)}
+.bigrow td{font-size:13.5px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;margin:4px 0}
+</style>
+
+<header>
+  <h1>🚁 UAV・ドローン探知ツール <a class="crosslink" href="../radar/index.html">📡 レーダー版</a><a class="crosslink" href="../infrared/index.html">🌡️ 赤外線版</a><a class="crosslink" href="../optical/index.html">🔭 光学版</a><a class="crosslink" href="../aircraft/index.html">✈️ 航空機版</a></h1>
+  <p>手のひらサイズのドローンから翼幅40 mの大型無人機まで、<b>UAV（無人航空機）</b>を<b>レーダー・電波探知・赤外線・カメラ・目視・音</b>の6つの手段でそれぞれ何km先で見つけられるかを計算して比べます。「低い・遅い・小さい」ドローンがなぜ見つけにくいのか、場所（海上・郊外・市街地）や天候でどう変わるのかがわかります。サーバー不要、このファイル1つで動きます。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="calc" class="active">① 探知距離の計算</button>
+    <button data-tab="compare">② 機種・場所・天候で比較</button>
+    <button data-tab="learn">③ やさしい解説（図解）</button>
+    <button data-tab="ref">④ 計算式・補正・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ===================== ① 計算 ===================== -->
+<section class="tab active" id="tab-calc">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>見つけたいUAV</h2>
+    <div class="typebtns" id="tgtBtns"></div>
+    <div class="typedesc" id="tgtDesc"></div>
+    <div class="row"><label>飛行高度<span class="hint">地面・海面からの高さ</span></label><div class="pair"><input id="tAlt" type="number" min="2" max="20000" step="10" value="100"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>速度<span class="hint">警戒時間の計算に使用</span></label><div class="pair"><input id="tSpd" type="number" min="0" max="1000" step="5" value="50"><select disabled><option>km/h</option></select></div></div>
+    <label class="chk" id="hoverWrap"><input type="checkbox" id="tHover"> 空中で静止（ホバリング）している</label>
+    <label class="chk" id="lightWrap"><input type="checkbox" id="tLights"> 灯火（LED）を点灯している</label>
+    <div class="row"><label>出している電波<span class="hint">電波探知で捉える源</span></label><select id="tEmit"></select></div>
+    <div class="derived" id="tgtDerived"></div>
+    <details class="advanced"><summary>詳細：目標の値を手入力で上書き（空欄＝自動）</summary>
+      <div class="row"><label>レーダー反射断面積 RCS<span class="hint">m²（X帯の値）</span></label><input id="oRcs" type="number" step="any" placeholder="自動"></div>
+      <div class="row"><label>赤外線の強さ（背景との差）<span class="hint">W/sr（選んだ波長帯）</span></label><input id="oIr" type="number" step="any" placeholder="自動"></div>
+      <div class="row"><label>音源レベル<span class="hint">dB（1 m換算・A特性相当）</span></label><input id="oSl" type="number" step="any" placeholder="自動"></div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">2</span>見張る側と場所</h2>
+    <div class="typebtns t4" id="platBtns"></div>
+    <div class="row"><label>センサーの高さ<span class="hint">アンテナ・カメラ・目の高さ</span></label><div class="pair"><input id="oH" type="number" min="1" max="20000" step="1" value="10"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>場所<span class="hint">地面の反射・電波の混み具合・騒音が変わる</span></label><select id="siteSel"></select></div>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">3</span>天候・時間帯</h2>
+    <div class="row"><label>天候</label><select id="wx"></select></div>
+    <div class="row"><label>時間帯（明るさ）</label><select id="lightSel">
+      <option value="day">昼</option><option value="twi">薄明（日の出・日没前後）</option><option value="moon">夜（月明かり）</option><option value="night">夜（星明かりのみ）</option></select></div>
+    <div class="row"><label>周囲の騒音<span class="hint">音で聞き取るときの雑音</span></label><select id="noiseSel">
+      <option value="30">とても静か（山間部） 30 dB</option><option value="40">静か（田園・郊外の夜） 40 dB</option><option value="45">海辺・波の音 45 dB</option><option value="50">住宅地 50 dB</option><option value="62">市街地・道路沿い 62 dB</option><option value="75">艦艇の甲板上（機械音） 75 dB</option></select></div>
+    <details class="advanced"><summary>詳細：気象の数値</summary>
+      <div class="row"><label>気温（地上）<span class="hint">℃</span></label><input id="eT" type="number" step="1" value="15"></div>
+      <div class="row"><label>湿度<span class="hint">%</span></label><input id="eRH" type="number" min="1" max="100" step="1" value="50"></div>
+      <div class="row"><label>もやの視程<span class="hint">km（雨を除いた見通し）</span></label><input id="eV" type="number" min="0.05" step="any" value="40"></div>
+      <div class="row"><label>降雨強度<span class="hint">mm/h</span></label><input id="eRain" type="number" min="0" step="any" value="0"></div>
+      <div class="row"><label>雨域の広さ<span class="hint">km（経路のうち雨の区間の上限）</span></label><input id="eCell" type="number" min="1" step="any" value="30"></div>
+      <div class="row"><label>雲底の高さ<span class="hint">m（空欄＝厚い雲なし）</span></label><input id="eCloud" type="number" min="0" step="any" placeholder="なし"></div>
+      <div class="derived" id="envDerived"></div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h2><span class="num">4</span>使うセンサー</h2>
+    <div class="sens" id="sb_radar" style="--c:var(--s-radar)"><div class="head"><input type="checkbox" id="en_radar" checked>📡 レーダー<select id="ps_radar"></select></div>
+      <details class="advanced"><summary>詳細：レーダーの性能</summary>
+        <div class="row"><label>周波数<span class="hint">GHz</span></label><input id="r_f" type="number" step="any"></div>
+        <div class="row"><label>送信尖頭電力<span class="hint">kW</span></label><input id="r_pt" type="number" step="any"></div>
+        <div class="row"><label>アンテナ利得<span class="hint">dBi（送受同じ）</span></label><input id="r_g" type="number" step="any"></div>
+        <div class="row"><label>受信帯域幅<span class="hint">MHz（距離分解能 = 150 m ÷ 帯域）</span></label><input id="r_b" type="number" step="any"></div>
+        <div class="row"><label>雑音指数<span class="hint">dB</span></label><input id="r_nf" type="number" step="any"></div>
+        <div class="row"><label>システム損失<span class="hint">dB</span></label><input id="r_l" type="number" step="any"></div>
+        <div class="row"><label>積分パルス数<span class="hint">目標に当たる回数</span></label><input id="r_n" type="number" min="1" step="1"></div>
+        <div class="row"><label>クラッタ改善量<span class="hint">dB（ドップラー処理で地面の反射を抑える量）</span></label><input id="r_ci" type="number" step="any"></div>
+      </details></div>
+    <div class="sens" id="sb_rf" style="--c:var(--s-esm)"><div class="head"><input type="checkbox" id="en_rf" checked>📻 電波探知<select id="ps_rf"></select></div>
+      <details class="advanced"><summary>詳細：受信機</summary>
+        <div class="row"><label>雑音指数<span class="hint">dB</span></label><input id="f_nf" type="number" step="any"></div>
+        <div class="row"><label>受信アンテナ利得<span class="hint">dBi</span></label><input id="f_gr" type="number" step="any"></div>
+        <div class="row"><label>必要なS/N<span class="hint">dB（信号の種類を判別するのに必要）</span></label><input id="f_snr" type="number" step="any"></div>
+      </details></div>
+    <div class="sens" id="sb_ir" style="--c:var(--s-ir)"><div class="head"><input type="checkbox" id="en_ir" checked>🌡️ 赤外線<select id="ps_ir"></select></div>
+      <details class="advanced"><summary>詳細：赤外線センサーの性能</summary>
+        <div class="row"><label>波長帯</label><select id="i_band"><option value="mw">中赤外 MWIR（3〜5 µm）</option><option value="lw">遠赤外 LWIR（8〜12 µm）</option></select></div>
+        <div class="row"><label>雑音等価放射照度 NEI<span class="hint">W/cm²（小さいほど高感度）</span></label><input id="i_nei" type="number" step="any"></div>
+      </details></div>
+    <div class="sens" id="sb_eo" style="--c:var(--s-eo)"><div class="head"><input type="checkbox" id="en_eo" checked>🎥 カメラ<select id="ps_eo"></select></div>
+      <details class="advanced"><summary>詳細：カメラ（可視光）</summary>
+        <div class="row"><label>水平画角<span class="hint">度（小さいほど望遠）</span></label><input id="c_fov" type="number" min="0.05" step="any"></div>
+        <div class="row"><label>横の画素数<span class="hint">px</span></label><input id="c_px" type="number" min="100" step="1"></div>
+        <div class="row"><label>発見に必要なサイクル数 N50<span class="hint">1サイクル＝2画素（ジョンソン基準：発見1.0）</span></label><input id="c_n50" type="number" min="0.25" step="any"></div>
+        <div class="row"><label>最小コントラスト<span class="hint">0.02＝2%の明暗差まで判別</span></label><input id="c_cmin" type="number" min="0.001" step="any"></div>
+      </details></div>
+    <div class="sens" id="sb_vis" style="--c:var(--s-vis)"><div class="head"><input type="checkbox" id="en_vis" checked>👁️ 目視<select id="ps_vis"></select></div>
+      <details class="advanced"><summary>詳細：目・双眼鏡</summary>
+        <div class="row"><label>倍率<span class="hint">肉眼＝1</span></label><input id="v_mag" type="number" min="1" step="any"></div>
+        <div class="row"><label>対物レンズ径<span class="hint">mm（肉眼は0）</span></label><input id="v_d" type="number" min="0" step="any"></div>
+        <div class="row"><label>捜索の難しさ（視野係数）<span class="hint">1＝場所を知っている／3〜5＝広い空を捜す</span></label><input id="v_ff" type="number" min="1" step="any"></div>
+      </details></div>
+    <div class="sens" id="sb_ac" style="--c:var(--s-ac)"><div class="head"><input type="checkbox" id="en_ac" checked>👂 音<select id="ps_ac"></select></div>
+      <details class="advanced"><summary>詳細：聴音</summary>
+        <div class="row"><label>アレイ利得<span class="hint">dB（マイク多数で雑音を抑える）</span></label><input id="a_ag" type="number" step="any"></div>
+        <div class="row"><label>検出閾値 DT<span class="hint">dB（必要なS/N）</span></label><input id="a_dt" type="number" step="any"></div>
+        <div class="row"><label>音の揺らぎ σ<span class="hint">dB（風・乱流）</span></label><input id="a_sig" type="number" min="0" step="any"></div>
+        <div class="row"><label>追加の減衰<span class="hint">dB（建物・逆風など）</span></label><input id="a_ex" type="number" step="any"></div>
+      </details></div>
+    <details class="advanced"><summary>詳細：探知の基準（全センサー共通）</summary>
+      <div class="row"><label>探知確率 Pd<span class="hint">0.1〜0.99（既定0.5＝半分の確率で見つかる距離）</span></label><input id="dPd" type="number" min="0.1" max="0.99" step="0.05" value="0.5"></div>
+      <div class="row"><label>誤警報確率 Pfa<span class="hint">レーダー・赤外線の判定基準</span></label><input id="dPfa" type="number" min="1e-10" max="1e-2" step="any" value="1e-6"></div>
+    </details>
+  </div>
+</div>
+
+<div>
+  <div class="hero">
+    <div class="tile main"><div class="lab">最初に見つけるセンサー</div><div class="val" id="hBest">—</div><div class="sub" id="hBestSub"></div></div>
+    <div class="tile"><div class="lab">警戒時間（まっすぐ向かってくる場合）</div><div class="val" id="hWarn">—</div><div class="sub" id="hWarnSub"></div></div>
+    <div class="tile"><div class="lab">2つ以上のセンサーで確認できる距離</div><div class="val" id="hTwo">—</div><div class="sub" id="hTwoSub"></div></div>
+  </div>
+  <ul class="msgs" id="msgs"></ul>
+  <div class="panel">
+    <h2>センサー別の探知距離</h2>
+    <div class="chartbox"><canvas id="cvBars" height="280"></canvas><div class="tooltip" id="ttBars"></div></div>
+    <table id="resTable" style="margin-top:8px"></table>
+  </div>
+  <div class="panel">
+    <h2>高度を変えると？（探知範囲の断面図） <span class="seg" id="covSeg" style="margin-left:auto"><button data-v="low" class="active">低空 0〜500 m</button><button data-v="mid">0〜3 km</button><button data-v="full">0〜20 km</button></span></h2>
+    <div class="legend" id="covLeg"></div>
+    <div class="chartbox"><canvas id="cvCov" height="340"></canvas><div class="tooltip" id="ttCov"></div></div>
+    <p class="small">各線より左（内側）にいるUAVは、そのセンサーで探知できます。灰色の点線は電波の見通し（水平線）の限界、◆は現在の目標です。ごく低い高度ではレーダーが地面の反射（クラッタ）に、目やカメラが背景の地形に邪魔されて距離が縮みます。</p>
+  </div>
+</div>
+</div>
+</section>
+
+<!-- ===================== ② 比較 ===================== -->
+<section class="tab" id="tab-compare">
+  <div class="panel">
+    <h2>UAVの種類ごとの探知距離 <span class="seg" id="cmpAltSeg" style="margin-left:auto"><button data-v="typ" class="active">各機の代表的な高度</button><button data-v="cur">いまの高度で統一</button></span></h2>
+    <p class="small">見張る側・場所・天候・時間帯・センサーは①の設定を使います。行をクリックすると①でその機種を選びます。太字はいちばん遠くで見つけるセンサーです。</p>
+    <table id="cmpTgt"></table>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>場所による違い（いまの目標）</h2>
+      <table id="cmpSite"></table>
+      <p class="small">市街地では建物で電波が弱まり、Wi-Fiなどの混信で電波探知の感度が落ち、地面の反射でレーダーが、騒音で音響センサーが不利になります。海上はどのセンサーにも有利です。</p>
+    </div>
+    <div class="panel">
+      <h2>天候・時間帯による違い（いまの目標）</h2>
+      <table id="cmpWx"></table>
+      <p class="small">レーダーと電波探知は天候にほぼ影響されません。カメラと目視は夜や霧で大きく縮み、赤外線は夜でも使えますが霧・雨・雲に弱い。</p>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>RCSとレーダー探知距離 ― 鳥との比較</h2>
+      <div class="chartbox"><canvas id="cvRcs" height="320"></canvas><div class="tooltip" id="ttRcs"></div></div>
+      <p class="small">実線＝地面の反射（クラッタ）も考えた距離、点線＝雑音だけの理想値。小型ドローンのRCSは鳥（0.001〜0.01 m²程度）と同じくらいなので、見つけても「鳥か、ドローンか」を見分ける仕組み（羽ばたきとプロペラの動き方の違いなど）が必要です。</p>
+    </div>
+    <div class="panel">
+      <h2>高度による違い（いまの目標）</h2>
+      <table id="cmpAlt"></table>
+      <p class="small">低いほど水平線や地形・建物に隠れやすくなります。一方で高すぎると音が届かず、真上を通っても見つけられない場合があります。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ③ 解説 ===================== -->
+<section class="tab" id="tab-learn"><div class="doc">
+<h2>UAVはどうやって見つける？ ― 6つの手段</h2>
+<p>UAV（Unmanned Aerial Vehicle：無人航空機）は、大きなものは旅客機並みの翼を持ち、小さなものは手のひらに乗ります。どの大きさでも、飛んでいる限りいろいろな「手がかり（シグネチャ）」を出しています。電波をはね返し（レーダー）、操縦や映像のための電波を出し（電波探知）、モーターやエンジンが熱を出し（赤外線）、光を反射し（カメラ・目視）、プロペラが音を出します（音響）。</p>
+<figure><svg viewBox="0 0 900 340" role="img" aria-label="6つの探知手段の概念図">
+ <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="currentColor"/></marker></defs>
+ <rect x="0" y="285" width="900" height="55" fill="#8fbf7a" opacity=".35"/>
+ <g transform="translate(680,80)">
+  <rect x="-22" y="-7" width="44" height="14" rx="5" fill="#59636e"/>
+  <line x1="-20" y1="-4" x2="-48" y2="-16" stroke="#59636e" stroke-width="4"/><line x1="20" y1="-4" x2="48" y2="-16" stroke="#59636e" stroke-width="4"/>
+  <ellipse cx="-50" cy="-19" rx="22" ry="3.5" fill="#9aa5b1" opacity=".8"/><ellipse cx="50" cy="-19" rx="22" ry="3.5" fill="#9aa5b1" opacity=".8"/>
+  <circle cx="-48" cy="-15" r="4" fill="#e85d3a"/><circle cx="48" cy="-15" r="4" fill="#e85d3a"/>
+  <line x1="0" y1="7" x2="0" y2="16" stroke="#59636e" stroke-width="2"/><circle cx="0" cy="18" r="4" fill="#333"/>
+ </g>
+ <text x="680" y="38" text-anchor="middle" class="svgt" font-size="14">ドローン（目標）</text>
+ <text x="745" y="70" class="svgs" font-size="11">● 熱いモーター</text>
+ <g transform="translate(110,262)"><rect x="-4" y="-40" width="8" height="62" fill="#666"/><rect x="-22" y="-56" width="44" height="18" rx="3" fill="#555"/><circle cx="16" cy="-24" r="7" fill="#444"/><path d="M-24,-30 l-14,-10 M-24,-24 l-16,0" stroke="#555" stroke-width="2.5"/></g>
+ <text x="110" y="310" text-anchor="middle" class="svgt" font-size="13">見張る側（監視拠点）</text>
+<g font-size="13">
+  <path d="M140,212 L620,92" stroke="var(--s-radar)" stroke-width="3" marker-end="url(#ar)" style="color:var(--s-radar)"/><path d="M620,102 L150,222" stroke="var(--s-radar)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar)" style="color:var(--s-radar)"/>
+  <path d="M660,70 Q400,60 150,200" fill="none" stroke="var(--s-esm)" stroke-width="2" stroke-dasharray="10 3 2 3" marker-end="url(#ar)" style="color:var(--s-esm)"/>
+  <path d="M630,82 L160,232" stroke="var(--s-ir)" stroke-width="2" marker-end="url(#ar)" style="color:var(--s-ir)"/>
+  <path d="M640,92 L165,245" stroke="var(--s-eo)" stroke-width="2" marker-end="url(#ar)" style="color:var(--s-eo)"/>
+  <path d="M650,100 L170,258" stroke="var(--s-vis)" stroke-width="2" marker-end="url(#ar)" style="color:var(--s-vis)"/>
+  <path d="M665,105 Q470,280 175,272" fill="none" stroke="var(--s-ac)" stroke-width="2" stroke-dasharray="2 4" marker-end="url(#ar)" style="color:var(--s-ac)"/>
+  <rect x="552" y="142" width="340" height="132" rx="8" fill="var(--surface-1)" opacity=".92" stroke="var(--border)"/>
+  <text x="562" y="160" fill="var(--s-radar)" font-weight="700">📡 レーダー：電波を当て、はね返りを受ける</text>
+  <text x="562" y="181" fill="var(--s-esm)" font-weight="700">📻 電波探知：操縦・映像の電波を受ける</text>
+  <text x="562" y="202" fill="var(--s-ir)" font-weight="700">🌡️ 赤外線：モーター・電池・エンジンの熱</text>
+  <text x="562" y="223" fill="var(--s-eo)" font-weight="700">🎥 カメラ：画像に写る点・形</text>
+  <text x="562" y="244" fill="var(--s-vis)" font-weight="700">👁️ 目視：空を背景にした黒い点・灯火</text>
+  <text x="562" y="265" fill="var(--s-ac)" font-weight="700">👂 音：プロペラの「ブーン」という音</text>
+ </g>
+</svg><figcaption>図1　UAV探知の6つの手段。レーダーだけが自分から電波を出す「能動型」で、残りは相手が出すもの・反射するものを受け取る「受動型」です。</figcaption></figure>
+<table><tr><th>手段</th><th>捉えるもの</th><th>得意</th><th>苦手</th></tr>
+<tr><td>📡 レーダー</td><td>電波の反射（RCS）</td><td>昼夜・天候を問わない。距離と位置が正確</td><td>小さすぎる目標、地面すれすれ（クラッタ）、鳥との区別</td></tr>
+<tr><td>📻 電波探知</td><td>操縦・映像・データリンクの電波</td><td>遠くから気づける。機種や操縦者の方向もわかる</td><td>電波を出さない自律飛行機、電波の混んだ市街地</td></tr>
+<tr><td>🌡️ 赤外線</td><td>モーター・電池・エンジンの熱、空との温度差</td><td>夜でも使える。鳥と違う熱の出方で識別の手がかりに</td><td>雲・霧・雨。電動の小型機は熱が少ない</td></tr>
+<tr><td>🎥 カメラ</td><td>画像の中の明暗・形</td><td>形が見えれば機種まで識別できる。記録が残る</td><td>夜・霧。望遠は視野が狭く自分で捜すのは苦手</td></tr>
+<tr><td>👁️ 目視</td><td>空との明暗差、灯火</td><td>道具がいらない</td><td>小さすぎる。夜</td></tr>
+<tr><td>👂 音</td><td>プロペラ・エンジンの音</td><td>建物の陰など見通しのない所でも聞こえる</td><td>距離が短い。騒がしい場所</td></tr></table>
+
+<h2>UAVの大きさはさまざま ― 5つのグループ</h2>
+<p>UAVは重さ・高度・速さで5つのグループに分けて説明されることがよくあります（米国防総省の分類が広く使われています）。グループ1〜2の「小型ドローン」と、グループ4〜5の「大型無人機」では、見つけ方がまったく違います。</p>
+<figure><svg viewBox="0 0 900 300" role="img" aria-label="UAVのグループ分類">
+ <line x1="80" y1="250" x2="870" y2="250" stroke="currentColor"/><line x1="80" y1="250" x2="80" y2="20" stroke="currentColor"/>
+ <text x="475" y="290" text-anchor="middle" class="svgs" font-size="13">重さ（対数目盛）</text>
+ <g class="svgs" font-size="11" text-anchor="middle"><text x="110" y="266">0.1 kg</text><text x="250" y="266">1 kg</text><text x="390" y="266">10 kg</text><text x="530" y="266">100 kg</text><text x="670" y="266">1 t</text><text x="810" y="266">10 t</text></g>
+ <text x="30" y="135" class="svgs" font-size="12" transform="rotate(-90 30 135)" text-anchor="middle">飛ぶ高さ</text>
+ <g font-size="12">
+  <rect x="100" y="200" width="200" height="45" rx="6" fill="var(--s-vis)" opacity=".35"/><text x="200" y="219" text-anchor="middle" class="svgt" font-weight="700">グループ1</text><text x="200" y="236" text-anchor="middle" class="svgs">〜9 kg・〜360 m</text>
+  <rect x="300" y="165" width="120" height="45" rx="6" fill="var(--s-eo)" opacity=".35"/><text x="360" y="184" text-anchor="middle" class="svgt" font-weight="700">グループ2</text><text x="360" y="201" text-anchor="middle" class="svgs">〜25 kg・〜1 km</text>
+  <rect x="420" y="120" width="190" height="45" rx="6" fill="var(--s-esm)" opacity=".35"/><text x="515" y="139" text-anchor="middle" class="svgt" font-weight="700">グループ3</text><text x="515" y="156" text-anchor="middle" class="svgs">〜600 kg・〜5 km</text>
+  <rect x="610" y="75" width="160" height="45" rx="6" fill="var(--s-ir)" opacity=".35"/><text x="690" y="94" text-anchor="middle" class="svgt" font-weight="700">グループ4（MALE）</text><text x="690" y="111" text-anchor="middle" class="svgs">600 kg超・〜5.5 km</text>
+  <rect x="640" y="25" width="200" height="45" rx="6" fill="var(--s-radar)" opacity=".35"/><text x="740" y="44" text-anchor="middle" class="svgt" font-weight="700">グループ5（HALE）</text><text x="740" y="61" text-anchor="middle" class="svgs">600 kg超・5.5 km超</text>
+ </g>
+</svg><figcaption>図2　UAVのグループ分け（概略）。グループ1には手のひらサイズの機体から数kgの空撮機まで入ります。高さの区切りは目安です。</figcaption></figure>
+
+<h2>なぜ小型ドローンは見つけにくい？ ― 「低い・遅い・小さい」</h2>
+<p>小型ドローンは英語で<b>LSS（Low, Slow, Small：低い・遅い・小さい）</b>目標と呼ばれます。これは、従来の対空監視がもっとも苦手とする組み合わせです。</p>
+<figure><svg viewBox="0 0 900 300" role="img" aria-label="低い・遅い・小さいドローンが見つけにくい理由">
+ <rect x="0" y="240" width="900" height="60" fill="#8fbf7a" opacity=".35"/>
+ <g fill="#9aa5b1" opacity=".8"><rect x="430" y="180" width="40" height="60"/><rect x="480" y="160" width="30" height="80"/><rect x="520" y="195" width="45" height="45"/><circle cx="610" cy="215" r="25" fill="#5c9a4d"/><rect x="606" y="215" width="8" height="25" fill="#7a5a3a"/></g>
+ <g transform="translate(80,210)"><rect x="-4" y="0" width="8" height="30" fill="#666"/><rect x="-16" y="-12" width="32" height="14" rx="3" fill="#555"/></g>
+ <path d="M96,200 L870,110 L870,250 L96,212 Z" fill="var(--s-radar)" opacity=".10"/>
+ <path d="M96,206 L870,180" stroke="var(--s-radar)" stroke-width="1.5" stroke-dasharray="5 4"/>
+ <g fill="var(--bad)" opacity=".55"><circle cx="300" cy="232" r="4"/><circle cx="360" cy="236" r="4"/><circle cx="420" cy="238" r="5"/><circle cx="700" cy="244" r="6"/><circle cx="780" cy="246" r="7"/></g>
+ <text x="300" y="268" class="svgt" font-size="12" fill="var(--bad)">✳ 地面・建物・木の反射（クラッタ）がビームに入る</text>
+ <g transform="translate(700,190)"><rect x="-8" y="-3" width="16" height="6" rx="2" fill="#59636e"/><line x1="-8" y1="-2" x2="-16" y2="-7" stroke="#59636e" stroke-width="2"/><line x1="8" y1="-2" x2="16" y2="-7" stroke="#59636e" stroke-width="2"/></g>
+ <text x="700" y="170" text-anchor="middle" class="svgt" font-size="12">ドローン（RCS 0.01 m²）</text>
+ <g transform="translate(330,150)" fill="none" stroke="currentColor" stroke-width="2"><path d="M-10,0 q5,-6 10,0 q5,-6 10,0"/></g><text x="330" y="138" text-anchor="middle" class="svgt" font-size="12">🐦 鳥（ほぼ同じ大きさの反射）</text>
+ <g font-size="13" class="svgt">
+  <text x="20" y="30" font-weight="700">① 低い：</text><text x="90" y="30">水平線・建物・木の陰に隠れ、レーダーのビームに地面の反射が混ざる</text>
+  <text x="20" y="55" font-weight="700">② 遅い：</text><text x="90" y="55">動く物だけを拾うドップラー処理で、止まった地面と分けにくい（ホバリングは速さ0）</text>
+  <text x="20" y="80" font-weight="700">③ 小さい：</text><text x="100" y="80">反射も熱も小さく、鳥と同じくらいにしか見えない</text>
+ </g>
+</svg><figcaption>図3　低く・遅く・小さい目標は、地面の反射（クラッタ）や鳥にまぎれてしまいます。</figcaption></figure>
+<div class="callout">大型の無人機（グループ4〜5）は高く飛び、反射も熱も大きいので、従来の航空機と同じように対空レーダーで遠くから見つけられます。<b>「ドローン対策」が特別に難しいのは、主に小型の機体</b>です。</div>
+
+<h2>レーダー：鳥とドローンをどう見分ける？</h2>
+<p>レーダーの探知距離は、目標の電波の反射の大きさ<b>RCS（レーダー反射断面積）</b>の<b>4乗根</b>に比例します。小型ドローンのRCSは0.01 m²前後で、旅客機（数十m²）の数千分の1。探知距離はそれでも1/10程度にしかなりませんが、問題は<b>同じくらいの大きさの鳥がたくさん飛んでいる</b>ことです。</p>
+<p>そこで使われるのが<b>マイクロドップラー</b>です。回っているプロペラの羽根は、機体本体とは違う速さで動くので、反射した電波の周波数（ドップラー）が細かく揺れます。鳥の羽ばたきはゆっくりで規則的、プロペラは速く細かい、という違いで見分けます。</p>
+<figure><svg viewBox="0 0 900 260" role="img" aria-label="マイクロドップラーの比較">
+ <g transform="translate(40,20)">
+  <text x="190" y="12" text-anchor="middle" class="svgt" font-size="14" font-weight="700">🚁 ドローン</text>
+  <line x1="0" y1="200" x2="380" y2="200" stroke="currentColor"/><text x="190" y="225" text-anchor="middle" class="svgs" font-size="12">ドップラー周波数（速さ）→</text>
+  <line x1="190" y1="200" x2="190" y2="40" stroke="var(--s-radar)" stroke-width="5"/><text x="198" y="48" class="svgt" font-size="12">機体本体</text>
+  <g stroke="var(--s-radar)" stroke-width="2" opacity=".7">
+   <line x1="60" y1="200" x2="60" y2="165"/><line x1="90" y1="200" x2="90" y2="150"/><line x1="120" y1="200" x2="120" y2="140"/><line x1="150" y1="200" x2="150" y2="130"/>
+   <line x1="230" y1="200" x2="230" y2="130"/><line x1="260" y1="200" x2="260" y2="140"/><line x1="290" y1="200" x2="290" y2="150"/><line x1="320" y1="200" x2="320" y2="165"/></g>
+  <text x="0" y="110" class="svgs" font-size="12">プロペラの羽根の細かい線</text>
+ </g>
+ <g transform="translate(480,20)">
+  <text x="190" y="12" text-anchor="middle" class="svgt" font-size="14" font-weight="700">🐦 鳥</text>
+  <line x1="0" y1="200" x2="380" y2="200" stroke="currentColor"/><text x="190" y="225" text-anchor="middle" class="svgs" font-size="12">ドップラー周波数（速さ）→</text>
+  <line x1="190" y1="200" x2="190" y2="50" stroke="var(--s-vis)" stroke-width="5"/>
+  <g stroke="var(--s-vis)" stroke-width="2" opacity=".7"><line x1="165" y1="200" x2="165" y2="120"/><line x1="215" y1="200" x2="215" y2="120"/><line x1="145" y1="200" x2="145" y2="170"/><line x1="235" y1="200" x2="235" y2="170"/></g>
+  <text x="240" y="100" class="svgs" font-size="12">羽ばたきの線は本体の近くだけ</text>
+ </g>
+</svg><figcaption>図4　マイクロドップラーの違い（模式図）。プロペラの先端は秒速100 m以上で動くため、本体から離れた位置に細かい線が並びます。</figcaption></figure>
+<p>またレーダーは、地面・海面・建物からの反射（<b>クラッタ</b>）と戦わなければなりません。ドローン監視用のレーダーは、距離を細かく分け（分解能を上げて1マスに入る地面を減らす）、ドップラー処理で止まっている物の反射を40 dB以上（1万分の1以下に）抑えます。このツールでは「クラッタ改善量」として扱っています。</p>
+
+<h2>電波探知：ドローンが出す電波を聞く</h2>
+<p>市販のドローンの多くは、操縦者のコントローラーと<b>2.4 GHz・5.8 GHz</b>などの電波で常にやりとりしています（上り：操縦指令、下り：映像やテレメトリ）。電波探知装置はこの電波を受信し、電波の形（変調方式・周波数の飛び方）から機種を判定します。2か所以上で方向を測れば、ドローンだけでなく<b>操縦者の位置</b>まで推定できるのが大きな強みです。</p>
+<figure><svg viewBox="0 0 900 260" role="img" aria-label="ドローンと操縦者の電波を受信する">
+ <rect x="0" y="210" width="900" height="50" fill="#8fbf7a" opacity=".35"/>
+ <g transform="translate(450,60)"><rect x="-14" y="-4" width="28" height="9" rx="3" fill="#59636e"/><line x1="-12" y1="-3" x2="-28" y2="-11" stroke="#59636e" stroke-width="3"/><line x1="12" y1="-3" x2="28" y2="-11" stroke="#59636e" stroke-width="3"/></g>
+ <text x="450" y="35" text-anchor="middle" class="svgt" font-size="13">ドローン</text>
+ <g transform="translate(150,190)"><circle cx="0" cy="-30" r="8" fill="#555"/><rect x="-8" y="-22" width="16" height="30" rx="4" fill="#555"/><rect x="8" y="-14" width="14" height="9" fill="#333"/></g>
+ <text x="150" y="235" text-anchor="middle" class="svgt" font-size="13">操縦者</text>
+ <g transform="translate(760,180)"><rect x="-3" y="-30" width="6" height="40" fill="#666"/><path d="M-16,-36 L0,-48 L16,-36" fill="none" stroke="#555" stroke-width="3"/></g>
+ <text x="760" y="235" text-anchor="middle" class="svgt" font-size="13">電波探知装置</text>
+ <path d="M170,165 L430,70" stroke="var(--s-esm)" stroke-width="2.5"/><text x="220" y="105" class="svgt" font-size="12">↑ 操縦の電波（上り）</text>
+ <path d="M470,70 L745,145" stroke="var(--s-esm)" stroke-width="2.5" stroke-dasharray="8 4"/><text x="560" y="85" class="svgt" font-size="12">↓ 映像の電波（下り）を受信</text>
+ <path d="M175,180 Q450,200 740,165" fill="none" stroke="var(--s-esm)" stroke-width="1.5" stroke-dasharray="3 4"/><text x="380" y="200" class="svgs" font-size="12">操縦者の電波も受信 → 方向がわかる</text>
+</svg><figcaption>図5　電波探知の仕組み。片道の電波を受けるだけなので、往復のレーダーより遠くまで届きやすい。</figcaption></figure>
+<p>電波の強さは距離の2乗で弱まりますが、<b>地面すれすれ</b>では地面で反射した電波が直接の電波と打ち消し合い、ある距離（ブレークポイント）より先では<b>距離の4乗</b>で急に弱まります（2波モデル）。手持ちの探知機を低く構えると距離が伸びないのはこのためです。市街地では建物による減衰と、Wi-Fiなど同じ周波数の電波の混信が加わります。</p>
+<div class="callout">弱点は「電波を出さないドローン」です。あらかじめ経路をプログラムし、衛星測位だけで飛ぶ機体は電波探知に引っかかりません。そのため電波探知だけに頼らず、レーダーやカメラと組み合わせます。</div>
+
+<h2>赤外線とカメラ：「点」から「形」へ</h2>
+<p>赤外線カメラ（サーマルカメラ）は温度の違いを映します。電動ドローンでもモーターや電池は外気より10〜50 ℃ほど温かくなり、エンジン機なら排気が非常に熱くなります。さらに晴れた空は赤外線で見ると冷たい（遠赤外で−20〜−50 ℃相当）ので、空を背景にしたドローンは<b>常温の機体でも暖かい点</b>として浮かび上がります。夜でも使えるのが大きな強みです。</p>
+<p>可視光カメラは、昼間に「形」が見える距離まで近づけば機種まで識別できます。どこまで遠くで見つかるかは、目標が何画素に写るかで決まります。古くから使われる<b>ジョンソン基準</b>では、目標の大きさの中に白黒1組（1サイクル＝2画素）が入れば「何かある（発見）」、約4サイクルで「何か（ドローンか鳥か）」の区別、約6〜8サイクルで「機種」の識別ができるとされます。</p>
+<figure><svg viewBox="0 0 900 230" role="img" aria-label="距離によって写る画素数が変わる">
+ <g transform="translate(60,30)"><text x="80" y="-8" text-anchor="middle" class="svgt" font-size="13">近い：16画素</text>
+  <g fill="#59636e"><rect x="0" y="0" width="160" height="160" fill="var(--surface-2)" stroke="var(--border)"/>
+  <rect x="50" y="70" width="60" height="20"/><rect x="10" y="50" width="40" height="10"/><rect x="110" y="50" width="40" height="10"/><rect x="20" y="40" width="20" height="10"/><rect x="120" y="40" width="20" height="10"/></g>
+  <text x="80" y="185" text-anchor="middle" class="svgs" font-size="12">形がわかる（識別）</text></g>
+ <g transform="translate(320,30)"><text x="80" y="-8" text-anchor="middle" class="svgt" font-size="13">中くらい：6画素</text>
+  <rect x="0" y="0" width="160" height="160" fill="var(--surface-2)" stroke="var(--border)"/>
+  <g fill="#59636e" opacity=".85"><rect x="27" y="53" width="27" height="27" opacity=".5"/><rect x="54" y="53" width="27" height="27"/><rect x="81" y="53" width="27" height="27"/><rect x="108" y="53" width="27" height="27" opacity=".5"/><rect x="54" y="80" width="54" height="27" opacity=".6"/></g>
+  <text x="80" y="185" text-anchor="middle" class="svgs" font-size="12">ドローンか鳥か（認識）</text></g>
+ <g transform="translate(580,30)"><text x="80" y="-8" text-anchor="middle" class="svgt" font-size="13">遠い：2画素</text>
+  <rect x="0" y="0" width="160" height="160" fill="var(--surface-2)" stroke="var(--border)"/>
+  <g fill="#59636e"><rect x="40" y="60" width="40" height="40" opacity=".7"/><rect x="80" y="60" width="40" height="40" opacity=".4"/></g>
+  <text x="80" y="185" text-anchor="middle" class="svgs" font-size="12">何かある（発見）</text></g>
+</svg><figcaption>図6　距離が2倍になると、写る画素数は半分になります。望遠レンズ（画角が狭い）ほど遠くまで画素数を稼げますが、一度に見える範囲が狭くなります。</figcaption></figure>
+
+<h2>音：プロペラの「ブーン」を聞く</h2>
+<p>マルチコプターの音は、プロペラの回転数×羽根の枚数で決まる<b>基本周波数（数百Hz）とその倍音</b>が並ぶ特徴的な音です。マイクを多数並べた<b>マイクアレイ</b>は、雑音を抑えながら音の来る方向を推定できます。音は回り込むので建物の陰でも聞こえますが、距離の2乗で弱まり、空気にも吸収されるため、小型ドローンでは数百m程度が目安です。</p>
+<figure><svg viewBox="0 0 900 200" role="img" aria-label="ドローンの音のスペクトル">
+ <line x1="60" y1="170" x2="860" y2="170" stroke="currentColor"/><text x="460" y="195" text-anchor="middle" class="svgs" font-size="12">周波数 →（基本周波数の倍数に山が並ぶ）</text>
+ <path d="M60,160 Q300,150 860,158" fill="none" stroke="var(--text-secondary)" stroke-dasharray="4 3"/><text x="700" y="150" class="svgs" font-size="12">周りの騒音</text>
+ <g stroke="var(--s-ac)" stroke-width="6"><line x1="150" y1="170" x2="150" y2="40"/><line x1="240" y1="170" x2="240" y2="70"/><line x1="330" y1="170" x2="330" y2="85"/><line x1="420" y1="170" x2="420" y2="105"/><line x1="510" y1="170" x2="510" y2="120"/><line x1="600" y1="170" x2="600" y2="135"/></g>
+ <text x="160" y="40" class="svgt" font-size="12">基本周波数（例：200 Hz）</text>
+</svg><figcaption>図7　マルチコプターの音（模式図）。騒音より上に出ている山の分だけ聞き取れます。市街地では騒音が大きく、距離が短くなります。</figcaption></figure>
+
+<h2>組み合わせて見張る ― 多層の監視</h2>
+<p>どのセンサーにも弱点があるため、実際のドローン監視は複数のセンサーを組み合わせます。典型的には、<b>レーダーと電波探知で遠くから「何かいる」と気づき</b>、<b>カメラ・赤外線をその方向に向けて「ドローンだ」と確かめ</b>、建物の陰など見通しの悪い所は<b>音響センサーで補う</b>、という流れです。</p>
+<figure><svg viewBox="0 0 900 300" role="img" aria-label="多層の監視">
+ <g transform="translate(450,280)">
+  <path d="M-420,0 A420,260 0 0 1 420,0" fill="var(--s-esm)" opacity=".10" stroke="var(--s-esm)"/>
+  <path d="M-330,0 A330,205 0 0 1 330,0" fill="var(--s-radar)" opacity=".12" stroke="var(--s-radar)"/>
+  <path d="M-230,0 A230,145 0 0 1 230,0" fill="var(--s-eo)" opacity=".14" stroke="var(--s-eo)"/>
+  <path d="M-120,0 A120,80 0 0 1 120,0" fill="var(--s-ac)" opacity=".16" stroke="var(--s-ac)"/>
+  <circle cx="0" cy="-6" r="8" fill="#555"/>
+  <g font-size="13" text-anchor="middle" class="svgt">
+   <text x="0" y="-238">📻 電波探知（電波を出していれば最も遠い）</text>
+   <text x="0" y="-182">📡 レーダー（位置・速さを測る）</text>
+   <text x="0" y="-122">🎥🌡️ カメラ・赤外線（確認・識別）</text>
+   <text x="0" y="-40">👂 音（死角を補う）</text>
+  </g>
+ </g>
+</svg><figcaption>図8　小型ドローン監視の多層構成（模式図）。外側ほど早く気づけ、内側ほど確実に識別できます。①タブの「2つ以上のセンサーで確認できる距離」がその目安です。</figcaption></figure>
+
+</div></section>
+
+<!-- ===================== ④ 計算式 ===================== -->
+<section class="tab" id="tab-ref"><div class="doc">
+<h2>計算の流れ</h2>
+<p>6つのセンサーそれぞれについて「受け取る信号の強さ（または見え方）」と「判定に必要な強さ」を距離の関数として計算し、ちょうど釣り合う距離を二分法で求めます。その距離が見通し距離（水平線）を超える場合は水平線で頭打ちにし、高度差より短い場合は「真上を通っても探知できない」とします。探知確率 Pd は既定で0.5（半分の確率で見つかる距離）です。</p>
+
+<h3>1. 見通し距離（水平線）</h3>
+<div class="eq">R<sub>H</sub> = √(2kR<sub>E</sub>h₁) + √(2kR<sub>E</sub>h₂)　（R<sub>E</sub> = 6,371 km、電波 k = 4/3、光 k = 7/6）</div>
+<p>経路に沿った大気（水蒸気・エーロゾル・降雨）の量は、地球の丸みを考えた経路の高さごとに指数関数の高度分布で積分しています（エーロゾル1.2 km、水蒸気2 km、雨は高度3 km以下）。</p>
+
+<h3>2. レーダー（雑音＋クラッタ）</h3>
+<div class="eq">SINR = <span class="frac"><span>S</span><span>N + C / I<sub>c</sub></span></span>,　 S = <span class="frac"><span>P<sub>t</sub>G²λ²σ n</span><span>(4π)³R⁴ L</span></span>,　 N = kT₀F B</div>
+<p>σ はRCS、n はコヒーレント積分パルス数。必要SNRはAlbersheimの式にSwerling 1の揺らぎ損失（Barton）を加えたもの（Pd = 0.5、Pfa = 10⁻⁶ で約 13 dB）。小型機は電波の波長より部品が小さいため、8 GHz未満では σ ∝ (f/8)<sup>p</sup>（p = 0.5〜1）で反射が弱まるとしました。</p>
+<p><b>クラッタ</b>：地面の反射は C ∝ σ⁰ · R · θ · ΔR（ΔR = c/2B は距離分解能、θ はビーム幅 √(4π/G)）。目標方向と地面方向の角度差 Δ（≈ 高度/距離）に対し、ガウス形の往復アンテナパターン exp(−8 ln2 (Δ/θ)²)（下限 −40 dB）で重み付けします。σ⁰ は場所で変え（海上 −45 dB、平地 −32 dB、住宅地 −25 dB、市街地 −20 dB）、機上から見下ろす場合はかすめ角 ψ に比例して増やします（定数γモデル）。I<sub>c</sub> はドップラー処理によるクラッタ改善量で、ホバリング中のマルチコプターは −10 dB、機上レーダーは目標が遅いほど最大 −15 dB 差し引きます。</p>
+
+<h3>3. 電波探知（片道の受信）</h3>
+<div class="eq">P<sub>r</sub> = EIRP + G<sub>r</sub> − max(L<sub>自由空間</sub>, L<sub>2波</sub>) − L<sub>建物</sub> − L<sub>雨・大気</sub> − 3 dB　≥　S<sub>min</sub></div>
+<div class="eq">L<sub>自由空間</sub> = 20 log(4πR/λ),　L<sub>2波</sub> = 40 log R − 20 log(h₁h₂),　S<sub>min</sub> = −174 + 10 log B + F + (S/N)<sub>req</sub> + ΔN<sub>混信</sub></div>
+<p>平面大地2波モデルは、ブレークポイント 4πh₁h₂/λ より遠くで地面反射との打ち消し合いにより距離の4乗で弱まる効果を表します。建物による追加減衰は高度30 m以下で最大（住宅地10 dB・市街地20 dB）、高度330 mで0になるよう直線的に減らします。B は相手の信号の帯域幅です。衛星通信は上空向きのアンテナのため、下方へは25 dB弱いとしました。</p>
+
+<h3>4. 赤外線（点目標）</h3>
+<div class="eq">ΔI = Σ ε A<sub>i</sub> [L<sub>帯域</sub>(T<sub>i</sub>) − L<sub>帯域</sub>(T<sub>背景</sub>)],　 <span class="frac"><span>ΔI · τ(R)</span><span>R² · NEI · k<sub>c</sub></span></span> ≥ SNR<sub>req</sub></div>
+<p>部位は機体（外気＋数K）と熱源（モーター・電池・エンジン排気）の2つ。L<sub>帯域</sub> はプランクの式を3〜5 µmまたは8〜12 µmで積分した放射輝度。空を背景にする場合、空の実効温度を外気より最大40 K（LWIR）／25 K（MWIR）低くし、見上げ角が小さいほど外気に近づけます（雲があれば3 K）。見下ろしでは地面（外気温、晴天の昼は+4 K）が背景です。大気透過率 τ は水蒸気・CO₂の帯モデル、Kimのエーロゾル式、降雨減衰から求め、k<sub>c</sub> は背景の乱れ（見下ろし5、地平線付近2.5、曇り2、さらに場所の係数）です。SNR<sub>req</sub> = Φ⁻¹(1−Pfa) + Φ⁻¹(Pd)。</p>
+
+<h3>5. カメラ（ジョンソン基準＋コントラスト）</h3>
+<div class="eq">N = <span class="frac"><span>d<sub>c</sub> / R</span><span>2 · IFOV</span></span> · √(1 − C<sub>min</sub>/C(R)),　 IFOV = 画角 / 画素数,　 d<sub>c</sub> = √(投影面積)</div>
+<p>目標の大きさの中に入るサイクル数 N が、Pd に対応する必要数 N<sub>50</sub> · x を超える距離を求めます。x は目標捕捉性能関数 P = x<sup>E</sup>/(1+x<sup>E</sup>)、E = 2.7 + 0.7x の逆関数。見かけのコントラストは Duntley の式 C(R) = C₀ / (1 + K(e<sup>τ</sup> − 1))（空背景 K = 1、見下ろし K = 4、空背景の固有コントラスト C₀ = 0.5〜0.6、地形が背景になる低空では0.3に制限）。薄明は C<sub>min</sub> を3倍、夜は使用不可としました。</p>
+
+<h3>6. 目視</h3>
+<p>Blackwell（1946）のデータに合わせた閾値コントラスト C<sub>t</sub> = 0.006(1+√(0.15/L))·(1+α<sub>c</sub>/α)²（α は見かけの大きさ[分]、L は背景輝度[cd/m²]）に視野係数（捜索の難しさ）と場所の係数をかけ、見かけのコントラストが上回る距離を求めます。双眼鏡は倍率の0.7乗で見かけの大きさを拡大し、射出瞳による明るさ低下を考慮。夜間の灯火はAllardの法則 E = I·e<sup>−τ</sup>/R² と閾値照度（薄明 2×10⁻⁶ lx、夜 2×10⁻⁷ lx、市街地は5倍）で判定します。</p>
+
+<h3>7. 音</h3>
+<div class="eq">SL − 20 log R − αR − L<sub>追加</sub> − (NL − AG) − DT − σ Φ⁻¹(Pd) ≥ 0</div>
+<p>α は ISO 9613-1 による空気の吸収（主成分の周波数・気温・湿度）。NL は周囲の騒音、AG はマイクアレイの利得、σ は風や乱流による音の揺らぎです。センサーの高さが500 mを超える（機上）場合は自機の騒音で使えないとしました。</p>
+
+<h3>8. 目標の値（公開文献・製品資料から丸めた概数）</h3>
+<table id="tgtRefTable"></table>
+<p class="small">RCSは向きや周波数で数倍〜10倍変わります。小型ドローンの測定例では0.001〜0.1 m²の範囲がよく報告されています。音源レベルは1 m換算のA特性相当の概数で、実測の多くは「離れた距離での値」から換算したものです。</p>
+
+<h2>主な補正・前提のまとめ</h2>
+<table>
+<tr><th>項目</th><th>扱い</th><th>影響</th></tr>
+<tr><td>地球の丸み・大気屈折</td><td>4/3（電波）、7/6（光）の等価地球半径</td><td>低空目標は数km〜十数kmで水平線の下に隠れる</td></tr>
+<tr><td>地面・海面の反射（クラッタ）</td><td>σ⁰を場所別、ビームパターンで重み、ドップラー改善量で割る</td><td>低空・ホバリングの小型機でレーダー距離が大きく縮む</td></tr>
+<tr><td>周波数によるRCSの違い</td><td>小型機は8 GHz未満で (f/8)<sup>p</sup></td><td>S帯の大型レーダーは小型ドローンが苦手</td></tr>
+<tr><td>地面反射による電波の打ち消し</td><td>平面大地2波モデル</td><td>手持ち（低いアンテナ）の電波探知は距離が伸びにくい</td></tr>
+<tr><td>建物・混信</td><td>場所別の追加減衰・雑音上昇</td><td>市街地では電波探知が1/3〜1/10に</td></tr>
+<tr><td>空の冷たさ（赤外線）</td><td>空の実効温度を外気より低く、見上げ角で変化</td><td>常温の機体でもLWIRで空を背景に見える</td></tr>
+<tr><td>背景が地形になる低空</td><td>目視・カメラのコントラストを0.3に制限、赤外線の乱れ係数を増加</td><td>木や建物を背にした低空ドローンは見えにくい</td></tr>
+<tr><td>天候</td><td>視程（エーロゾル）、降雨（ITU-R P.838-3、光は0.365R<sup>0.63</sup> dB/km）、雲底</td><td>光学・赤外線は霧・雲で大幅減、電波はほぼ影響なし</td></tr>
+<tr><td>省略したもの</td><td>地形・建物による完全な遮へい、追尾・識別の処理時間、多数機（スウォーム）、電子妨害</td><td>実際の距離はここでの値より短いことが多い</td></tr>
+</table>
+<div class="callout">このツールは仕組みを学ぶための簡易モデルです。数値は公開されている教科書・論文・製品資料の代表値を丸めたもので、特定の装備の性能や運用を示すものではありません。</div>
+
+<h2>参考文献</h2>
+<ol class="small">
+<li>M. I. Skolnik, <i>Introduction to Radar Systems</i>, 3rd ed., McGraw-Hill, 2001.／<i>Radar Handbook</i>, 3rd ed., 2008.</li>
+<li>D. K. Barton, <i>Radar Equations for Modern Radar</i>, Artech House, 2013.（Albersheim式・揺らぎ損失・クラッタ）</li>
+<li>F. E. Nathanson, <i>Radar Design Principles</i>, 2nd ed., SciTech, 1999.（地面・海面クラッタのσ⁰）</li>
+<li>V. C. Chen, <i>The Micro-Doppler Effect in Radar</i>, Artech House, 2011.</li>
+<li>M. Ritchie, F. Fioranelli, H. Griffiths, B. Torvik, "Micro-drone RCS analysis," <i>IEEE Radar Conference</i>, 2015.</li>
+<li>B. Torvik, K. E. Olsen, H. Griffiths, "Classification of Birds and UAVs Based on Radar Polarimetry," <i>IEEE Geoscience and Remote Sensing Letters</i>, 13(9), 2016.</li>
+<li>B. Taha, A. Shoufan, "Machine Learning-Based Drone Detection and Classification: State-of-the-Art in Research," <i>IEEE Access</i>, 7, 2019.</li>
+<li>T. S. Rappaport, <i>Wireless Communications: Principles and Practice</i>, 2nd ed., Prentice Hall, 2002.（2波モデル）</li>
+<li>ITU-R P.838-3（降雨減衰）、ITU-R P.676（大気ガス減衰）、ITU-R P.525（自由空間損失）</li>
+<li>R. G. Driggers, M. H. Friedman, J. M. Nichols, <i>Introduction to Infrared and Electro-Optical Systems</i>, 2nd ed., Artech House, 2012.</li>
+<li>J. Johnson, "Analysis of image forming systems," <i>Image Intensifier Symposium</i>, 1958.／R. Vollmerhausen, E. Jacobs, "The Targeting Task Performance (TTP) Metric," NVESD, 2004.</li>
+<li>H. R. Blackwell, "Contrast thresholds of the human eye," <i>JOSA</i>, 36(11), 1946.／S. Q. Duntley, "The visibility of distant objects," <i>JOSA</i>, 38(3), 1948.</li>
+<li>N. Kloet, S. Watkins, R. Clothier, "Acoustic signature measurement of small multi-rotor unmanned aircraft systems," <i>International Journal of Micro Air Vehicles</i>, 9(1), 2017.</li>
+<li>J. Busset et al., "Detection and tracking of drones using advanced acoustic cameras," <i>Proc. SPIE</i> 9647, 2015.</li>
+<li>ISO 9613-1:1993, Acoustics — Attenuation of sound during propagation outdoors — Part 1.</li>
+<li>U.S. Department of Defense, <i>Unmanned Systems Integrated Roadmap FY2011–2036</i>, 2011.（UASのグループ分類）</li>
+</ol>
+
+</div></section>
+</main>
+<footer>UAV・ドローン探知ツール ― 学習用の簡易モデルです。数値は公開文献をもとに丸めた教科書的な概数で、特定の装備・機体の性能を示すものではありません。</footer>
+<script>
+"use strict";
+/* ================= 汎用ヘルパー ================= */
+const $ = id => document.getElementById(id);
+const log10 = Math.log10, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x); if (a === 0) return "0";
+  if (a >= 1e6 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtKm(km) { if (!isFinite(km)) return "—"; if (km <= 0) return "0"; if (km < 1) return fmtNum(km * 1000, 3) + " m"; return fmtNum(km, km >= 100 ? 3 : 3) + " km"; }
+function fmtTime(s) { if (!isFinite(s) || s <= 0) return "—"; if (s < 90) return fmtNum(s, 2) + " 秒"; if (s < 5400) return fmtNum(s / 60, 2) + " 分"; return fmtNum(s / 3600, 2) + " 時間"; }
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif"; return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12)); return t;
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const res = fn(e.clientX - r.left, e.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = e.clientX - r.left + 14; if (x + tw > r.width) x = e.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, e.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+// 標準正規分布の逆関数（Acklam）
+function qnorm(p) {
+  p = clamp(p, 1e-15, 1 - 1e-15);
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.3577518672690, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  const pl = 0.02425; let q, r;
+  if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - pl) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  q = p - 0.5; r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+
+
+/* ================= 定数・プリセット ================= */
+const RE = 6371;               // km
+const K_RF = 4 / 3, K_OPT = 7 / 6;
+const SENS = [
+  { k: "radar", name: "レーダー", icon: "📡", c: "--s-radar" },
+  { k: "rf", name: "電波探知", icon: "📻", c: "--s-esm" },
+  { k: "ir", name: "赤外線", icon: "🌡️", c: "--s-ir" },
+  { k: "eo", name: "カメラ", icon: "🎥", c: "--s-eo" },
+  { k: "vis", name: "目視", icon: "👁️", c: "--s-vis" },
+  { k: "ac", name: "音", icon: "👂", c: "--s-ac" },
+];
+/* 目標（公開文献・製品カタログ等から丸めた教科書的な概数）
+   rcs: X帯の代表値 m²、rcsF: 低い周波数での減り方の指数、area: 投影面積 m²、c0: 空を背景にした固有コントラスト
+   body: [面積 m², 外気からの温度上昇 K]、hot: [面積 m², 温度 ℃]（モーター・エンジン・排気）
+   sl: 音源レベル dB（1 m換算・A特性相当）、f0: 音の主成分 Hz、mc: マルチコプター（ホバリング可） */
+const TGT = {
+  nano:  { name: "超小型ドローン", em: "🪰", grp: "グループ1（250 g未満）", alt: 50, v: 30, rcs: 0.002, rcsF: 1, area: 0.008, c0: 0.5, body: [0.01, 5], hot: [0.0006, 45], sl: 68, f0: 500, mc: true, lights: true, lightCd: 5,
+    emits: ["none", "wifi"], emit: "wifi", desc: "重さ250 g未満の手のひらサイズ（トイドローン・小型空撮機）。非常に小さく、レーダーでは鳥より小さく見えることもある。" },
+  quad:  { name: "小型空撮ドローン", em: "🚁", grp: "グループ1（1〜2 kg）", alt: 100, v: 50, rcs: 0.01, rcsF: 1, area: 0.03, c0: 0.5, body: [0.04, 8], hot: [0.002, 55], sl: 80, f0: 400, mc: true, lights: true, lightCd: 20,
+    emits: ["none", "video", "wifi"], emit: "video", desc: "市販の空撮用マルチコプター（重さ1〜2 kg級）。操縦・映像の電波（2.4/5.8 GHz）を出し続けるので電波探知で見つけやすい。" },
+  fpv:   { name: "FPVドローン", em: "🎮", grp: "グループ1（0.5〜2 kg）", alt: 30, v: 120, rcs: 0.01, rcsF: 1, area: 0.02, c0: 0.5, body: [0.025, 12], hot: [0.002, 70], sl: 86, f0: 600, mc: true, lights: false,
+    emits: ["none", "fpv", "fpv_hi"], emit: "fpv", desc: "操縦者がゴーグルで映像を見ながら高速で飛ばす小型機（レース・自爆型への転用も）。低く速く、映像電波を強めに出す。" },
+  heavy: { name: "大型マルチコプター", em: "🛸", grp: "グループ2（20〜30 kg）", alt: 30, v: 30, rcs: 0.1, rcsF: 0.5, area: 0.6, c0: 0.6, body: [0.4, 6], hot: [0.02, 60], sl: 95, f0: 200, mc: true, lights: true, lightCd: 50,
+    emits: ["none", "video", "datalink"], emit: "video", desc: "農薬散布・物資輸送級の大型機（腕を広げて1.5 m前後）。音が大きく、レーダーでも見つけやすい。" },
+  fw:    { name: "小型固定翼", em: "🛩", grp: "グループ1（2〜5 kg）", alt: 150, v: 60, rcs: 0.02, rcsF: 0.5, area: 0.15, c0: 0.5, body: [0.12, 4], hot: [0.002, 50], sl: 75, f0: 300, mc: false, lights: false,
+    emits: ["none", "datalink"], emit: "datalink", desc: "手で投げて発進させる電動の偵察用無人機（翼幅1〜1.5 m）。静かで、ホバリングはできない。" },
+  loiter:{ name: "徘徊型弾薬", em: "🎯", grp: "グループ2〜3", alt: 1000, v: 180, rcs: 0.05, rcsF: 0, area: 0.6, c0: 0.5, body: [0.5, 5], hot: [0.004, 200], sl: 100, f0: 150, mc: false, lights: false,
+    emits: ["none", "datalink"], emit: "none", desc: "目標の上空で待機し突入する使い捨ての無人機（参考）。小型エンジンの音が大きい一方、事前にプログラムされ電波を出さないこともある。" },
+  tac:   { name: "戦術無人機", em: "✈️", grp: "グループ3（100〜500 kg）", alt: 3000, v: 150, rcs: 0.5, rcsF: 0, area: 3, c0: 0.5, body: [2.5, 4], hot: [0.02, 300], sl: 105, f0: 120, mc: false, lights: false,
+    emits: ["none", "datalink_c", "datalink"], emit: "datalink_c", desc: "レシプロエンジンの固定翼機（翼幅4〜6 m）。滑走路やカタパルトから発進し、見通し内データリンクで操縦される。" },
+  male:  { name: "中高度長時間滞空機", em: "🛰️", grp: "グループ4（MALE）", alt: 6000, v: 300, rcs: 1, rcsF: 0, area: 8, c0: 0.5, body: [7, 5], hot: [0.06, 400], sl: 110, f0: 120, mc: false, lights: false,
+    emits: ["none", "datalink_c", "satcom"], emit: "datalink_c", desc: "翼幅15〜20 mのターボプロップ機。高度5,000〜8,000 mを20時間以上飛ぶ。衛星通信で遠くから操縦されることも多い。" },
+  hale:  { name: "高高度長時間滞空機", em: "🦅", grp: "グループ5（HALE）", alt: 17000, v: 600, rcs: 1, rcsF: 0, area: 20, c0: 0.5, body: [18, 8], hot: [0.15, 330], sl: 115, f0: 150, mc: false, lights: false,
+    emits: ["none", "datalink_c", "satcom"], emit: "satcom", desc: "翼幅35〜40 mのジェット無人機。旅客機より高い高度を30時間以上飛び、広い範囲を偵察する。" },
+};
+/* 電波：eirp dBm, f GHz, bw MHz, up=上向き指向（地上・海上からは受けにくい） */
+const EMIT = {
+  none:      { name: "なし（電波を出さない・自律飛行）" },
+  wifi:      { name: "Wi-Fi系の操縦・映像（2.4 GHz・約50 mW）", eirp: 17, f: 2.44, bw: 20 },
+  video:     { name: "操縦・映像伝送（2.4/5.8 GHz・約100 mW）", eirp: 20, f: 2.44, bw: 10 },
+  fpv:       { name: "FPVアナログ映像（5.8 GHz・約200 mW）", eirp: 23, f: 5.8, bw: 20 },
+  fpv_hi:    { name: "FPV高出力映像（5.8 GHz・約1 W）", eirp: 30, f: 5.8, bw: 20 },
+  datalink:  { name: "小型データリンク（2.4 GHz帯・約0.5 W）", eirp: 29, f: 2.4, bw: 5 },
+  datalink_c:{ name: "見通し内データリンク（C帯・約10 W）", eirp: 43, f: 5.0, bw: 10 },
+  satcom:    { name: "衛星通信（Ku帯・上空向き）", eirp: 50, f: 14, bw: 10, up: true },
+};
+/* 場所：音の騒音 dB、電波の追加減衰 dB（低空時）、電波の混信による雑音上昇 dB、クラッタ σ0 dB、目視の難しさ倍率、赤外線背景の乱れ倍率 */
+const SITE = {
+  sea:    { name: "海上", noise: 45, rfx: 0, rfn: 0, s0: -45, ff: 1, kc: 1 },
+  open:   { name: "開けた平地・郊外の畑", noise: 40, rfx: 3, rfn: 0, s0: -32, ff: 1, kc: 1.2 },
+  suburb: { name: "住宅地（木や建物が点在）", noise: 50, rfx: 10, rfn: 4, s0: -25, ff: 1.4, kc: 1.8 },
+  urban:  { name: "市街地（建物が密集）", noise: 62, rfx: 20, rfn: 10, s0: -20, ff: 2, kc: 3 },
+};
+const PLAT = {
+  site:   { name: "地上の監視拠点", em: "🗼", h: 10, site: "open", sens: { radar: "cuas", rf: "rf_fix", ir: "ir_mw", eo: "eo_tele", vis: "eye", ac: "arr" }, on: { radar: 1, rf: 1, ir: 1, eo: 1, vis: 1, ac: 1 } },
+  person: { name: "人（携帯機材）", em: "🧍", h: 1.7, site: "open", sens: { radar: "port", rf: "rf_hand", ir: "ir_hand", eo: "eo_wide", vis: "eye", ac: "ear" }, on: { radar: 0, rf: 1, ir: 1, eo: 0, vis: 1, ac: 1 } },
+  ship:   { name: "艦艇", em: "🚢", h: 20, site: "sea", noise: 75, sens: { radar: "nav", rf: "rf_fix", ir: "ir_mw", eo: "eo_tele", vis: "b7x50", ac: "ear" }, on: { radar: 1, rf: 1, ir: 1, eo: 1, vis: 1, ac: 1 } },
+  air:    { name: "早期警戒機", em: "✈️", h: 9000, site: "sea", sens: { radar: "aew", rf: "esm_air", ir: "ir_air", eo: "eo_long", vis: "eye", ac: "ear" }, on: { radar: 1, rf: 1, ir: 1, eo: 1, vis: 1, ac: 0 } },
+};
+/* レーダー：ci＝クラッタ改善（ドップラー処理）dB */
+const RADAR_P = {
+  cuas: { name: "ドローン監視レーダー（X帯）", f: 9.5, pt: 0.2, g: 30, b: 5, nf: 4, l: 6, n: 256, ci: 45 },
+  ku:   { name: "近距離レーダー（Ku帯・小型）", f: 16, pt: 0.02, g: 28, b: 20, nf: 5, l: 6, n: 512, ci: 40 },
+  port: { name: "携帯型レーダー（小型・低出力）", f: 24, pt: 0.002, g: 22, b: 50, nf: 6, l: 5, n: 512, ci: 35 },
+  nav:  { name: "航海用レーダー（X帯）", f: 9.4, pt: 25, g: 30, b: 10, nf: 5, l: 8, n: 8, ci: 10 },
+  gsr:  { name: "対空捜索レーダー（S帯・大型）", f: 3, pt: 1000, g: 36, b: 1, nf: 3, l: 8, n: 8, ci: 40 },
+  aew:  { name: "早期警戒機のレーダー（S帯）", f: 3, pt: 1000, g: 38, b: 5, nf: 3, l: 9, n: 32, ci: 50 },
+};
+const RF_P = {
+  rf_fix:  { name: "据置型ドローン電波探知装置", nf: 6, gr: 10, snr: 10 },
+  rf_hand: { name: "携帯型ドローン電波探知機", nf: 8, gr: 3, snr: 12 },
+  esm_air: { name: "高感度電波傍受装置（機上）", nf: 4, gr: 8, snr: 10 },
+};
+const IR_P = {
+  ir_mw:   { name: "冷却型赤外線カメラ（MWIR・望遠）", band: "mw", nei: 1e-13 },
+  ir_lw:   { name: "非冷却赤外線カメラ（LWIR・望遠）", band: "lw", nei: 1.5e-12 },
+  ir_hand: { name: "携帯型サーマルカメラ（LWIR）", band: "lw", nei: 6e-12 },
+  ir_air:  { name: "機上IRST（MWIR）", band: "mw", nei: 5e-14 },
+};
+/* カメラ：fov 水平画角°、px 横の画素数、n50 発見に必要なサイクル数、cmin 判別できる最小コントラスト */
+const EO_P = {
+  eo_wide: { name: "広角監視カメラ（画角60°）", fov: 60, px: 1920, n50: 1, cmin: 0.03 },
+  eo_tele: { name: "望遠カメラ（画角4°）", fov: 4, px: 1920, n50: 1, cmin: 0.02 },
+  eo_long: { name: "長距離カメラ（画角1°）", fov: 1, px: 1920, n50: 1, cmin: 0.02 },
+};
+const VIS_P = {
+  eye:   { name: "肉眼（広い空を捜す）", mag: 1, d: 0, ff: 3 },
+  eyek:  { name: "肉眼（方向を教えてもらう）", mag: 1, d: 0, ff: 1.5 },
+  b7x50: { name: "双眼鏡 7×50", mag: 7, d: 50, ff: 3 },
+  b15:   { name: "大型双眼鏡 15×80", mag: 15, d: 80, ff: 3 },
+};
+const AC_P = {
+  ear: { name: "人の耳", ag: 0, dt: 0, sig: 4, ex: 0 },
+  arr: { name: "音響センサー（マイクアレイ）", ag: 14, dt: 0, sig: 4, ex: 0 },
+};
+const PRESETS = { radar: RADAR_P, rf: RF_P, ir: IR_P, eo: EO_P, vis: VIS_P, ac: AC_P };
+const WX = {
+  clear: { name: "快晴（視程40 km）", V: 40, rain: 0, RH: 50, cloud: null, oc: false },
+  haze: { name: "薄もや（視程15 km）", V: 15, rain: 0, RH: 70, cloud: null, oc: false },
+  mist: { name: "もや（視程5 km）", V: 5, rain: 0, RH: 85, cloud: null, oc: false },
+  fog: { name: "霧（視程0.5 km）", V: 0.5, rain: 0, RH: 100, cloud: null, oc: true },
+  overcast: { name: "曇り（雲底1,500 m）", V: 20, rain: 0, RH: 75, cloud: 1500, oc: true },
+  lrain: { name: "弱い雨（2 mm/h・雲底800 m）", V: 20, rain: 2, RH: 95, cloud: 800, oc: true },
+  hrain: { name: "強い雨（16 mm/h・雲底500 m）", V: 15, rain: 16, RH: 100, cloud: 500, oc: true },
+};
+const LIGHT = { day: { L: 5000, pupil: 3 }, twi: { L: 10, pupil: 5 }, moon: { L: 0.01, pupil: 7 }, night: { L: 0.0005, pupil: 7 } };
+const P838 = [[1, 0.0000259, 0.9691], [2, 0.0000847, 1.0664], [4, 0.0001071, 1.6009], [6, 0.0007056, 1.5900], [8, 0.004115, 1.3905], [10, 0.01217, 1.2571], [12, 0.02386, 1.1825], [15, 0.04481, 1.1233], [20, 0.09164, 1.0568], [35, 0.3374, 0.9047]];
+const GAS = [[0.5, 0.005], [1, 0.006], [3, 0.0075], [10, 0.012], [20, 0.06], [35, 0.07]];
+function interpLog(tab, f, col) {
+  f = clamp(f, tab[0][0], tab[tab.length - 1][0]);
+  for (let i = 0; i < tab.length - 1; i++) if (f <= tab[i + 1][0]) {
+    const u = (Math.log(f) - Math.log(tab[i][0])) / (Math.log(tab[i + 1][0]) - Math.log(tab[i][0]));
+    return col === 2 ? tab[i][2] + u * (tab[i + 1][2] - tab[i][2]) : Math.exp(Math.log(tab[i][col]) + u * (Math.log(tab[i + 1][col]) - Math.log(tab[i][col])));
+  }
+  return tab[tab.length - 1][col];
+}
+const rainSpecRF = (f, R) => R > 0 ? interpLog(P838, f, 1) * Math.pow(R, interpLog(P838, f, 2)) : 0;   // dB/km
+const rainSpecOpt = R => R > 0 ? 0.365 * Math.pow(R, 0.63) : 0;                                         // dB/km
+/* ================= 物理モデル ================= */
+const horizonKm = (h1, h2, k) => Math.sqrt(2 * k * RE * Math.max(0, h1) / 1000) + Math.sqrt(2 * k * RE * Math.max(0, h2) / 1000);
+function absHum(Tc, RH) { const es = 6.112 * Math.exp(17.67 * Tc / (Tc + 243.5)); return RH / 100 * 216.7 * es / (Tc + 273.15); } // g/m3
+// 経路に沿った大気量の積分（R km、高さ m）
+function pathInt(h1, h2, R, k, env) {
+  const N = 24, ds = R / N, rho0 = env.rho0; let aer = 0, wv = 0, wv2 = 0, air = 0, gas = 0, rain = 0;
+  for (let i = 0; i < N; i++) {
+    const s = (i + 0.5) * ds;
+    const h = Math.max(0, h1 + (h2 - h1) * s / R - s * (R - s) / (2 * k * RE) * 1000);
+    aer += Math.exp(-h / 1200) * ds; const r = rho0 * Math.exp(-h / 2000); wv += r * ds; wv2 += r * r * ds;
+    air += Math.exp(-h / 8000) * ds; gas += Math.exp(-h / 4000) * ds; if (h < 3000) rain += ds;
+  }
+  return { aer, wv, wv2, air, gas, rain: Math.min(rain, env.cell) };
+}
+// 二分法：margin(R) が 0 になる距離。Rmax で余裕があれば Rmax
+function solveRange(margin, Rmax, Rmin = 0.005) {
+  if (!(Rmax > Rmin)) return { R: 0, lim: "none" };
+  if (margin(Rmax) >= 0) return { R: Rmax, lim: "horizon" };
+  if (margin(Rmin) < 0) return { R: 0, lim: "sens" };
+  let lo = Math.log(Rmin), hi = Math.log(Rmax);
+  for (let i = 0; i < 46; i++) { const m = (lo + hi) / 2; if (margin(Math.exp(m)) >= 0) lo = m; else hi = m; }
+  return { R: Math.exp(lo), lim: "sens" };
+}
+function bandRad(T, l1, l2) { // W/m2/sr
+  const c1 = 1.191042e8, c2 = 14387.77, N = 40, dl = (l2 - l1) / N; let s = 0;
+  for (let i = 0; i <= N; i++) { const l = l1 + i * dl, w = (i === 0 || i === N) ? 0.5 : 1; s += w * c1 / (Math.pow(l, 5) * (Math.exp(c2 / (l * T)) - 1)); }
+  return s * dl;
+}
+function stdTemp(h) { return Math.max(216.65, 288.15 - 0.0065 * h); }
+// ISO 9613-1 大気吸収 [dB/m]
+function isoAbs(f, Tc, RH) {
+  const T = Tc + 273.15, T0 = 293.15, T01 = 273.16, pr = 1;
+  const C = -6.8346 * Math.pow(T01 / T, 1.261) + 4.6151, h = RH * Math.pow(10, C) / pr;
+  const frO = pr * (24 + 4.04e4 * h * (0.02 + h) / (0.391 + h));
+  const frN = pr * Math.pow(T / T0, -0.5) * (9 + 280 * h * Math.exp(-4.170 * (Math.pow(T / T0, -1 / 3) - 1)));
+  return 8.686 * f * f * (1.84e-11 / pr * Math.sqrt(T / T0) + Math.pow(T / T0, -2.5) * (0.01275 * Math.exp(-2239.1 / T) / (frO + f * f / frO) + 0.1068 * Math.exp(-3352.0 / T) / (frN + f * f / frN)));
+}
+// Albersheim + Swerling1 揺らぎ損失（Barton）→ 必要SNR（線形）
+function reqSNRradar(Pd, Pfa, n) {
+  const alb = (pd, nn) => { const A = Math.log(0.62 / Pfa), B = Math.log(pd / (1 - pd)); return -5 * log10(nn) + (6.2 + 4.54 / Math.sqrt(nn + 0.44)) * log10(A + 0.12 * A * B + 1.7 * B); };
+  const s0n = alb(Pd, n), s01 = alb(Pd, 1), sw1 = 10 * log10(Math.log(Pfa) / Math.log(Pd) - 1);
+  return { dB: s0n + (sw1 - s01), Lf: sw1 - s01 };
+}
+
+/* ---- 目標の特性 ---- */
+function irContrast(st, band, env) {
+  // 目標と背景の放射輝度差から、背景に対する放射強度の差 [W/sr] を求める
+  const t = TGT[st.t], [l1, l2] = band === "lw" ? [8, 12] : [3, 5];
+  const Ta = env.T + 273.15 - 0.0065 * Math.min(st.alt, 11000);
+  const R = Math.max(0.05, Math.hypot((st.alt - st.h1) / 1000, 1));
+  const lookdown = st.alt < st.h1 - 50;
+  let Tbg;
+  if (lookdown) Tbg = env.T + 273.15 + (env.light === "day" && !env.oc ? 4 : 0);   // 地面・海面が背景
+  else {
+    const el = Math.atan2(st.alt - st.h1, 1000 * (st.rk || 2)) * 180 / Math.PI;    // 見上げる角度（概算）
+    const dsky = env.oc ? 3 : (band === "lw" ? 40 : 25);
+    Tbg = env.T + 273.15 - dsky * (1 - Math.exp(-Math.max(0, el) / 6));
+  }
+  const Lbg = bandRad(Tbg, l1, l2);
+  const bodyT = Ta + t.body[1], hotT = t.hot[1] + 273.15;
+  const Ibody = 0.9 * t.body[0] * (bandRad(bodyT, l1, l2) - Lbg);
+  const Ihot = 0.9 * t.hot[0] * (bandRad(hotT, l1, l2) - Lbg);
+  return { I: Math.abs(Ibody + Ihot), Ibody, Ihot, Tbg, lookdown };
+}
+function signature(st, env) {
+  const t = TGT[st.t];
+  let rcs = t.rcs; if (isFinite(st.oRcs) && st.oRcs > 0) rcs = st.oRcs;
+  const ir = irContrast(st, st.sens.ir.band, env);
+  let I = ir.I; if (isFinite(st.oIr) && st.oIr > 0) I = st.oIr;
+  let SL = t.sl; if (isFinite(st.oSl)) SL = st.oSl;
+  return { rcs, I, ir, SL, area: t.area };
+}
+function envOf(st) {
+  const e = st.env, L0 = LIGHT[e.light], site = SITE[e.site];
+  let L = L0.L; if (e.light === "day" && e.oc) L = 1000;
+  return Object.assign({}, e, { rho0: absHum(e.T, e.RH), L, pupil: L0.pupil, siteP: site });
+}
+
+/* ---- 各センサー ---- */
+function cloudBlocked(h1, h2, env) { return env.cloud != null && isFinite(env.cloud) && ((h1 < env.cloud) !== (h2 < env.cloud)); }
+function minRangeKm(st) { return Math.abs(st.alt - st.h1) / 1000; }
+const rcsAt = (st, rcs, f) => rcs * Math.pow(Math.min(1, f / 8), TGT[st.t].rcsF);   // 小型機は低い周波数で反射が弱い
+
+function radarRange(st, sig, env) {
+  const p = st.sens.radar, lam = 0.299792458 / p.f;
+  const Hz = horizonKm(st.h1, st.alt, K_RF);
+    const rcs = sig.rcsRaw ? sig.rcs : rcsAt(st, sig.rcs, p.f);
+  const G = Math.pow(10, p.g / 10), th = Math.sqrt(4 * Math.PI / G);    // ビーム幅 rad（ペンシルビーム近似）
+  const num = p.pt * 1e3 * G * G * lam * lam;
+  const N = 1.380649e-23 * 290 * Math.pow(10, p.nf / 10) * p.b * 1e6;
+  const Ls = Math.pow(10, p.l / 10), Gi = p.n;                               // 積分利得（コヒーレント）
+  const gam = interpLog(GAS, p.f, 1), gr = rainSpecRF(p.f, env.rain);
+  const att = R => { const q = pathInt(st.h1, st.alt, R, K_RF, env); return gam * q.gas + gr * q.rain; };
+  const s0 = Math.pow(10, env.siteP.s0 / 10), dR = 150 / p.b;                // 距離分解能 m
+  // クラッタ改善：ホバリング中の小型機は機体のドップラーが0、機上レーダーは遅い目標ほど地面の反射と分けにくい
+  const slowPen = st.h1 >= 200 ? 15 * clamp(1 - st.v / 200, 0, 1) : 0;
+  const ciEff = p.ci - (st.hover && TGT[st.t].mc ? 10 : 0) - slowPen, ciLin = Math.pow(10, ciEff / 10);
+  const clut = R => {   // クラッタ電力（雑音比）
+    const Rm = R * 1000, d = Math.abs(Math.atan2(st.alt - st.h1, Rm) + Math.atan2(st.h1, Rm));
+    const pat = Math.max(1e-4, Math.exp(-2 * 4 * Math.LN2 * Math.pow(d / th, 2)));
+    const psi = Math.atan2(st.h1, Rm);                                       // 地面をかすめる角度
+    const sc = s0 * Math.max(1, Math.sin(psi) / 0.0175) * Rm * th * dR * pat;
+    return num * sc / (Math.pow(4 * Math.PI, 3) * Math.pow(Rm, 4) * Ls) / N * Gi / ciLin;
+  };
+  const snr = R => num * rcs / (Math.pow(4 * Math.PI, 3) * Math.pow(R * 1000, 4) * Ls * N) * Gi * Math.pow(10, -2 * att(R) / 10);
+  const sinrDb = R => 10 * log10(snr(R) / (1 + clut(R)));
+  const reqDb = reqSNRradar(st.Pd, st.Pfa, 1).dB;   // コヒーレント積分後のSNRで判定
+  const r = solveRange(R => sinrDb(R) - reqDb, Hz);
+  const R1 = Math.pow(num * rcs * Gi / (Math.pow(4 * Math.PI, 3) * Ls * N * Math.pow(10, reqDb / 10)), 0.25) / 1000;
+  const cAt = r.R > 0 ? clut(r.R) : 0;
+  return Object.assign(r, { Hz, reqDb, rcsEff: rcs, R1, ciEff, clutDom: cAt > 1, lim: r.lim === "sens" && cAt > 1 ? "clutter" : r.lim });
+}
+function rfRange(st, sig, env) {
+  const t = TGT[st.t], em = EMIT[st.emit], Hz = horizonKm(st.h1, st.alt, K_RF);
+  if (!em || !(em.eirp > -100)) return { R: 0, lim: "noemit", Hz };
+  const p = st.sens.rf, lam = 0.299792458 / em.f;
+  const smin = -174 + 10 * log10(em.bw * 1e6) + p.nf + p.snr + env.siteP.rfn;
+  const up = em.up && st.h1 < st.alt ? 25 : 0;                       // 上向きアンテナ：下方へは弱い
+  const lowF = clamp(1 - (Math.min(st.alt, st.h1 + st.alt) - 30) / 300, 0, 1);
+  const xs = env.siteP.rfx * lowF;
+  const gam = interpLog(GAS, em.f, 1), gr = rainSpecRF(em.f, env.rain);
+  const loss = R => {
+    const Rm = R * 1000, fs = 20 * log10(4 * Math.PI * Rm / lam);
+    const tr = 40 * log10(Rm) - 20 * log10(Math.max(1, st.h1) * Math.max(1, st.alt));   // 平面大地2波モデル
+    const q = pathInt(st.h1, st.alt, R, K_RF, env);
+    return Math.max(fs, tr) + xs * Math.min(1, R / 0.5) + gam * q.gas + gr * q.rain + 3;
+  };
+  const r = solveRange(R => em.eirp - up + p.gr - loss(R) - smin, Hz, 0.005);
+  const brk = 4 * Math.PI * st.h1 * st.alt / lam / 1000;
+  return Object.assign(r, { Hz, em, smin, brk, xs });
+}
+function irTau(st, band, env) {
+  const lam = band === "lw" ? 10 : 4, V = env.V;
+  const q = V > 50 ? 1.6 : V > 6 ? 1.3 : V > 1 ? 0.16 * V + 0.34 : V > 0.5 ? V - 0.5 : 0;
+  const sa = 3.912 / V * Math.pow(lam / 0.55, -q), sr = rainSpecOpt(env.rain) / 4.343;
+  return R => { const x = pathInt(st.h1, st.alt, R, K_OPT, env); const mol = band === "lw" ? 0.0015 * x.wv2 + 0.05 * Math.sqrt(x.wv) : 0.10 * Math.sqrt(x.wv) + 0.18 * Math.sqrt(x.air); return Math.exp(-(sa * x.aer + mol + sr * x.rain)); };
+}
+function irRange(st, sig, env) {
+  const p = st.sens.ir, Hz = horizonKm(st.h1, st.alt, K_OPT);
+  if (cloudBlocked(st.h1, st.alt, env)) return { R: 0, lim: "cloud", Hz };
+  const tau = irTau(st, p.band, env);
+  const lookdown = st.alt < st.h1 - 50;
+  const snrReq = qnorm(1 - st.Pfa) + qnorm(st.Pd);
+  // 背景の乱れ：見下ろし・地平線近く（地形が背景）・曇りで増える
+  const kcR = R => { const el = Math.atan2(st.alt - st.h1, R * 1000); let k = lookdown ? 5 : (env.oc ? 2 : 1); if (!lookdown && el < 0.01) k = Math.max(k, 2.5); return k * (st.h1 < 200 ? env.siteP.kc : 1); };
+  const Iof = R => { if (isFinite(st.oIr) && st.oIr > 0) return st.oIr; return irContrast(Object.assign({}, st, { rk: R }), p.band, env).I; };
+  const r = solveRange(R => Math.log(Iof(R) * tau(R) / Math.pow(R * 1e5, 2) / (p.nei * kcR(R))) - Math.log(snrReq), Hz);
+  return Object.assign(r, { Hz, snrReq, tauAt: r.R > 0 ? tau(r.R) : NaN, Iat: r.R > 0 ? Iof(r.R) : NaN });
+}
+function apparentC(st, env, c0in) {
+  const sv = 3.912 / env.V, sr = rainSpecOpt(env.rain) / 4.343;
+  const lookdown = st.alt < st.h1 - 50, K = lookdown ? 4 : 1;
+  return R => { const x = pathInt(st.h1, st.alt, R, K_OPT, env); const el = Math.atan2(st.alt - st.h1, R * 1000); const c0 = lookdown ? 0.3 : (el < 0.005 && st.h1 < 200 ? Math.min(c0in, 0.3) : c0in); return c0 / (1 + K * (Math.exp(sv * x.aer + sr * x.rain) - 1)); };
+}
+// 目標捕捉性能関数（TTPF）：P = x^E/(1+x^E), E = 2.7 + 0.7x を Pd について解く
+function ttpfInv(Pd) { let x = 1; for (let i = 0; i < 40; i++) { const E = 2.7 + 0.7 * x; x = Math.pow(Pd / (1 - Pd), 1 / E); } return x; }
+function eoRange(st, sig, env) {
+  const p = st.sens.eo, t = TGT[st.t], Hz = horizonKm(st.h1, st.alt, K_OPT);
+  if (cloudBlocked(st.h1, st.alt, env)) return { R: 0, lim: "cloud", Hz };
+  if (env.light === "night" || env.light === "moon") return { R: 0, lim: "dark", Hz };
+  const ifov = p.fov * Math.PI / 180 / p.px;                  // rad / 画素
+  const cmin = p.cmin * (env.light === "twi" ? 3 : 1) * (st.h1 < 200 ? Math.sqrt(env.siteP.ff) : 1);
+  const C = apparentC(st, env, t.c0), dc = Math.sqrt(sig.area), Nreq = p.n50 * ttpfInv(st.Pd);
+  const cyc = R => dc / (R * 1000) / (2 * ifov);
+  const m = R => { const c = C(R); if (c <= cmin) return -1; return Math.log(cyc(R) * Math.sqrt(1 - cmin / c)) - Math.log(Nreq); };
+  const r = solveRange(m, Hz, 0.002);
+  const Rg = dc / (Nreq * 2 * ifov) / 1000;
+  return Object.assign(r, { Hz, ifov, Rg, Nreq, lim: r.lim === "sens" && Rg > r.R * 1.5 ? "contrast" : r.lim, px: r.R > 0 ? dc / (r.R * 1000) / ifov : NaN });
+}
+function visRange(st, sig, env) {
+  const p = st.sens.vis, t = TGT[st.t], Hz = horizonKm(st.h1, st.alt, K_OPT);
+  if (cloudBlocked(st.h1, st.alt, env)) return { R: 0, lim: "cloud", Hz };
+  const sv = 3.912 / env.V, sr = rainSpecOpt(env.rain) / 4.343;
+  const tauv = R => { const x = pathInt(st.h1, st.alt, R, K_OPT, env); return sv * x.aer + sr * x.rain; };
+  const binoc = p.mag > 1 && p.d > 0, exitP = binoc ? p.d / p.mag : env.pupil;
+  const Leff = env.L * (binoc ? 0.85 * Math.min(1, Math.pow(exitP / env.pupil, 2)) : 1);
+  const Ct = alpha => { const ac = 3 * (1 + Math.pow(0.1 / Leff, 0.25)); return 0.006 * (1 + Math.sqrt(0.15 / Leff)) * Math.pow(1 + ac / alpha, 2); };
+  const pdF = Math.pow(Math.log(1 - st.Pd) / Math.log(0.5), 1 / 3.5);
+  const ff = p.ff * (st.h1 < 200 ? env.siteP.ff : 1);
+  const C = apparentC(st, env, t.c0), ARC = 3437.75;
+  let best = { R: 0, lim: "sens", how: "" };
+  if (env.light !== "night" && env.light !== "moon") {
+    const r = solveRange(R => { const al = Math.sqrt(sig.area) / (R * 1000) * ARC * Math.pow(p.mag, 0.7); return Math.log(C(R)) - Math.log(Ct(al) * ff * pdF); }, Hz, 0.002);
+    if (r.R > best.R) best = Object.assign(r, { how: "機体" });
+  }
+  if (st.lights && env.light !== "day") {
+    const I = t.lightCd || 20, Et0 = env.light === "twi" ? 2e-6 : 2e-7;
+    const gain = binoc ? Math.max(1, Math.pow(p.d / env.pupil, 2) * 0.85) : 1;
+    const Et = Et0 * ff * pdF / gain * (st.h1 < 200 && env.site === "urban" ? 5 : 1);   // 街明かりの中では灯火が埋もれる
+    const r3 = solveRange(R => Math.log(I * Math.exp(-tauv(R)) / Math.pow(R * 1000, 2)) - Math.log(Et), Hz, 0.002);
+    if (r3.R > best.R) best = Object.assign(r3, { how: "灯火" });
+  }
+  best.Hz = Hz; return best;
+}
+function acRange(st, sig, env) {
+  if (st.h1 > 500) return { R: 0, lim: "air", Hz: Infinity };
+  const p = st.sens.ac, t = TGT[st.t], f = t.f0;
+  const alpha = isoAbs(f, env.T, env.RH) * 1000; // dB/km
+  const nl = env.noise - p.ag;
+  const m = R => sig.SL - 20 * log10(R * 1000) - alpha * R - p.ex - nl - p.dt - p.sig * qnorm(st.Pd);
+  const r = solveRange(m, 100, 0.002);
+  const c = 331.3 * Math.sqrt(1 + env.T / 273.15) / 1000; // km/s
+  return Object.assign(r, { alpha, delay: r.R / c, moved: r.R / c * st.v / 3600, f, Hz: Infinity });
+}
+function computeAll(st) {
+  const env = envOf(st), sig = signature(st, env), res = {};
+  const fns = { radar: radarRange, rf: rfRange, ir: irRange, eo: eoRange, vis: visRange, ac: acRange };
+  const dmin = minRangeKm(st);
+  for (const s of SENS) {
+    if (!st.sens[s.k].on) { res[s.k] = { R: 0, lim: "off" }; continue; }
+    const r = fns[s.k](st, sig, env);
+    if (r.R > 0 && r.R < dmin) { r.R = 0; r.lim = "over"; }
+    res[s.k] = r;
+  }
+  return { res, sig, env };
+}
+
+/* ================= 状態の読み書き ================= */
+const S = { t: "quad", plat: "site" };
+const num = id => { const v = $(id).value.trim(); return v === "" ? NaN : parseFloat(v); };
+const FIELDS = {
+  radar: { f: "r_f", pt: "r_pt", g: "r_g", b: "r_b", nf: "r_nf", l: "r_l", n: "r_n", ci: "r_ci" },
+  rf: { nf: "f_nf", gr: "f_gr", snr: "f_snr" },
+  ir: { band: "i_band", nei: "i_nei" },
+  eo: { fov: "c_fov", px: "c_px", n50: "c_n50", cmin: "c_cmin" },
+  vis: { mag: "v_mag", d: "v_d", ff: "v_ff" },
+  ac: { ag: "a_ag", dt: "a_dt", sig: "a_sig", ex: "a_ex" },
+};
+function readState() {
+  const t = TGT[S.t];
+  const st = { t: S.t, plat: S.plat, alt: Math.max(2, num("tAlt") || 2), v: Math.max(0, num("tSpd") || 0), hover: t.mc && $("tHover").checked, lights: $("tLights").checked, emit: $("tEmit").value,
+    oRcs: num("oRcs"), oIr: num("oIr"), oSl: num("oSl"), h1: Math.max(1, num("oH") || 1),
+    Pd: clamp(num("dPd") || 0.5, 0.1, 0.99), Pfa: clamp(num("dPfa") || 1e-6, 1e-10, 1e-2) };
+  if (st.hover) st.v = 0;
+  const cl = num("eCloud");
+  st.env = { T: isFinite(num("eT")) ? num("eT") : 15, RH: clamp(num("eRH") || 50, 1, 100), V: Math.max(0.05, num("eV") || 40), rain: Math.max(0, num("eRain") || 0), cell: Math.max(1, num("eCell") || 30), cloud: isFinite(cl) ? cl : null,
+    oc: WX[$("wx").value] ? WX[$("wx").value].oc || isFinite(cl) : isFinite(cl), light: $("lightSel").value, noise: parseFloat($("noiseSel").value), site: $("siteSel").value };
+  const g = (id, d) => isFinite(num(id)) ? num(id) : d;
+  st.sens = {
+    radar: { on: $("en_radar").checked, f: num("r_f") || 9.5, pt: num("r_pt") || 0.1, g: g("r_g", 0), b: num("r_b") || 1, nf: g("r_nf", 0), l: g("r_l", 0), n: Math.max(1, Math.round(num("r_n") || 1)), ci: g("r_ci", 0) },
+    rf: { on: $("en_rf").checked, nf: g("f_nf", 6), gr: g("f_gr", 0), snr: g("f_snr", 10) },
+    ir: { on: $("en_ir").checked, band: $("i_band").value, nei: num("i_nei") || 1e-12 },
+    eo: { on: $("en_eo").checked, fov: Math.max(0.05, num("c_fov") || 4), px: Math.max(100, num("c_px") || 1920), n50: Math.max(0.25, num("c_n50") || 1), cmin: Math.max(0.001, num("c_cmin") || 0.02) },
+    vis: { on: $("en_vis").checked, mag: Math.max(1, num("v_mag") || 1), d: num("v_d") || 0, ff: Math.max(1, num("v_ff") || 1) },
+    ac: { on: $("en_ac").checked, ag: g("a_ag", 0), dt: g("a_dt", 0), sig: Math.max(0, g("a_sig", 4)), ex: g("a_ex", 0) },
+  };
+  return st;
+}
+function applyPreset(k, key) {
+  const p = PRESETS[k][key]; if (!p) return; $("ps_" + k).value = key;
+  for (const [f, id] of Object.entries(FIELDS[k])) $(id).value = p[f];
+}
+function applyWx(key) { const w = WX[key]; $("eV").value = w.V; $("eRain").value = w.rain; $("eRH").value = w.RH; $("eCloud").value = w.cloud == null ? "" : w.cloud; }
+function applySite(key) { $("siteSel").value = key; const p = PLAT[S.plat]; $("noiseSel").value = String(p.noise || SITE[key].noise); }
+function selectTarget(key, keepAlt) {
+  S.t = key; const t = TGT[key];
+  document.querySelectorAll("#tgtBtns button").forEach(b => b.classList.toggle("active", b.dataset.t === key));
+  $("tgtDesc").innerHTML = `<b>${t.grp}</b>　${t.desc}`;
+  if (!keepAlt) { $("tAlt").value = t.alt; $("tSpd").value = t.v; }
+  $("tHover").checked = false; $("hoverWrap").classList.toggle("hidden", !t.mc);
+  $("tLights").checked = false; $("lightWrap").classList.toggle("hidden", !t.lights);
+  $("tEmit").innerHTML = t.emits.map(e => `<option value="${e}">${EMIT[e].name}</option>`).join(""); $("tEmit").value = t.emit;
+}
+function selectPlat(key) {
+  S.plat = key; const p = PLAT[key];
+  document.querySelectorAll("#platBtns button").forEach(b => b.classList.toggle("active", b.dataset.p === key));
+  $("oH").value = p.h;
+  for (const k of Object.keys(p.sens)) { applyPreset(k, p.sens[k]); $("en_" + k).checked = !!p.on[k]; }
+  applySite(p.site);
+}
+
+/* ================= 描画 ================= */
+const LIMTXT = { horizon: "見通し距離（水平線）で頭打ち", sens: "感度の限界", clutter: "地面・海面の反射（クラッタ）に埋もれる", contrast: "背景との明暗差が足りない", cloud: "雲にさえぎられる", dark: "暗くて写らない（夜は赤外線へ）", off: "使わない", noemit: "相手が電波を出していない", air: "機上では自機の騒音で使えない", over: "真上・真下を通っても探知できない", none: "—" };
+function detail(k, r, st, sig) {
+  if (!(r.R > 0) && !["clutter"].includes(r.lim)) {
+    if (k === "radar" && r.lim === "over" && isFinite(r.R1)) return `雑音だけなら ${fmtKm(r.R1)}`;
+    return "";
+  }
+  switch (k) {
+    case "radar": return `RCS ${fmtNum(r.rcsEff)} m²・必要S/N ${fmtNum(r.reqDb, 3)} dB・クラッタ改善 ${fmtNum(r.ciEff, 3)} dB${r.clutDom ? "・<b>クラッタ優勢</b>" : ""}`;
+    case "rf": return `受信感度 ${fmtNum(r.smin, 3)} dBm・送信 ${fmtNum(r.em.eirp)} dBm（${fmtNum(r.em.f)} GHz）${r.brk < r.R ? "・地面反射で弱まる区間あり" : ""}`;
+    case "ir": return `背景との差 ${fmtNum(r.Iat)} W/sr・大気透過率 ${fmtNum(r.tauAt, 2)}`;
+    case "eo": return `目標が約 ${fmtNum(r.px, 2)} 画素に写る・幾何学的な限界 ${fmtKm(r.Rg)}`;
+    case "vis": return r.how ? `${r.how}で発見` : "";
+    case "ac": return `約 ${fmtTime(r.delay)} 遅れて届く（${fmtNum(r.f)} Hz）`;
+  }
+  return "";
+}
+function render() {
+  const st = readState(), { res, sig, env } = computeAll(st), t = TGT[st.t];
+  const irb = st.sens.ir.band === "lw" ? "LWIR" : "MWIR";
+  $("tgtDerived").innerHTML = `RCS ${fmtNum(sig.rcs)} m²（X帯） ／ 投影面積 ${fmtNum(sig.area)} m² ／ 音源 ${fmtNum(sig.SL)} dB<br>赤外線（${irb}・背景との差）${fmtNum(sig.I)} W/sr（機体 ${fmtNum(sig.ir.Ibody)}・モーター/エンジン ${fmtNum(sig.ir.Ihot)}）`;
+  const Vtot = 3.912 / (3.912 / env.V + rainSpecOpt(env.rain) / 4.343);
+  $("envDerived").textContent = `実効視程 ${fmtNum(Vtot)} km ／ 地上の水蒸気 ${fmtNum(env.rho0)} g/m³ ／ 背景輝度 ${fmtNum(env.L)} cd/m²`;
+  for (const s of SENS) $("sb_" + s.k).classList.toggle("off", !st.sens[s.k].on);
+  // hero
+  const sorted = SENS.filter(s => res[s.k].R > 0).sort((a, b) => res[b.k].R - res[a.k].R);
+  const best = sorted[0];
+  if (best) { $("hBest").textContent = `${best.icon} ${best.name}`; $("hBestSub").textContent = `${fmtKm(res[best.k].R)} 先で探知（${LIMTXT[res[best.k].lim]}）`; }
+  else { $("hBest").textContent = "探知できない"; $("hBestSub").textContent = "どのセンサーでも見つけられません"; }
+  const warn = best && st.v > 0 ? res[best.k].R / st.v * 3600 : NaN;
+  $("hWarn").textContent = st.v > 0 ? fmtTime(warn) : "—"; $("hWarnSub").textContent = st.v > 0 ? (best ? `時速 ${fmtNum(st.v)} km で ${fmtKm(res[best.k].R)} を進む時間` : "") : "静止中（近づいてこない）";
+  if (sorted.length >= 2) { $("hTwo").textContent = fmtKm(res[sorted[1].k].R); $("hTwoSub").textContent = `${best.icon}${best.name}＋${sorted[1].icon}${sorted[1].name}。複数の手段で確かめると誤認（鳥・風船など）が減ります`; }
+  else { $("hTwo").textContent = "—"; $("hTwoSub").textContent = "2つ以上のセンサーでは確認できません"; }
+  // メッセージ
+  const M = [];
+  const rr = res.radar, rf = res.rf, ri = res.ir, re = res.eo, rv = res.vis, ra = res.ac;
+  if (st.sens.radar.on && rr.lim === "clutter") M.push(["warn", "⚠", `レーダーは地面・海面の反射（クラッタ）に埋もれて距離が縮んでいます（雑音だけなら ${fmtKm(rr.R1)}）。ドップラー処理の強いレーダーや、高い位置からの監視が有効です。`]);
+  if (st.sens.radar.on && st.hover) M.push(["info", "ℹ", "ホバリング中は機体の動きによるドップラーが0になり、地面の反射と分けにくくなります（回転翼のわずかな動き＝マイクロドップラーが頼り）。"]);
+  if (st.sens.radar.on && rr.R > 0 && sig.rcs <= 0.02) M.push(["warn", "⚠", "RCSが鳥（0.001〜0.01 m²）と同じくらいです。レーダーで「何かいる」とわかっても、鳥と区別するにはプロペラ特有の反射の揺らぎ（マイクロドップラー）や飛び方の分析、カメラでの確認が必要です。"]);
+  if (st.sens.radar.on && st.h1 >= 200 && st.alt < 500 && t.mc) M.push(["info", "ℹ", "上空のレーダーから見下ろすと、遅く小さいドローンは真下の地面・海面の反射と同じ速さに見えて埋もれがちです。小型ドローンの監視は地上・艦艇の近距離センサーが主役になります。"]);
+  if (st.sens.rf.on && rf.R > 0 && (!best || best.k === "rf")) M.push(["info", "ℹ", `ドローンが出している電波（${EMIT[st.emit].name}）を ${fmtKm(rf.R)} 先で捉えられます。電波の種類から機種がわかり、方向探知を組み合わせれば操縦者の位置も推定できます。ただし自律飛行で電波を止められると使えません。`]);
+  if (st.sens.rf.on && rf.lim === "noemit") M.push(["warn", "⚠", "この想定では電波を出していない（GPS等で自律飛行）ため、電波探知は使えません。レーダー・赤外線・カメラ・音で探します。"]);
+  if (st.sens.rf.on && env.siteP.rfn > 0 && rf.R > 0) M.push(["info", "ℹ", `${env.siteP.name}では建物で電波が弱まり（最大 ${fmtNum(env.siteP.rfx)} dB）、Wi-Fiなどの混信で感度も ${fmtNum(env.siteP.rfn)} dB 落ちると仮定しています。`]);
+  if (st.sens.eo.on && re.lim === "dark") M.push(["info", "ℹ", "夜は可視光カメラでは写りません。赤外線カメラ（サーマル）は機体やモーターの熱を昼夜関係なく捉えられます。"]);
+  if (st.sens.eo.on && re.R > 0 && st.sens.eo.fov <= 5) M.push(["info", "ℹ", `望遠カメラは視野が狭い（${fmtNum(st.sens.eo.fov)}°）ため、広い空を自分で捜すのは苦手です。レーダーや電波探知で方向を教えてもらい、カメラで確認・識別する使い方が基本です。`]);
+  if (st.sens.ac.on && ra.R > 0) M.push(["info", "ℹ", `音は約 ${fmtTime(ra.delay)} 遅れて届きます。音響センサーは建物の陰など見通しのない場所でも使えるのが強みですが、距離は短めです。`]);
+  if ((ri.lim === "cloud" && st.sens.ir.on) || (rv.lim === "cloud" && st.sens.vis.on)) M.push(["warn", "⚠", `雲（雲底 ${fmtNum(env.cloud)} m）をはさむため、目視・カメラ・赤外線では見えません。レーダー・電波探知・音は雲を通ります。`]);
+  if (st.alt < 60 && st.h1 < 30 && (st.sens.vis.on || st.sens.eo.on)) M.push(["info", "ℹ", "ごく低い高度では、目標が空ではなく木や建物を背景に見えるため、目視・カメラのコントラストが下がるとして計算しています。"]);
+  for (const s of SENS) if (st.sens[s.k].on && res[s.k].lim === "over") M.push(["warn", "⚠", `${s.icon}${s.name}：高度差（${fmtNum(Math.abs(st.alt - st.h1))} m）より探知距離が短く、真上・真下を通っても探知できません。`]);
+  $("msgs").innerHTML = M.map(([c, ic, tx]) => `<li class="${c}"><span class="ic">${ic}</span>${tx}</li>`).join("");
+  // 表
+  let h = `<tr><th>センサー</th><th>機材</th><th class="n">探知距離</th><th>何で決まったか</th><th>詳細</th></tr>`;
+  for (const s of SENS) {
+    const r = res[s.k], ps = $("ps_" + s.k), pn = ps.value === "custom" ? "手入力" : PRESETS[s.k][ps.value].name;
+    h += `<tr class="bigrow"><td><span class="dot" style="--c:var(${s.c})"></span>${s.icon} ${s.name}</td><td class="lim">${st.sens[s.k].on ? pn : "—"}</td><td class="n"><b>${st.sens[s.k].on ? fmtKm(r.R) : "—"}</b></td><td class="lim">${LIMTXT[r.lim] || ""}</td><td class="lim">${st.sens[s.k].on ? detail(s.k, r, st, sig) : ""}</td></tr>`;
+  }
+  $("resTable").innerHTML = h;
+  drawBars(st, res); drawCov(st);
+  if ($("tab-compare").classList.contains("active")) renderCompare();
+}
+function drawBars(st, res) {
+  const cv = $("cvBars"), { ctx, w, h } = setupCanvas(cv);
+  const list = SENS.filter(s => st.sens[s.k].on);
+  let mx = Math.max(0.5, ...list.map(s => res[s.k].R)) * 1.12;
+  const box = { l: 110, r: w - 20, t: 10, b: h - 30 };
+  const X = v => box.l + v / mx * (box.r - box.l);
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of niceTicks(0, mx, 6)) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.fillText(fmtNum(v) + " km", x, box.b + 5); }
+  const bh = Math.min(30, (box.b - box.t) / Math.max(1, list.length) - 8);
+  list.forEach((s, i) => {
+    const y = box.t + 4 + i * (bh + 8), r = res[s.k];
+    ctx.fillStyle = css("--text-primary"); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(`${s.icon} ${s.name}`, box.l - 8, y + bh / 2);
+    ctx.fillStyle = css(s.c); ctx.fillRect(box.l, y, Math.max(0, X(r.R) - box.l), bh);
+    ctx.fillStyle = css("--text-primary"); ctx.textAlign = "left";
+    const lab = r.R > 0 ? fmtKm(r.R) + (r.lim === "horizon" ? "（水平線）" : r.lim === "clutter" ? "（クラッタ）" : "") : LIMTXT[r.lim];
+    ctx.fillText(lab, Math.min(X(r.R) + 6, box.r - ctx.measureText(lab).width - 2), y + bh / 2);
+    s._y = [y, y + bh];
+  });
+  attachHover(cv, $("ttBars"), (mx_, my) => { const s = list.find(s => my >= s._y[0] && my <= s._y[1]); if (!s) return null; const r = res[s.k]; return `${s.icon} ${s.name}：<b>${fmtKm(r.R)}</b><br>${LIMTXT[r.lim]}`; });
+}
+let covMode = "low";
+const COV = { low: [5, 10, 20, 30, 45, 60, 80, 100, 130, 160, 200, 250, 300, 350, 400, 450, 500], mid: [10, 30, 60, 100, 150, 200, 300, 400, 500, 700, 1000, 1300, 1600, 2000, 2500, 3000], full: [20, 60, 150, 300, 500, 1000, 2000, 3000, 4000, 5000, 6000, 8000, 10000, 12000, 14000, 16000, 18000, 20000] };
+function drawCov(st) {
+  const cv = $("cvCov"), { ctx, w, h } = setupCanvas(cv);
+  const alts = COV[covMode], ymax = alts[alts.length - 1];
+  const list = SENS.filter(s => st.sens[s.k].on);
+  const curves = {};
+  for (const s of list) curves[s.k] = alts.map(a => [0, a]);
+  alts.forEach((a, i) => { const r = computeAll(Object.assign({}, st, { alt: a })).res; for (const s of list) curves[s.k][i][0] = r[s.k].R; });
+  const hor = alts.map(a => [horizonKm(st.h1, a, K_RF), a]);
+  let mx = 0.5; for (const s of list) for (const [R] of curves[s.k]) mx = Math.max(mx, R);
+  mx = Math.min(mx, Math.max(...hor.map(p => p[0]))) * 1.08;
+  const box = { l: 64, r: w - 16, t: 12, b: h - 40 };
+  const X = v => box.l + Math.min(v, mx) / mx * (box.r - box.l), Y = v => box.b - v / ymax * (box.b - box.t);
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.lineWidth = 1;
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of niceTicks(0, ymax, 6)) { const y = Y(v); ctx.beginPath(); ctx.moveTo(box.l, y); ctx.lineTo(box.r, y); ctx.stroke(); ctx.fillText(v >= 1000 ? fmtNum(v / 1000) + " km" : v + " m", box.l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of niceTicks(0, mx, 7)) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.fillText(fmtNum(v), x, box.b + 5); }
+  ctx.fillText("センサーからの距離（km）", (box.l + box.r) / 2, box.b + 22);
+  ctx.save(); ctx.translate(12, (box.t + box.b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText("目標の高度", 0, 0); ctx.restore();
+  ctx.fillStyle = css("--text-secondary"); ctx.globalAlpha = 0.08; ctx.beginPath(); ctx.moveTo(X(hor[0][0]), Y(hor[0][1]));
+  for (const [R, a] of hor) ctx.lineTo(X(R), Y(a)); ctx.lineTo(box.r, Y(ymax)); ctx.lineTo(box.r, box.b); ctx.lineTo(X(hor[0][0]), box.b); ctx.fill(); ctx.globalAlpha = 1;
+  const pl = (pts, col, wd, dash) => { ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.setLineDash(dash); ctx.beginPath(); let pen = false; pts.forEach(([R, a]) => { if (!(R > 0)) { pen = false; return; } if (pen) ctx.lineTo(X(R), Y(a)); else { ctx.moveTo(X(R), Y(a)); pen = true; } }); ctx.stroke(); ctx.setLineDash([]); };
+  if (hor.some(p => p[0] < mx)) pl(hor, css("--text-secondary"), 1.5, [5, 4]);
+  for (const s of list) pl(curves[s.k], css(s.c), 2.5, []);
+  if (st.alt <= ymax) { const r = computeAll(st).res; let best = 0; for (const s of list) best = Math.max(best, r[s.k].R); const x = X(best), y = Y(st.alt); ctx.fillStyle = css("--text-primary"); ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 7); ctx.lineTo(x - 7, y); ctx.fill(); }
+  $("covLeg").innerHTML = list.map(s => `<span style="--c:var(${s.c})">${s.icon} ${s.name}</span>`).join("") + `<span class="dash" style="--c:var(--text-secondary)">電波の見通し限界</span>`;
+  attachHover(cv, $("ttCov"), (mx_, my) => {
+    if (my < box.t || my > box.b || mx_ < box.l) return null;
+    const a = (box.b - my) / (box.b - box.t) * ymax; let i = 0; for (let j = 0; j < alts.length; j++) if (Math.abs(alts[j] - a) < Math.abs(alts[i] - a)) i = j;
+    return `高度 ${fmtNum(alts[i])} m のとき<br>` + list.map(s => `${s.icon} ${s.name}：${fmtKm(curves[s.k][i][0])}`).join("<br>") + `<br>見通し：${fmtKm(hor[i][0])}`;
+  });
+}
+
+/* ---- 比較タブ ---- */
+let cmpAlt = "typ";
+function rowCells(list, res) { let best = null; for (const s of list) if (res[s.k].R > 0 && (!best || res[s.k].R > res[best.k].R)) best = s; return { best, html: list.map(s => `<td class="n"${best === s ? ' style="font-weight:700"' : ""}>${fmtKm(res[s.k].R)}</td>`).join("") }; }
+function renderCompare() {
+  const st0 = readState(), list = SENS.filter(s => st0.sens[s.k].on);
+  const head = list.map(s => `<th class="n">${s.icon} ${s.name}</th>`).join("");
+  // 機種別
+  let h = `<tr><th>機種</th><th class="n">高度</th>${head}<th>最初に見つける</th><th class="n">警戒時間</th></tr>`;
+  for (const [k, t] of Object.entries(TGT)) {
+    const st = Object.assign({}, st0, { t: k, alt: cmpAlt === "typ" ? t.alt : st0.alt, v: t.v, hover: false, lights: t.lights && st0.env.light !== "day", emit: t.emit, oRcs: NaN, oIr: NaN, oSl: NaN });
+    const { res } = computeAll(st), c = rowCells(list, res);
+    h += `<tr class="click" data-t="${k}"><td>${t.em} ${t.name}<br><span class="small">${t.grp}</span></td><td class="n">${fmtNum(st.alt)} m</td>${c.html}<td>${c.best ? c.best.icon + " " + c.best.name : "—"}</td><td class="n">${c.best ? fmtTime(res[c.best.k].R / t.v * 3600) : "—"}</td></tr>`;
+  }
+  $("cmpTgt").innerHTML = h;
+  $("cmpTgt").querySelectorAll("tr.click").forEach(tr => tr.onclick = () => { selectTarget(tr.dataset.t); switchTab("calc"); render(); });
+  const short = list.map(s => `<th class="n">${s.icon}</th>`).join("");
+  // 場所別
+  h = `<tr><th>場所</th>${short}</tr>`;
+  for (const [k, si] of Object.entries(SITE)) {
+    const st = Object.assign({}, st0, { env: Object.assign({}, st0.env, { site: k, noise: PLAT[st0.plat].noise || si.noise }) });
+    h += `<tr${k === st0.env.site ? ' style="background:var(--accent-weak)"' : ""}><td>${si.name}</td>${rowCells(list, computeAll(st).res).html}</tr>`;
+  }
+  $("cmpSite").innerHTML = h;
+  // 天候別
+  const conds = [];
+  for (const w of Object.values(WX)) conds.push([w.name + "・昼", { V: w.V, rain: w.rain, RH: w.RH, cloud: w.cloud, oc: w.oc, light: "day" }]);
+  conds.push(["快晴・夜（月明かり）", { V: 40, rain: 0, RH: 50, cloud: null, oc: false, light: "moon" }]);
+  conds.push(["快晴・夜（星明かり）", { V: 40, rain: 0, RH: 50, cloud: null, oc: false, light: "night" }]);
+  h = `<tr><th>天候・時間帯</th>${short}</tr>`;
+  for (const [nm, e] of conds) {
+    const st = Object.assign({}, st0, { env: Object.assign({}, st0.env, e, { noise: e.light === "day" ? st0.env.noise : Math.max(25, st0.env.noise - 5) }) });
+    h += `<tr><td>${nm}</td>${rowCells(list, computeAll(st).res).html}</tr>`;
+  }
+  $("cmpWx").innerHTML = h;
+  // 高度別
+  h = `<tr><th class="n">高度</th>${short}</tr>`;
+  for (const a of [10, 30, 100, 300, 1000, 3000, 6000, 15000]) {
+    const st = Object.assign({}, st0, { alt: a });
+    h += `<tr${a === st0.alt ? ' style="background:var(--accent-weak)"' : ""}><td class="n">${fmtNum(a)} m</td>${rowCells(list, computeAll(st).res).html}</tr>`;
+  }
+  $("cmpAlt").innerHTML = h;
+  drawRcs(st0);
+}
+const BIRDS = [["スズメ", 0.0003], ["ハト", 0.003], ["カモメ", 0.008], ["ガン・カラス類", 0.02]];
+function drawRcs(st0) {
+  const cv = $("cvRcs"), { ctx, w, h } = setupCanvas(cv);
+  const lo = -4, hi = 1;
+  const xs = []; for (let e = lo; e <= hi + 1e-9; e += 0.1) xs.push(Math.pow(10, e));
+  const st = Object.assign({}, st0), env = envOf(st);
+  const rad = x => radarRange(st, { rcs: x, rcsRaw: true }, env);
+  const pts = xs.map(x => { const r = rad(x); return [x, r.R, r.R1]; });
+  let mx = Math.max(...pts.map(p => Math.min(p[2], p[1] * 3 + 1))) * 1.08;
+  mx = Math.max(mx, 0.5);
+  const box = { l: 58, r: w - 16, t: 12, b: h - 40 };
+  const X = v => box.l + (log10(v) - lo) / (hi - lo) * (box.r - box.l), Y = v => box.b - Math.min(v, mx) / mx * (box.b - box.t);
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of niceTicks(0, mx, 6)) { const y = Y(v); ctx.beginPath(); ctx.moveTo(box.l, y); ctx.lineTo(box.r, y); ctx.stroke(); ctx.fillText(fmtNum(v), box.l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (let e = lo; e <= hi; e++) { const x = X(Math.pow(10, e)); ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.fillText(e < -3 ? "0.0001" : fmtNum(Math.pow(10, e)), x, box.b + 5); }
+  ctx.fillText("RCS（m²、対数目盛）", (box.l + box.r) / 2, box.b + 22);
+  ctx.save(); ctx.translate(12, (box.t + box.b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText("探知距離（km）", 0, 0); ctx.restore();
+  // 鳥の帯
+  ctx.fillStyle = css("--warn"); ctx.globalAlpha = 0.12; ctx.fillRect(X(0.0003), box.t, X(0.02) - X(0.0003), box.b - box.t); ctx.globalAlpha = 1;
+  ctx.fillStyle = css("--warn"); ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("🐦 鳥のRCSの範囲", X(0.0003) + 4, box.t + 2);
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  ctx.strokeStyle = css("--s-radar"); ctx.globalAlpha = .4; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); pts.forEach(([x, , y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  ctx.lineWidth = 2.5; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.stroke(); ctx.restore();
+  ctx.font = "11px system-ui, sans-serif";
+  const marks = Object.entries(TGT).filter(([, t]) => t.rcs <= 10).map(([k, t]) => { const rr = rcsAt(Object.assign({}, st, { t: k }), t.rcs, st.sens.radar.f); return [t.name, rr, rad(rr).R]; });
+  marks.sort((a, b) => a[1] - b[1]);
+  const placed = [];
+  marks.forEach(([nm, r, R]) => {
+    const x = X(r), y = Y(R); ctx.fillStyle = css("--text-primary"); ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fill();
+    const tw = ctx.measureText(nm).width;
+    // 重ならない位置を上下方向に探す
+    let ly = y - 12; for (const dy of [-12, -26, -40, -54, 14, 28, 42]) { ly = y + dy; const bx = [x - tw / 2, x + tw / 2, ly - 6, ly + 6]; if (!placed.some(q => bx[0] < q[1] && bx[1] > q[0] && bx[2] < q[3] && bx[3] > q[2])) break; }
+    placed.push([x - tw / 2, x + tw / 2, ly - 6, ly + 6]);
+    ctx.strokeStyle = css("--text-secondary"); ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, ly + (ly < y ? 6 : -6)); ctx.stroke();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(nm, clamp(x, box.l + tw / 2, box.r - tw / 2), ly);
+  });
+  attachHover(cv, $("ttRcs"), (mx_) => { if (mx_ < box.l || mx_ > box.r) return null; const r = Math.pow(10, (mx_ - box.l) / (box.r - box.l) * (hi - lo) + lo); const R = rad(r); const b = BIRDS.filter(b => b[1] <= r * 2 && b[1] >= r / 2).map(b => b[0]).join("・"); return `RCS ${fmtNum(r)} m²${b ? "（" + b + "くらい）" : ""}<br>探知距離 <b>${fmtKm(R.R)}</b>（雑音だけなら ${fmtKm(R.R1)}）`; });
+}
+
+/* ================= 初期化 ================= */
+function switchTab(k) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === k));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + k));
+  if (k === "compare") renderCompare();
+  if (k === "calc") render();
+}
+function init() {
+  $("tgtBtns").innerHTML = Object.entries(TGT).map(([k, t]) => `<button data-t="${k}"><span class="em">${t.em}</span>${t.name}</button>`).join("");
+  $("platBtns").innerHTML = Object.entries(PLAT).map(([k, p]) => `<button data-p="${k}"><span class="em">${p.em}</span>${p.name}</button>`).join("");
+  $("wx").innerHTML = Object.entries(WX).map(([k, w]) => `<option value="${k}">${w.name}</option>`).join("");
+  $("siteSel").innerHTML = Object.entries(SITE).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join("");
+  for (const k of Object.keys(PRESETS)) $("ps_" + k).innerHTML = Object.entries(PRESETS[k]).map(([pk, p]) => `<option value="${pk}">${p.name}</option>`).join("") + `<option value="custom">手入力</option>`;
+  const rt = $("tgtRefTable");
+  if (rt) rt.innerHTML = `<tr><th>機種</th><th>分類</th><th class="n">RCS (m²)</th><th class="n">投影面積 (m²)</th><th class="n">熱源（面積・温度）</th><th class="n">音源 (dB)</th><th class="n">代表高度・速度</th></tr>` +
+    Object.values(TGT).map(t => `<tr><td>${t.em} ${t.name}</td><td>${t.grp}</td><td class="n">${t.rcs}</td><td class="n">${t.area}</td><td class="n">${t.hot[0]} m²・${t.hot[1]} ℃</td><td class="n">${t.sl}</td><td class="n">${fmtNum(t.alt)} m・${t.v} km/h</td></tr>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  $("tgtBtns").onclick = e => { const b = e.target.closest("button"); if (!b) return; selectTarget(b.dataset.t); render(); };
+  $("platBtns").onclick = e => { const b = e.target.closest("button"); if (!b) return; selectPlat(b.dataset.p); render(); };
+  $("siteSel").onchange = () => { applySite($("siteSel").value); render(); };
+  $("covSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; covMode = b.dataset.v; document.querySelectorAll("#covSeg button").forEach(x => x.classList.toggle("active", x === b)); render(); };
+  $("cmpAltSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; cmpAlt = b.dataset.v; document.querySelectorAll("#cmpAltSeg button").forEach(x => x.classList.toggle("active", x === b)); renderCompare(); };
+  $("wx").onchange = () => { applyWx($("wx").value); render(); };
+  for (const k of Object.keys(PRESETS)) {
+    $("ps_" + k).onchange = () => { if ($("ps_" + k).value !== "custom") applyPreset(k, $("ps_" + k).value); render(); };
+    for (const id of Object.values(FIELDS[k])) $(id).addEventListener("input", () => { $("ps_" + k).value = "custom"; });
+  }
+  document.querySelectorAll("#tab-calc input, #tab-calc select").forEach(el => { if (!["wx", "siteSel"].includes(el.id) && !el.id.startsWith("ps_")) el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", render); });
+  ["eV", "eRain", "eRH", "eCloud"].forEach(id => $(id).addEventListener("input", () => { if (!$("wx").querySelector('option[value="custom"]')) $("wx").insertAdjacentHTML("beforeend", '<option value="custom">手入力</option>'); $("wx").value = "custom"; }));
+  window.addEventListener("resize", () => render());
+  applyWx("clear"); selectPlat("site"); selectTarget("quad"); render();
+}
+init();
+</script>
+</body></html>
