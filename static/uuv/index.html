@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UUV（無人潜水機）探知計算ツール（ソーナー・音響逆探知・MAD・UEP・レーダー・目視・赤外線・ESM 統合）</title>
+<meta name="claude:search" content="UUV（無人潜水機・AUV・水中ドローン・水中グライダー）を各種センサーで探知できる距離を一画面で比較・統合する日本語のインタラクティブ計算ツール。UUV の種類（小型・中型・大型・超大型・グライダー）、状態（潜航移動・海底着底・水面で測位通信）、速力・深度から、パッシブ／アクティブソーナー（小目標のレイリー散乱・吸収・残響・海底クラッタ）、音響モデムやピンガーの音響逆探知、MAD・海底磁気センサー、UEP 電界センサー、レーダー、目視、赤外線、ESM の探知距離と探知確率を計算。港湾監視・水上艦・掃海艇・哨戒ヘリ・哨戒機・潜水艦の比較、港の入口の阻止線のノード数と対処時間も計算。初心者向け図解と計算式・参考文献付き。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+<style>
+.platbtns{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.platbtns button,.modebtns4 button{padding:7px 2px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:12.5px;font-family:inherit;line-height:1.25}
+.platbtns button.active,.modebtns4 button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.modebtns4{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.senslist{display:grid;grid-template-columns:1fr;gap:2px;margin-top:6px}
+.senslist label{display:flex;align-items:center;gap:6px;font-size:13px;padding:2px 4px;border-radius:4px}
+.senslist label:hover{background:var(--surface-2)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;flex:none}
+.sgrp{border-top:1px solid var(--border);margin-top:6px;padding-top:4px}
+.sgrp b{font-size:12.5px}
+td.na{color:var(--text-secondary)}
+.heat td.n{min-width:70px}
+#hero .val{font-size:24px}
+.panel h2{flex-wrap:wrap}.seg button{white-space:nowrap}
+.pill{display:inline-block;font-size:11px;border-radius:9px;padding:0 7px;margin-left:4px;background:var(--surface-2);color:var(--text-secondary);border:1px solid var(--border)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🤖 UUV（無人潜水機）探知計算ツール <span class="pill">目標別・センサー統合</span></h1>
+  <p>UUV（無人潜水機）は潜水艦よりずっと小さく、静かで、海底にじっと止まることもできます。その一方で、自分の位置を知るためのソーナーや音響通信の「音」を出したり、測位・通信のために水面に浮かんだりします。音（パッシブ／アクティブソーナー・音響逆探知）・磁気・電界・レーダー・目視・赤外線・電波探知で、どこまで UUV を見つけられるかを一画面で比べます。数値は教科書レベルの一般的な仮定値です。サーバー不要、このファイル1つで動作します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="calc" class="active">① 統合探知計算</button>
+    <button data-tab="compare">② 状態・探す側・機種の比較</button>
+    <button data-tab="search">③ 港・海域の防護（阻止線）</button>
+    <button data-tab="learn">④ やさしい解説（図解）</button>
+    <button data-tab="ref">⑤ 計算式・補正・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ===================== ① 統合探知計算 ===================== -->
+<section class="tab active" id="tab-calc">
+<div class="layout">
+  <div id="inputs">
+    <div class="panel">
+      <div class="full"><select id="preset"></select></div>
+      <div class="small" style="margin-top:4px">シナリオ例を選ぶと、下の値がまとめて入ります。<button class="btn ghost" id="btnReset" style="padding:1px 8px;font-size:12px">初期値に戻す</button></div>
+    </div>
+
+    <div class="panel">
+      <h2><span class="num">1</span>UUV（探される側）</h2>
+      <div class="full"><select id="subPick"></select></div>
+      <div class="typedesc" id="subDesc"></div>
+      <div style="margin-top:8px;font-size:13px">状態</div>
+      <div class="modebtns4" id="modeBtns">
+        <button data-m="deep">潜航して移動</button><button data-m="bottom">海底に着底</button><button data-m="surface">水面（測位・通信）</button>
+      </div>
+      <div class="typedesc" id="modeDesc"></div>
+      <div class="row"><label>速力<span class="hint">速いほどうるさい。着底中は 0 として計算</span></label><div class="pair"><input id="v" type="number" step="0.5" min="0" max="20"><select disabled><option>kn</option></select></div></div>
+      <div class="row" id="rowZ"><label>深度<span class="hint">「潜航して移動」のときだけ有効</span></label><div class="pair"><input id="z" type="number" step="5" min="2"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>探す側から見た向き<span class="hint">アクティブソーナーの反射の強さ</span></label><select id="asp"><option value="0">正面</option><option value="45">斜め 45°</option><option value="90">真横</option></select></div>
+      <div class="row"><label>UUV が出す音<span class="hint">航法・通信用。音響逆探知で聞かれる</span></label><select id="aco"><option value="none">出さない（完全に無音）</option><option value="modem">音響モデムで通信</option><option value="pinger">測位用ピンガー</option><option value="dvl">DVL・側方監視ソーナー</option></select></div>
+      <div class="row"><label>電波を出すか<span class="hint">水面にいるときのみ（ESM で探知）</span></label><select id="emit"><option value="none">出さない</option><option value="sat">衛星通信</option><option value="los">見通し無線（無線LAN等）</option></select></div>
+      <details class="advanced"><summary>上級者向け：UUV の諸元（仮定値）</summary>
+        <div class="row"><label>全長 L</label><div class="pair"><input id="L" type="number" step="0.1"><select disabled><option>m</option></select></div></div>
+        <div class="row"><label>直径 D</label><div class="pair"><input id="D" type="number" step="0.01"><select disabled><option>m</option></select></div></div>
+        <div class="row"><label>雑音の基準レベル<span class="hint">ピーク周波数・3 kn のスペクトルレベル dB re 1µPa²/Hz @1m</span></label><input id="Lb" type="number" step="1"></div>
+        <div class="row"><label>雑音のピーク周波数<span class="hint">小さいプロペラ・高回転ほど高い</span></label><div class="pair"><input id="fpk" type="number" step="100"><select disabled><option>Hz</option></select></div></div>
+        <div class="row"><label>雑音の速力係数<span class="hint">×log(速力/3kn)</span></label><input id="km" type="number" step="1"></div>
+        <div class="row"><label>キャビテーション開始速力（水面）<span class="hint">深いほど √(1+z/10) 倍で遅れる</span></label><div class="pair"><input id="vc0" type="number" step="0.5"><select disabled><option>kn</option></select></div></div>
+        <div class="row"><label>線スペクトル（トーナル）の強さ<span class="hint">モーター・ギアの回転音。連続雑音より何 dB 上か</span></label><div class="pair"><input id="tonal" type="number" step="1"><select disabled><option>dB</option></select></div></div>
+        <div class="row"><label>トーナルが出る上限周波数</label><div class="pair"><input id="ftone" type="number" step="500"><select disabled><option>Hz</option></select></div></div>
+        <div class="row"><label>発電機（ディーゼル）<span class="hint">水面で充電する大型機</span></label><select id="gen"><option value="0">なし（電池のみ）</option><option value="1">あり</option></select></div>
+        <div class="row"><label>発電機運転時の雑音増加</label><div class="pair"><input id="dz" type="number" step="1"><select disabled><option>dB</option></select></div></div>
+        <div class="row"><label>反射の強さ TS（真横）<span class="hint">高い周波数（ka &gt; 1）での値</span></label><div class="pair"><input id="TSbeam" type="number" step="1"><select disabled><option>dB</option></select></div></div>
+        <div class="row"><label>反射の強さ TS（正面）</label><div class="pair"><input id="TSbow" type="number" step="1"><select disabled><option>dB</option></select></div></div>
+        <div class="row"><label>等価磁気モーメント<span class="hint">モーター・電池・鉄部品。地磁気 46000 nT のとき</span></label><div class="pair"><input id="mom" type="number" step="1"><select disabled><option>A·m²</option></select></div></div>
+        <div class="row"><label>腐食・防食電流<span class="hint">UEP（水中電界）の元</span></label><div class="pair"><input id="Icor" type="number" step="0.05"><select disabled><option>A</option></select></div></div>
+        <div class="row"><label>水面に出る部分の RCS<span class="hint">アンテナ＋背中</span></label><div class="pair"><input id="mast" type="number" step="0.01"><select disabled><option>m²</option></select></div></div>
+        <div class="row"><label>アンテナの高さ（水面上）</label><div class="pair"><input id="mastH" type="number" step="0.1"><select disabled><option>m</option></select></div></div>
+      </details>
+    </div>
+
+    <div class="panel">
+      <h2><span class="num">2</span>海と天気</h2>
+      <div class="full"><select id="seaPick"></select></div>
+      <div class="row"><label>海況（シーステート）<span class="hint">波・風の強さ</span></label><select id="SS"><option value="0">0 鏡のような海</option><option value="1">1 さざ波</option><option value="2">2 小さな波</option><option value="3">3 白波が出始める</option><option value="4">4 白波が多い</option><option value="5">5 やや荒れ</option><option value="6">6 荒れ</option></select></div>
+      <div class="row"><label>水深<span class="hint">400 m 未満は「浅海」扱い</span></label><div class="pair"><input id="H" type="number" step="5" min="10"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>層深度（混合層の厚さ）<span class="hint">0 = 層なし</span></label><div class="pair"><input id="mld" type="number" step="10" min="0"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>海底の種類<span class="hint">着底した UUV の見分けにくさにも影響</span></label><select id="bot"><option value="rock">岩（岩礁・ごみが多い）</option><option value="sand">砂</option><option value="mud">泥</option></select></div>
+      <div class="row"><label>船の往来（船舶雑音）</label><select id="ship"><option value="0.2">少ない</option><option value="0.5">普通</option><option value="0.9">多い（港内）</option></select></div>
+      <div class="row"><label>視程（見通し距離）</label><div class="pair"><input id="vis" type="number" step="1" min="0.5"><select disabled><option>km</option></select></div></div>
+      <div class="row"><label>明るさ</label><select id="light"><option value="1">昼</option><option value="4">薄暮・曇天</option><option value="40">夜（月明かり）</option></select></div>
+      <details class="advanced"><summary>上級者向け：地磁気・海水・音の伝わり方</summary>
+        <div class="row"><label>地磁気の強さ</label><div class="pair"><input id="F" type="number" step="1000"><select disabled><option>nT</option></select></div></div>
+        <div class="row"><label>海水の導電率</label><div class="pair"><input id="cond" type="number" step="0.1"><select disabled><option>S/m</option></select></div></div>
+        <div class="row"><label>収束帯（CZ）<span class="hint">水深 3000 m 以上で有効</span></label><select id="cz"><option value="1">考慮する</option><option value="0">考慮しない</option></select></div>
+        <div class="row"><label>層をまたぐときの追加損失</label><div class="pair"><input id="Lx" type="number" step="1"><select disabled><option>dB</option></select></div></div>
+      </details>
+    </div>
+
+    <div class="panel">
+      <h2><span class="num">3</span>探す側</h2>
+      <div class="platbtns" id="platBtns">
+        <button data-p="harbor">🏗️<br>港湾監視</button><button data-p="ship">🚢<br>水上艦</button><button data-p="mcm">⚓<br>掃海艇</button><button data-p="helo">🚁<br>哨戒ヘリ</button><button data-p="mpa">✈️<br>哨戒機</button><button data-p="sub">🐋<br>潜水艦</button>
+      </div>
+      <div class="typedesc" id="platDesc"></div>
+      <div class="row"><label id="hLab">高度<span class="hint">MAD は低いほど、レーダーは高いほど有利</span></label><div class="pair"><input id="h" type="number" step="5" min="0"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>速力<span class="hint">艦船は自分の雑音が増える</span></label><div class="pair"><input id="V" type="number" step="1" min="0"><select disabled><option>kn</option></select></div></div>
+      <div style="font-size:13px;margin-top:6px">使うセンサー</div>
+      <div class="senslist" id="sensList"></div>
+      <details class="advanced"><summary>上級者向け：各センサーの性能（仮定値）</summary>
+        <div class="row"><label>誤警報確率 Pfa<span class="hint">ソーナーの検出閾値 DT に使用</span></label><select id="pfa"><option value="1e-2">10⁻²</option><option value="1e-3">10⁻³</option><option value="1e-4">10⁻⁴</option><option value="1e-6">10⁻⁶</option></select></div>
+        <div id="sensAdv"></div>
+      </details>
+    </div>
+
+    <div class="panel">
+      <h2><span class="num">4</span>表示</h2>
+      <div class="row"><label>評価距離<span class="hint">表・地図で UUV を置く水平距離</span></label><div class="pair"><input id="reval" type="number" step="0.1" min="0.01"><select disabled><option>km</option></select></div></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="hero" id="hero"></div>
+    <ul class="msgs" id="msgs"></ul>
+    <div class="panel">
+      <h2>センサーごとの探知距離（探知確率 50%）</h2>
+      <canvas id="cvBar" height="240"></canvas>
+      <div class="small">横軸は対数目盛です。灰色の「対象外」は、その状態の UUV には原理的に使えないセンサーです。</div>
+    </div>
+    <div class="panel">
+      <h2>距離と探知確率（1 回の機会あたり）</h2>
+      <div class="legend" id="lgPd"></div>
+      <div class="chartbox"><canvas id="cvPd" height="300"></canvas><div class="tooltip" id="ttPd"></div></div>
+      <div class="small">太い黒の破線は、すべてのセンサーを同時に使ったときの総合確率 1−Π(1−Pd)（各センサーが独立と仮定）。</div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h2>上から見た探知範囲</h2>
+        <canvas id="cvMap" height="340"></canvas>
+        <div class="small">中心が探す側（海底センサーはそのセンサーの位置）。▲ が評価距離に置いた UUV です。</div>
+      </div>
+      <div class="panel">
+        <h2>評価距離での内訳</h2>
+        <div id="tblEval" style="overflow-x:auto"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>条件を変えると探知距離はどう変わる？ <span class="seg" id="tradeSeg" style="margin-left:8px"><button data-k="v" class="active">UUV の速力</button><button data-k="z">UUV の深度</button><button data-k="SS">海況</button><button data-k="fa">アクティブの周波数</button><button data-k="h">探す側の高度</button></span></h2>
+      <div class="legend" id="lgTrade"></div>
+      <div class="chartbox"><canvas id="cvTrade" height="280"></canvas><div class="tooltip" id="ttTrade"></div></div>
+      <div class="small" id="tradeNote"></div>
+    </div>
+    <div class="panel">
+      <h2>音の大きさ比べ（評価距離で受信した UUV の音 vs 海の雑音）</h2>
+      <div class="legend" id="lgSpec"></div>
+      <div class="chartbox"><canvas id="cvSpec" height="260"></canvas><div class="tooltip" id="ttSpec"></div></div>
+      <div class="small">1 Hz 幅あたりのレベル（スペクトルレベル）。細い縦線は UUV の線スペクトル（トーナル：モーター・ギアの回転音）。潜水艦と違い、小さな UUV の音は数百 Hz〜数 kHz の高めの周波数が中心です。高い周波数ほど海水に吸収されやすいので、遠くまでは届きません。</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ===================== ② 比較 ===================== -->
+<section class="tab" id="tab-compare">
+  <div class="panel">
+    <h2>UUV の状態 × センサー（いまの「探す側」）</h2>
+    <p class="small">同じ UUV・同じ海で、状態だけを変えたときの探知距離（Pd 50%）。着底すると音は出なくなりますが、磁気・電界やアクティブソーナーでは見つかることがあります。水面に出るとレーダー・目視・赤外線・電波探知が効くようになります。</p>
+    <div id="cmpMode" style="overflow-x:auto"></div>
+  </div>
+  <div class="panel">
+    <h2>探す側 × センサーの種類（いまの UUV と状態）</h2>
+    <p class="small">各プラットフォームの標準的なセンサー構成。同じ種類のセンサーが複数あるときは最も遠いもの。</p>
+    <div id="cmpPlat" style="overflow-x:auto"></div>
+  </div>
+  <div class="panel">
+    <h2>UUV の種類 × センサー（いまの「探す側」と状態）</h2>
+    <p class="small">機種ごとの標準の速力で計算します（グライダーは 0.6 kn など）。</p>
+    <div id="cmpSub" style="overflow-x:auto"></div>
+  </div>
+  <div class="panel">
+    <h2>海の種類 × センサー（いまの UUV・探す側）</h2>
+    <div id="cmpSea" style="overflow-x:auto"></div>
+  </div>
+  <div class="panel">
+    <h2>参考：同じ条件の潜水艦と比べると</h2>
+    <p class="small">いまの「探す側」と海で、標準的な通常動力潜水艦（全長 70 m・潜航・5 kn）をアクティブソーナーと MAD で探したときとの比較。大きさの違いがどれだけ効くかがわかります。</p>
+    <div id="cmpVsSub" style="overflow-x:auto"></div>
+  </div>
+</section>
+
+<!-- ===================== ③ 防護計画 ===================== -->
+<section class="tab" id="tab-search">
+<div class="layout">
+  <div id="searchInputs">
+    <div class="panel">
+      <h2><span class="num">1</span>守りたい場所と阻止線</h2>
+      <p class="small" style="margin-top:0">港の入口や海峡などに、同じセンサーを等間隔に並べた「阻止線（バリア）」を作り、そこを UUV がまっすぐ横切るとします。センサーの組（ノード）は①タブで選んだ「探す側」と同じ構成です。</p>
+      <div class="row"><label>阻止線の幅<span class="hint">港の入口・水道の幅</span></label><div class="pair"><input id="bW" type="number" step="0.1" min="0.05"><select disabled><option>km</option></select></div></div>
+      <div class="row"><label>ノード（センサーの組）の数</label><div class="pair"><input id="bN" type="number" step="1" min="1"><select disabled><option>組</option></select></div></div>
+      <div class="row"><label>阻止線から守りたい場所までの距離</label><div class="pair"><input id="bD" type="number" step="0.1" min="0"><select disabled><option>km</option></select></div></div>
+      <div class="row"><label>探知してから対処に必要な時間<span class="hint">確認・判断・対処の準備</span></label><div class="pair"><input id="bT" type="number" step="1" min="0"><select disabled><option>分</option></select></div></div>
+    </div>
+    <div class="panel">
+      <h2><span class="num">2</span>UUV（①タブで選んだもの）</h2>
+      <div class="typedesc" id="sPlat"></div>
+      <div class="row"><label>UUV が横切るときの状態</label><select id="bMode"><option value="deep">潜航して移動</option><option value="surface">水面（測位・通信）</option></select></div>
+    </div>
+  </div>
+  <div>
+    <div class="hero" id="sHero"></div>
+    <ul class="msgs" id="sMsgs"></ul>
+    <div class="panel">
+      <h2>ノード数と阻止線の探知確率</h2>
+      <div class="legend" id="lgSearch"></div>
+      <div class="chartbox"><canvas id="cvSearch" height="300"></canvas><div class="tooltip" id="ttSearch"></div></div>
+      <div class="small">UUV が阻止線のどこを通るかはわからない（一様に分布する）として、通過時に少なくとも1回探知される確率を平均しています。各ノードの「横距離曲線」（最接近距離ごとの探知確率）から計算します。</div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h2>上から見た阻止線</h2>
+        <canvas id="cvFoc" height="300"></canvas>
+      </div>
+      <div class="panel">
+        <h2>センサーごとの有効探知幅と阻止確率</h2>
+        <div id="tblSearch" style="overflow-x:auto"></div>
+        <p class="small">有効探知幅 W = ∫Pd(y)dy（横距離ごとの探知確率の積分）。ノード間隔より W が十分大きければ、すき間なく見張れます。</p>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ===================== ④ 解説 ===================== -->
+<section class="tab" id="tab-learn"><div class="doc">
+<h2>UUV（無人潜水機）とは？</h2>
+<p><b>UUV</b>（Unmanned Underwater Vehicle）は、人が乗らずに水中を動くロボットです。ケーブルでつながずに自分で航行するものは <b>AUV</b>（自律型無人潜水機）とも呼ばれ、海底地形の調査、海洋観測、パイプラインの点検、機雷の捜索などに使われています。大きさは人が手で運べる全長 2 m ほどのものから、港から自力で出ていく全長 10 m を超えるものまでさまざまです。プロペラを持たず、浮力を変えて翼で滑空する<b>水中グライダー</b>もあります。</p>
+<figure>
+<svg viewBox="0 0 900 260" role="img" aria-label="UUVと潜水艦の大きさ比べ">
+  <text x="20" y="28" class="svgt" font-size="14" font-weight="700">大きさ比べ（同じ縮尺・全長）</text>
+  <g font-size="12">
+  <rect x="20" y="55" width="840" height="56" rx="28" fill="#222" opacity=".85"/><rect x="420" y="38" width="70" height="20" rx="4" fill="#222" opacity=".85"/>
+  <text x="440" y="90" fill="#fff" text-anchor="middle" font-size="14">潜水艦（全長 70 m・直径 7.5 m）</text>
+  <rect x="20" y="140" width="192" height="29" rx="14" fill="#7b4fd6"/><text x="222" y="160" class="svgt">超大型 UUV（16 m）</text>
+  <rect x="20" y="182" width="96" height="12" rx="6" fill="#257de0"/><text x="126" y="193" class="svgt">大型 UUV（8 m）</text>
+  <rect x="20" y="205" width="42" height="4" rx="2" fill="#00a5b8"/><text x="72" y="210" class="svgt">中型 UUV（3.5 m）</text>
+  <rect x="20" y="226" width="22" height="3" rx="1.5" fill="#f47230"/><text x="52" y="231" class="svgt">小型 UUV・グライダー（約 2 m）</text>
+  <text x="430" y="190" class="svgs" font-size="13">反射の強さ（TS）は大きさの 2 乗、</text>
+  <text x="430" y="210" class="svgs" font-size="13">磁気の強さは鉄の量に比例するので、</text>
+  <text x="430" y="230" class="svgs" font-size="13">小さい UUV は潜水艦より「手がかり」がずっと弱い。</text>
+  </g>
+</svg>
+<figcaption>図1　UUV と潜水艦の大きさ。小型 UUV の太さは 20 cm ほどで、潜水艦の 1/40 しかありません。</figcaption>
+</figure>
+
+<h2>UUV を見つけるのは、なぜ難しい？</h2>
+<p>潜水艦と同じく、海の中では電波も光もすぐに弱まるので、水中の UUV を探す主役は「音」です。そのうえ UUV には、潜水艦にはない難しさがあります。</p>
+<ul>
+<li><b>小さい</b>：音の反射（アクティブソーナー）も、鉄が地磁気をゆがめる量（MAD）も、体の大きさに応じて小さくなります。</li>
+<li><b>静か</b>：電池とモーターで動くので、エンジン音がありません。グライダーはプロペラさえありません。</li>
+<li><b>止まれる</b>：海底に着底してモーターを切れば、ほぼ無音です。海底の岩やごみとの見分けも難しくなります。</li>
+<li><b>数が多い</b>：安くて小さいので、一度にたくさん使われることがあります。</li>
+</ul>
+<p>一方で、UUV ならではの弱点もあります。水中では GPS が使えないので、<b>自分で音を出して</b>位置や速さを測ったり（DVL・ピンガー）、<b>音で通信</b>したり（音響モデム）します。また、位置を直したり報告したりするために<b>水面に浮かぶ</b>ことがあります。</p>
+<figure>
+<svg viewBox="0 0 900 430" role="img" aria-label="UUVが出す手がかりとセンサーの全体図">
+  <defs>
+    <linearGradient id="gSeaU" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa9e6" stop-opacity=".35"/><stop offset="1" stop-color="#0b3d6b" stop-opacity=".55"/></linearGradient>
+  </defs>
+  <rect x="0" y="130" width="900" height="260" fill="url(#gSeaU)"/>
+  <rect x="0" y="390" width="900" height="40" fill="#8a6d3b" opacity=".6"/>
+  <line x1="0" y1="130" x2="900" y2="130" stroke="#2b6cb0" stroke-width="2"/>
+  <!-- 岸壁 -->
+  <rect x="0" y="80" width="90" height="310" fill="#9aa0a6"/><line x1="60" y1="80" x2="60" y2="40" stroke="#555" stroke-width="3"/><rect x="50" y="30" width="22" height="12" fill="#555"/>
+  <text x="10" y="24" class="svgt" font-size="12">岸壁のレーダー・カメラ</text>
+  <!-- 港湾ソーナー -->
+  <rect x="100" y="378" width="24" height="12" fill="#7b4fd6"/><text x="96" y="406" class="svgt" font-size="12">海底の高周波ソーナー</text>
+  <path d="M130,375 a60,60 0 0,1 50,-40 M130,375 a100,100 0 0,1 85,-65" fill="none" stroke="#7b4fd6" stroke-width="2"/>
+  <rect x="170" y="386" width="18" height="6" fill="#00a5b8"/><rect x="200" y="386" width="18" height="6" fill="#e0457b"/>
+  <text x="225" y="406" class="svgt" font-size="12">電界・磁気センサー</text>
+  <!-- 船 -->
+  <g transform="translate(640,98)"><path d="M0,22 L150,22 L140,36 L10,36Z" fill="#59636e"/><rect x="50" y="6" width="45" height="16" fill="#6f7a86"/></g>
+  <text x="640" y="88" class="svgt" font-size="13">水上艦・掃海艇：ソーナー・逆探知</text>
+  <!-- helicopter -->
+  <g transform="translate(400,30)"><ellipse cx="20" cy="10" rx="22" ry="10" fill="#666"/><rect x="40" y="7" width="40" height="4" fill="#666"/><line x1="-10" y1="-4" x2="50" y2="-4" stroke="#444" stroke-width="2"/></g>
+  <text x="300" y="20" class="svgt" font-size="13">哨戒ヘリ・哨戒機：レーダー・ESM</text>
+  <!-- UUV 潜航 -->
+  <g transform="translate(430,260)"><rect x="0" y="0" width="90" height="16" rx="8" fill="#222"/><path d="M90,8 l12,-8 v16z" fill="#222"/></g>
+  <text x="440" y="250" class="svgt" font-size="13" font-weight="700">UUV（潜航）</text>
+  <g fill="none" stroke="#f47230" stroke-width="2" opacity=".85"><path d="M425,252 a30,30 0 0,0 0,32"/><path d="M412,244 a45,45 0 0,0 0,48"/></g>
+  <text x="250" y="250" font-size="12" fill="#f47230">① モーター・プロペラの音</text>
+  <g fill="none" stroke="#0f9d8a" stroke-width="2" stroke-dasharray="4 3"><path d="M520,262 Q600,200 680,140"/></g>
+  <text x="580" y="215" font-size="12" fill="#0f9d8a">② 通信・測位の音 → 音響逆探知</text>
+  <path d="M470,276 L455,330 M470,276 L485,330" stroke="#0f9d8a" stroke-width="1.5" opacity=".7"/><text x="440" y="345" font-size="11" fill="#0f9d8a">DVL（下向きの音）</text>
+  <!-- 着底 -->
+  <g transform="translate(700,374)"><rect x="0" y="0" width="50" height="12" rx="6" fill="#222"/></g>
+  <circle cx="660" cy="384" r="6" fill="#6b5a3a"/><circle cx="780" cy="386" r="8" fill="#6b5a3a"/><circle cx="820" cy="383" r="5" fill="#6b5a3a"/>
+  <text x="640" y="365" class="svgt" font-size="12">着底した UUV（岩と見分けにくい）</text>
+  <g fill="none" stroke="#e0457b" stroke-width="1.5" stroke-dasharray="5 3"><ellipse cx="475" cy="268" rx="70" ry="30"/></g>
+  <text x="560" y="300" font-size="12" fill="#e0457b">③ 磁気（モーター・電池の鉄）</text>
+  <!-- 水面 -->
+  <g transform="translate(250,126)"><rect x="0" y="0" width="60" height="9" rx="4" fill="#222"/><line x1="45" y1="0" x2="45" y2="-18" stroke="#222" stroke-width="2"/></g>
+  <path d="M296,104 a10,10 0 0,1 14,-6 M298,98 a18,18 0 0,1 22,-10" fill="none" stroke="#2f9e44" stroke-width="2"/>
+  <text x="330" y="120" font-size="12" fill="#2f9e44">④ 水面でアンテナ・電波</text>
+</svg>
+<figcaption>図2　UUV の手がかりと、それを捉えるセンサー。潜航中は ①〜③、着底中は（音を出さなければ）反射・磁気・電界だけ、水面では ④ が加わります。</figcaption>
+</figure>
+
+<table>
+<tr><th>手がかり</th><th>センサー</th><th>届く距離の目安（このツールの仮定）</th><th>弱点</th></tr>
+<tr><td>音（放射雑音）</td><td>パッシブソーナー</td><td>数十 m 〜 数 km</td><td>小型・低速の UUV は非常に静か。着底中は無音</td></tr>
+<tr><td>音の反射</td><td>アクティブソーナー（特に高周波）</td><td>数百 m 〜 1 km 程度</td><td>小さい目標は反射が弱い。残響・海底の岩にまぎれる</td></tr>
+<tr><td>UUV が出す音</td><td>音響逆探知（音を聞き分ける受信機）</td><td>数百 m 〜 数 km</td><td>UUV が音を出したときだけ</td></tr>
+<tr><td>磁気・電界</td><td>MAD・海底磁気／電界センサー</td><td>数 m 〜 百数十 m</td><td>距離の 3 乗で弱まる。小型機はほぼ無理</td></tr>
+<tr><td>水面のアンテナ・背中</td><td>レーダー・目視・赤外線</td><td>数百 m 〜 10 km 程度</td><td>水面にいるときだけ。とても小さく波に隠れる</td></tr>
+<tr><td>電波</td><td>ESM（電波探知）</td><td>数 km 程度</td><td>電波を出したときだけ</td></tr>
+</table>
+
+<h2>音で探す：ソーナー方程式</h2>
+<p>ソーナーの計算はすべて「dB（デシベル）」の足し算・引き算で行います。dB は「何倍か」を対数で表したもので、+10 dB は 10 倍、+20 dB は 100 倍、+3 dB は約 2 倍です。答え（信号余剰 SE）が 0 dB 以上なら「半分の確率で探知できる」とし、SE = 0 になる距離を探知距離とします。</p>
+<figure>
+<svg viewBox="0 0 900 330" role="img" aria-label="パッシブ・アクティブ・音響逆探知のソーナー方程式">
+  <g font-size="14">
+  <text x="20" y="28" class="svgt" font-weight="700">パッシブ（UUV の音を聞く）</text>
+  <rect x="20" y="40" width="140" height="40" rx="6" fill="#f47230" opacity=".85"/><text x="90" y="65" text-anchor="middle" fill="#fff">SL UUV の音</text>
+  <text x="170" y="66" class="svgt">−</text>
+  <rect x="186" y="40" width="150" height="40" rx="6" fill="#8a8f98"/><text x="261" y="65" text-anchor="middle" fill="#fff">TL 伝わる間の損失</text>
+  <text x="346" y="66" class="svgt">−</text>
+  <rect x="362" y="40" width="150" height="40" rx="6" fill="#00a5b8"/><text x="437" y="65" text-anchor="middle" fill="#fff">NL 海の雑音</text>
+  <text x="522" y="66" class="svgt">+</text>
+  <rect x="538" y="40" width="140" height="40" rx="6" fill="#257de0"/><text x="608" y="65" text-anchor="middle" fill="#fff">DI 耳の鋭さ</text>
+  <text x="688" y="66" class="svgt">−</text>
+  <rect x="704" y="40" width="170" height="40" rx="6" fill="#7b4fd6"/><text x="789" y="65" text-anchor="middle" fill="#fff">DT 必要な余裕</text>
+
+  <text x="20" y="118" class="svgt" font-weight="700">アクティブ（音を出して反響を聞く）</text>
+  <rect x="20" y="130" width="110" height="40" rx="6" fill="#f47230" opacity=".85"/><text x="75" y="155" text-anchor="middle" fill="#fff">SL 送信音</text>
+  <text x="138" y="156" class="svgt">−</text>
+  <rect x="152" y="130" width="100" height="40" rx="6" fill="#8a8f98"/><text x="202" y="155" text-anchor="middle" fill="#fff">2TL 往復</text>
+  <text x="260" y="156" class="svgt">+</text>
+  <rect x="274" y="130" width="150" height="40" rx="6" fill="#2f9e44"/><text x="349" y="155" text-anchor="middle" fill="#fff">TS 反射（小さい！）</text>
+  <text x="432" y="156" class="svgt">−</text>
+  <rect x="446" y="130" width="200" height="40" rx="6" fill="#00a5b8"/><text x="546" y="155" text-anchor="middle" fill="#fff">雑音・残響（こだま）</text>
+  <text x="654" y="156" class="svgt">−</text>
+  <rect x="668" y="130" width="90" height="40" rx="6" fill="#7b4fd6"/><text x="713" y="155" text-anchor="middle" fill="#fff">DT</text>
+  <text x="766" y="156" class="svgt">−</text>
+  <rect x="780" y="130" width="100" height="40" rx="6" fill="#6b5a3a"/><text x="830" y="148" text-anchor="middle" fill="#fff" font-size="12">海底の紛らわ</text><text x="830" y="163" text-anchor="middle" fill="#fff" font-size="12">しい物（着底）</text>
+
+  <text x="20" y="208" class="svgt" font-weight="700">音響逆探知（UUV が出した通信・測位の音を聞く：片道だけ）</text>
+  <rect x="20" y="220" width="170" height="40" rx="6" fill="#0f9d8a"/><text x="105" y="245" text-anchor="middle" fill="#fff">SL UUV の送信音</text>
+  <text x="200" y="246" class="svgt">−</text>
+  <rect x="216" y="220" width="200" height="40" rx="6" fill="#8a8f98"/><text x="316" y="245" text-anchor="middle" fill="#fff">TL 片道（吸収に注意）</text>
+  <text x="426" y="246" class="svgt">−</text>
+  <rect x="442" y="220" width="250" height="40" rx="6" fill="#00a5b8"/><text x="567" y="245" text-anchor="middle" fill="#fff">NL + 10 log(帯域) − DI</text>
+  <text x="702" y="246" class="svgt">−</text>
+  <rect x="718" y="220" width="160" height="40" rx="6" fill="#7b4fd6"/><text x="798" y="245" text-anchor="middle" fill="#fff">DT</text>
+  <text x="20" y="300" class="svgt" font-size="13">UUV の音響モデムやピンガーは「相手に届くように」大きな音を出すので、聞く側は片道ぶんの損失だけで済みます。</text>
+  <text x="20" y="320" class="svgt" font-size="13">そのため、UUV 自身の雑音を聞くより何倍も遠くから気づけることがあります（電波でいう ESM と同じ考え方）。</text>
+  </g>
+</svg>
+<figcaption>図3　3 種類のソーナー方程式。各項は①タブの「評価距離での内訳」の表にそのまま出てきます。</figcaption>
+</figure>
+
+<h3>小さい目標には高い周波数が必要。でも高すぎると届かない</h3>
+<p>音の波長（1500 m/s ÷ 周波数）が目標より長いと、音は目標を「すり抜けて」しまい、反射が急に弱くなります（<b>レイリー散乱</b>：反射の強さは周波数の 4 乗に比例して下がる）。太さ 20 cm の小型 UUV なら、目安は ka = 2π×半径÷波長 が 1 を超える約 2.4 kHz 以上です。ところが、周波数を上げると海水に吸収される量が急に増えます（10 kHz で約 1 dB/km、100 kHz で約 35 dB/km、300 kHz で約 70 dB/km）。この綱引きのため、UUV やダイバーを探す港湾監視ソーナーや機雷探知ソーナーは数十〜百 kHz 程度を使い、届く距離は数百 m〜1 km 程度になります。</p>
+<figure>
+<svg viewBox="0 0 900 270" role="img" aria-label="周波数と探知距離の関係">
+  <line x1="80" y1="230" x2="860" y2="230" stroke="currentColor"/><line x1="80" y1="230" x2="80" y2="20" stroke="currentColor"/>
+  <text x="470" y="262" text-anchor="middle" class="svgs" font-size="13">アクティブソーナーの周波数 →（対数）</text>
+  <text x="30" y="125" class="svgs" font-size="13" transform="rotate(-90 30 125)" text-anchor="middle">探知距離 →</text>
+  <path d="M90,225 C200,200 280,120 350,80" fill="none" stroke="#2f9e44" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="95" y="105" fill="#2f9e44" font-size="13">低いと反射が弱い（レイリー散乱）</text>
+  <path d="M500,60 C620,80 720,150 850,225" fill="none" stroke="#c62828" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="470" y="150" fill="#c62828" font-size="13">高いと海水の吸収で届かない</text>
+  <path d="M90,225 C200,200 290,110 400,60 C460,40 520,45 600,75 C700,120 780,180 850,225" fill="none" stroke="#7b4fd6" stroke-width="3.5"/>
+  <circle cx="470" cy="45" r="6" fill="#7b4fd6"/><text x="420" y="32" fill="#7b4fd6" font-size="13" font-weight="700">ちょうどよい周波数</text>
+  <text x="370" y="215" class="svgs" font-size="12">小さい UUV ほど、ちょうどよい周波数は高い側にずれる</text>
+</svg>
+<figcaption>図4　周波数の綱引き。①タブの「条件を変えると…」で「アクティブの周波数」を選ぶと、いまの UUV とセンサーでの実際の形が見られます。</figcaption>
+</figure>
+
+<h3>UUV の音（SL）：小さなプロペラは高い音を出す</h3>
+<p>潜水艦の音は数十〜数百 Hz の低い音が中心ですが、小さな UUV は小さなモーターとプロペラを高速で回すので、数百 Hz〜数 kHz の高めの音が中心になります。高い音は海水に吸収されやすく、海の雑音（波・風）も数 kHz では大きいので、パッシブソーナーで小さな UUV を聞ける距離は短くなります。モーターやギアの回転による決まった周波数の音（線スペクトル）を、狭い帯域で長い時間かけて拾うと、少し遠くまで届きます。グライダーは浮力を変えるポンプを時々動かすだけなので、ほとんど聞こえません。</p>
+
+<h2>海底に着底した UUV：海底の「にせ物」との勝負</h2>
+<p>着底した UUV はモーターを止めるので音を出しません。アクティブソーナーで探すと、反響は海底からの残響の中に埋もれ、さらに岩・ごみ・沈んだ物などの<b>「それらしく見える物」</b>がたくさん映ります。機雷を探す掃海艇の高周波ソーナーは、まさにこの問題に取り組むための装置で、細いビームと短いパルスで細かく見分けます。このツールでは、着底中は海底の種類に応じて「見分けるための余裕」（岩 10 dB・砂 5 dB・泥 3 dB）を余分に求めています。最終的な確認は、水中カメラ付きのロボットやダイバーで行います。</p>
+<figure>
+<svg viewBox="0 0 900 230" role="img" aria-label="着底UUVと海底の残響">
+  <rect x="0" y="0" width="900" height="170" fill="#0b3d6b" opacity=".15"/>
+  <path d="M0,170 L900,170 L900,230 L0,230Z" fill="#8a6d3b" opacity=".6"/>
+  <g transform="translate(60,30)"><path d="M0,22 L120,22 L112,34 L8,34Z" fill="#59636e"/><rect x="40" y="8" width="35" height="14" fill="#6f7a86"/></g>
+  <text x="40" y="22" class="svgt" font-size="13">掃海艇</text>
+  <path d="M120,66 L700,160 L700,175 L120,70Z" fill="#7b4fd6" opacity=".18"/>
+  <line x1="120" y1="68" x2="700" y2="168" stroke="#7b4fd6" stroke-width="2"/>
+  <text x="300" y="100" fill="#7b4fd6" font-size="13">細い高周波ビーム（海底をなめるように照らす）</text>
+  <circle cx="420" cy="166" r="7" fill="#6b5a3a"/><circle cx="520" cy="167" r="5" fill="#6b5a3a"/><rect x="590" y="160" width="40" height="10" rx="5" fill="#222"/><circle cx="660" cy="165" r="8" fill="#6b5a3a"/>
+  <text x="575" y="195" class="svgt" font-size="13" font-weight="700">UUV</text>
+  <text x="380" y="215" class="svgs" font-size="12">岩・ごみ＝にせ物（残響と紛らわしい反射）</text>
+</svg>
+<figcaption>図5　着底した UUV の探知。残響（海底全体からのこだま）と、紛らわしい反射（にせ物）の両方に勝たなければなりません。</figcaption>
+</figure>
+
+<h2>磁気・電界：小さな UUV ではほとんど届かない</h2>
+<p>MAD や海底の磁気センサーは、鉄が地磁気をゆがめる量を測ります。UUV の船体はアルミや樹脂が多く、鉄はモーターや電池、部品くらいなので、磁気の強さ（等価磁気モーメント）は潜水艦の数千〜数万分の一です。磁気は<b>距離の 3 乗</b>で弱まるので、届く距離は小型機で数 m、大型機でも数十 m 程度になります。電界（UEP）も同じく 3 乗で弱まり、船体の金属と防食用の部品が作るわずかな電流が手がかりです。どちらも「真上・すぐ近く」を通ったときの確認や、港の入口の狭い場所での見張り向きです。</p>
+
+<h2>水面に出ると：小さいアンテナとの勝負</h2>
+<p>UUV は GPS で位置を直したり、衛星通信で報告したりするために水面に浮かびます。このときはレーダー・目視・赤外線・ESM の対象になりますが、出ているのは細いアンテナと、水面すれすれの背中だけです。波が高いとレーダーの<b>海面クラッタ</b>（波からの反射）に埋もれ、目でも見つけにくくなります。高分解能のレーダーは、波の反射を細かく分けられるので小さな物にも強くなります。発電機で充電する大型機は、排気の熱が赤外線カメラで目立ちます。</p>
+<figure>
+<svg viewBox="0 0 900 220" role="img" aria-label="水平線と水面のUUV">
+  <path d="M0,180 Q450,120 900,180" fill="#5aa9e6" opacity=".3"/>
+  <path d="M0,180 Q450,120 900,180" fill="none" stroke="#2b6cb0" stroke-width="2"/>
+  <line x1="100" y1="40" x2="100" y2="166" stroke="#555" stroke-width="3"/><circle cx="100" cy="40" r="5" fill="#f47230"/><text x="110" y="40" class="svgt" font-size="12">探す側のアンテナ・目（高さ h₁）</text>
+  <line x1="780" y1="160" x2="780" y2="168" stroke="#222" stroke-width="2"/><rect x="760" y="166" width="30" height="4" fill="#222"/><text x="620" y="196" class="svgt" font-size="12">UUV のアンテナ（高さ h₂ ≈ 0.3〜1.5 m）</text>
+  <line x1="100" y1="40" x2="780" y2="160" stroke="#f47230" stroke-dasharray="6 4"/>
+  <text x="250" y="212" class="svgt" font-size="13">水平線までの距離 ≈ 4.12 (√h₁ + √h₂) km（電波）／ 3.83 (√h₁ + √h₂) km（光）</text>
+</svg>
+<figcaption>図6　水平線。UUV のアンテナはとても低いので、高い位置から見る航空機や岸壁のレーダーが有利です。</figcaption>
+</figure>
+
+<h2>守る側の考え方：阻止線と対処時間</h2>
+<p>港や重要な施設を UUV から守るには、入口や狭い水道にセンサーを並べた<b>阻止線</b>を作るのが基本です。大事なのは二つです。</p>
+<ol>
+<li><b>すき間なく見張れるか</b>：センサー 1 組が見張れる幅（有効探知幅 W）より並べる間隔が広いと、間をすり抜けられます。③タブでは、ノード（センサーの組）の数を変えたときの阻止確率を計算します。</li>
+<li><b>間に合うか</b>：見つけてから UUV が守りたい場所に着くまでの時間が、確認・対処に必要な時間より長くなければ意味がありません。必要な探知距離 ≈ 守りたい場所までの距離 ＋ UUV の速さ × 対処に必要な時間 です。</li>
+</ol>
+<figure>
+<svg viewBox="0 0 900 260" role="img" aria-label="阻止線の考え方">
+  <rect x="0" y="0" width="900" height="260" fill="#0b3d6b" opacity=".08"/>
+  <rect x="0" y="120" width="230" height="16" fill="#8a6d3b" opacity=".5"/><rect x="670" y="120" width="230" height="16" fill="#8a6d3b" opacity=".5"/>
+  <line x1="230" y1="128" x2="670" y2="128" stroke="currentColor" stroke-dasharray="5 4"/>
+  <g fill="#257de0" opacity=".18"><circle cx="303" cy="128" r="70"/><circle cx="450" cy="128" r="70"/><circle cx="597" cy="128" r="70"/></g>
+  <g fill="currentColor"><rect x="299" y="124" width="8" height="8"/><rect x="446" y="124" width="8" height="8"/><rect x="593" y="124" width="8" height="8"/></g>
+  <text x="250" y="112" class="svgt" font-size="12">ノード（センサーの組）を等間隔に並べる</text>
+  <circle cx="450" cy="235" r="8" fill="#c62828"/><text x="465" y="240" class="svgt" font-size="13">守りたい場所</text>
+  <line x1="520" y1="10" x2="520" y2="230" stroke="#c62828" stroke-dasharray="4 3"/><path d="M520,40 l-6,-12 h12z" fill="#c62828"/><text x="528" y="30" fill="#c62828" font-size="12">UUV の進路</text>
+  <line x1="700" y1="58" x2="700" y2="235" stroke="#7b4fd6"/><path d="M700,58 l-5,10 h10z M700,235 l-5,-10 h10z" fill="#7b4fd6"/>
+  <text x="710" y="150" fill="#7b4fd6" font-size="12">必要な探知距離 =</text><text x="710" y="168" fill="#7b4fd6" font-size="12">距離 + 速さ × 対処時間</text>
+</svg>
+<figcaption>図7　阻止線。円がすき間なく重なれば、どこを通っても見つけられます。③タブで計算できます。</figcaption>
+</figure>
+
+<h2>このツールで扱わないもの</h2>
+<p>実際には、UUV の航跡がつくるわずかな水の乱れ、ダイバー探知用のソーナーとの組み合わせ、複数のソーナーを組み合わせるマルチスタティック方式、イルカなど生物の利用、追尾による誤警報の除去なども研究されています。また、ここでの数値は公開された教科書や一般的な解説に載るレベルの仮定値で、実在の機体や装備の性能を表すものではありません。センサー別の詳しい計算は、このシリーズのソーナー・磁気・UEP・レーダー・赤外線・光学の各ツールで、潜水艦を探す場合は潜水艦探知ツールで扱っています。</p>
+</div></section>
+
+<!-- ===================== ⑤ 計算式 ===================== -->
+<section class="tab" id="tab-ref"><div class="doc">
+<h2>計算の流れ</h2>
+<p>各センサーについて、水平距離 r（1 m〜300 km の対数格子 600 点）ごとに「余裕（マージン）M(r) [dB]」を計算し、探知確率 Pd(r) = Φ(M/σ) とします（σ は信号のゆらぎ：ソーナー 6 dB、音響逆探知・レーダー 4 dB、目視・赤外線・ESM 3 dB、磁気・電界 2 dB）。音響センサーは M = 0 となる最初の距離、それ以外は最後の距離を「探知距離（Pd 50%）」とします。総合確率は 1 − Π(1 − Pd<sub>i</sub>)（独立と仮定）。</p>
+
+<h2>1. UUV の放射雑音（スペクトルレベル）</h2>
+<div class="eq">L(f, v, z) = 10 log<sub>10</sub>( 10<sup>M/10</sup> + 10<sup>P/10</sup> + 10<sup>C/10</sup> )</div>
+<ul>
+<li>周波数の形：S(f) = 10 log(f/f<sub>pk</sub>)（f &lt; f<sub>pk</sub>）、−20 log(f/f<sub>pk</sub>)（f ≥ f<sub>pk</sub>）。f<sub>pk</sub> は小型 2 kHz・中型 1.5 kHz・大型 600 Hz・超大型 400 Hz（仮定）。</li>
+<li>機械（モーター・ギア）：M = L<sub>b</sub> + k<sub>m</sub> log(v/3) + ΔL<sub>gen</sub> + S(f)。着底中（v = 0）は発電機を除き −∞（無音）。</li>
+<li>流体・プロペラ：P = L<sub>b</sub> − 6 + 50 log(v/3) + S(f)</li>
+<li>キャビテーション：v &gt; v<sub>c</sub> = v<sub>c0</sub>√(1 + z/10) のとき C = P<sub>0</sub> + 40 log(v/v<sub>c</sub>) − |20 log(f/2f<sub>pk</sub>)|（低い側は ×0.5）</li>
+<li>線スペクトル：f ≤ f<sub>tone</sub> で連続雑音 + ΔL<sub>tonal</sub>（狭帯域 B ≤ 1 Hz の処理で信号とする）。</li>
+</ul>
+<p class="small">Ross の放射雑音の速度則を、ピーク周波数を持つ小型推進器の形に置き換えた簡易モデル。小型 AUV の雑音低減に関する公開研究（参考文献 6）の傾向（数百 Hz〜数 kHz のモーター・ギア由来の線と広帯域雑音）に合わせた桁の仮定値です。</p>
+
+<h2>2. 海の雑音・自己雑音</h2>
+<div class="eq">NL = 10 log( 10<sup>N<sub>t</sub>/10</sup> + 10<sup>N<sub>s</sub>/10</sup> + 10<sup>N<sub>w</sub>/10</sup> + 10<sup>N<sub>th</sub>/10</sup> ) &nbsp; (f は kHz)</div>
+<p>Coates による Wenz 曲線の近似：乱流 N<sub>t</sub> = 17 − 30 log f、船舶 N<sub>s</sub> = 40 + 20(s − 0.5) + 26 log f − 60 log(f + 0.03)、風 N<sub>w</sub> = 50 + 7.5 w<sup>1/2</sup> + 20 log f − 40 log(f + 0.4)、熱 N<sub>th</sub> = −15 + 20 log f。海況→風速 w：0〜6 → 1, 3, 5, 7.5, 10, 13, 16 m/s。艦船搭載ソーナーの自己雑音 SN = s<sub>0</sub> + 60 log(V/10) − 20 log(f/100)。</p>
+
+<h2>3. 伝搬損失 TL</h2>
+<ul>
+<li>吸収：Thorp の式 α = 0.11f²/(1+f²) + 44f²/(4100+f²) + 2.75×10⁻⁴f² + 0.003 [dB/kyd] × 1.094 → dB/km（f は kHz）。100 kHz 超では概算。</li>
+<li>浅海（水深 H &lt; 400 m）：r &lt; H は 20 log r、それ以遠は 20 log H + 10 log(r/H) + 海底反射損失 × 反射回数（r tan10° ⁄ 2H）。反射 1 回あたり 岩 0.3・砂 1・泥 3 dB。</li>
+<li>深海：表面ダクト（混合層内・f &gt; f<sub>c</sub>）、直接路 20 log r、層をまたぐ追加損失、収束帯（55 km×k）。潜水艦探知ツールと同じ簡易モデル。</li>
+</ul>
+
+<h2>4. パッシブソーナー</h2>
+<div class="eq">SE = SL − TL − (NL + 10 log B − DI) − DT, &nbsp; DT = 5 log( d·B ⁄ t ), &nbsp; d = [Q<sup>−1</sup>(P<sub>fa</sub>)]²</div>
+<p>エネルギー検出器（Urick）。広帯域では SL = L(f) + 10 log B。</p>
+
+<h2>5. アクティブソーナー</h2>
+<div class="eq">SE = SL − 2TL + TS(f) − 10 log( 10<sup>N/10</sup> + 10<sup>RL/10</sup> ) − DT − ΔC, &nbsp; DT = 10 log(d ⁄ 2)</div>
+<ul>
+<li>TS = TS<sub>正面</sub> + (TS<sub>真横</sub> − TS<sub>正面</sub>) sin²(向き)。低周波補正：ka = (2πf/c)(D/2) &lt; 1 のとき TS − 40 log(1/ka)（レイリー散乱 σ ∝ k⁴）。</li>
+<li>雑音 N = NL + 10 log(1/τ) − DI。</li>
+<li>境界残響 RL = SL − 2TL + S + 10 log(r·θ·Δr)，Δr = cτ/2（CW）または c/(2B<sub>FM</sub>)（FM）。海面 S<sub>s</sub>：Chapman–Harris（グレージング角 = atan(受波器深度/r)、最小 1°）。海底 S<sub>b</sub>：Lambert μ + 10 log sin²θ<sub>b</sub>（μ = −20/−27/−35 dB、θ<sub>b</sub> = atan((H − 受波器深度)/r)）。浅海または着底目標で海底項を加算。</li>
+<li>垂直ビーム：ビームを UUV の方向に向け、海面・海底の方向とのずれ Δ に対して往復 2×min(20, 3(Δ ⁄ (θ<sub>v</sub>/2))²) dB 減衰。深海では体積残響 S<sub>v</sub> = −80 dB を加算。</li>
+<li>ドップラー：Δv = c/(2fτ)、G<sub>dop</sub> = 15 dB × clamp((v<sub>r</sub> − Δv)/Δv, 0, 1)（CW のみ）。CW と FM の良い方を採用。</li>
+<li>着底目標の識別余裕 ΔC：岩 10・砂 5・泥 3 dB（海底の岩・ごみなどの紛らわしい反射を考慮した仮定）。</li>
+</ul>
+
+<h2>6. 音響逆探知</h2>
+<div class="eq">SE = SL<sub>e</sub> − TL(f<sub>e</sub>) − (NL(f<sub>e</sub>) + 10 log B<sub>e</sub> − DI) − DT, &nbsp; DT = 5 log( d·B<sub>e</sub> ⁄ max(τ<sub>e</sub>, 1/B<sub>e</sub>) )</div>
+<table>
+<tr><th>UUV が出す音（仮定）</th><th class="n">中心周波数</th><th class="n">音源レベル</th><th class="n">帯域</th><th class="n">パルス長</th></tr>
+<tr><td>音響モデム（通信）</td><td class="n">20 kHz</td><td class="n">185 dB</td><td class="n">5 kHz</td><td class="n">0.5 s</td></tr>
+<tr><td>測位用ピンガー</td><td class="n">12 kHz</td><td class="n">190 dB</td><td class="n">2 kHz</td><td class="n">10 ms</td></tr>
+<tr><td>DVL・側方監視ソーナー（横方向への漏れ）</td><td class="n">300 kHz</td><td class="n">195 dB</td><td class="n">30 kHz</td><td class="n">1 ms</td></tr>
+</table>
+<p>受信機の上限周波数を超える音は受信できないとします。DVL は移動中のみ使用。</p>
+
+<h2>7. 磁気（MAD・海底磁気センサー）</h2>
+<div class="eq">ΔB ≈ μ<sub>0</sub> m ⁄ (4π R³) = 100 m ⁄ R³ [nT]（m [A·m²]、R [m]）, &nbsp; m = m<sub>46000</sub> × F ⁄ 46000</div>
+<p>等価磁気モーメント m を直接与える（UUV は非磁性の船体が多く、モーター・電池・部品の鉄が主なため）。R = √(r² + (h + z)²)（航空機）、√(r² + (H − z)²)（海底センサー）。M = 20 log(ΔB ⁄ (k·雑音))。</p>
+
+<h2>8. 電界（UEP）</h2>
+<div class="eq">E ≈ 2 p ⁄ (4π σ R³), &nbsp; p = I × 0.4L</div>
+<p>水平電流双極子（腐食・防食電流 I、電流経路 0.4L）、海面の鏡像で 2 倍。R は海底電極までの斜め距離。</p>
+
+<h2>9. レーダー・目視・赤外線・ESM（水面にいるとき）</h2>
+<ul>
+<li>レーダー：x<sub>N</sub> = (R<sub>ref</sub> σ<sup>1/4</sup> ⁄ r)<sup>4</sup>、SCR = σG ⁄ (σ<sup>0</sup> r θ Δr secψ)、M = 10 log(1 ⁄ (1/x<sub>N</sub> + 20/SCR))。σ<sup>0</sup> [dB] = −58 + 4.5×海況 + 10 log ψ[°]。波による遮蔽 σ<sub>eff</sub> = σ (h<sub>t</sub> ⁄ (h<sub>t</sub> + H<sub>s</sub>/2))²。水平線 4.12(√h₁ + √h₂) km を越えると −30 dB。</li>
+<li>目視：Koschmieder C = C<sub>0</sub>e<sup>−3.912R/V</sup>、Blackwell 型閾値 C<sub>th</sub> = 0.02 × 明るさ係数 × (1 + (1.5′ ⁄ Mα)²)、捜索係数 3(1 + 0.3 max(0, 海況 − 2))。目標：アンテナ、背中（L×D×0.3）、航跡。</li>
+<li>赤外線：SNR = ΔT e<sup>−βR</sup> min(1, A ⁄ (R·IFOV)²) ⁄ √(NETD² + (0.03×海況)²)、M = 20 log(SNR/5)。背中 ΔT 0.5 K、発電機の排気 20 K（0.5 m²）。</li>
+<li>ESM：P<sub>r</sub> = ERP + 20 log(λ ⁄ 4πR) − L<sub>dir</sub>。衛星通信 ERP 35 dBm・1.6 GHz（上向きアンテナのため水平方向 −10 dB）、見通し無線 30 dBm・2.4 GHz（仮定）。</li>
+</ul>
+
+<h2>10. 阻止線</h2>
+<div class="eq">P<sub>bar</sub> = <span class="frac"><span>1</span><span>S</span></span> ∫<sub>0</sub><sup>S</sup> [ 1 − Π<sub>k=−3</sub><sup>3</sup> (1 − P(|y − kS|)) ] dy, &nbsp; S = 幅 ⁄ N</div>
+<p>P(y) は横距離 y での 1 回の機会あたりの探知確率（横距離曲線の簡略近似）。UUV の通過位置は一様分布。有効探知幅 W = ∫P(y)dy。対処に間に合う探知距離 = 守りたい場所までの距離 + v × 対処時間。</p>
+
+<h2>主な仮定と限界</h2>
+<ul>
+<li>UUV・センサーの数値はすべて、公開教科書・一般的な解説の桁に合わせた<b>仮定値</b>です。実在の機体・装備の性能ではありません。</li>
+<li>音の伝搬・残響は簡易モデルで、実際には音速プロファイルを使った計算や、港内の複雑な地形・反射の影響が大きく効きます。</li>
+<li>小目標の反射は、形・材質・内部構造で大きく変わります（ここでは正面と真横の 2 値と低周波補正のみ）。</li>
+<li>追尾（何回も見て動きで見分ける）、識別、誤警報の処理、UUV の回避行動は扱いません。</li>
+</ul>
+
+<h2>参考文献</h2>
+<ol>
+<li>R. J. Urick, <i>Principles of Underwater Sound</i>, 3rd ed., McGraw-Hill, 1983.（ソーナー方程式、DT、残響、伝搬）</li>
+<li>M. A. Ainslie, <i>Principles of Sonar Performance Modelling</i>, Springer, 2010.（残響・目標強度・検出理論）</li>
+<li>X. Lurton, <i>An Introduction to Underwater Acoustics</i>, 2nd ed., Springer, 2010.（高周波ソーナー、吸収、海底散乱）</li>
+<li>D. Ross, <i>Mechanics of Underwater Noise</i>, Pergamon, 1976.（放射雑音の速度則、キャビテーション）</li>
+<li>R. Coates, “The Advanced SONAR Course,” Seiche, 1990.（Wenz 曲線の近似式）</li>
+<li>R. Zimmerman, G. L. D’Spain, C. D. Chadwell, “Decreasing the radiated acoustic and vibration noise of a mid-size AUV,” <i>IEEE J. Oceanic Eng.</i> 30(1), 179–187 (2005).</li>
+<li>W. H. Thorp, “Analytic description of the low-frequency attenuation coefficient,” <i>JASA</i> 42, 270 (1967).</li>
+<li>R. P. Chapman, J. H. Harris, “Surface backscattering strengths measured with explosive sound sources,” <i>JASA</i> 34, 1592 (1962).</li>
+<li>J. J. Holmes, <i>Exploitation of a Ship’s Magnetic Field Signatures</i>, Morgan &amp; Claypool, 2006.（磁気双極子・距離の 3 乗則）</li>
+<li>M. I. Skolnik, <i>Introduction to Radar Systems</i>, 3rd ed., McGraw-Hill, 2001.</li>
+<li>F. E. Nathanson, <i>Radar Design Principles</i>, 2nd ed., McGraw-Hill, 1991.（海面クラッタ）</li>
+<li>W. E. K. Middleton, <i>Vision through the Atmosphere</i>, Univ. Toronto Press, 1952.／H. R. Blackwell, <i>JOSA</i> 36, 624 (1946).</li>
+<li>B. O. Koopman, <i>Search and Screening</i>, Pergamon, 1980.／A. R. Washburn, <i>Search and Detection</i>, 4th ed., INFORMS, 2002.（横距離曲線・有効探知幅・阻止線）</li>
+<li>D. L. Rudnick et al., “Underwater gliders for ocean research,” <i>Marine Technology Society Journal</i> 38(2), 73–84 (2004).（グライダーの運用：低速・定期的な浮上通信）</li>
+</ol>
+</div></section>
+</main>
+<footer>UUV（無人潜水機）探知計算ツール — 教育・学習用の簡易モデルです。数値は一般的な仮定値で、実在の機体・装備の性能を表すものではありません。</footer>
+<script>
+"use strict";
+/* ================= 基本 ================= */
+const DEG = Math.PI / 180, KN = 0.514444, C_W = 1500;
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const log10 = Math.log10;
+const psum = (...a) => { let s = 0; for (const x of a) if (isFinite(x)) s += Math.pow(10, x / 10); return s > 0 ? 10 * log10(s) : -Infinity; };
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x);
+  if (a === 0) return "0";
+  if (a >= 1e6 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtR(m) { if (!isFinite(m)) return "—"; if (m <= 0) return "0"; if (m >= 1000) return fmtNum(m / 1000, 3) + " km"; return fmtNum(m, 3) + " m"; }
+function fmtT(s) { if (!isFinite(s)) return "—"; if (s < 90) return fmtNum(s, 2) + " 秒"; if (s < 5400) return fmtNum(s / 60, 2) + " 分"; return fmtNum(s / 3600, 2) + " 時間"; }
+const fdb = x => isFinite(x) ? (Math.round(x * 10) / 10).toFixed(1) : "—";
+const sg = x => (x >= 0 ? "+" : "−") + fdb(Math.abs(x));
+function erfc(x) {
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+const Qf = x => 0.5 * erfc(x / Math.SQRT2);
+const Phi = x => 1 - Qf(x);
+function normInv(p) {
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425; let q, r;
+  if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - pl) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  q = p - 0.5; r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+const Qinv = p => -normInv(p);
+
+/* ================= データ ================= */
+const HS = [0, 0.1, 0.4, 1.0, 1.9, 3.2, 5.0];      // 有義波高 m
+const WIND = [1, 3, 5, 7.5, 10, 13, 16];           // 風速 m/s
+const BOT = { rock: { n: "岩", bl: 0.3, mu: -20, clut: 10 }, sand: { n: "砂", bl: 1, mu: -27, clut: 5 }, mud: { n: "泥", bl: 3, mu: -35, clut: 3 } };
+const SUBS = [
+  { name: "小型 UUV（携行型・全長 2 m 級）", desc: "人が運べる大きさの電池式 UUV。海底調査・機雷探索などに使う。小さく軽いが、高回転の小さなプロペラで数 kHz の音を出す。", v: 3, L: 1.8, D: 0.19, Lb: 104, fpk: 2000, km: 30, vc0: 6, tonal: 12, ftone: 8000, gen: "0", dz: 0, TSbeam: -15, TSbow: -30, mom: 2, Icor: 0.1, mast: 0.01, mastH: 0.3 },
+  { name: "中型 UUV（軽量級・全長 4 m 級）", desc: "小型艇から発進・回収できる中型機。航続は 1 日程度。", v: 4, L: 3.5, D: 0.32, Lb: 106, fpk: 1500, km: 30, vc0: 6, tonal: 12, ftone: 6000, gen: "0", dz: 0, TSbeam: -10, TSbow: -25, mom: 8, Icor: 0.3, mast: 0.02, mastH: 0.5 },
+  { name: "大型 UUV（全長 8 m 級）", desc: "艦艇や港から運用する大型機。数日〜数週間の長期航行。静かな設計の仮定。", v: 4, L: 8, D: 1.0, Lb: 104, fpk: 600, km: 25, vc0: 6, tonal: 10, ftone: 3000, gen: "0", dz: 0, TSbeam: 2, TSbow: -15, mom: 150, Icor: 1.5, mast: 0.1, mastH: 1.0 },
+  { name: "超大型 UUV（全長 16 m 級・発電機付き）", desc: "港から自力で出入りする大型機。長距離を航行し、ときどき水面近くで発電機を回して充電する想定。", v: 4, L: 16, D: 2.4, Lb: 110, fpk: 400, km: 25, vc0: 5, tonal: 12, ftone: 2000, gen: "1", dz: 22, TSbeam: 10, TSbow: -8, mom: 1500, Icor: 4, mast: 1.0, mastH: 1.5 },
+  { name: "水中グライダー", desc: "プロペラを持たず、浮力を変えて翼で滑空しながらゆっくり進む。ほぼ無音だが、数時間おきに水面に出て衛星通信する。", v: 0.6, L: 1.8, D: 0.22, Lb: 68, fpk: 1000, km: 0, vc0: 99, tonal: 0, ftone: 0, gen: "0", dz: 0, TSbeam: -15, TSbow: -30, mom: 1, Icor: 0.05, mast: 0.01, mastH: 0.5 },
+];
+const SEAS = [
+  { name: "港の入口（水深 20 m・船が多い）", H: 20, mld: 0, bot: "mud", ship: "0.9" },
+  { name: "岩の多い水道（水深 40 m）", H: 40, mld: 0, bot: "rock", ship: "0.5" },
+  { name: "大陸棚（水深 120 m）", H: 120, mld: 30, bot: "sand", ship: "0.5" },
+  { name: "外洋の深海（層あり）", H: 4000, mld: 60, bot: "mud", ship: "0.5" },
+];
+const MODES = { deep: ["潜航して移動", "水中を自分のプロペラで進んでいる。手がかりは音・反射・磁気・電界。"], bottom: ["海底に着底", "海底に止まってモーターを切り、待機・観測している。自分の音はほぼ出ないが、海底の岩などと見分けにくい。"], surface: ["水面（測位・通信）", "GPS で位置を直したり衛星通信したりするために水面に浮かび、アンテナを出している。"] };
+const EMIT = {
+  modem: { n: "音響モデム（通信）", f: 20000, SL: 185, B: 5000, tau: 0.5 },
+  pinger: { n: "測位用ピンガー", f: 12000, SL: 190, B: 2000, tau: 0.01 },
+  dvl: { n: "DVL・側方監視ソーナー", f: 300000, SL: 195, B: 30000, tau: 0.001 },
+};
+const KINDS = {
+  passive: { n: "パッシブソーナー", c: "#257de0", sig: 6 },
+  active: { n: "アクティブソーナー", c: "#7b4fd6", sig: 6 },
+  icpt: { n: "音響逆探知", c: "#0f9d8a", sig: 4 },
+  mad: { n: "磁気（MAD）", c: "#e0457b", sig: 2 },
+  uep: { n: "電界（UEP）", c: "#00a5b8", sig: 2 },
+  radar: { n: "レーダー", c: "#f47230", sig: 4 },
+  visual: { n: "目視・可視カメラ", c: "#b8860b", sig: 3 },
+  ir: { n: "赤外線", c: "#c62828", sig: 3 },
+  esm: { n: "ESM（電波探知）", c: "#2f9e44", sig: 3 },
+};
+const KIND_ORDER = ["passive", "active", "icpt", "mad", "uep", "radar", "visual", "ir", "esm"];
+const PLATS = {
+  harbor: { n: "港湾監視システム（固定）", desc: "港の入口の海底や岸壁に置いた高周波ソーナー・水中マイク・磁気／電界センサーと、岸壁のレーダー・カメラ。ダイバーや UUV の侵入を見張る。", hLab: "レーダー・カメラの設置高さ", h: 20, V: 0, sensors: [
+    { id: "hfa", k: "active", n: "港湾監視ソーナー（高周波・全周）", st: 1, f: 70000, SL: 210, tau: 0.004, Bfm: 10000, DI: 25, bw: 1.5, bv: 10, zr: 9999, s0: 0 },
+    { id: "hyd", k: "passive", n: "海底水中マイク列（広帯域）", st: 1, f: 3000, B: 2000, t: 5, DI: 10, zr: 9999, s0: 0 },
+    { id: "icp", k: "icpt", n: "音響逆探知（海底）", st: 1, fmax: 400, DI: 6, zr: 9999, s0: 0 },
+    { id: "mag", k: "mad", n: "海底磁気センサー", noise: 0.1, kk: 3 },
+    { id: "uep", k: "uep", n: "UEP 電界センサー", noise: 3, kk: 3 },
+    { id: "rad", k: "radar", n: "沿岸監視レーダー", Rref: 30, fG: 9.5, res: 5, bw: 1, gi: 15 },
+    { id: "vis", k: "visual", n: "監視カメラ（可視・望遠）", M: 10 },
+    { id: "ir", k: "ir", n: "赤外線カメラ", ifov: 0.1, netd: 0.04 },
+    { id: "esm", k: "esm", n: "電波監視（ESM）", smin: -90 },
+  ] },
+  ship: { n: "水上艦（護衛艦）", desc: "艦首の中周波ソーナーに加え、機雷や障害物を避けるための高周波ソーナー、曳航ソーナー、音響逆探知を持つ想定。自分のエンジン音が邪魔になる。", hLab: "マスト・艦橋の高さ", h: 25, V: 10, sensors: [
+    { id: "hlA", k: "active", n: "艦首ソーナー（中周波）", st: 0, f: 3500, SL: 230, tau: 1, Bfm: 100, DI: 25, bw: 10, bv: 15, zr: 8, s0: 70 },
+    { id: "hfA", k: "active", n: "障害物回避ソーナー（高周波）", st: 0, f: 80000, SL: 215, tau: 0.002, Bfm: 10000, DI: 30, bw: 2, bv: 10, zr: 6, s0: 60 },
+    { id: "tow", k: "passive", n: "曳航ソーナー（広帯域）", st: 0, f: 1000, B: 500, t: 10, DI: 15, zr: 100, s0: 55 },
+    { id: "icp", k: "icpt", n: "音響逆探知", st: 0, fmax: 100, DI: 10, zr: 8, s0: 70 },
+    { id: "rad", k: "radar", n: "対水上レーダー", Rref: 50, fG: 9.5, res: 15, bw: 1, gi: 12 },
+    { id: "vis", k: "visual", n: "目視（大型双眼鏡）", M: 15 },
+    { id: "ir", k: "ir", n: "赤外線カメラ", ifov: 0.1, netd: 0.05 },
+    { id: "esm", k: "esm", n: "ESM（電波探知）", smin: -75 },
+  ] },
+  mcm: { n: "掃海艇（機雷探知）", desc: "海底の小さな物（機雷）を探す専用の高周波ソーナーを持つ。ゆっくり走るので自分の雑音は小さい。見つけた物は水中ロボットやダイバーで確認する。", hLab: "マスト・艦橋の高さ", h: 12, V: 5, sensors: [
+    { id: "mhA", k: "active", n: "機雷探知ソーナー（高周波）", st: 0, f: 100000, SL: 215, tau: 0.0005, Bfm: 0, DI: 32, bw: 1.5, bv: 10, zr: 10, s0: 50 },
+    { id: "hlP", k: "passive", n: "艦首水中マイク（広帯域）", st: 0, f: 3000, B: 2000, t: 5, DI: 10, zr: 5, s0: 55 },
+    { id: "icp", k: "icpt", n: "音響逆探知", st: 0, fmax: 200, DI: 10, zr: 5, s0: 55 },
+    { id: "rad", k: "radar", n: "航海レーダー", Rref: 25, fG: 9.5, res: 15, bw: 1.5, gi: 10 },
+    { id: "vis", k: "visual", n: "目視（双眼鏡）", M: 7 },
+  ] },
+  helo: { n: "哨戒ヘリコプター", desc: "吊下げソーナーを海に降ろし、近い範囲を詳しく探す。低空で MAD も使える。", hLab: "高度", h: 100, V: 90, sensors: [
+    { id: "dpA", k: "active", n: "吊下げソーナー（アクティブ）", st: 1, f: 5000, SL: 215, tau: 0.5, Bfm: 200, DI: 12, bw: 30, bv: 20, zr: 50, s0: 0 },
+    { id: "dpP", k: "passive", n: "吊下げソーナー（パッシブ広帯域）", st: 1, f: 2000, B: 1000, t: 10, DI: 10, zr: 50, s0: 0 },
+    { id: "mad", k: "mad", n: "MAD（曳航式）", noise: 0.05, kk: 3 },
+    { id: "rad", k: "radar", n: "捜索レーダー", Rref: 40, fG: 9.5, res: 30, bw: 3, gi: 12 },
+    { id: "vis", k: "visual", n: "目視（見張り員）", M: 1 },
+    { id: "ir", k: "ir", n: "赤外線カメラ（FLIR）", ifov: 0.15, netd: 0.05 },
+    { id: "esm", k: "esm", n: "ESM（電波探知）", smin: -70 },
+  ] },
+  mpa: { n: "固定翼哨戒機", desc: "広い海をすばやく探す。ソノブイを海に落として音を聞き、レーダーで水面の小さな物を探す。", hLab: "高度", h: 150, V: 200, sensors: [
+    { id: "sbP", k: "passive", n: "パッシブ・ソノブイ（広帯域）", st: 1, f: 2000, B: 1000, t: 10, DI: 0, zr: 30, s0: 0 },
+    { id: "sbN", k: "passive", n: "パッシブ・ソノブイ（狭帯域）", st: 1, f: 800, B: 0.5, t: 30, DI: 0, zr: 30, s0: 0 },
+    { id: "sbA", k: "active", n: "アクティブ・ソノブイ", st: 1, f: 6000, SL: 205, tau: 1, Bfm: 300, DI: 3, bw: 90, bv: 60, zr: 30, s0: 0 },
+    { id: "icp", k: "icpt", n: "ソノブイの音響逆探知", st: 1, fmax: 25, DI: 0, zr: 30, s0: 0 },
+    { id: "mad", k: "mad", n: "MAD（磁気探知機）", noise: 0.02, kk: 3 },
+    { id: "rad", k: "radar", n: "捜索レーダー（高分解能）", Rref: 60, fG: 9.5, res: 1, bw: 2, gi: 15 },
+    { id: "vis", k: "visual", n: "目視（見張り員）", M: 1 },
+    { id: "ir", k: "ir", n: "赤外線カメラ（FLIR）", ifov: 0.1, netd: 0.05 },
+    { id: "esm", k: "esm", n: "ESM（電波探知）", smin: -75 },
+  ] },
+  sub: { n: "潜水艦（攻撃型）", desc: "自分も潜って静かに聞く。側面アレイ・曳航アレイ・音響逆探知が主力。", hLab: "潜望鏡の高さ", h: 1.5, V: 5, sensors: [
+    { id: "fla", k: "passive", n: "側面アレイ（広帯域）", st: 0, f: 2000, B: 1000, t: 10, DI: 18, zr: 100, s0: 50 },
+    { id: "tow", k: "passive", n: "曳航アレイ（狭帯域）", st: 0, f: 800, B: 0.5, t: 30, DI: 18, zr: 120, s0: 45 },
+    { id: "act", k: "active", n: "アクティブソーナー", st: 0, f: 6000, SL: 220, tau: 0.5, Bfm: 200, DI: 20, bw: 10, bv: 15, zr: 100, s0: 50 },
+    { id: "icp", k: "icpt", n: "音響逆探知", st: 0, fmax: 100, DI: 15, zr: 100, s0: 50 },
+    { id: "vis", k: "visual", n: "潜望鏡（目視）", M: 6 },
+    { id: "esm", k: "esm", n: "ESM マスト", smin: -70 },
+  ] },
+};
+const FIELDS = {
+  passive: [["f", "解析周波数", "Hz"], ["B", "帯域幅（≤1 Hz で狭帯域）", "Hz"], ["t", "積分時間", "s"], ["DI", "指向性利得 DI", "dB"], ["zr", "受波器深度（9999=海底）", "m"], ["s0", "自己雑音 s₀（0=なし）", "dB"]],
+  active: [["f", "周波数", "Hz"], ["SL", "送信音源レベル", "dB"], ["tau", "パルス長", "s"], ["Bfm", "FM 帯域幅（0=CW のみ）", "Hz"], ["DI", "指向性利得 DI", "dB"], ["bw", "水平ビーム幅", "°"], ["bv", "垂直ビーム幅", "°"], ["zr", "送受波器深度（9999=海底）", "m"], ["s0", "自己雑音 s₀（0=なし）", "dB"]],
+  icpt: [["fmax", "受信できる上限周波数", "kHz"], ["DI", "指向性利得 DI", "dB"], ["zr", "受波器深度（9999=海底）", "m"], ["s0", "自己雑音 s₀（0=なし）", "dB"]],
+  mad: [["noise", "雑音（実効値）", "nT"], ["kk", "必要 S/N", "倍"]],
+  uep: [["noise", "雑音（実効値）", "nV/m"], ["kk", "必要 S/N", "倍"]],
+  radar: [["Rref", "RCS 1 m² の探知距離", "km"], ["fG", "周波数", "GHz"], ["res", "距離分解能", "m"], ["bw", "ビーム幅", "°"], ["gi", "クラッタ改善（積分）", "dB"]],
+  visual: [["M", "倍率（1=肉眼）", "倍"]],
+  ir: [["ifov", "画素の視野 IFOV", "mrad"], ["netd", "温度分解能 NETD", "K"]],
+  esm: [["smin", "受信感度", "dBm"]],
+};
+const BASE = Object.assign({}, SUBS[1], { sub: 1, mode: "deep", z: 15, asp: "45", aco: "none", emit: "none", SS: "2", H: 20, mld: 0, bot: "mud", ship: "0.9", vis: 10, light: "1", F: 46000, cond: 4, cz: "1", Lx: 12, plat: "harbor", h: 20, V: 0, pfa: "1e-4", reval: 0.5, sens: null });
+delete BASE.name; delete BASE.desc;
+const PRESETS = [
+  { name: "① 港湾監視 vs 港に入り込む中型 UUV", p: {} },
+  { name: "② 港湾監視 vs 港の入口に着底した小型 UUV（岩場）", p: Object.assign({}, SUBS[0], { sub: 0, mode: "bottom", H: 40, bot: "rock", ship: "0.5", reval: 0.3 }) },
+  { name: "③ 掃海艇 vs 海底に着底した小型 UUV", p: Object.assign({}, SUBS[0], { sub: 0, mode: "bottom", H: 40, bot: "sand", ship: "0.5", plat: "mcm", h: 12, V: 5, reval: 0.3 }) },
+  { name: "④ 水上艦 vs 音響モデムで通信する大型 UUV（大陸棚）", p: Object.assign({}, SUBS[2], { sub: 2, aco: "modem", z: 60, H: 120, mld: 30, bot: "sand", ship: "0.5", plat: "ship", h: 25, V: 10, SS: "3", reval: 2 }) },
+  { name: "⑤ 哨戒機 vs 水面で衛星通信する水中グライダー", p: Object.assign({}, SUBS[4], { sub: 4, mode: "surface", emit: "sat", H: 4000, mld: 60, ship: "0.5", plat: "mpa", h: 300, V: 200, SS: "2", vis: 20, reval: 5 }) },
+  { name: "⑥ 潜水艦 vs 超大型 UUV（外洋）", p: Object.assign({}, SUBS[3], { sub: 3, z: 100, H: 4000, mld: 60, ship: "0.5", plat: "sub", h: 1.5, V: 5, SS: "3", reval: 3 }) },
+  { name: "⑦ 哨戒ヘリ vs 水面で充電する超大型 UUV", p: Object.assign({}, SUBS[3], { sub: 3, mode: "surface", emit: "none", H: 120, mld: 30, bot: "sand", ship: "0.5", plat: "helo", h: 100, V: 90, SS: "3", vis: 15, reval: 5 }) },
+];
+const NUMS = ["L", "D", "Lb", "fpk", "km", "vc0", "tonal", "ftone", "dz", "TSbeam", "TSbow", "mom", "Icor", "mast", "mastH", "v", "z", "H", "mld", "vis", "F", "cond", "Lx", "h", "V", "reval"];
+const SELS = ["gen", "asp", "aco", "emit", "SS", "bot", "ship", "light", "cz", "pfa"];
+
+/* ================= 物理モデル ================= */
+function thorp(fHz) { const f = fHz / 1000, f2 = f * f; return (0.11 * f2 / (1 + f2) + 44 * f2 / (4100 + f2) + 2.75e-4 * f2 + 0.003) * 1.0936; } // dB/km
+function ambient(fHz, SS, s) { // dB re 1µPa²/Hz（Coates の Wenz 近似）
+  const f = fHz / 1000, w = WIND[SS];
+  const Nt = 17 - 30 * log10(f), Ns = 40 + 20 * (s - 0.5) + 26 * log10(f) - 60 * log10(f + 0.03);
+  const Nw = 50 + 7.5 * Math.sqrt(w) + 20 * log10(f) - 40 * log10(f + 0.4), Nth = -15 + 20 * log10(f);
+  return psum(Nt, Ns, Nw, Nth);
+}
+function selfNoise(s0, V, fHz) { return (s0 > 0 && V > 0) ? s0 + 60 * log10(Math.max(V, 3) / 10) - 20 * log10(fHz / 100) : -Infinity; }
+const shapeF = (p, f) => f < p.fpk ? 10 * log10(f / p.fpk) : -20 * log10(f / p.fpk);
+const cavSpeed = (p, z) => p.vc0 * Math.sqrt(1 + Math.max(z, 0) / 10);
+function uuvMach(p, fHz, v, genOn) { // 機械雑音（モーター・ギア・発電機）
+  if (v <= 0.01 && !genOn) return -Infinity;
+  const vv = Math.max(v, 0.3);
+  return p.Lb + p.km * log10(vv / 3) + (genOn ? p.dz : 0) + shapeF(p, fHz);
+}
+function uuvCont(p, fHz, v, z, genOn) { // 連続スペクトル dB re 1µPa²/Hz @1m
+  const M = uuvMach(p, fHz, v, genOn);
+  if (v <= 0.01) return M;
+  const sf = shapeF(p, fHz), P0 = p.Lb - 6 + 50 * log10(v / 3), P = P0 + sf;
+  const vc = cavSpeed(p, z); let C = -Infinity;
+  if (v > vc) { const lf = 20 * log10(fHz / (2 * p.fpk)); C = P0 + 40 * log10(v / vc) - (lf < 0 ? -0.5 * lf : lf); }
+  return psum(M, P, C);
+}
+function uuvLine(p, fHz, v, z, genOn) { // 線スペクトル：機械雑音 + ΔL_tonal（f ≤ ftone）
+  const c = uuvCont(p, fHz, v, z, genOn); if (fHz > p.ftone || p.tonal <= 0) return c;
+  return psum(c, uuvMach(p, fHz, v, genOn) + p.tonal);
+}
+
+function TL(r, zs, zr, fHz, E, noX) { // r: 水平 m
+  const H = E.H, mld = E.mld, a = thorp(fHz) / 1000;
+  const R = Math.max(Math.hypot(r, zs - zr), 1);
+  const cross = !noX && mld > 0 && mld < H && ((zs < mld) !== (zr < mld));
+  let tl;
+  if (H < 400) {
+    const r0 = H;
+    tl = R < r0 ? 20 * log10(R) : 20 * log10(r0) + 10 * log10(R / r0) + (R - r0) * Math.tan(10 * DEG) / (2 * H) * BOT[E.bot].bl;
+    if (cross) tl += 0.5 * E.Lx * clamp((r - 300) / 1500, 0, 1);
+  } else {
+    const fc = 2.1e5 / Math.pow(Math.max(mld, 1) * 3.281, 1.5);
+    const duct = mld > 0 && zs < mld && zr < mld && fHz > fc;
+    if (duct) {
+      const r0 = 1000 * Math.sqrt(mld / 50), aL = (0.5 + 0.2 * E.SS) / 1000;
+      tl = R < r0 ? 20 * log10(R) : 20 * log10(r0) + 10 * log10(R / r0) + aL * (R - r0);
+    } else {
+      tl = 20 * log10(R);
+      if (cross) tl += E.Lx * clamp((r - 300) / 1500, 0, 1);
+    }
+    if (E.cz && H >= 3000) for (let k = 1; k <= 3; k++) {
+      if (Math.abs(R - 55000 * k) < 3000) tl = Math.min(tl, 20 * log10(R) - 10 + 3 * (k - 1));
+    }
+  }
+  return tl + a * R;
+}
+function chapmanHarris(fHz, SS, thDeg) {
+  const wkn = WIND[SS] / KN, beta = 107 * Math.pow(Math.max(wkn, 0.5) * Math.pow(Math.min(fHz, 40000), 1 / 3), -0.58);
+  return Math.min(-20, 3.3 * beta * log10(thDeg / 30) - 42.4 * log10(beta) + 2.6);
+}
+function horizon(h1, h2, k) { return k * (Math.sqrt(Math.max(h1, 0)) + Math.sqrt(Math.max(h2, 0))) * 1000; }
+/* 低い周波数（ka < 1）では小さい物体の反射が急に弱くなる（レイリー散乱：σ ∝ k⁴） */
+function tsAt(p, X, fHz) { const ka = 2 * Math.PI * fHz / C_W * p.D / 2; return { ts: X.TS - (ka < 1 ? 40 * log10(1 / ka) : 0), ka }; }
+
+/* 状態から派生量 */
+function derive(p) {
+  const X = {};
+  const m = p.mode; X.mode = m;
+  X.v = m === "bottom" ? 0 : Math.max(0, p.v);
+  X.zc = m === "deep" ? clamp(p.z, 2, Math.max(p.H - p.D - 1, 2)) : m === "bottom" ? Math.max(p.H - p.D / 2, 1) : Math.max(p.D / 2, 0.2);
+  X.genOn = p.gen === "1" && m === "surface";
+  X.SS = +p.SS; X.Hs = HS[X.SS];
+  X.E = { H: p.H, mld: p.mld, bot: p.bot, SS: X.SS, cz: p.cz === "1", Lx: p.Lx };
+  X.d = Qinv(+p.pfa) ** 2;
+  X.mag = p.mom * p.F / 46000;
+  X.aco = (p.aco === "dvl" && m !== "deep") ? "none" : p.aco; X.dvlOff = p.aco === "dvl" && m !== "deep";
+  const wakeL = Math.max(0, 3 * (X.v - 1)) * Math.sqrt(p.D / 0.3), wakeC = 0.4 / (1 + 0.4 * Math.max(0, X.SS - 1));
+  if (m !== "surface") X.ex = null;
+  else {
+    const back = p.L * p.D * 0.3;
+    X.ex = { n: "アンテナ・背中", h: p.mastH, rcs: p.mast, emitH: p.mastH,
+      vis: [{ n: "アンテナ", A: p.mastH * 0.05 + 0.01, C: 0.3 }, { n: "背中（ほぼ水面）", A: back, C: 0.3 }].concat(wakeL > 0 ? [{ n: "航跡", A: wakeL * p.D * 2, C: wakeC }] : []),
+      ir: [{ n: "背中", A: back, dT: 0.5 }].concat(X.genOn ? [{ n: "発電機の排気", A: 0.5, dT: 20 }] : []) };
+  }
+  X.asp = +p.asp; X.TS = p.TSbow + (p.TSbeam - p.TSbow) * Math.sin(X.asp * DEG) ** 2;
+  X.vc = cavSpeed(p, X.zc);
+  return X;
+}
+
+/* センサーモデル：margin(r) [dB] を返す */
+function model(s, p, X, plat) {
+  const K = KINDS[s.k], o = { s, k: s.k, sig: K.sig, ok: true, why: "", stationary: !!s.st };
+  const E = X.E;
+  if (s.k === "passive" || s.k === "active" || s.k === "icpt") {
+    const zr = Math.min(s.zr, p.H - 1);
+    o.zr = zr;
+    if (s.k === "icpt") {
+      if (X.aco === "none") { o.ok = false; o.why = X.dvlOff ? "DVL は移動中しか使わない" : "UUV が音を出していない"; return o; }
+      const em = EMIT[X.aco];
+      if (em.f > s.fmax * 1000) { o.ok = false; o.why = `${em.n}（${fmtNum(em.f / 1000)} kHz）は受信できる周波数の外`; return o; }
+      const NLa = ambient(em.f, X.SS, +p.ship), SN = selfNoise(s.s0, p.V, em.f), NLt = psum(NLa, SN);
+      o.NL = NLt; o.selfLim = SN > NLa;
+      const N = NLt + 10 * log10(em.B) - s.DI, DT = 5 * log10(X.d * em.B / Math.max(em.tau, 1 / em.B));
+      o.m = r => em.SL - TL(r, X.zc, zr, em.f, E) - N - DT;
+      o.det = r => `${em.n}：SL ${fdb(em.SL)} − TL ${fdb(TL(r, X.zc, zr, em.f, E))}（吸収 ${fdb(thorp(em.f))} dB/km）− (NL ${fdb(NLt)} + 10logB ${fdb(10 * log10(em.B))} − DI ${fdb(s.DI)}) − DT ${fdb(DT)}`;
+      o.lim = () => em.f > 50000 ? "海水の吸収" : (o.selfLim ? "自分の雑音" : "海の雑音");
+      return o;
+    }
+    const NLa = ambient(s.f, X.SS, +p.ship), SN = selfNoise(s.s0, p.V, s.f), NLt = psum(NLa, SN);
+    o.NL = NLt; o.selfLim = SN > NLa;
+    if (s.k === "passive") {
+      if (X.v <= 0.01 && !X.genOn) { o.ok = false; o.why = "着底中はモーターを止めて音を出さない"; return o; }
+      const NB = s.B <= 1;
+      const SLs = NB ? uuvLine(p, s.f, X.v, X.zc, X.genOn) : uuvCont(p, s.f, X.v, X.zc, X.genOn) + 10 * log10(s.B);
+      const N = NLt + 10 * log10(s.B) - s.DI, DT = 5 * log10(X.d * s.B / s.t);
+      o.m = r => SLs - TL(r, X.zc, zr, s.f, E) - N - DT;
+      o.det = r => `SL ${fdb(SLs)} − TL ${fdb(TL(r, X.zc, zr, s.f, E))} − (NL ${fdb(NLt)} + 10logB ${fdb(10 * log10(s.B))} − DI ${fdb(s.DI)}) − DT ${fdb(DT)}`;
+      o.lim = () => o.selfLim ? "自分の雑音" : "海の雑音";
+    } else {
+      const DT = 10 * log10(X.d / 2), N = NLt + 10 * log10(1 / s.tau) - s.DI;
+      const th = s.bw >= 360 ? 2 * Math.PI : s.bw * DEG;
+      const shallow = p.H < 400, bottomT = X.mode === "bottom";
+      const TSo = tsAt(p, X, s.f); o.ka = TSo.ka; o.TS = TSo.ts;
+      const clut = bottomT ? BOT[p.bot].clut : 0; o.clut = clut;
+      const dv = C_W / (2 * s.f * s.tau), vr = X.v * KN * Math.abs(Math.cos(X.asp * DEG));
+      const Gd = 15 * clamp((vr - dv) / dv, 0, 1);
+      o.Gd = Gd;
+      // 境界残響：海面・海底の散乱強度は、その場所を見下ろす（見上げる）角度＝グレージング角で決まる。
+      // 垂直ビームは UUV の方向に向けるので、ビームから外れた海面・海底からの残響は弱められる。
+      const hb = Math.max(s.bv || 90, 1) / 2;
+      const bl = dAng => 2 * Math.min(20, 3 * (dAng / hb) ** 2); // 往復のビーム損失 dB
+      const bound = r => { const rr = Math.max(r, 1), gt = Math.atan2(X.zc - zr, rr) / DEG;
+        const gs = Math.max(Math.atan2(Math.max(zr, 0.5), rr) / DEG, 1), gb = Math.max(Math.atan2(Math.max(p.H - zr, 0.5), rr) / DEG, 1);
+        const Ss = chapmanHarris(s.f, X.SS, gs) - bl(Math.abs(-gs - gt));
+        const Sb = (shallow || bottomT) ? BOT[p.bot].mu + 10 * log10(Math.sin(gb * DEG) ** 2) - bl(Math.abs(gb - gt)) : -Infinity;
+        return psum(Ss, Sb); };
+      const cell = fm => fm ? C_W / (2 * s.Bfm) : C_W * s.tau / 2;
+      const RL = (r, fm) => { const R = Math.max(Math.hypot(r, X.zc - zr), 1), g = fm ? 0 : Gd, A = R * th * cell(fm); let rl = s.SL - 2 * TL(R, zr, zr, s.f, E, true) + bound(r) + 10 * log10(A) - g;
+        if (!shallow) { const V = R * R * th * (2 * hb * DEG) * cell(fm); rl = psum(rl, s.SL - 2 * (20 * log10(R) + thorp(s.f) * R / 1000) - 80 + 10 * log10(V) - g); }
+        return rl; };
+      const useFM = r => s.Bfm > 0 && RL(r, true) < RL(r, false);
+      const EL = r => s.SL - 2 * TL(r, X.zc, zr, s.f, E) + TSo.ts;
+      o.m = r => EL(r) - psum(N, RL(r, useFM(r))) - DT - clut;
+      o.det = r => `${useFM(r) ? "FM" : "CW"}：SL ${fdb(s.SL)} − 2TL ${fdb(2 * TL(r, X.zc, zr, s.f, E))} + TS ${fdb(TSo.ts)} − 雑音/残響 ${fdb(psum(N, RL(r, useFM(r))))} − DT ${fdb(DT)}${clut ? ` − 海底の紛らわしい物 ${clut}` : ""}`;
+      o.lim = r => RL(r, useFM(r)) > N ? (bottomT ? "海底の残響・岩" : "残響") : (thorp(s.f) * r / 1000 > 10 ? "海水の吸収" : (o.selfLim ? "自分の雑音" : "海の雑音"));
+    }
+    return o;
+  }
+  const fixed = plat === "harbor";
+  if (s.k === "mad") {
+    const dz = fixed ? Math.max(p.H - X.zc, 1) : Math.max(p.h, 0) + X.zc;
+    const th = s.noise * s.kk; o.dz = dz;
+    o.m = r => { const R = Math.hypot(r, dz); return 20 * log10(100 * X.mag / R ** 3 / th); };
+    o.det = r => { const R = Math.hypot(r, dz); return `磁気モーメント ${fmtNum(X.mag)} A·m²、斜め距離 ${fmtR(R)} で ΔB ${fmtNum(100 * X.mag / R ** 3)} nT（閾値 ${fmtNum(th)} nT）`; };
+    o.lim = () => "距離の3乗で減衰";
+    const rmax = Math.cbrt(100 * X.mag / th);
+    if (rmax < dz) o.note = `高度+深度（${fmtR(dz)}）が届く距離（${fmtR(rmax)}）を超えている`;
+    return o;
+  }
+  if (s.k === "uep") {
+    const dz = Math.max(p.H - X.zc, 0.5), pm = p.Icor * 0.4 * p.L, th = s.noise * s.kk;
+    const Ef = R => 2 * pm / (4 * Math.PI * p.cond * R ** 3) * 1e9;
+    o.m = r => 20 * log10(Ef(Math.hypot(r, dz)) / th);
+    o.det = r => `電流双極子 ${fmtNum(pm)} A·m、電界 ${fmtNum(Ef(Math.hypot(r, dz)))} nV/m（閾値 ${fmtNum(th)} nV/m）`;
+    o.lim = () => "距離の3乗で減衰";
+    return o;
+  }
+  if (!X.ex) { o.ok = false; o.why = X.mode === "bottom" ? "着底中は海面に何も出ていない" : "潜航中は海面に何も出ていない"; return o; }
+  const hr = p.h;
+  if (s.k === "radar") {
+    const ht = Math.max(X.ex.h, 0.05), fexp = ht / (ht + X.Hs / 2), se = X.ex.rcs * fexp * fexp;
+    const Rn = s.Rref * 1000 * Math.pow(se, 0.25), Rh = horizon(hr, ht, 4.12);
+    o.rcs = se;
+    const parts = r => { const xn = (Rn / Math.max(r, 1)) ** 4, psi = Math.atan2(hr, Math.max(r, 1)) / DEG;
+      const s0 = Math.min(Math.pow(10, (-58 + 4.5 * X.SS + 10 * log10(Math.max(Math.min(psi, 60), 0.05))) / 10), 0.1);
+      const Ac = Math.max(r, 1) * s.bw * DEG * s.res / Math.cos(Math.min(psi, 60) * DEG);
+      const scr = se / (s0 * Ac) * Math.pow(10, s.gi / 10); return { xn, scr, xc: scr / 20 }; };
+    o.m = r => { const q = parts(r); let m = 10 * log10(1 / (1 / q.xn + 1 / q.xc)); if (r > Rh) m -= 30; return m; };
+    o.det = r => { const q = parts(r); return `実効 RCS ${fmtNum(se)} m²、S/N ${fdb(10 * log10(q.xn) + 13)} dB、S/C ${fdb(10 * log10(q.scr))} dB（必要 13 dB）、水平線 ${fmtR(Rh)}`; };
+    o.lim = r => r > Rh ? "水平線" : (parts(r).xc < parts(r).xn ? "海面クラッタ" : "受信雑音");
+    o.Rh = Rh;
+    return o;
+  }
+  if (s.k === "visual") {
+    const Rh = horizon(hr, X.ex.h, 3.83), Vm = p.vis * 1000, Fs = 3 * (1 + 0.3 * Math.max(0, X.SS - 2)), lt = +p.light;
+    const best = r => { let bm = -Infinity, bn = ""; for (const t of X.ex.vis) {
+      const al = Math.sqrt(t.A) / Math.max(r, 1) * 3437.75 * s.M, Cth = 0.02 * lt * (1 + (1.5 / al) ** 2);
+      const C = t.C * Math.exp(-3.912 * r / Vm) * (s.M > 1 ? 0.9 : 1), m = 10 * log10(C / (Fs * Cth)); if (m > bm) { bm = m; bn = t.n; } } return { m: bm, n: bn }; };
+    o.m = r => best(r).m - (r > Rh ? 30 : 0);
+    o.det = r => `最も見えやすい目標：${best(r).n}、視程 ${fmtNum(p.vis)} km、水平線 ${fmtR(Rh)}`;
+    o.lim = r => r > Rh ? "水平線" : (r > Vm * 0.5 ? "大気（視程）" : "目標の小ささ・波");
+    o.Rh = Rh;
+    return o;
+  }
+  if (s.k === "ir") {
+    const Rh = horizon(hr, X.ex.h, 3.83), beta = 0.08 + 0.25 * 3.912 / p.vis, nz = Math.hypot(s.netd, 0.03 * X.SS);
+    const best = r => { let bm = -Infinity, bn = ""; const fp = (Math.max(r, 1) * s.ifov * 1e-3) ** 2; for (const t of X.ex.ir) {
+      const snr = t.dT * Math.exp(-beta * r / 1000) * Math.min(1, t.A / fp) / nz, m = 20 * log10(snr / 5); if (m > bm) { bm = m; bn = t.n; } } return { m: bm, n: bn }; };
+    o.m = r => best(r).m - (r > Rh ? 30 : 0);
+    o.det = r => `最も目立つ目標：${best(r).n}、大気減衰 ${fmtNum(beta)} /km、水平線 ${fmtR(Rh)}`;
+    o.lim = r => r > Rh ? "水平線" : "大気・画素";
+    o.Rh = Rh;
+    return o;
+  }
+  if (s.k === "esm") {
+    if (p.emit === "none") { o.ok = false; o.why = "UUV が電波を出していない"; return o; }
+    const erp = p.emit === "sat" ? 35 : 30, lam = 0.3 / (p.emit === "sat" ? 1.6 : 2.4);
+    const Rh = horizon(hr, X.ex.emitH, 4.12), dirLoss = p.emit === "sat" ? 10 : 0;
+    const Pr = r => erp - dirLoss + 20 * log10(lam / (4 * Math.PI * Math.max(r, 1)));
+    o.m = r => Pr(r) - s.smin - (r > Rh ? 30 : 0);
+    o.det = r => `受信電力 ${fdb(Pr(r))} dBm（感度 ${s.smin} dBm）、水平線 ${fmtR(Rh)}`;
+    o.lim = r => r > Rh ? "水平線" : "受信感度";
+    o.Rh = Rh;
+    return o;
+  }
+  o.ok = false; return o;
+}
+
+/* 距離格子で評価 */
+const NG = 600, RMIN = 1, RMAX = 300000;
+const GRID = Array.from({ length: NG }, (_, i) => RMIN * Math.pow(RMAX / RMIN, i / (NG - 1)));
+function evalModel(o) {
+  if (!o.ok) return Object.assign(o, { R50: NaN, pd: null, W: 0 });
+  const mg = GRID.map(r => o.m(r)), pd = mg.map(m => Phi(m / o.sig));
+  const xr = (i, j) => { const a = mg[i], b = mg[j], t = a / (a - b); return Math.exp(Math.log(GRID[i]) + t * (Math.log(GRID[j]) - Math.log(GRID[i]))); };
+  const regs = []; let st = -1;
+  for (let i = 0; i < NG; i++) { if (mg[i] >= 0 && st < 0) st = i; if ((mg[i] < 0 || i === NG - 1) && st >= 0) { const e = mg[i] < 0 ? i : NG; regs.push([st === 0 ? 0 : xr(st - 1, st), e === NG ? RMAX : xr(e - 1, e)]); st = -1; } }
+  let R50 = 0, island = null, Rin = 0;
+  const acoustic = o.k === "passive" || o.k === "active" || o.k === "icpt";
+  if (regs.length) {
+    if (acoustic || regs.length === 1) { R50 = regs[0][1]; Rin = regs[0][0]; island = regs[1] || null; }
+    else { const L = regs[regs.length - 1]; R50 = L[1]; Rin = L[0]; o.near = regs[0]; }
+  }
+  let W = 0; for (let i = 1; i < NG; i++) W += (pd[i] + pd[i - 1]) / 2 * (GRID[i] - GRID[i - 1]);
+  W = 2 * (W + pd[0] * GRID[0]);
+  return Object.assign(o, { mg, pd, R50, island, W, Rin });
+}
+function sensorsFor(p, plat) {
+  const P = PLATS[plat];
+  return P.sensors.map(d => { const ov = (p.sens && p.plat === plat && p.sens[d.id]) || {}; return Object.assign({}, d, ov, { on: ov.on === undefined ? true : ov.on }, p.fOver && d.k === "active" ? scaleF(Object.assign({}, d, ov), p.fOver) : {}); });
+}
+function scaleF(d, f) { // 同じ大きさの送受波器のまま周波数だけ変える：指向性利得とビーム幅も変わる
+  const k = f / d.f; return { f, DI: Math.max(0, d.DI + 20 * log10(k)), bw: d.bw >= 360 ? d.bw : Math.min(360, d.bw / k), bv: Math.min(180, (d.bv || 90) / k) };
+}
+function runAll(p, plat = p.plat, onlyOn = true) {
+  const X = derive(p);
+  const list = sensorsFor(p, plat).filter(s => !onlyOn || s.on).map(s => evalModel(model(s, p, X, plat)));
+  const valid = list.filter(o => o.ok);
+  const pc = GRID.map((_, i) => 1 - valid.reduce((q, o) => q * (1 - o.pd[i]), 1));
+  let Rc = 0; const i0 = pc.findIndex(x => x >= 0.5), ic = i0 < 0 ? 0 : pc.findIndex((x, i) => i > i0 && x < 0.5);
+  if (i0 < 0) Rc = 0; else if (ic < 0) Rc = RMAX; else { const a = pc[ic - 1] - 0.5, b = pc[ic] - 0.5, t = a / (a - b); Rc = Math.exp(Math.log(GRID[ic - 1]) + t * (Math.log(GRID[ic]) - Math.log(GRID[ic - 1]))); }
+  return { X, list, valid, pc, Rc, plat };
+}
+function pdAt(o, r) { if (!o.ok) return 0; return Phi(o.m(r) / o.sig); }
+/* ================= 描画ユーティリティ ================= */
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function logTicks(lo, hi) { const t = []; for (let e = Math.ceil(log10(lo) - 1e-9); e <= log10(hi) + 1e-9; e++) t.push(Math.pow(10, e)); return t; }
+function axes(ctx, box, xr, yr, xt, yt, xfmt, yfmt, xlabel, ylabel, logx, logy) {
+  const { l, t, r, b } = box;
+  const X = logx ? v => l + (log10(v) - log10(xr[0])) / (log10(xr[1]) - log10(xr[0])) * (r - l) : v => l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l);
+  const Y = logy ? v => b - (log10(v) - log10(yr[0])) / (log10(yr[1]) - log10(yr[0])) * (b - t) : v => b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t);
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1; ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yt) { const y = Y(v); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); ctx.fillText(yfmt(v), l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, b); ctx.stroke(); ctx.fillText(xfmt(v), x, b + 5); }
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillText(xlabel, (l + r) / 2, b + 22);
+  ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { X, Y };
+}
+function line(ctx, pts, color, width = 2, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) { if (!isFinite(x) || !isFinite(y)) { started = false; continue; } if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function vline(ctx, x, box, color, dash = [5, 4], label) {
+  ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.setLineDash([]);
+  if (label) { ctx.fillStyle = color; ctx.textAlign = x > (box.l + box.r) / 2 ? "right" : "left"; ctx.textBaseline = "top"; ctx.fillText(label, x + (x > (box.l + box.r) / 2 ? -4 : 4), box.t + 2); }
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const res = fn(e.clientX - r.left, e.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = e.clientX - r.left + 14; if (x + tw > r.width) x = e.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, e.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+const rAxis = v => v >= 1000 ? fmtNum(v / 1000) + " km" : fmtNum(v) + " m";
+function sensColor(o, list) { // 同種が複数あるときは明度を変える
+  const base = KINDS[o.k].c, same = list.filter(q => q.k === o.k), i = same.indexOf(o);
+  if (same.length < 2 || i <= 0) return base;
+  return shade(base, i === 1 ? -0.35 : 0.35);
+}
+function shade(hex, t) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  const f = x => Math.round(t < 0 ? x * (1 + t) : x + (255 - x) * t); return "rgb(" + [f(r), f(g), f(b)].join(",") + ")"; }
+function legend(id, items) { $(id).innerHTML = items.map(([n, c, d]) => `<span class="${d ? "dash" : ""}" style="--c:${c}">${n}</span>`).join(""); }
+
+
+/* ================= ① 描画 ================= */
+let lastP = null, lastRes = null, tradeKey = "v";
+function hero(res, p) {
+  const v = res.valid.filter(o => o.R50 > 0).sort((a, b) => b.R50 - a.R50);
+  const best = v[0];
+  const sl = uuvCont(p, 1000, res.X.v, res.X.zc, res.X.genOn);
+  const vms = res.X.v * KN;
+  $("hero").innerHTML = `
+  <div class="tile main"><div class="lab">いちばん遠くから見つけられるセンサー</div><div class="val">${best ? fmtR(best.R50) : "見つけられない"}</div><div class="sub">${best ? best.s.n : "どのセンサーも Pd 50% に届かない"}</div></div>
+  <div class="tile"><div class="lab">全センサー同時使用の総合探知距離</div><div class="val">${fmtR(res.Rc)}</div><div class="sub">総合確率 50% の距離</div></div>
+  <div class="tile"><div class="lab">UUV の雑音（1 kHz）</div><div class="val">${isFinite(sl) ? fdb(sl) + " dB" : "無音"}</div><div class="sub">re 1µPa²/Hz @1m${res.X.v > 0 ? "・キャビテーション開始 " + fmtNum(res.X.vc, 2) + " kn" : ""}</div></div>
+  <div class="tile"><div class="lab">総合探知から真下に来るまで</div><div class="val">${vms > 0 && res.Rc > 0 ? fmtT(res.Rc / vms) : "—"}</div><div class="sub">${vms > 0 ? `UUV が ${fmtNum(res.X.v)} kn でまっすぐ近づく場合` : "UUV が止まっている"}</div></div>`;
+}
+function messages(res, p) {
+  const M = [], X = res.X;
+  if (p.mode === "deep" && p.z > p.H - p.D - 1) M.push(["warn", "!", `深度が水深 ${p.H} m に近すぎるため ${fmtNum(X.zc)} m として計算しました。`]);
+  if (X.v > X.vc) M.push(["bad", "!", `速力 ${X.v} kn がキャビテーション開始速力 ${fmtNum(X.vc, 2)} kn を超えています。プロペラの泡の音で、音響探知距離が伸びます。`]);
+  if (X.mode === "bottom") M.push(["info", "ℹ", `着底中はモーターを止めているので、パッシブソーナーでは聞こえません。アクティブソーナーでは、海底の残響と「${BOT[p.bot].n}」の紛らわしい物（岩・ごみ等）との見分けのため ${BOT[p.bot].clut} dB の余裕を余分に求めています。`]);
+  if (X.genOn) M.push(["bad", "!", "発電機（ディーゼル）で充電中です。雑音が大きく増え、排気が赤外線で見えます。"]);
+  if (X.ex) M.push(["warn", "!", `${X.ex.n}が水面から約 ${fmtNum(X.ex.h, 2)} m 出ています。ただし小さいので、波が高いとレーダーや目では埋もれやすくなります。`]);
+  if (X.dvlOff) M.push(["info", "ℹ", "DVL（ドップラー速度計）・側方監視ソーナーは移動中に使う装置なので、この状態では音を出さないとして計算しています。"]);
+  if (X.aco !== "none") { const em = EMIT[X.aco]; M.push(["warn", "!", `UUV が ${em.n}（${fmtNum(em.f / 1000)} kHz）の音を出しています。音響逆探知で聞かれる可能性があります。${em.f > 100000 ? "ただし周波数が高いので海水に強く吸収され、遠くまでは届きません。" : ""}`]); }
+  for (const o of res.list) {
+    if (o.k === "mad" && o.note) M.push(["warn", "!", `${o.s.n}：${o.note}ため、真上を通っても反応しません。${res.plat === "harbor" ? "" : "高度を下げてください。"}`]);
+    if (o.k === "active" && o.ok && o.ka < 1) M.push(["warn", "!", `${o.s.n}：周波数 ${fmtNum(o.s.f / 1000)} kHz の波長 ${fmtR(C_W / o.s.f)} に比べて UUV の太さ ${fmtR(p.D)} が小さく（ka = ${fmtNum(o.ka, 2)}）、反射が ${fdb(40 * log10(1 / o.ka))} dB 弱くなっています。`]);
+    if ((o.k === "passive" || o.k === "active") && o.island) M.push(["info", "ℹ", `${o.s.n}：近距離の探知範囲のほかに、${fmtR(o.island[0])}〜${fmtR(o.island[1])} でも探知できます（収束帯など）。`]);
+    if ((o.k === "passive" || o.k === "active" || o.k === "icpt") && o.ok && o.selfLim) M.push(["info", "ℹ", `${o.s.n}：自分の雑音（速力 ${p.V} kn）が海の雑音より大きく、性能を下げています。`]);
+    if (o.ok && o.R50 > 0 && o.Rin > 5) M.push(["info", "ℹ", `${o.s.n}：${fmtR(o.Rin)} より近いと探知できません（${o.k === "radar" ? "真下に近いほど海面クラッタが強い" : (o.k === "passive" || o.k === "active") ? "残響や層の影響" : "目標が見える角度の制約"}）。`]);
+  }
+  const mld = p.mld;
+  if (mld > 0 && mld < p.H && res.list.some(o => o.zr !== undefined && ((o.zr < mld) !== (X.zc < mld)))) M.push(["warn", "!", `層深度 ${mld} m をはさんでセンサーと UUV が上下に分かれています。音が届きにくくなります。`]);
+  $("msgs").innerHTML = M.map(([c, i, t]) => `<li class="${c}"><span class="ic">${i}</span>${t}</li>`).join("");
+}
+function drawBars(res) {
+  const cv = $("cvBar"), items = res.list;
+  cv.setAttribute("height", Math.max(120, 34 * items.length + 30));
+  const { ctx, w, h } = setupCanvas(cv), box = { l: 230, t: 6, r: w - 90, b: h - 24 };
+  const lo = 1, vals = items.filter(o => o.ok && o.R50 > 0).map(o => o.R50), hi = Math.pow(10, Math.ceil(log10(Math.max(1000, ...vals))));
+  const X = v => box.l + (log10(Math.max(v, lo)) - log10(lo)) / (log10(hi) - log10(lo)) * (box.r - box.l), bh = (box.b - box.t) / items.length;
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const t of logTicks(lo, hi)) { ctx.beginPath(); ctx.moveTo(X(t), box.t); ctx.lineTo(X(t), box.b); ctx.stroke(); ctx.fillText(rAxis(t), X(t), box.b + 4); }
+  items.forEach((o, k) => {
+    const y = box.t + k * bh;
+    ctx.fillStyle = css("--text-primary"); ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(o.s.n, box.l - 6, y + bh / 2);
+    ctx.textAlign = "left";
+    if (!o.ok) { ctx.fillStyle = css("--surface-2"); ctx.fillRect(box.l, y + 4, box.r - box.l, bh - 8); ctx.fillStyle = css("--text-secondary"); ctx.fillText("対象外：" + o.why, box.l + 6, y + bh / 2); return; }
+    ctx.fillStyle = sensColor(o, items);
+    if (o.R50 > lo) ctx.fillRect(box.l, y + 4, X(o.R50) - box.l, bh - 8);
+    ctx.fillStyle = css("--text-secondary"); ctx.fillText(o.R50 > 0 ? (o.Rin > 5 ? fmtR(o.Rin) + "〜" : "") + fmtR(o.R50) + (o.island ? "（＋遠方 " + fmtR(o.island[0]) + "〜）" : "") : "探知できない", (o.R50 > lo ? X(o.R50) : box.l) + 5, y + bh / 2);
+  });
+}
+function rangeMax(res) { const v = res.valid.map(o => Math.max(o.R50, o.island ? o.island[1] : 0)); return clamp(Math.max(...v, res.Rc, lastP ? lastP.reval * 1000 : 0, 100) * 2.5, 300, RMAX); }
+function drawPd(res) {
+  const cv = $("cvPd"), { ctx, w, h } = setupCanvas(cv), box = { l: 54, t: 10, r: w - 14, b: h - 40 };
+  const xr = [RMIN, rangeMax(res)];
+  const { X, Y } = axes(ctx, box, xr, [0, 1], logTicks(xr[0], xr[1]), [0, 0.25, 0.5, 0.75, 1], rAxis, v => (v * 100) + "%", "水平距離（対数）", "探知確率", true, false);
+  const items = [];
+  for (const o of res.valid) { const c = sensColor(o, res.list); line(ctx, GRID.map((r, i) => r <= xr[1] ? [X(r), Y(o.pd[i])] : [NaN, NaN]), c, 2); items.push([o.s.n, c]); }
+  line(ctx, GRID.map((r, i) => r <= xr[1] ? [X(r), Y(res.pc[i])] : [NaN, NaN]), css("--text-primary"), 2.5, [7, 4]); items.push(["総合", css("--text-primary"), 1]);
+  vline(ctx, X(lastP.reval * 1000), box, css("--text-secondary"), [3, 3], "評価距離");
+  legend("lgPd", items);
+  attachHover(cv, $("ttPd"), (mx) => { if (mx < box.l || mx > box.r) return null; const r = Math.pow(10, log10(xr[0]) + (mx - box.l) / (box.r - box.l) * (log10(xr[1]) - log10(xr[0])));
+    return `<b>${fmtR(r)}</b><br>` + res.valid.map(o => `${o.s.n}: ${fmtNum(pdAt(o, r) * 100, 2)}%`).join("<br>"); });
+}
+function drawMap(res) {
+  const cv = $("cvMap"), { ctx, w, h } = setupCanvas(cv);
+  const cx = w / 2, cy = h / 2, Rpix = Math.min(w, h) / 2 - 16;
+  const rs = res.valid.filter(o => o.R50 > 0).map(o => o.R50), reval = lastP.reval * 1000;
+  const Rmax = Math.max(...rs, reval, 20) * 1.15, sc = Rpix / Rmax;
+  ctx.fillStyle = css("--surface-2"); ctx.beginPath(); ctx.arc(cx, cy, Rpix, 0, 2 * Math.PI); ctx.fill();
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+  for (const t of niceTicks(0, Rmax, 4).filter(t => t > 0)) { ctx.beginPath(); ctx.arc(cx, cy, t * sc, 0, 2 * Math.PI); ctx.stroke(); ctx.fillText(rAxis(t), cx + 3, cy - t * sc - 1); }
+  const sorted = res.valid.filter(o => o.R50 > 0).sort((a, b) => b.R50 - a.R50);
+  for (const o of sorted) { const c = sensColor(o, res.list); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, o.R50 * sc, 0, 2 * Math.PI); ctx.stroke();
+    ctx.globalAlpha = 0.08; ctx.fillStyle = c; ctx.fill(); ctx.globalAlpha = 1;
+    if (o.island && o.island[0] < Rmax) { ctx.globalAlpha = 0.18; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx, cy, Math.min(o.island[1], Rmax) * sc, 0, 2 * Math.PI); ctx.arc(cx, cy, o.island[0] * sc, 0, 2 * Math.PI, true); ctx.fill(); ctx.globalAlpha = 1; } }
+  ctx.fillStyle = css("--text-primary"); ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 2 * Math.PI); ctx.fill();
+  const sx = cx + reval * sc * Math.cos(-0.6), sy = cy + reval * sc * Math.sin(-0.6);
+  ctx.fillStyle = css("--bad"); ctx.beginPath(); ctx.moveTo(sx, sy - 7); ctx.lineTo(sx - 6, sy + 5); ctx.lineTo(sx + 6, sy + 5); ctx.closePath(); ctx.fill();
+  ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("UUV " + fmtR(reval), sx + 8, sy);
+  ctx.textAlign = "left"; ctx.textBaseline = "top"; let ly = 4;
+  for (const o of sorted.slice(0, 9)) { ctx.fillStyle = sensColor(o, res.list); ctx.fillRect(6, ly + 3, 10, 10); ctx.fillStyle = css("--text-secondary"); ctx.fillText(o.s.n.replace(/（.*?）/g, ""), 20, ly + 1); ly += 16; }
+}
+function drawTable(res) {
+  const r = lastP.reval * 1000;
+  let html = `<table><tr><th>センサー</th><th class="n">探知距離</th><th class="n">Pd @${fmtR(r)}</th><th>制約</th></tr>`;
+  for (const o of res.list) {
+    if (!o.ok) { html += `<tr><td>${o.s.n}<div class="small">${o.why}</div></td><td class="n na">対象外</td><td class="n na">—</td><td class="na">—</td></tr>`; continue; }
+    const pd = pdAt(o, r), m = o.m(r);
+    html += `<tr><td><span class="sw" style="background:${sensColor(o, res.list)}"></span> ${o.s.n}<div class="small">${o.det(r)} → 余裕 ${sg(m)} dB</div></td><td class="n">${o.R50 > 0 ? fmtR(o.R50) : "—"}</td><td class="n">${fmtNum(pd * 100, 2)}%</td><td>${o.lim(r)}</td></tr>`;
+  }
+  const pc = 1 - res.valid.reduce((q, o) => q * (1 - pdAt(o, r)), 1);
+  html += `<tr><th>総合（全センサー）</th><th class="n">${fmtR(res.Rc)}</th><th class="n">${fmtNum(pc * 100, 2)}%</th><th></th></tr></table>`;
+  $("tblEval").innerHTML = html;
+}
+function tradeSpec(p) {
+  if (tradeKey === "v") return { lab: "UUV の速力 [kn]（潜航して移動で計算）", xs: Array.from({ length: 25 }, (_, i) => 0.5 + i * 0.5), set: (q, x) => { q.v = x; if (q.mode === "bottom") q.mode = "deep"; }, note: "速いほどモーターと水の流れの音が増え、パッシブソーナーの距離が伸びます。小さなプロペラは高回転なので、浅いところではキャビテーション（泡の音）も起きやすくなります。アクティブソーナー・磁気・電界は速力にほとんど関係しません。" };
+  if (tradeKey === "z") { const zmax = Math.max(Math.min(p.H - p.D - 1, 600), 4); return { lab: "UUV の深度 [m]（潜航して移動で計算）", xs: Array.from({ length: 30 }, (_, i) => 2 + (zmax - 2) * i / 29), set: (q, x) => { q.z = x; q.mode = "deep"; }, note: "深くなるほど航空機の MAD からは遠く、海底センサーには近くなります。層の上下で音響センサーの距離が変わります。" }; }
+  if (tradeKey === "SS") return { lab: "海況（シーステート）", xs: [0, 1, 2, 3, 4, 5, 6], set: (q, x) => { q.SS = String(x); }, note: "海が荒れると海の雑音・海面の残響・海面クラッタ・白波が増え、ほとんどのセンサーの距離が短くなります。水面に出た小さなアンテナは波に隠れます。" };
+  if (tradeKey === "fa") return { lab: "アクティブソーナーの周波数 [Hz]（すべてのアクティブに適用）", xs: Array.from({ length: 31 }, (_, i) => 1000 * Math.pow(200, i / 30)), set: (q, x) => { q.fOver = x; }, logx: true, note: "低い周波数では波長が UUV より長くなり反射が急に弱くなります（レイリー散乱）。高い周波数では海水の吸収が増えて遠くまで届きません。この二つの間に、小さな UUV を探すのに適した周波数（十数〜数十 kHz 程度）があります。送受波器の大きさは変えないので、周波数を下げるとビームが太く・指向性利得が小さくなる効果も含めています（送信レベルは同じ）。" };
+  return { lab: "探す側の高度・センサー高さ [m]", xs: [5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000], set: (q, x) => { q.h = x; }, logx: true, note: "MAD は低いほど、レーダー・目視・ESM は高いほど（水平線が遠くなるので）有利です。" };
+}
+function drawTrade(p) {
+  const T = tradeSpec(p), cv = $("cvTrade"), { ctx, w, h } = setupCanvas(cv), box = { l: 64, t: 10, r: w - 14, b: h - 40 };
+  const sers = {}; const names = [];
+  for (const x of T.xs) { const q = Object.assign({}, p); T.set(q, x); const res = runAll(q); res.list.forEach(o => { if (!sers[o.s.id]) { sers[o.s.id] = { o, pts: [] }; names.push(o.s.id); } sers[o.s.id].pts.push([x, o.ok ? o.R50 : NaN]); }); }
+  const all = names.flatMap(n => sers[n].pts.map(a => a[1])).filter(v => v > 0);
+  const yr = [1, Math.pow(10, Math.ceil(log10(Math.max(1000, ...all))))], logx = !!T.logx;
+  const xr = [T.xs[0], T.xs[T.xs.length - 1]];
+  const { X, Y } = axes(ctx, box, xr, yr, logx ? logTicks(xr[0], xr[1]) : niceTicks(xr[0], xr[1], 8), logTicks(yr[0], yr[1]), v => tradeKey === "fa" ? (v >= 1000 ? fmtNum(v / 1000) + " kHz" : fmtNum(v) + " Hz") : fmtNum(v), rAxis, T.lab, "探知距離（Pd 50%）", logx, true);
+  const items = [];
+  for (const n of names) { const { o, pts } = sers[n]; if (pts.every(a => !(a[1] > 0))) continue; const c = sensColor(o, lastRes.list); line(ctx, pts.map(([x, y]) => [X(x), y >= 0 ? Y(Math.max(y, 1)) : NaN]), c, 2); items.push([o.s.n, c]); }
+  const cur = tradeKey === "v" ? p.v : tradeKey === "z" ? p.z : tradeKey === "SS" ? +p.SS : tradeKey === "h" ? p.h : NaN;
+  if (cur >= xr[0] && cur <= xr[1]) vline(ctx, X(cur), box, css("--text-secondary"), [3, 3], "現在");
+  if (tradeKey === "v") { const vc = cavSpeed(p, p.mode === "deep" ? lastRes.X.zc : clamp(p.z, 2, p.H)); if (vc < xr[1]) vline(ctx, X(vc), box, css("--bad"), [6, 3], "キャビテーション開始"); }
+  legend("lgTrade", items); $("tradeNote").textContent = T.note;
+  attachHover(cv, $("ttTrade"), (mx) => { if (mx < box.l || mx > box.r) return null; let bi = 0, bd = 1e9; T.xs.forEach((x, i) => { const d = Math.abs(X(x) - mx); if (d < bd) { bd = d; bi = i; } });
+    return `<b>${tradeKey === "fa" ? fmtNum(T.xs[bi] / 1000) + " kHz" : fmtNum(T.xs[bi])}</b><br>` + names.map(n => `${sers[n].o.s.n}: ${sers[n].pts[bi][1] > 0 ? fmtR(sers[n].pts[bi][1]) : "—"}`).join("<br>"); });
+}
+function drawSpec(res, p) {
+  const cv = $("cvSpec"), { ctx, w, h } = setupCanvas(cv), box = { l: 54, t: 10, r: w - 14, b: h - 40 };
+  const X0 = res.X, r = p.reval * 1000, ac = res.list.find(o => o.k === "passive" && o.ok) || res.list.find(o => o.zr !== undefined);
+  const zr = ac ? ac.zr : Math.min(10, p.H - 1), V = p.V, s0 = ac ? ac.s.s0 : 0;
+  const fs = Array.from({ length: 120 }, (_, i) => 10 * Math.pow(10000, i / 119));
+  const rx = fs.map(f => uuvCont(p, f, X0.v, X0.zc, X0.genOn) - TL(r, X0.zc, zr, f, X0.E));
+  const amb = fs.map(f => ambient(f, X0.SS, +p.ship)), sn = fs.map(f => selfNoise(s0, V, f));
+  const finite = rx.filter(isFinite);
+  const all = finite.concat(amb).filter(isFinite), yr = [Math.floor(Math.min(...all) / 10) * 10 - 10, Math.ceil(Math.max(...all, ...finite.map(v => v + p.tonal)) / 10) * 10 + 5];
+  const { X, Y } = axes(ctx, box, [10, 100000], yr, [10, 100, 1000, 10000, 100000], niceTicks(yr[0], yr[1], 6), v => v >= 1000 ? v / 1000 + " kHz" : v + " Hz", v => v, "周波数（対数）", "dB re 1µPa²/Hz", true, false);
+  line(ctx, fs.map((f, i) => [X(f), Y(clamp(amb[i], yr[0], yr[1]))]), css("--series-3"), 2);
+  if (sn.some(isFinite)) line(ctx, fs.map((f, i) => [X(f), isFinite(sn[i]) ? Y(clamp(sn[i], yr[0], yr[1])) : NaN]), css("--text-secondary"), 1.5, [5, 3]);
+  if (finite.length) {
+    line(ctx, fs.map((f, i) => [X(f), isFinite(rx[i]) ? Y(clamp(rx[i], yr[0], yr[1])) : NaN]), css("--series-2"), 2.5);
+    ctx.strokeStyle = css("--series-2"); ctx.lineWidth = 1.2;
+    if (p.tonal > 0) for (const k of [0.25, 0.5, 1, 1.5, 2, 3, 4]) { const f = p.fpk * k; if (f > p.ftone) continue; const L = uuvLine(p, f, X0.v, X0.zc, X0.genOn) - TL(r, X0.zc, zr, f, X0.E); const y0 = Y(clamp(uuvCont(p, f, X0.v, X0.zc, X0.genOn) - TL(r, X0.zc, zr, f, X0.E), yr[0], yr[1])); ctx.beginPath(); ctx.moveTo(X(f), y0); ctx.lineTo(X(f), Y(clamp(L, yr[0], yr[1]))); ctx.stroke(); }
+  } else { ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.fillText("UUV は音を出していません（着底中）", (box.l + box.r) / 2, box.t + 20); }
+  legend("lgSpec", [[`UUV の音（${fmtR(r)} で受信）`, css("--series-2")], ["海の雑音（波・船・風）", css("--series-3")]].concat(sn.some(isFinite) ? [[`自分の雑音（${V} kn）`, css("--text-secondary"), 1]] : []));
+  attachHover(cv, $("ttSpec"), (mx) => { if (mx < box.l || mx > box.r) return null; const f = Math.pow(10, 1 + 4 * (mx - box.l) / (box.r - box.l)), i = clamp(Math.round(119 * log10(f / 10) / 4), 0, 119);
+    return `<b>${fs[i] >= 1000 ? fmtNum(fs[i] / 1000) + " kHz" : fmtNum(fs[i]) + " Hz"}</b><br>UUV: ${fdb(rx[i])} dB<br>海の雑音: ${fdb(amb[i])} dB` + (isFinite(sn[i]) ? `<br>自己雑音: ${fdb(sn[i])} dB` : ""); });
+}
+
+/* ================= 入力 ================= */
+function readParams() {
+  const p = {}; NUMS.forEach(id => { const v = parseFloat($(id).value); p[id] = isFinite(v) ? v : BASE[id]; }); SELS.forEach(id => p[id] = $(id).value);
+  p.mode = curMode; p.plat = curPlat; p.sub = +$("subPick").value || 0;
+  p.sens = readSens(); return p;
+}
+function writeParams(p) { NUMS.forEach(id => { if (p[id] !== undefined) $(id).value = p[id]; }); SELS.forEach(id => { if (p[id] !== undefined) $(id).value = p[id]; }); }
+let curMode = "deep", curPlat = "harbor";
+function setMode(m) { curMode = m; document.querySelectorAll("#modeBtns button").forEach(b => b.classList.toggle("active", b.dataset.m === m)); $("modeDesc").textContent = MODES[m][1]; $("z").disabled = m !== "deep"; $("v").disabled = m === "bottom"; }
+function setPlat(pl, keepSens) {
+  curPlat = pl; document.querySelectorAll("#platBtns button").forEach(b => b.classList.toggle("active", b.dataset.p === pl));
+  const P = PLATS[pl]; $("platDesc").textContent = P.desc; $("hLab").firstChild.textContent = P.hLab; $("V").disabled = pl === "harbor";
+  renderSens(pl, keepSens || null);
+}
+function renderSens(pl, ov) {
+  const S = PLATS[pl].sensors;
+  $("sensList").innerHTML = S.map(d => { const on = !(ov && ov[d.id] && ov[d.id].on === false); return `<label><input type="checkbox" id="on_${d.id}" ${on ? "checked" : ""}><span class="sw" style="background:${KINDS[d.k].c}"></span>${d.n}</label>`; }).join("");
+  $("sensAdv").innerHTML = S.map(d => `<div class="sgrp"><b>${d.n}</b>` + FIELDS[d.k].map(([k, lab, u]) => { const v = ov && ov[d.id] && ov[d.id][k] !== undefined ? ov[d.id][k] : d[k];
+    return `<div class="row"><label>${lab}</label><div class="pair"><input id="sp_${d.id}_${k}" type="number" step="any" value="${v}"><select disabled><option>${u}</option></select></div></div>`; }).join("") + `</div>`).join("");
+  document.querySelectorAll("#sensList input, #sensAdv input").forEach(e => { e.addEventListener("input", schedule); e.addEventListener("change", schedule); });
+}
+function readSens() {
+  const o = {}; for (const d of PLATS[curPlat].sensors) { const q = { on: $("on_" + d.id) ? $("on_" + d.id).checked : true };
+    for (const [k] of FIELDS[d.k]) { const e = $(`sp_${d.id}_${k}`); const v = e ? parseFloat(e.value) : NaN; q[k] = isFinite(v) ? v : d[k]; } o[d.id] = q; } return o;
+}
+function syncPicks(p) {
+  const si = SUBS.findIndex(s => s.L === p.L && s.D === p.D && s.Lb === p.Lb && s.fpk === p.fpk); $("subPick").value = si >= 0 ? String(si) : "";
+  $("subDesc").textContent = si >= 0 ? SUBS[si].desc : "（諸元を手入力で変更しています）";
+  const ei = SEAS.findIndex(s => s.H === p.H && s.mld === p.mld && s.bot === p.bot); $("seaPick").value = ei >= 0 ? String(ei) : "";
+}
+let timer = null;
+function schedule() { clearTimeout(timer); timer = setTimeout(update, 80); }
+function update() {
+  const p = readParams(); lastP = p; syncPicks(p);
+  const res = runAll(p); lastRes = res;
+  hero(res, p); messages(res, p); drawBars(res); drawPd(res); drawMap(res); drawTable(res); drawTrade(p); drawSpec(res, p);
+  saveState();
+}
+
+/* ================= ② 比較 ================= */
+function cell(o) { if (!o) return `<td class="n na">—</td>`; if (!o.ok) return `<td class="n na" title="${o.why}">対象外</td>`; return `<td class="n" style="background:${heat(o.R50)}">${o.R50 > 0 ? fmtR(o.R50) : "0"}</td>`; }
+function heat(R) { if (!(R > 0)) return "transparent"; const t = clamp((log10(R) - 1) / 3.5, 0, 1); return `rgba(37,125,224,${0.08 + 0.5 * t})`; }
+function bestByKind(res) { const m = {}; for (const o of res.list) { const c = m[o.k]; if (!c || (!c.ok && o.ok) || (o.ok && c.ok && o.R50 > c.R50)) m[o.k] = o; } return m; }
+function compareAll() {
+  const p = lastP || readParams();
+  let h = `<table class="heat"><tr><th>状態</th>` + sensorsFor(p, p.plat).filter(s => s.on).map(s => `<th class="n">${s.n}</th>`).join("") + `<th class="n">総合</th></tr>`;
+  for (const m of Object.keys(MODES)) { const q = Object.assign({}, p, { mode: m }); const r = runAll(q); h += `<tr><td>${MODES[m][0]}${m === p.mode ? " ◀" : ""}</td>` + r.list.map(cell).join("") + `<td class="n" style="background:${heat(r.Rc)}"><b>${fmtR(r.Rc)}</b></td></tr>`; }
+  $("cmpMode").innerHTML = h + "</table>";
+  h = `<table class="heat"><tr><th>探す側</th>` + KIND_ORDER.map(k => `<th class="n">${KINDS[k].n}</th>`).join("") + `<th class="n">総合</th></tr>`;
+  for (const pl of Object.keys(PLATS)) { const q = Object.assign({}, p, { plat: pl, h: pl === p.plat ? p.h : PLATS[pl].h, V: pl === p.plat ? p.V : PLATS[pl].V }); const r = runAll(q, pl, pl !== p.plat ? false : true); const b = bestByKind(r);
+    h += `<tr><td>${PLATS[pl].n}${pl === p.plat ? " ◀" : ""}</td>` + KIND_ORDER.map(k => cell(b[k])).join("") + `<td class="n" style="background:${heat(r.Rc)}"><b>${fmtR(r.Rc)}</b></td></tr>`; }
+  $("cmpPlat").innerHTML = h + "</table>";
+  const sl = sensorsFor(p, p.plat).filter(s => s.on);
+  h = `<table class="heat"><tr><th>UUV</th>` + sl.map(s => `<th class="n">${s.n}</th>`).join("") + `<th class="n">総合</th></tr>`;
+  SUBS.forEach((S, i) => { const sub = Object.assign({}, S); delete sub.name; delete sub.desc; const q = Object.assign({}, p, sub); const r = runAll(q);
+    h += `<tr><td>${S.name}<div class="small">${S.v} kn</div>${p.sub === i && $("subPick").value !== "" ? " ◀" : ""}</td>` + r.list.map(cell).join("") + `<td class="n" style="background:${heat(r.Rc)}"><b>${fmtR(r.Rc)}</b></td></tr>`; });
+  $("cmpSub").innerHTML = h + "</table>";
+  h = `<table class="heat"><tr><th>海</th>` + sl.map(s => `<th class="n">${s.n}</th>`).join("") + `<th class="n">総合</th></tr>`;
+  SEAS.forEach(S => { const q = Object.assign({}, p, { H: S.H, mld: S.mld, bot: S.bot, ship: S.ship }); if (q.mode === "deep") q.z = Math.min(q.z, S.H - p.D - 2); const r = runAll(q);
+    h += `<tr><td>${S.name}</td>` + r.list.map(cell).join("") + `<td class="n" style="background:${heat(r.Rc)}"><b>${fmtR(r.Rc)}</b></td></tr>`; });
+  $("cmpSea").innerHTML = h + "</table><p class='small'>潜航中の深度は、水深を超えないように制限して計算しています。</p>";
+  // 潜水艦との比較
+  const SUBREF = { L: 70, D: 7.5, Lb: 125, fpk: 100, km: 20, vc0: 4, tonal: 15, ftone: 1000, gen: "0", dz: 0, TSbeam: 22, TSbow: 8, mom: 34000, Icor: 10, v: 5, mode: "deep", z: Math.min(100, Math.max(p.H - 10, 5)) };
+  const rU = runAll(Object.assign({}, p, { mode: "deep", z: Math.min(p.z, p.H - p.D - 2) })), rS = runAll(Object.assign({}, p, SUBREF));
+  h = `<table><tr><th>センサー</th><th class="n">いまの UUV（潜航）</th><th class="n">潜水艦（70 m）</th><th class="n">比</th></tr>`;
+  rU.list.forEach((o, i) => { if (!["active", "mad", "uep", "passive"].includes(o.k)) return; const s = rS.list[i];
+    h += `<tr><td>${o.s.n}</td>${cell(o)}${cell(s)}<td class="n">${o.ok && s.ok && o.R50 > 0 && s.R50 > 0 ? "1 : " + fmtNum(s.R50 / o.R50, 2) : "—"}</td></tr>`; });
+  $("cmpVsSub").innerHTML = h + "</table><p class='small'>潜水艦の値は潜水艦探知ツールと同じ桁の仮定値（雑音はピーク 100 Hz の形で近似）。パッシブは雑音の周波数の形が違うため参考程度です。</p>";
+}
+
+/* ================= ③ 阻止線 ================= */
+const SKEYS = ["bW", "bN", "bD", "bT", "bMode"];
+function searchDefaults() { [["bW", 1], ["bN", 3], ["bD", 2], ["bT", 15]].forEach(([k, v]) => { if ($(k).value === "") $(k).value = v; }); }
+function barrierPd(lat, S) { // lat(y): 横距離 y [m] の探知確率。ノード間隔 S、両隣の各 3 ノードを考慮
+  const n = 60; let sum = 0;
+  for (let i = 0; i < n; i++) { const y = (i + 0.5) / n * S; let q = 1; for (let k = -3; k <= 3; k++) q *= 1 - lat(Math.abs(y - k * S)); sum += 1 - q; }
+  return sum / n;
+}
+function latFn(o) { return y => { if (!o.ok) return 0; const r = Math.max(y, RMIN); const i = clamp(Math.round((NG - 1) * log10(r / RMIN) / log10(RMAX / RMIN)), 0, NG - 1); return o.pd[i]; }; }
+function updateSearch() {
+  const p = lastP || readParams(); searchDefaults();
+  const g = k => Math.max(0, parseFloat($(k).value) || 0);
+  const Wd = Math.max(0.01, g("bW")) * 1000, N = Math.max(1, Math.round(g("bN"))), Dp = g("bD") * 1000, Tr = g("bT") * 60, bm = $("bMode").value;
+  const q = Object.assign({}, p, { mode: bm }); if (bm === "deep" && p.mode === "bottom") q.v = SUBS[p.sub] ? SUBS[p.sub].v : 3;
+  const res = runAll(q), vms = Math.max(res.X.v, 0.1) * KN, S = Wd / N;
+  $("sPlat").textContent = `探す側：${PLATS[p.plat].n}（ノード 1 組の構成）。UUV の速力 ${fmtNum(res.X.v)} kn。阻止線の幅 ${fmtR(Wd)} にノードを ${N} 組並べると、間隔は ${fmtR(S)} です。`;
+  const rows = res.list.map(o => { const lat = latFn(o); return { o, W: o.ok ? o.W : 0, P: o.ok ? barrierPd(lat, S) : 0 }; });
+  const latAll = y => 1 - res.valid.reduce((qq, o) => qq * (1 - latFn(o)(y)), 1);
+  const Pall = barrierPd(latAll, S);
+  const need = Dp + vms * Tr; // 必要な探知距離（守りたい場所から）
+  const warn = (Dp + res.Rc) / vms; // 阻止線の手前 Rc で探知した場合の余裕時間
+  const tLine = Dp / vms;
+  // ノード数を変えたとき
+  const Ns = Array.from({ length: 20 }, (_, i) => i + 1);
+  const curveAll = Ns.map(n => barrierPd(latAll, Wd / n));
+  const n90 = Ns.find((n, i) => curveAll[i] >= 0.9);
+  $("sHero").innerHTML = `<div class="tile main"><div class="lab">阻止線を横切る UUV を探知する確率</div><div class="val">${fmtNum(Pall * 100, 3)}%</div><div class="sub">全センサー・ノード ${N} 組</div></div>
+   <div class="tile"><div class="lab">90% にするのに必要なノード数</div><div class="val">${n90 ? n90 + " 組" : "20 組超"}</div><div class="sub">間隔 ${n90 ? fmtR(Wd / n90) : "—"}</div></div>
+   <div class="tile"><div class="lab">阻止線で探知してから到達まで</div><div class="val">${fmtT(tLine)}</div><div class="sub">守りたい場所まで ${fmtR(Dp)}・${fmtNum(res.X.v)} kn</div></div>
+   <div class="tile"><div class="lab">対処に間に合う探知距離</div><div class="val">${fmtR(need)}</div><div class="sub">守りたい場所から（対処 ${fmtNum(Tr / 60)} 分）</div></div>`;
+  const M = [];
+  if (tLine < Tr) M.push(["bad", "!", `阻止線で探知しても、UUV が守りたい場所に着くまで ${fmtT(tLine)} しかなく、対処に必要な ${fmtT(Tr)} に足りません。阻止線をもっと外側（守りたい場所から ${fmtR(need)} 以上）に置くか、阻止線より手前の遠くから見つけられるセンサーが必要です。`]);
+  else M.push(["info", "ℹ", `阻止線で探知すれば、UUV が守りたい場所に着くまで ${fmtT(tLine)} あり、対処に必要な ${fmtT(Tr)} に間に合います（阻止線の手前 ${fmtR(res.Rc)} で見つければ ${fmtT(warn)}）。`]);
+  if (res.X.v < 1) M.push(["info", "ℹ", "UUV がゆっくり（グライダー等）だと、到達までの時間は長くなりますが、パッシブソーナーではほとんど聞こえません。"]);
+  if (Pall < 0.5) M.push(["warn", "!", "ノードの間隔が有効探知幅に比べて広すぎます。ノードを増やすか、探知距離の長いセンサーを加えてください。"]);
+  if (bm === "deep" && res.list.some(o => o.k === "icpt" && !o.ok)) M.push(["info", "ℹ", "UUV が音を出していないので、音響逆探知は使えません（①タブの「UUV が出す音」で変更できます）。"]);
+  $("sMsgs").innerHTML = M.map(([c, i, t]) => `<li class="${c}"><span class="ic">${i}</span>${t}</li>`).join("");
+  // chart
+  const cv = $("cvSearch"), { ctx, w, h } = setupCanvas(cv), box = { l: 54, t: 10, r: w - 14, b: h - 40 };
+  const { X, Y } = axes(ctx, box, [1, 20], [0, 1], [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20], [0, 0.25, 0.5, 0.75, 1], v => fmtNum(v), v => v * 100 + "%", "ノードの数（組）", "阻止線の探知確率", false, false);
+  const items = [], sc = {};
+  res.valid.forEach(o => { const lat = latFn(o), ys = Ns.map(n => barrierPd(lat, Wd / n)); sc[o.s.id] = ys; if (ys.every(v => v < 0.005)) return; const c = sensColor(o, res.list); line(ctx, Ns.map((n, i) => [X(n), Y(ys[i])]), c, 2); items.push([o.s.n, c]); });
+  line(ctx, Ns.map((n, i) => [X(n), Y(curveAll[i])]), css("--text-primary"), 2.5, [7, 4]); items.push(["全センサー", css("--text-primary"), 1]);
+  vline(ctx, X(Math.min(N, 20)), box, css("--text-secondary"), [3, 3], "現在");
+  legend("lgSearch", items);
+  attachHover(cv, $("ttSearch"), mx => { if (mx < box.l || mx > box.r) return null; const i = clamp(Math.round((mx - box.l) / (box.r - box.l) * 19), 0, 19);
+    return `<b>${Ns[i]} 組（間隔 ${fmtR(Wd / Ns[i])}）</b><br>全センサー: ${fmtNum(curveAll[i] * 100, 3)}%<br>` + res.valid.map(o => `${o.s.n}: ${fmtNum(sc[o.s.id][i] * 100, 3)}%`).join("<br>"); });
+  // table
+  let tb = `<table><tr><th>センサー</th><th class="n">探知距離</th><th class="n">有効探知幅 W</th><th class="n">阻止確率</th></tr>`;
+  rows.forEach(r => { tb += `<tr><td>${r.o.s.n}${r.o.ok ? "" : `<div class="small">${r.o.why}</div>`}</td><td class="n">${r.o.ok && r.o.R50 > 0 ? fmtR(r.o.R50) : "—"}</td><td class="n">${r.W > 0.5 ? fmtR(r.W) : "—"}</td><td class="n">${r.o.ok ? fmtNum(r.P * 100, 3) + "%" : "—"}</td></tr>`; });
+  $("tblSearch").innerHTML = tb + `<tr><th>全センサー</th><th class="n">${fmtR(res.Rc)}</th><th></th><th class="n">${fmtNum(Pall * 100, 3)}%</th></tr></table>`;
+  // map
+  const c2 = $("cvFoc"), S2 = setupCanvas(c2), ctx2 = S2.ctx, pad = 30;
+  const span = Math.max(Wd, Dp + res.Rc * 1.5, 50) * 1.1, scl = Math.min((S2.w - 2 * pad) / Wd, (S2.h - 2 * pad) / (Dp + Math.max(res.Rc, S) * 1.2 + 1));
+  const ox = S2.w / 2, oy = S2.h - pad;
+  ctx2.fillStyle = css("--surface-2"); ctx2.fillRect(0, 0, S2.w, S2.h);
+  ctx2.fillStyle = "#8a6d3b"; ctx2.globalAlpha = 0.35; ctx2.fillRect(0, oy - Dp * scl - 4, ox - Wd / 2 * scl, 8); ctx2.fillRect(ox + Wd / 2 * scl, oy - Dp * scl - 4, S2.w, 8); ctx2.globalAlpha = 1;
+  const yl = oy - Dp * scl;
+  ctx2.strokeStyle = css("--text-secondary"); ctx2.setLineDash([5, 4]); ctx2.beginPath(); ctx2.moveTo(ox - Wd / 2 * scl, yl); ctx2.lineTo(ox + Wd / 2 * scl, yl); ctx2.stroke(); ctx2.setLineDash([]);
+  const best = res.valid.filter(o => o.R50 > 0).sort((a, b) => b.R50 - a.R50)[0];
+  for (let i = 0; i < N; i++) { const x = ox + (-Wd / 2 + S * (i + 0.5)) * scl;
+    if (res.Rc > 0) { ctx2.fillStyle = css("--accent"); ctx2.globalAlpha = 0.15; ctx2.beginPath(); ctx2.arc(x, yl, res.Rc * scl, 0, 2 * Math.PI); ctx2.fill(); ctx2.globalAlpha = 1; ctx2.strokeStyle = css("--accent"); ctx2.stroke(); }
+    ctx2.fillStyle = css("--text-primary"); ctx2.fillRect(x - 3, yl - 3, 6, 6); }
+  ctx2.fillStyle = css("--bad"); ctx2.beginPath(); ctx2.arc(ox, oy, 6, 0, 2 * Math.PI); ctx2.fill();
+  ctx2.textAlign = "left"; ctx2.textBaseline = "middle"; ctx2.fillText("守りたい場所", ox + 10, oy);
+  ctx2.fillStyle = css("--text-secondary"); ctx2.textBaseline = "bottom"; ctx2.fillText(`阻止線（幅 ${fmtR(Wd)}・ノード ${N} 組）`, 6, yl - 6);
+  ctx2.textBaseline = "top"; ctx2.fillText(`円＝総合探知距離 ${fmtR(res.Rc)}`, 6, 6);
+  const ux = ox + Wd * 0.2 * scl; ctx2.strokeStyle = css("--bad"); ctx2.setLineDash([3, 3]); ctx2.beginPath(); ctx2.moveTo(ux, 0); ctx2.lineTo(ux, yl + 10); ctx2.stroke(); ctx2.setLineDash([]);
+  ctx2.fillStyle = css("--bad"); ctx2.beginPath(); ctx2.moveTo(ux, 34); ctx2.lineTo(ux - 5, 24); ctx2.lineTo(ux + 5, 24); ctx2.closePath(); ctx2.fill(); ctx2.textAlign = "left"; ctx2.fillText("UUV の進路", ux + 6, 22);
+}
+
+/* ================= 保存・初期化 ================= */
+const KEY = "uuv-detection-calc-v1";
+function saveState() { try { localStorage.setItem(KEY, JSON.stringify({ p: lastP, s: Object.fromEntries(SKEYS.map(k => [k, $(k).value])) })); } catch (e) {} }
+function loadState() { try { const s = localStorage.getItem(KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function applyP(p) { writeParams(p); setMode(p.mode); setPlat(p.plat, p.sens); }
+function loadPreset(i) { const p = Object.assign({}, BASE, PRESETS[i].p); p.sens = null; applyP(p); $("preset").value = String(i); update(); }
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "calc") update();
+  if (name === "compare") { ["cmpMode", "cmpPlat", "cmpSub", "cmpSea", "cmpVsSub"].forEach(id => $(id).innerHTML = "<p class='small'>計算中…</p>"); setTimeout(compareAll, 30); }
+  if (name === "search") updateSearch();
+}
+function init() {
+  const opt = (arr, f) => `<option value="">（選択してください）</option>` + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
+  $("preset").innerHTML = opt(PRESETS, x => x.name);
+  $("subPick").innerHTML = opt(SUBS, x => x.name);
+  $("seaPick").innerHTML = opt(SEAS, x => x.name);
+  $("preset").onchange = e => { if (e.target.value !== "") loadPreset(+e.target.value); };
+  $("subPick").onchange = e => { if (e.target.value === "") return; const s = Object.assign({}, SUBS[+e.target.value]); delete s.name; delete s.desc; writeParams(s); $("preset").value = ""; update(); };
+  $("seaPick").onchange = e => { if (e.target.value === "") return; const s = SEAS[+e.target.value]; writeParams({ H: s.H, mld: s.mld, bot: s.bot, ship: s.ship }); const D = parseFloat($("D").value) || 0.3; if (+$("z").value > s.H - D - 2) $("z").value = Math.max(2, Math.round(s.H / 2)); $("preset").value = ""; update(); };
+  document.querySelectorAll("#modeBtns button").forEach(b => b.onclick = () => { setMode(b.dataset.m); $("preset").value = ""; update(); });
+  document.querySelectorAll("#platBtns button").forEach(b => b.onclick = () => { setPlat(b.dataset.p); $("h").value = PLATS[b.dataset.p].h; $("V").value = PLATS[b.dataset.p].V; $("preset").value = ""; update(); });
+  document.querySelectorAll("#tradeSeg button").forEach(b => b.onclick = () => { tradeKey = b.dataset.k; document.querySelectorAll("#tradeSeg button").forEach(x => x.classList.toggle("active", x === b)); if (lastP) drawTrade(lastP); });
+  $("btnReset").onclick = () => { SKEYS.forEach(k => { if (k !== "bMode") $(k).value = ""; }); loadPreset(0); };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  const skip = ["preset", "subPick", "seaPick"];
+  document.querySelectorAll("#inputs input, #inputs select").forEach(e => { if (skip.includes(e.id)) return; e.addEventListener("input", schedule); e.addEventListener("change", schedule); });
+  document.querySelectorAll("#searchInputs input, #searchInputs select").forEach(e => { const f = () => { clearTimeout(timer); timer = setTimeout(() => { updateSearch(); saveState(); }, 80); }; e.addEventListener("input", f); e.addEventListener("change", f); });
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => showTab(document.querySelector(".tab.active").id.slice(4)), 200); });
+  const st = loadState();
+  if (st && st.s) SKEYS.forEach(k => { if (st.s[k] !== undefined) $(k).value = st.s[k]; });
+  if (st && st.p && st.p.fpk) { applyP(Object.assign({}, BASE, st.p)); update(); } else loadPreset(0);
+  searchDefaults();
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
