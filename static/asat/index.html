@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASAT（衛星攻撃兵器）解説・計算ツール</title>
+<meta name="claude:search" content="ASAT（衛星攻撃兵器）を公開文献の教科書レベルで解説・計算する日本語ツール。直接上昇型・共軌道型の到達に必要なΔvと時間（鉛直上昇の動径ケプラー運動、ホーマン遷移、位相待ち、軌道面変更）、地上から見える時間、NASA標準破砕モデルによるデブリ発生数とガバード図・軌道寿命シミュレーション、過去の破壊試験、冗長化・分散によるサービス継続確率と費用交換比、測位信号の電波妨害J/Sと対策、種類比較のレーダーチャート、図解解説と計算式・参考文献。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+</style>
+<style>
+.modebtns.three{grid-template-columns:repeat(3,1fr)}
+#rHero .val,#dHero .val,#fHero .val{font-size:22px}
+input[type=range]{width:100%}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛰️💥 ASAT（衛星攻撃兵器）解説・計算ツール</h1>
+  <p>衛星を「どうやって狙えるのか」を軌道力学の基礎（必要な速度・到達時間）で、「壊すと何が起きるか」をデブリ（宇宙ごみ）の発生と寿命で、「どう守るか」を冗長化・分散・妨害対策の効果で、それぞれ数字と図で確かめます。公開文献の教科書レベルの式だけを使った学習・防護検討用です。サーバー不要、このファイル1つで動作します。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="reach" class="active">① 到達計算（速度・時間）</button>
+    <button data-tab="debris">② デブリ（破片と寿命）</button>
+    <button data-tab="defense">③ 防護・冗長化</button>
+    <button data-tab="compare">④ 種類の比較</button>
+    <button data-tab="learn">⑤ やさしい解説（図解）</button>
+    <button data-tab="ref">⑥ 計算式・参考文献</button>
+  </nav>
+</header>
+<main>
+
+<!-- ============ ① 到達計算 ============ -->
+<section class="tab active" id="tab-reach">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>ねらわれる衛星の高度</h2>
+    <div class="row full" style="grid-template-columns:1fr"><select id="rPreset">
+      <option value="400">低軌道 400 km（宇宙ステーション・小型衛星）</option>
+      <option value="550">低軌道 550 km（通信コンステレーション）</option>
+      <option value="800" selected>低軌道 800 km（地球観測・気象衛星）</option>
+      <option value="1200">低軌道 1,200 km（通信コンステレーション上層）</option>
+      <option value="20200">中軌道 20,200 km（測位衛星 GPS など）</option>
+      <option value="35786">静止軌道 35,786 km（通信・早期警戒衛星）</option>
+      <option value="custom">任意の高度</option>
+    </select></div>
+    <div class="row"><label>衛星の高度<span class="hint">円軌道を仮定</span></label><div class="pair"><input id="rH" type="number" value="800" min="150" max="40000" step="10"><select disabled><option>km</option></select></div></div>
+    <div class="derived" id="rOrbitInfo"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>直接上昇型（地上から打ち上げて当てる）</h2>
+    <div class="row"><label>燃え尽き高度<span class="hint">ロケットの燃焼が終わる高さ</span></label><div class="pair"><input id="rHb" type="number" value="100" min="20" max="400" step="10"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>燃焼時間<span class="hint">打上げから燃え尽きまで</span></label><div class="pair"><input id="rTb" type="number" value="120" min="20" max="600" step="10"><select disabled><option>秒</option></select></div></div>
+    <div class="row"><label>重力・空気抵抗の損失<span class="hint">教科書的な目安 1〜2 km/s</span></label><div class="pair"><input id="rLoss" type="number" value="1.5" min="0" max="4" step="0.1"><select disabled><option>km/s</option></select></div></div>
+    <div class="row"><label>ロケットの比推力 Isp<span class="hint">固体ロケット 250〜290 秒程度</span></label><div class="pair"><input id="rIsp" type="number" value="270" min="150" max="460" step="5"><select disabled><option>秒</option></select></div></div>
+    <p class="small">簡単のため、真上に打ち上げてちょうど衛星の高さで止まる（頂点になる）軌道で計算します。実際は斜めに打ち上げるため、必要な速度はこれより少し大きくなります。</p>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>共軌道型（いったん軌道に乗ってから近づく）</h2>
+    <div class="row"><label>最初に入る軌道の高度<span class="hint">駐機軌道（パーキング軌道）</span></label><div class="pair"><input id="rH1" type="number" value="300" min="150" max="40000" step="10"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>軌道面のずれ（傾斜角の差）<span class="hint">0 = 同じ軌道面に打ち上げた場合</span></label><div class="pair"><input id="rDi" type="number" value="0" min="0" max="90" step="0.5"><select disabled><option>度</option></select></div></div>
+    <p class="small">ホーマン遷移（楕円軌道で乗り移る最も燃料の少ない方法）で計算します。目標と軌道上の位置（位相）が合うまで待つ時間も表示します。</p>
+  </div>
+  <div class="panel">
+    <h2><span class="num">4</span>地上から電波・光を当てる場合</h2>
+    <div class="row"><label>最低仰角<span class="hint">これより低いと山や大気でさえぎられる</span></label><div class="pair"><input id="rEl" type="number" value="10" min="0" max="60" step="1"><select disabled><option>度</option></select></div></div>
+    <p class="small">電波妨害やレーザーは「見えている間」しか届きません。衛星が地上の1地点から見える時間と距離を計算します。</p>
+  </div>
+</div>
+<div>
+  <div class="hero" id="rHero"></div>
+  <ul class="msgs" id="rMsgs"></ul>
+  <div class="grid2">
+    <div class="panel"><h2>軌道の図（縮尺は実際の比率）</h2><canvas id="rOrbitCv" height="380"></canvas>
+      <div class="legend"><span style="--c:var(--series-1)">ねらわれる衛星の軌道</span><span style="--c:var(--series-2)">直接上昇型の飛び方（模式）</span><span class="dash" style="--c:var(--series-3)">共軌道型の乗り移り（ホーマン遷移）</span></div></div>
+    <div class="panel"><h2>高度ごとの「届くまでの時間」</h2><div class="chartbox"><canvas id="rTimeCv" height="380"></canvas><div class="tooltip" id="rTimeTt"></div></div>
+      <div class="legend"><span style="--c:var(--series-2)">直接上昇型（打上げ→到達）</span><span style="--c:var(--series-3)">共軌道型（乗り移りのみ）</span><span class="dash" style="--c:var(--series-3)">共軌道型（位相待ちの平均を含む）</span></div></div>
+  </div>
+  <div class="panel"><h2>高度ごとの「必要な速度の変化量 Δv」</h2><div class="chartbox"><canvas id="rDvCv" height="300"></canvas><div class="tooltip" id="rDvTt"></div></div>
+    <div class="legend"><span style="--c:var(--series-2)">直接上昇型（燃え尽き速度＋損失）</span><span style="--c:var(--series-3)">共軌道型（地上→駐機軌道＋ホーマン遷移）</span><span class="dash" style="--c:var(--text-secondary)">第2宇宙速度（地球脱出）11.2 km/s</span></div>
+    <p class="small">Δv（デルタブイ）は「ロケットがどれだけ速度を変えられるか」で、ロケットの大きさ（燃料の量）にほぼ直結します。直接上昇型は低い軌道ほど小さなロケットで届き、静止軌道に届くには地球脱出に近い速度が要ります。</p></div>
+  <div class="panel"><h2>計算結果の詳細</h2><div id="rTable"></div></div>
+</div>
+</div>
+</section>
+
+<!-- ============ ② デブリ ============ -->
+<section class="tab" id="tab-debris">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>ぶつかり方</h2>
+    <div class="row full" style="grid-template-columns:1fr"><select id="dPreset">
+      <option value="fy1c">例：高度 865 km・750 kg の衛星に直接上昇型が衝突（2007年の中国の試験に近い条件）</option>
+      <option value="usa193">例：高度 247 km・2,300 kg の衛星（2008年の米国の破壊に近い条件）</option>
+      <option value="shakti">例：高度 283 km・740 kg の衛星（2019年のインドの試験に近い条件）</option>
+      <option value="k1408" selected>例：高度 480 km・1,750 kg の衛星（2021年のロシアの試験に近い条件）</option>
+      <option value="geo">仮想：静止軌道 35,786 km・3,000 kg</option>
+      <option value="custom">任意の条件</option>
+    </select></div>
+    <div class="row"><label>衛星の高度（円軌道）</label><div class="pair"><input id="dH" type="number" value="480" min="200" max="40000" step="5"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>衛星の質量</label><div class="pair"><input id="dMt" type="number" value="1750" min="1" max="20000" step="10"><select disabled><option>kg</option></select></div></div>
+    <div class="row"><label>ぶつかる物体（迎撃体）の質量</label><div class="pair"><input id="dMp" type="number" value="20" min="0.1" max="5000" step="1"><select disabled><option>kg</option></select></div></div>
+    <div class="row"><label>衝突の相対速度<span class="hint">直接上昇型 ≈ 衛星の軌道速度、共軌道型は数 km/s 以下</span></label><div class="pair"><input id="dV" type="number" value="7.6" min="0.1" max="16" step="0.1"><select disabled><option>km/s</option></select></div></div>
+    <div class="derived" id="dEnergy"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>大気と時間</h2>
+    <div class="row"><label>太陽活動<span class="hint">活発なほど上層大気がふくらみ、破片が早く落ちる</span></label><select id="dSolar"><option value="low">低い（極小期）</option><option value="mean" selected>平均</option><option value="high">高い（極大期）</option></select></div>
+    <div class="row"><label>表示する時点<span class="hint">破壊からの経過年数</span></label><div class="pair"><input id="dT" type="range" min="0" max="100" value="0" step="1" style="padding:0"><span id="dTlab" class="kbd" style="min-width:64px;text-align:right">0 日</span></div></div>
+    <div style="display:flex;gap:6px;margin-top:6px"><button class="btn" id="dPlay">▶ 時間を進める</button><button class="btn ghost" id="dReset">はじめに戻す</button></div>
+    <div class="row" style="margin-top:8px"><label>シミュレーションする破片の数<span class="hint">10 cm 以上の破片から無作為に抽出</span></label><select id="dNsim"><option>200</option><option selected>400</option><option>800</option></select></div>
+    <p class="small">破片の大きさ・面積/質量比・飛び散る速さは NASA 標準破砕モデル（簡略版）で決め、各破片の軌道が大気抵抗で下がっていく様子を計算します。乱数は固定なので毎回同じ結果になります。</p>
+  </div>
+</div>
+<div>
+  <div class="hero" id="dHero"></div>
+  <ul class="msgs" id="dMsgs"></ul>
+  <div class="grid2">
+    <div class="panel"><h2>ガバード図（破片の広がり）</h2><div class="chartbox"><canvas id="dGabCv" height="380"></canvas><div class="tooltip" id="dGabTt"></div></div>
+      <div class="legend"><span style="--c:var(--series-2)">● 遠地点（いちばん高い所）</span><span style="--c:var(--series-1)">● 近地点（いちばん低い所）</span><span class="dash" style="--c:var(--text-secondary)">元の衛星の高度</span></div>
+      <p class="small">横軸は1周にかかる時間、縦軸は高度。1つの破片が上下2つの点（遠地点・近地点）で表され、「X」字形に広がります。時間がたつと大気抵抗で左下へ縮み、近地点が約 130 km を切ると大気圏に再突入します。</p></div>
+    <div class="panel"><h2>地球の周りの破片（上から見た図・模式）</h2><canvas id="dRingCv" height="380"></canvas>
+      <p class="small">はじめは1か所にかたまっている破片が、速さのわずかな違いで軌道上に引き延ばされ、数日〜数週間でリング状に、さらに軌道面がずれて球殻状に広がります（この図は軌道上の位置の広がりだけを模式的に表示）。</p></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h2>軌道上に残る破片の数（10 cm 以上）</h2><div class="chartbox"><canvas id="dRemCv" height="300"></canvas><div class="tooltip" id="dRemTt"></div></div>
+      <div class="legend"><span style="--c:var(--series-1)">残っている割合（シミュレーション）</span></div></div>
+    <div class="panel"><h2>1個の物体が自然に落ちるまでの年数（円軌道）</h2><div class="chartbox"><canvas id="dLifeCv" height="300"></canvas><div class="tooltip" id="dLifeTt"></div></div>
+      <div class="legend"><span style="--c:var(--series-1)">大きな衛星（0.01 m²/kg）</span><span style="--c:var(--series-3)">典型的な破片（0.1 m²/kg）</span><span style="--c:var(--series-2)">薄い破片（1 m²/kg）</span></div></div>
+  </div>
+  <div class="panel"><h2>破片が通過する高度帯（破壊直後と表示時点）</h2><canvas id="dBandCv" height="220"></canvas>
+    <p class="small">各高度帯（50 km ごと）を通過する破片の数です。この高度帯を使う他の衛星（宇宙ステーションや通信コンステレーション）が衝突の危険にさらされます。</p></div>
+  <div class="panel"><h2>過去の破壊的な ASAT 試験（公開情報・概数）</h2><div id="dHist"></div></div>
+</div>
+</div>
+</section>
+
+<!-- ============ ③ 防護・冗長化 ============ -->
+<section class="tab" id="tab-defense">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>衛星システムの構成</h2>
+    <div class="modebtns three" id="fArch"><button data-v="few">大型・少数</button><button data-v="mid" class="active">中規模</button><button data-v="many">小型・多数</button></div>
+    <div class="row"><label>運用中の衛星の数 N</label><input id="fN" type="number" value="24" min="1" max="2000" step="1"></div>
+    <div class="row"><label>サービスに最低限必要な数 k<span class="hint">これを下回るとサービス停止とみなす</span></label><input id="fK" type="number" value="18" min="1" max="2000" step="1"></div>
+    <div class="row"><label>軌道上の予備衛星 S</label><input id="fS" type="number" value="3" min="0" max="500" step="1"></div>
+    <div class="row"><label>1機あたりの費用<span class="hint">打上げ費込みの目安</span></label><div class="pair"><input id="fCs" type="number" value="150" min="0.1" max="10000" step="1"><select disabled><option>億円</option></select></div></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>脅威と防護の想定</h2>
+    <div class="row"><label>相手が同時に行える攻撃の数 A</label><input id="fA" type="number" value="6" min="0" max="2000" step="1"></div>
+    <div class="row"><label>1回の攻撃で無力化される確率<span class="hint">防護（機動回避・遮へい等）なしの場合</span></label><div class="pair"><input id="fPk" type="number" value="0.8" min="0" max="1" step="0.05"><select disabled><option>—</option></select></div></div>
+    <div class="row"><label>防護による低減<span class="hint">機動回避・防護シャッター・妨害対策などで成功率を何割下げられるか</span></label><div class="pair"><input id="fProt" type="number" value="0" min="0" max="95" step="5"><select disabled><option>%</option></select></div></div>
+    <div class="row"><label>故障など攻撃以外で失われる確率<span class="hint">期間中に1機が失われる確率</span></label><div class="pair"><input id="fP0" type="number" value="0.02" min="0" max="0.5" step="0.01"><select disabled><option>—</option></select></div></div>
+    <div class="row"><label>1回の攻撃にかかる相手の費用</label><div class="pair"><input id="fCa" type="number" value="30" min="0.1" max="10000" step="1"><select disabled><option>億円</option></select></div></div>
+    <p class="small">費用や確率は比較のための仮の値です。特定の兵器や衛星の性能を表すものではありません。</p>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>電波妨害への強さ（地上受信機）</h2>
+    <div class="row full" style="grid-template-columns:1fr"><select id="jPreset">
+      <option value="gnss" selected>測位衛星の信号（GPS L1 民生用の規格値）</option>
+      <option value="gnssm">測位衛星の信号（妨害に強い軍用信号の目安）</option>
+      <option value="satcom">静止衛星の通信（地上端末で受信）</option>
+    </select></div>
+    <div class="row"><label>受信される衛星信号の強さ S</label><div class="pair"><input id="jS" type="number" value="-158.5" step="0.5"><select disabled><option>dBW</option></select></div></div>
+    <div class="row"><label>周波数</label><div class="pair"><input id="jF" type="number" value="1.575" min="0.1" max="40" step="0.001"><select disabled><option>GHz</option></select></div></div>
+    <div class="row"><label>受信機が耐えられる J/S<span class="hint">拡散符号などの処理による耐性</span></label><div class="pair"><input id="jTh" type="number" value="24" min="-20" max="80" step="1"><select disabled><option>dB</option></select></div></div>
+    <div class="row"><label>妨害電波の送信電力（EIRP）</label><div class="pair"><input id="jP" type="number" value="1" min="0.0001" max="100000" step="0.1"><select disabled><option>W</option></select></div></div>
+    <div class="row"><label>アンテナによる抑圧<span class="hint">受信アンテナが妨害方向をどれだけ弱めるか（ヌリングアンテナで 20〜40 dB）</span></label><div class="pair"><input id="jNull" type="number" value="0" min="0" max="60" step="1"><select disabled><option>dB</option></select></div></div>
+    <div class="row"><label>妨害源と受信機の高さ<span class="hint">見通し距離（電波が届く限界）の計算用</span></label><div class="pair"><input id="jHj" type="number" value="10" min="1" max="10000" step="1"><input id="jHr" type="number" value="2" min="1" max="10000" step="1"></div></div>
+  </div>
+</div>
+<div>
+  <div class="hero" id="fHero"></div>
+  <ul class="msgs" id="fMsgs"></ul>
+  <div class="grid2">
+    <div class="panel"><h2>攻撃の数とサービスが続く確率</h2><div class="chartbox"><canvas id="fSurvCv" height="340"></canvas><div class="tooltip" id="fSurvTt"></div></div>
+      <div class="legend"><span style="--c:var(--series-1)">いまの設定</span><span class="dash" style="--c:var(--series-2)">大型・少数（4機中3機必要・予備1）</span><span class="dash" style="--c:var(--series-3)">小型・多数（300機中200機必要・予備20）</span></div></div>
+    <div class="panel"><h2>残る衛星の数の分布（攻撃 A 回のとき）</h2><canvas id="fDistCv" height="340"></canvas>
+      <p class="small">棒の色：<span style="color:var(--good)">■</span> サービス継続（k 機以上残る）、<span style="color:var(--bad)">■</span> 停止。</p></div>
+  </div>
+  <div class="panel"><h2>電波妨害：妨害源からの距離と J/S（妨害対信号比）</h2><div class="chartbox"><canvas id="jCv" height="300"></canvas><div class="tooltip" id="jTt"></div></div>
+    <div class="legend"><span style="--c:var(--series-2)">いまの設定</span><span class="dash" style="--c:var(--series-3)">ヌリングアンテナ（−30 dB）を追加した場合</span><span class="dash" style="--c:var(--bad)">受信機が耐えられる限界</span></div>
+    <p class="small">J/S が限界を上回る距離の内側では受信できなくなります。衛星は遠く（GPS なら約 2 万 km）から弱い電波を送るため、近くの小さな妨害源でも影響が出ます。アンテナの工夫や信号処理で、この範囲を大きく縮められます。</p></div>
+  <div class="panel"><h2>防護策と効く脅威（一覧）</h2><div id="fMatrix"></div></div>
+</div>
+</div>
+</section>
+
+<!-- ============ ④ 比較 ============ -->
+<section class="tab" id="tab-compare">
+  <div class="panel"><h2>ASAT の種類と特徴（クリックでレーダーチャートに追加・削除）</h2><div id="cTable"></div></div>
+  <div class="grid2">
+    <div class="panel"><h2>特徴のレーダーチャート</h2><canvas id="cRadar" height="420"></canvas><div class="legend" id="cLegend"></div>
+      <p class="small">5 段階の定性的な評価（公開文献の記述を本ツールが整理したもの）。外側ほど「その性質が強い」。</p></div>
+    <div class="panel"><h2>評価の軸の意味</h2>
+      <table><tr><th>軸</th><th>意味（外側ほど…）</th></tr>
+      <tr><td>到達できる高度</td><td>静止軌道など高い衛星まで届く</td></tr>
+      <tr><td>効果が出る速さ</td><td>決めてから効果が出るまでが短い</td></tr>
+      <tr><td>デブリの多さ</td><td>宇宙ごみを多く出し、自分を含む全員に長く害が残る</td></tr>
+      <tr><td>元に戻らなさ</td><td>効果が永続的（妨害を止めても戻らない）</td></tr>
+      <tr><td>見つかりやすさ</td><td>誰がやったか（帰属）が外から分かりやすい</td></tr>
+      <tr><td>技術・費用の壁</td><td>実現に大きな国家規模の技術と費用が要る</td></tr>
+      </table>
+      <div class="callout">ポイント：「壊す」ほど効果は確実ですが、デブリで宇宙全体を汚し、自分の衛星も危険にさらします。このため近年は、元に戻せる妨害（電波・レーザー眩惑・サイバー）が重視されていると多くの公開文献が指摘しています。</div>
+    </div>
+  </div>
+  <div class="panel"><h2>主な出来事の年表（公開情報）</h2><div id="cTimeline"></div></div>
+</section>
+
+<!-- ============ ⑤ 解説 ============ -->
+<section class="tab" id="tab-learn">
+<div class="doc">
+<h2>1. ASAT とは？ ― 5 つの方法</h2>
+<p>ASAT（Anti-Satellite weapon、衛星攻撃兵器）は、人工衛星の働きを止めたり壊したりする手段の総称です。現代の軍隊や社会は、測位（GPS など）・通信・偵察・早期警戒・気象を衛星に頼っているため、衛星は狙われやすい「急所」になっています。方法は大きく次の5つに分けられます。</p>
+<figure><svg viewBox="0 0 900 420" id="figTypes"></svg><figcaption>図1　ASAT の主な種類。物理的に壊すもの（左）と、壊さずに働きを妨げるもの（右）に分かれます。</figcaption></figure>
+<table><tr><th>種類</th><th>しくみ</th><th>たとえ</th></tr>
+<tr><td>① 直接上昇型</td><td>地上・艦船・航空機からミサイルを打ち上げ、衛星に直接ぶつける（または近くで爆発させる）。</td><td>空に投げたボールを、走っている電車に当てる</td></tr>
+<tr><td>② 共軌道型</td><td>いったん衛星として軌道に入り、目標に近づいて体当たり・ロボットアーム・妨害などを行う。</td><td>同じ道を走る車に追いついて横付けする</td></tr>
+<tr><td>③ 指向性エネルギー（レーザー等）</td><td>強い光でカメラを一時的にまぶしくする（眩惑）、または加熱して壊す。</td><td>懐中電灯でカメラのレンズを照らす</td></tr>
+<tr><td>④ 電波妨害</td><td>同じ周波数の強い電波で信号をかき消す（ジャミング）、偽の信号でだます（スプーフィング）。</td><td>大声で話をかき消す、ニセの道案内をする</td></tr>
+<tr><td>⑤ サイバー</td><td>地上局や通信回線に侵入し、データを盗む・衛星を乗っ取る。</td><td>家の鍵を開けて中から操作する</td></tr></table>
+
+<h2>2. 衛星はなぜ「届きにくい」のか ― 軌道力学の基本</h2>
+<p>衛星は地面に落ちないよう、横向きに秒速約 7〜8 km（低軌道）という猛スピードで回っています。地上から何かを届かせるには、<b>高さ</b>をかせぐエネルギーが要り、さらに衛星と同じ軌道に乗るなら<b>横向きの速さ</b>も必要になります。</p>
+<figure><svg viewBox="0 0 900 360" id="figReach"></svg><figcaption>図2　直接上昇型は「高さ」だけかせげばよく、衛星とは高速ですれ違いざまに衝突します。共軌道型は「高さ＋横の速さ」が要りますが、ゆっくり近づけます。</figcaption></figure>
+<ul>
+<li><b>直接上昇型</b>：真上に投げたボールが頂点で一瞬止まるように、迎撃体は衛星の高さでほぼ止まっています。衛星のほうが秒速 7 km 以上で突っ込んでくるので、<b>相対速度は秒速 7〜8 km</b>。1 kg あたりの運動エネルギーは約 30 MJ で、火薬（TNT）の約 7 倍です。このため爆薬なしで衛星は粉々になり、大量のデブリが出ます。</li>
+<li><b>到達時間</b>：低軌道なら打上げから<b>10〜20 分程度</b>。静止軌道（3.6 万 km）まで真上に届かせるには地球脱出速度に近い秒速 10 km 以上が必要で、時間も<b>4 時間前後</b>かかります。</li>
+<li><b>共軌道型</b>：ホーマン遷移（2回の噴射で楕円軌道を使って乗り移る）で近づきます。乗り移り自体は低軌道で数十分、静止軌道へは約 5 時間ですが、目標と<b>同じ位置関係（位相）になるまで待つ時間</b>が数時間〜数日かかります。また軌道面（軌道の傾き）が違うと、向きを変えるのに大量の燃料が要るため、目標と同じ軌道面に打ち上げる必要があります。</li>
+</ul>
+<div class="callout">「① 到達計算」タブで高度を変えると、必要な速度と時間がどう変わるかを確かめられます。</div>
+
+<h2>3. デブリ ― 壊すと何が起きるか</h2>
+<figure><svg viewBox="0 0 900 300" id="figDebris"></svg><figcaption>図3　破片の雲が広がっていく様子。破壊直後（左）→ 数日後に軌道に沿って帯状（中）→ 数か月〜数年で地球を包む殻状（右）。</figcaption></figure>
+<ul>
+<li>衝突のエネルギーが衛星 1 g あたり <b>40 J</b> を超えると、衛星全体が粉々になる「壊滅的破砕」になります（NASA 標準破砕モデルの目安）。秒速 7 km の衝突なら、衛星の数百分の一の重さの迎撃体でも超えてしまいます。</li>
+<li>10 cm 以上の破片はレーダーで追跡できますが、1 cm 程度の破片はその数十倍あり、追跡できないのに衛星を壊す力があります（秒速 10 km で 1 cm のアルミ球が当たると、乗用車が時速 100 km でぶつかるほどのエネルギー）。</li>
+<li>破片は大気の抵抗で少しずつ落ちていきますが、<b>高度 400 km なら数か月〜数年、600 km で数十年、800 km 以上だと百年以上</b>残ります。2007 年に高度約 865 km で行われた試験の破片は、今も多くが軌道上にあります。</li>
+<li>破片がさらに別の衛星にぶつかって破片を増やす連鎖を<b>ケスラーシンドローム</b>と呼びます。特定の高度帯が使えなくなるおそれがあります。</li>
+</ul>
+<figure><svg viewBox="0 0 900 260" id="figKessler"></svg><figcaption>図4　ケスラーシンドローム（衝突の連鎖）のイメージ。</figcaption></figure>
+
+<h2>4. 衛星を守る方法</h2>
+<figure><svg viewBox="0 0 900 330" id="figDefense"></svg><figcaption>図5　防護の考え方は「見つける → よける・耐える → 数で補う → すぐ直す」の重ね合わせ。</figcaption></figure>
+<ul>
+<li><b>宇宙状況把握（SSA）</b>：レーダーや望遠鏡で宇宙の物体を監視し、近づくものや打上げを早く知る。すべての防護の出発点です。</li>
+<li><b>機動・回避</b>：推進剤を使って軌道を少し変え、衝突や接近を避ける。</li>
+<li><b>耐える（ハードニング）</b>：カメラに防護シャッターや特定の波長を遮るフィルター、電子部品に放射線・電磁パルス対策。</li>
+<li><b>妨害対策</b>：妨害方向だけ感度を下げるヌリングアンテナ、周波数ホッピング、拡散符号、信号の暗号化・認証（偽信号対策）。</li>
+<li><b>分散・冗長化</b>：少数の高価な衛星ではなく、多数の小型衛星や異なる軌道・複数国の衛星を組み合わせる。1機やられてもサービスが続く（「③ 防護・冗長化」タブで確率を計算できます）。</li>
+<li><b>迅速な再構成</b>：予備衛星の保管や短期間での打上げで、失われた機能をすぐ補う。</li>
+<li><b>サイバー対策</b>：地上局・通信回線の暗号化、アクセス管理、地上局の分散。</li>
+</ul>
+<div class="callout">多数の小型衛星に分散すると、相手は「1機あたり安い衛星」を「1発あたり高いミサイル」で狙うことになり、費用面で割に合わなくなります（費用交換比）。これが分散化の大きな理由のひとつです。</div>
+
+<h2>5. ルール作り（国際的な動き）</h2>
+<ul>
+<li>宇宙条約（1967年）は大量破壊兵器の軌道配備を禁じていますが、通常兵器の ASAT は直接禁じていません。第9条は他国の宇宙活動への「有害な干渉」を避けるよう求めています。</li>
+<li>2022 年、米国は<b>破壊的な直接上昇型 ASAT のミサイル試験を行わない</b>と表明し、日本を含む多くの国が同様の表明をしました。同年 12 月の国連総会では、こうした試験を行わないよう求める決議が多数の賛成で採択されました。</li>
+<li>一方で、電波妨害やサイバーなど元に戻せる手段は、平時との境目があいまいで、ルール作りの大きな課題になっています。</li>
+</ul>
+
+<h2>6. よくある質問</h2>
+<details><summary>Q. 衛星はミサイルで簡単に撃ち落とせるの？</summary><p>低軌道の衛星は軌道が予測できるため、技術的には到達可能です。ただし秒速 7 km 以上の相対速度で小さな目標に当てるのは高度な技術で、これまで破壊試験に成功したと公表されているのは米・露・中・印の4か国です。静止軌道は遠く、直接上昇型では時間もエネルギーもかかります。</p></details>
+<details><summary>Q. 壊したデブリはすぐ落ちる？</summary><p>高さしだいです。300 km 以下で壊しても、破片の一部は衝突のはずみで高い軌道に跳ね上げられ、数か月〜数年残ります。800 km 以上では数十年〜百年以上残ります（「② デブリ」タブ参照）。</p></details>
+<details><summary>Q. 電波妨害はどのくらい簡単？</summary><p>測位衛星の信号は地上ではとても弱い（家庭用電球の光を2万 km 先で受けるようなもの）ため、近くの小さな妨害源でも受信できなくなります。そのため、アンテナや信号処理による対策、慣性航法など衛星に頼らない手段との組み合わせが重要です。</p></details>
+<details><summary>Q. このツールの数値はどのくらい正しい？</summary><p>教科書レベルの簡略化した式による「目安」です。大気密度は太陽活動で数倍変わり、破片の数も衝突の仕方で大きく変わります。傾向や桁をつかむためのものとしてお使いください。</p></details>
+</div>
+</section>
+
+<!-- ============ ⑥ 計算式・参考文献 ============ -->
+<section class="tab" id="tab-ref">
+<div class="doc">
+<h2>計算式と補正</h2>
+<h3>(1) 円軌道の速度と周期</h3>
+<div class="eq">v<sub>c</sub> = √(μ / r)　　T = 2π √(r³ / μ)　　（μ = 398,600.4 km³/s²、r = R<sub>E</sub> + h、R<sub>E</sub> = 6,378.1 km）</div>
+<h3>(2) 直接上昇型（鉛直上昇の理想値）</h3>
+<p>燃え尽き点 r<sub>b</sub> から頂点 r<sub>a</sub>（= 衛星の軌道半径）まで慣性で上昇するのに必要な燃え尽き速度は、エネルギー保存則から</p>
+<div class="eq">v<sub>b</sub> = √( 2μ (1/r<sub>b</sub> − 1/r<sub>a</sub>) )</div>
+<p>上昇時間は「動径方向のケプラー運動」（離心率 1 の退化楕円、半長径 a = r<sub>a</sub>/2）で厳密に求まります。</p>
+<div class="eq">r = a (1 − cos η)，　t = √(a³/μ) (η − sin η)　→　t<sub>coast</sub> = √(a³/μ) [ π − (η<sub>b</sub> − sin η<sub>b</sub>) ]</div>
+<p>必要な Δv は v<sub>b</sub> に重力損失・空気抵抗損失（入力値）を加え、地球自転の寄与は鉛直上昇のため無視します。ロケットの質量比はツィオルコフスキーの式 m<sub>0</sub>/m<sub>f</sub> = exp(Δv / (I<sub>sp</sub> g<sub>0</sub>)) で示します。迎撃体と衛星の相対速度は頂点付近でほぼ衛星の軌道速度 v<sub>c</sub> になります。</p>
+<h3>(3) 共軌道型（ホーマン遷移・位相待ち・軌道面変更）</h3>
+<div class="eq">a<sub>t</sub> = (r<sub>1</sub>+r<sub>2</sub>)/2，　Δv<sub>1</sub> = √(μ/r<sub>1</sub>) ( √(2r<sub>2</sub>/(r<sub>1</sub>+r<sub>2</sub>)) − 1 )，　Δv<sub>2</sub> = √(μ/r<sub>2</sub>) ( 1 − √(2r<sub>1</sub>/(r<sub>1</sub>+r<sub>2</sub>)) )，　t<sub>H</sub> = π √(a<sub>t</sub>³/μ)</div>
+<div class="eq">会合周期 T<sub>syn</sub> = 2π / |n<sub>1</sub> − n<sub>2</sub>|（最大の位相待ち、平均はその半分）　　軌道面変更 Δv<sub>i</sub> = 2 v sin(Δi/2)</div>
+<p>軌道面変更は速度が最も遅い遠地点（目標軌道）で行うとして v = v<sub>c</sub>(r<sub>2</sub>) を使います。地上から駐機軌道への Δv は v<sub>c</sub>(r<sub>1</sub>) + 損失（入力値）で近似します。</p>
+<h3>(4) 地上から見える時間と距離</h3>
+<div class="eq">斜距離 ρ = √( r² − R<sub>E</sub>² cos²E ) − R<sub>E</sub> sin E，　地心角 λ = arccos( R<sub>E</sub> cos E / r ) − E，　最長可視時間 ≈ (2λ / 2π) · T</div>
+<p>地球自転の影響は無視しています（低軌道では誤差 1 割程度）。静止軌道は同じ場所に止まって見えるため、見える範囲なら常時届きます。</p>
+<h3>(5) 破砕（NASA 標準破砕モデル・簡略版）</h3>
+<div class="eq">比エネルギー EMR = ½ m<sub>p</sub> v<sub>rel</sub>² / m<sub>t</sub>　　EMR ≥ 40 J/g → 壊滅的破砕</div>
+<div class="eq">N(≥L<sub>c</sub>) = 0.1 · M<sup>0.75</sup> · L<sub>c</sub><sup>−1.71</sup>　　M = m<sub>t</sub> + m<sub>p</sub>（壊滅的）／ M = m<sub>p</sub> · v<sub>rel</sub>²［km/s］（非壊滅的）</div>
+<p>破片の面積/質量比 χ = log<sub>10</sub>(A/m) は正規分布 N(μ(λ<sub>c</sub>), 0.55)、μ = −0.75 − 0.6(λ<sub>c</sub> + 1.1)（λ<sub>c</sub> = log<sub>10</sub> L<sub>c</sub>、−1.35 で頭打ち）と簡略化しました（原モデルは 2 成分の混合分布で、その平均に近づけた値）。放出速度は原モデル log<sub>10</sub>Δv［m/s］〜 N(0.9χ + 2.9, 0.4) のままでは過去の試験で観測された破片雲の広がり（遠地点の最大値など）より大きくなるため、平均を 0.3 桁下げた N(0.9χ + 2.6, 0.4)（上限 800 m/s）とし、向きは等方的としました。実際の試験では迎撃体の運動量が加わるため、破片の雲は進行方向に偏ります。</p>
+<h3>(6) 大気抵抗による軌道の低下</h3>
+<p>抗力加速度 a<sub>D</sub> = ½ ρ B v²（弾道係数の逆数 B = C<sub>D</sub> A/m、C<sub>D</sub> = 2.2）を進行方向逆向きに加え、ガウスの惑星方程式を軌道1周で平均（真近点角で 36 分割、時間の重み r²）しました。</p>
+<div class="eq">da/dt = −a² ρ B v³ / μ，　de/dt = −ρ B v (e + cos ν)，　円軌道の寿命 t = ∫ dr / ( ρ(r) B √(μ r) )</div>
+<p>近地点が 130 km を下回った時点で再突入とみなします。大気密度は Vallado の指数モデル（平均的な太陽活動の表、0〜1,000 km）を使い、太陽活動「低」「高」は高度 150 km 以上で最大 0.35 倍・2.8 倍（500 km 以上）になるよう補正しました（実際の変動は 400 km で約 1 桁）。</p>
+<h3>(7) 冗長化の確率計算</h3>
+<p>A 回の攻撃は別々の衛星に向かい、各々独立に確率 p<sub>k</sub>(1 − 防護低減) で成功するとします（二項分布）。残った衛星はさらに確率 p<sub>0</sub> で故障します。両者を畳み込み、残る衛星数 ≥ k となる確率を「サービス継続確率」としました。</p>
+<div class="eq">P(継続) = Σ<sub>j</sub> P(攻撃で j 機喪失) · P( Bin(N+S−j, 1−p<sub>0</sub>) ≥ k )</div>
+<h3>(8) 電波妨害（地上受信機）</h3>
+<div class="eq">J = EIRP<sub>J</sub> − L<sub>fs</sub> − 抑圧，　L<sub>fs</sub>［dB］= 92.45 + 20 log<sub>10</sub> f［GHz］ + 20 log<sub>10</sub> d［km］，　J/S = J − S</div>
+<p>受信アンテナ利得は衛星方向・妨害方向とも 0 dBi とし、抑圧量で差を表します。妨害源が見通し外になる距離 d<sub>LOS</sub> ≈ 4.12(√h<sub>J</sub> + √h<sub>R</sub>) km（標準大気の電波の曲がり 4/3 地球を考慮）より先は届かないとしました。GPS L1 C/A の最低受信電力 −158.5 dBW は規格（IS-GPS-200）値、J/S 耐性 24 dB 前後は教科書でよく示される目安です。</p>
+
+<h2>補正と限界（このツールが単純化していること）</h2>
+<ul>
+<li>誘導・照準・センサーなど、実際の攻撃に関わる運用的な要素は扱っていません（理解と防護検討のためのツールです）。</li>
+<li>直接上昇型は鉛直上昇の理想値です。実際は斜め上昇で到達点までの水平距離があり、地球自転・空気抵抗・多段式の効果も入ります。</li>
+<li>デブリは等方的な放出・単一の衝突で計算しています。実際の破片数は NASA モデルより多い例（2007 年の試験など）があります。J2（地球の扁平）による軌道面のずれ（球殻状への広がり）は図で模式的に示すだけです。</li>
+<li>大気密度は太陽活動・季節・昼夜で大きく変わり、寿命の計算は ±数十％〜数倍の幅があります。</li>
+</ul>
+
+<h2>参考文献</h2>
+<ol>
+<li>D. A. Vallado, <i>Fundamentals of Astrodynamics and Applications</i>, 4th ed., Microcosm Press, 2013（軌道力学・指数大気モデル表 8-4）.</li>
+<li>H. D. Curtis, <i>Orbital Mechanics for Engineering Students</i>, 4th ed., Butterworth-Heinemann, 2020（ホーマン遷移・軌道面変更・ロケット方程式）.</li>
+<li>N. L. Johnson, P. H. Krisko, J.-C. Liou, P. D. Anz-Meador, “NASA's new breakup model of EVOLVE 4.0,” <i>Advances in Space Research</i> 28(9), 1377–1384, 2001.</li>
+<li>P. H. Krisko, “Proper implementation of the 1998 NASA breakup model,” <i>Orbital Debris Quarterly News</i> 15(4), 2011.</li>
+<li>D. G. King-Hele, <i>Satellite Orbits in an Atmosphere: Theory and Applications</i>, Blackie, 1987.</li>
+<li>D. J. Kessler, B. G. Cour-Palais, “Collision frequency of artificial satellites: The creation of a debris belt,” <i>J. Geophys. Res.</i> 83(A6), 2637–2646, 1978.</li>
+<li>Secure World Foundation, <i>Global Counterspace Capabilities: An Open Source Assessment</i>, 2025（<a href="https://swfound.org/counterspace" target="_blank" rel="noopener">swfound.org/counterspace</a>）.</li>
+<li>Secure World Foundation, “Anti-Satellite Weapons Testing” infographic, May 2022.</li>
+<li>CSIS Aerospace Security Project, <i>Space Threat Assessment</i>（年次報告）.</li>
+<li>ESA Space Debris Office, <i>ESA's Annual Space Environment Report</i>, 2025.</li>
+<li>E. D. Kaplan, C. J. Hegarty (eds.), <i>Understanding GPS/GNSS: Principles and Applications</i>, 3rd ed., Artech House, 2017（妨害耐性 J/S）.</li>
+<li>IS-GPS-200（GPS 信号インターフェース仕様、最低受信電力）.</li>
+<li>D. Adamy, <i>EW 101: A First Course in Electronic Warfare</i>, Artech House, 2001.</li>
+<li>国連総会決議 A/RES/77/41「破壊的な直接上昇型対衛星ミサイル試験」, 2022 年 12 月.</li>
+<li>防衛省『防衛白書』（宇宙領域をめぐる動向）各年版.</li>
+</ol>
+</div>
+</section>
+</main>
+<footer>ASAT 解説・計算ツール ― 公開文献の教科書的モデルによる学習・防護検討用の目安計算です。実際の兵器や衛星の性能を示すものではありません。</footer>
+<script>
+"use strict";
+function fmtNum(x, d = 3) {
+  if (!isFinite(x)) return "—";
+  const a = Math.abs(x);
+  if (a === 0) return "0";
+  if (a >= 1e6 || a < 1e-3) return x.toExponential(2);
+  return Number(x.toPrecision(d)).toLocaleString("ja-JP", { maximumFractionDigits: 6 });
+}
+function fmtR(m) {
+  if (!isFinite(m)) return "—";
+  if (m >= 1000) return fmtNum(m / 1000, 3) + " km";
+  return fmtNum(m, 3) + " m";
+}
+function fmtLen(m) { if (m < 0.01) return fmtNum(m * 1000) + " mm"; if (m < 1) return fmtNum(m * 100) + " cm"; return fmtR(m); }
+function erfc(x) { // Numerical Recipes erfcc
+  const z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+  const r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+const Qf = x => 0.5 * erfc(x / Math.SQRT2);
+function normInv(p) { // Acklam
+  const a = [-3.969683028665376e+01, 2.209460984245205e+02, -2.759285104469687e+02, 1.383577518672690e+02, -3.066479806614716e+01, 2.506628277459239e+00];
+  const b = [-5.447609879822406e+01, 1.615858368580409e+02, -1.556989798598866e+02, 6.680131188771972e+01, -1.328068155288572e+01];
+  const c = [-7.784894002430293e-03, -3.223964580411365e-01, -2.400758277161838e+00, -2.549732539343734e+00, 4.374664141464968e+00, 2.938163982698783e+00];
+  const d = [7.784695709041462e-03, 3.224671290700398e-01, 2.445134137142996e+00, 3.754408661907416e+00];
+  const pl = 0.02425;
+  let q, r;
+  if (p < pl) { q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  if (p > 1 - pl) { q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+  q = p - 0.5; r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+}
+const Qinv = p => -normInv(p); // Q(x)=p となる x
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setupCanvas(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  cv.style.height = h + "px";
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.font = "12px system-ui, sans-serif";
+  return { ctx, w, h };
+}
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo, step0 = span / n, mag = Math.pow(10, Math.floor(log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9 * step; v += step) t.push(+v.toPrecision(12));
+  return t;
+}
+function logTicks(lo, hi) { const t = []; for (let e = Math.ceil(log10(lo) - 1e-9); e <= log10(hi) + 1e-9; e++) t.push(Math.pow(10, e)); return t; }
+function axes(ctx, box, xr, yr, xt, yt, xfmt, yfmt, xlabel, ylabel, logx, logy) {
+  const { l, t, r, b } = box;
+  const X = logx ? v => l + (log10(v) - log10(xr[0])) / (log10(xr[1]) - log10(xr[0])) * (r - l) : v => l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l);
+  const Y = logy ? v => b - (log10(v) - log10(yr[0])) / (log10(yr[1]) - log10(yr[0])) * (b - t) : v => b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t);
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1; ctx.fillStyle = css("--text-secondary");
+  ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  for (const v of yt) { const y = Y(v); ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(r, y); ctx.stroke(); ctx.fillText(yfmt(v), l - 6, y); }
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  for (const v of xt) { const x = X(v); ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, b); ctx.stroke(); ctx.fillText(xfmt(v), x, b + 5); }
+  ctx.strokeStyle = css("--text-secondary"); ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillText(xlabel, (l + r) / 2, b + 22);
+  ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = "middle"; ctx.fillText(ylabel, 0, 0); ctx.restore();
+  return { X, Y };
+}
+function line(ctx, pts, color, width = 2, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+  let started = false;
+  for (const [x, y] of pts) { if (!isFinite(x) || !isFinite(y)) { started = false; continue; } if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y); }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function clipY(box) { return y => clamp(y, box.t - 2, box.b + 2); }
+function vline(ctx, x, box, color, dash = [5, 4], label) {
+  ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, box.t); ctx.lineTo(x, box.b); ctx.stroke(); ctx.setLineDash([]);
+  if (label) { ctx.fillStyle = color; ctx.textAlign = x > (box.l + box.r) / 2 ? "right" : "left"; ctx.textBaseline = "top"; ctx.fillText(label, x + (x > (box.l + box.r) / 2 ? -4 : 4), box.t + 2); }
+}
+function attachHover(cv, tt, fn) {
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const res = fn(e.clientX - r.left, e.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res; tt.style.display = "block"; const tw = tt.offsetWidth; let x = e.clientX - r.left + 14; if (x + tw > r.width) x = e.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, e.clientY - r.top - 30) + "px"; };
+  cv.onmouseleave = () => { tt.style.display = "none"; };
+}
+
+
+/* ================= 定数 ================= */
+const DEG = Math.PI / 180, RE = 6378.137, MU = 398600.4418, J2 = 1.08263e-3, WE = 7.2921159e-5;
+const C0 = 299792458, KB = 1.380649e-23, HPL = 6.62607015e-34, T0 = 290, KN = 0.514444;
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const log10 = Math.log10;
+const num = id => { const v = parseFloat($(id).value); return isFinite(v) ? v : 0; };
+const db = x => 10 * log10(x), undb = d => Math.pow(10, d / 10);
+function fmtDur(s) {
+  if (!isFinite(s)) return "—";
+  if (s < 90) return fmtNum(s, 2) + " 秒";
+  const h = s / 3600;
+  if (h < 1.5) return fmtNum(s / 60, 2) + " 分";
+  if (h < 48) return fmtNum(h, 3) + " 時間";
+  return fmtNum(h / 24, 3) + " 日";
+}
+function fmtKm(km) { return km >= 1 ? fmtNum(km, 3) + " km" : fmtNum(km * 1000, 3) + " m"; }
+function fmtM(m) { if (!isFinite(m)) return "—"; if (m >= 1000) return fmtNum(m / 1000, 3) + " km"; if (m < 1) return fmtNum(m * 100, 3) + " cm"; return fmtNum(m, 3) + " m"; }
+function tile(lab, val, sub, main) { return `<div class="tile${main ? " main" : ""}"><div class="lab">${lab}</div><div class="val">${val}</div><div class="sub">${sub || ""}</div></div>`; }
+function msgs(el, arr) { $(el).innerHTML = arr.map(([k, t]) => `<li class="${k}"><span class="ic">${k === "bad" ? "✖" : k === "warn" ? "⚠" : "ℹ"}</span>${t}</li>`).join(""); }
+function segInit(id, cb) { $(id).querySelectorAll("button").forEach(b => b.onclick = () => { $(id).querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b)); cb(b.dataset.v); }); }
+function segVal(id) { const b = $(id).querySelector("button.active"); return b ? b.dataset.v : null; }
+function segSet(id, v) { $(id).querySelectorAll("button").forEach(x => x.classList.toggle("active", x.dataset.v === v)); }
+// 乱数（再現性のため固定シード）
+function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0, v = 0; while (u === 0) u = r(); v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+/* ================= 共通 ================= */
+const G0 = 9.80665, TNT = 4.184; // MJ/kg
+const fmtKmS = v => fmtNum(v, 3) + " km/s";
+function fmtYears(y) {
+  if (!isFinite(y)) return "200 年以上";
+  if (y < 1 / 365) return fmtNum(y * 365 * 24, 2) + " 時間";
+  if (y < 0.25) return fmtNum(y * 365, 2) + " 日";
+  if (y < 2) return fmtNum(y * 12, 2) + " か月";
+  return fmtNum(y, 3) + " 年";
+}
+const YR = 365.25 * 86400;
+function circ(h) { const r = RE + h; return { r, vc: Math.sqrt(MU / r), T: 2 * Math.PI * Math.sqrt(r * r * r / MU), n: Math.sqrt(MU / (r * r * r)) }; }
+
+/* ================= ① 到達計算 ================= */
+function coastTime(rb, ra) { // 鉛直上昇：rb から頂点 ra まで（動径ケプラー運動）
+  if (ra <= rb) return 0;
+  const a = ra / 2, eta = Math.acos(clamp(1 - rb / a, -1, 1));
+  return Math.sqrt(a * a * a / MU) * (Math.PI - (eta - Math.sin(eta)));
+}
+function directAscent(h, p) {
+  const ra = RE + h, hb = Math.min(p.hb, h * 0.8), rb = RE + hb;
+  const vb = Math.sqrt(2 * MU * (1 / rb - 1 / ra));
+  const tc = coastTime(rb, ra), t = p.tb + tc, dv = vb + p.loss;
+  return { hb, vb, tc, t, dv, mr: Math.exp(dv * 1000 / (p.isp * G0)) };
+}
+function hohmann(h1, h2, di) {
+  const r1 = RE + h1, r2 = RE + h2, rlo = Math.min(r1, r2), rhi = Math.max(r1, r2);
+  const at = (r1 + r2) / 2;
+  const dv1 = Math.abs(Math.sqrt(MU / r1) * (Math.sqrt(2 * r2 / (r1 + r2)) - 1));
+  const dv2 = Math.abs(Math.sqrt(MU / r2) * (1 - Math.sqrt(2 * r1 / (r1 + r2))));
+  const tH = Math.PI * Math.sqrt(at * at * at / MU);
+  const n1 = Math.sqrt(MU / r1 ** 3), n2 = Math.sqrt(MU / r2 ** 3);
+  const Tsyn = Math.abs(n1 - n2) > 1e-12 ? 2 * Math.PI / Math.abs(n1 - n2) : Infinity;
+  const dvi = 2 * Math.sqrt(MU / rhi) * Math.sin(di * DEG / 2);
+  return { dv1, dv2, dvi, tH, Tsyn, vc1: Math.sqrt(MU / r1) };
+}
+function readReach() {
+  return { h: clamp(num("rH"), 150, 40000), hb: clamp(num("rHb"), 20, 400), tb: clamp(num("rTb"), 10, 600), loss: clamp(num("rLoss"), 0, 4), isp: clamp(num("rIsp"), 100, 500), h1: clamp(num("rH1"), 150, 40000), di: clamp(num("rDi"), 0, 90), el: clamp(num("rEl"), 0, 80) };
+}
+function visGeom(h, elDeg) {
+  const r = RE + h, E = elDeg * DEG;
+  const rho = Math.sqrt(r * r - RE * RE * Math.cos(E) ** 2) - RE * Math.sin(E);
+  const lam = Math.acos(RE * Math.cos(E) / r) - E;
+  return { rho, lam, tvis: lam / Math.PI * circ(h).T };
+}
+function updateReach() {
+  const p = readReach(), o = circ(p.h), da = directAscent(p.h, p), ho = hohmann(p.h1, p.h, p.di), vg = visGeom(p.h, p.el);
+  const geo = p.h > 34000 && p.h < 37500;
+  $("rOrbitInfo").innerHTML = `軌道速度 ${fmtKmS(o.vc)}（時速 ${fmtNum(o.vc * 3600, 3)} km）、1周 ${fmtDur(o.T)}`;
+  const ke = 0.5 * o.vc * o.vc; // MJ/kg
+  const coLaunch = ho.vc1 + p.loss, coTot = coLaunch + ho.dv1 + ho.dv2 + ho.dvi;
+  const coTime = 600 + ho.tH + (isFinite(ho.Tsyn) ? ho.Tsyn / 2 : 0);
+  $("rHero").innerHTML =
+    tile("直接上昇型：打上げ→到達", fmtDur(da.t), `燃え尽き速度 ${fmtKmS(da.vb)}`, true) +
+    tile("直接上昇型：必要な Δv", fmtKmS(da.dv), `ロケット質量比 ${fmtNum(da.mr, 3)}（燃料が全体の ${fmtNum((1 - 1 / da.mr) * 100, 3)}%）`) +
+    tile("共軌道型：到達までの目安", fmtDur(coTime), `乗り移り ${fmtDur(ho.tH)} ＋ 位相待ち平均 ${isFinite(ho.Tsyn) ? fmtDur(ho.Tsyn / 2) : "—"}`) +
+    tile("共軌道型：必要な Δv 合計", fmtKmS(coTot), `駐機軌道まで ${fmtKmS(coLaunch)} ＋ 遷移 ${fmtKmS(ho.dv1 + ho.dv2 + ho.dvi)}`) +
+    tile("地上から見える時間（1回）", geo ? "常時" : fmtDur(vg.tvis), `距離 ${fmtNum(p.h, 4)}〜${fmtNum(vg.rho, 4)} km（仰角 ${p.el}°以上）`);
+  const m = [];
+  m.push(["info", `直接上昇型は衛星の高さでほぼ止まっているため、衛星と<b>秒速 ${fmtNum(o.vc, 3)} km</b> ですれ違います。1 kg あたりの運動エネルギーは ${fmtNum(ke, 3)} MJ で、TNT 火薬の約 ${fmtNum(ke / TNT, 2)} 倍。爆薬なしでも衛星は粉々になります（「② デブリ」タブ参照）。`]);
+  if (da.vb > 11.18 * 0.9) m.push(["warn", `必要な燃え尽き速度 ${fmtKmS(da.vb)} は地球脱出速度（11.2 km/s）の 9 割を超えます。到達に${fmtDur(da.t)}かかり、その間に相手は察知・回避の準備ができます。`]);
+  if (p.h < 2000) m.push(["info", `低軌道の衛星は数十分〜1時間半ごとに地球を回り、地上の1地点から見えるのは1回あたり最長 ${fmtDur(vg.tvis)} 程度です。地上から電波・光で妨害できるのもこの間だけです。`]);
+  if (geo) m.push(["info", "静止軌道の衛星は地上から常に同じ位置に見えるため、見える範囲からなら電波妨害やレーザー照射を続けられます。一方で距離が約 3.6 万 km と遠く、物理的に壊すには大型ロケットか共軌道型が必要です。"]);
+  if (p.di > 0) m.push(["warn", `軌道面の差 ${p.di}° を直すだけで ${fmtKmS(ho.dvi)} 必要です（ホーマン遷移全体の ${fmtNum(ho.dvi / Math.max(1e-6, ho.dv1 + ho.dv2), 2)} 倍）。共軌道型は目標と同じ軌道面に打ち上げる必要があり、打上げのタイミングが限られます。`]);
+  if (Math.abs(p.h1 - p.h) < 30) m.push(["info", "駐機軌道と目標の高さがほぼ同じなので、位相（軌道上の前後の位置）がなかなか合いません（会合周期が長い）。実際は少し低い軌道で待ち、追いついてから上がります。"]);
+  msgs("rMsgs", m);
+  $("rTable").innerHTML = `<table>
+  <tr><th>項目</th><th class="n">値</th><th>説明</th></tr>
+  <tr><td>衛星の軌道速度 / 周期</td><td class="n">${fmtKmS(o.vc)} / ${fmtDur(o.T)}</td><td>円軌道</td></tr>
+  <tr><td>直接上昇：燃え尽き高度・速度</td><td class="n">${fmtNum(da.hb, 3)} km / ${fmtKmS(da.vb)}</td><td>頂点がちょうど衛星の高さ</td></tr>
+  <tr><td>直接上昇：慣性飛行時間</td><td class="n">${fmtDur(da.tc)}</td><td>燃焼 ${fmtDur(p.tb)} を加えて ${fmtDur(da.t)}</td></tr>
+  <tr><td>直接上昇：Δv（損失込み）</td><td class="n">${fmtKmS(da.dv)}</td><td>Isp ${p.isp} 秒で質量比 ${fmtNum(da.mr, 3)}</td></tr>
+  <tr><td>共軌道：駐機軌道に入る Δv</td><td class="n">${fmtKmS(coLaunch)}</td><td>高度 ${p.h1} km の軌道速度＋損失</td></tr>
+  <tr><td>共軌道：ホーマン遷移 Δv₁ / Δv₂</td><td class="n">${fmtKmS(ho.dv1)} / ${fmtKmS(ho.dv2)}</td><td>2回の噴射</td></tr>
+  <tr><td>共軌道：軌道面変更 Δv</td><td class="n">${fmtKmS(ho.dvi)}</td><td>${p.di}° の変更</td></tr>
+  <tr><td>共軌道：遷移時間 / 会合周期</td><td class="n">${fmtDur(ho.tH)} / ${fmtDur(ho.Tsyn)}</td><td>位相待ちは最長で会合周期、平均はその半分</td></tr>
+  <tr><td>地上局からの距離（天頂〜最低仰角）</td><td class="n">${fmtNum(p.h, 4)}〜${fmtNum(vg.rho, 4)} km</td><td>電波・レーザーが届く距離</td></tr>
+  </table>`;
+  drawReachOrbit(p, da);
+  drawReachCharts(p);
+}
+function drawReachOrbit(p, da) {
+  const { ctx, w, h } = setupCanvas($("rOrbitCv"));
+  const r2 = RE + p.h, r1 = RE + p.h1, rmax = Math.max(r2, r1) * 1.08;
+  const cx = w / 2, cy = h / 2 + 6, sc = Math.min(w, h - 20) / 2 / rmax;
+  ctx.fillStyle = css("--accent-weak"); ctx.strokeStyle = css("--accent"); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, RE * sc, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (RE * sc > 30) ctx.fillText("地球", cx, cy);
+  // 目標軌道
+  ctx.strokeStyle = css("--series-1"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r2 * sc, 0, 2 * Math.PI); ctx.stroke();
+  // 駐機軌道
+  ctx.strokeStyle = css("--text-secondary"); ctx.setLineDash([2, 3]); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r1 * sc, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  // ホーマン：近点を左（角度 π）に
+  const rp = Math.min(r1, r2), rA = Math.max(r1, r2), e = (rA - rp) / (rA + rp), pp = rp * (1 + e);
+  const pts = [];
+  for (let k = 0; k <= 100; k++) { const th = Math.PI * k / 100, r = pp / (1 + e * Math.cos(th)), ang = Math.PI + th; pts.push([cx + r * Math.cos(ang) * sc, cy - r * Math.sin(ang) * sc]); }
+  line(ctx, pts, css("--series-3"), 2, [6, 4]);
+  // 直接上昇（上方向）
+  const ang0 = Math.PI / 2 + 0.12;
+  const x0 = cx + RE * Math.cos(ang0) * sc, y0 = cy - RE * Math.sin(ang0) * sc;
+  const xb = cx + (RE + da.hb) * Math.cos(ang0 - 0.01) * sc, yb = cy - (RE + da.hb) * Math.sin(ang0 - 0.01) * sc;
+  const x1 = cx + r2 * Math.cos(Math.PI / 2 + 0.02) * sc, y1 = cy - r2 * Math.sin(Math.PI / 2 + 0.02) * sc;
+  ctx.strokeStyle = css("--series-2"); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(xb, yb); ctx.stroke();
+  ctx.lineWidth = 2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(xb, yb); ctx.quadraticCurveTo((xb + x1) / 2 - 6, (yb + y1) / 2, x1, y1); ctx.stroke(); ctx.setLineDash([]);
+  // 衛星
+  ctx.fillStyle = css("--series-1"); ctx.beginPath(); ctx.arc(x1 - 3, y1, 5, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = css("--text-primary"); ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+  ctx.fillText(`衛星 ${fmtNum(p.h, 4)} km`, x1 + 8, y1 - 2);
+  ctx.textBaseline = "top"; ctx.fillStyle = css("--series-3");
+  ctx.fillText(`ホーマン遷移 ${fmtDur(hohmann(p.h1, p.h, 0).tH)}`, cx + 6, cy + rA * sc * 0.15 + 4);
+  ctx.fillStyle = css("--series-2"); ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  ctx.fillText(`直接上昇 ${fmtDur(da.t)}`, x0 - 8, (y0 + y1) / 2);
+}
+function drawReachCharts(p) {
+  const hs = []; for (let k = 0; k <= 160; k++) hs.push(150 * Math.pow(40000 / 150, k / 160));
+  const box = { l: 64, t: 12, r: 0, b: 0 };
+  { // 時間
+    const { ctx, w, h } = setupCanvas($("rTimeCv")); box.r = w - 14; box.b = h - 42;
+    const yr = [60, 30 * 86400];
+    const yt = [60, 600, 3600, 6 * 3600, 86400, 7 * 86400];
+    const { X, Y } = axes(ctx, box, [150, 40000], yr, [200, 500, 1000, 2000, 5000, 10000, 20000, 40000], yt, v => v >= 1000 ? v / 1000 + "千" : v, fmtDur, "衛星の高度 [km]（対数）", "到達までの時間", true, true);
+    const cy = clipY(box);
+    const da = hs.map(hh => [X(hh), cy(Y(Math.max(1, directAscent(hh, p).t)))]);
+    const ht = hs.map(hh => { const v = hohmann(p.h1, hh, 0).tH; return [X(hh), cy(Y(Math.max(1, v)))]; });
+    const hw = hs.map(hh => { const o = hohmann(p.h1, hh, 0); const v = o.tH + (isFinite(o.Tsyn) ? o.Tsyn / 2 : 1e12); return [X(hh), cy(Y(Math.max(1, v)))]; });
+    line(ctx, hw, css("--series-3"), 1.5, [5, 4]); line(ctx, ht, css("--series-3"), 2); line(ctx, da, css("--series-2"), 2.5);
+    vline(ctx, X(p.h), box, css("--text-secondary"), [4, 4], `${fmtNum(p.h, 4)} km`);
+    attachHover($("rTimeCv"), $("rTimeTt"), (mx) => { if (mx < box.l || mx > box.r) return null; const hh = 150 * Math.pow(40000 / 150, (mx - box.l) / (box.r - box.l)); const o = hohmann(p.h1, hh, 0); return `高度 ${fmtNum(hh, 3)} km<br>直接上昇 ${fmtDur(directAscent(hh, p).t)}<br>ホーマン遷移 ${fmtDur(o.tH)}<br>位相待ち平均込み ${fmtDur(o.tH + o.Tsyn / 2)}`; });
+  }
+  { // Δv
+    const { ctx, w, h } = setupCanvas($("rDvCv")); box.r = w - 14; box.b = h - 42;
+    const { X, Y } = axes(ctx, box, [150, 40000], [0, 16], [200, 500, 1000, 2000, 5000, 10000, 20000, 40000], [0, 2, 4, 6, 8, 10, 12, 14, 16], v => v >= 1000 ? v / 1000 + "千" : v, v => v, "衛星の高度 [km]（対数）", "Δv [km/s]", true, false);
+    ctx.strokeStyle = css("--text-secondary"); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(box.l, Y(11.18)); ctx.lineTo(box.r, Y(11.18)); ctx.stroke(); ctx.setLineDash([]);
+    const cy = clipY(box);
+    line(ctx, hs.map(hh => [X(hh), cy(Y(directAscent(hh, p).dv))]), css("--series-2"), 2.5);
+    line(ctx, hs.map(hh => { const o = hohmann(p.h1, hh, p.di); return [X(hh), cy(Y(o.vc1 + p.loss + o.dv1 + o.dv2 + o.dvi))]; }), css("--series-3"), 2.5);
+    vline(ctx, X(p.h), box, css("--text-secondary"), [4, 4]);
+    attachHover($("rDvCv"), $("rDvTt"), (mx) => { if (mx < box.l || mx > box.r) return null; const hh = 150 * Math.pow(40000 / 150, (mx - box.l) / (box.r - box.l)); const o = hohmann(p.h1, hh, p.di); return `高度 ${fmtNum(hh, 3)} km<br>直接上昇 ${fmtKmS(directAscent(hh, p).dv)}<br>共軌道 ${fmtKmS(o.vc1 + p.loss + o.dv1 + o.dv2 + o.dvi)}`; });
+  }
+}
+
+/* ================= ② デブリ ================= */
+// Vallado 表 8-4（指数大気モデル）: [基準高度 km, 密度 kg/m³, スケールハイト km]
+const ATM = [[0, 1.225, 7.249], [25, 3.899e-2, 6.349], [30, 1.774e-2, 6.682], [40, 3.972e-3, 7.554], [50, 1.057e-3, 8.382], [60, 3.206e-4, 7.714], [70, 8.770e-5, 6.549], [80, 1.905e-5, 5.799], [90, 3.396e-6, 5.382], [100, 5.297e-7, 5.877], [110, 9.661e-8, 7.263], [120, 2.438e-8, 9.473], [130, 8.484e-9, 12.636], [140, 3.845e-9, 16.149], [150, 2.070e-9, 22.523], [180, 5.464e-10, 29.740], [200, 2.789e-10, 37.105], [250, 7.248e-11, 45.546], [300, 2.418e-11, 53.628], [350, 9.518e-12, 53.298], [400, 3.725e-12, 58.515], [450, 1.585e-12, 60.828], [500, 6.967e-13, 63.822], [600, 1.454e-13, 71.835], [700, 3.614e-14, 88.667], [800, 1.170e-14, 124.64], [900, 5.245e-15, 181.05], [1000, 3.019e-15, 268.00]];
+const SOLAR = { low: 0.35, mean: 1, high: 2.8 };
+function rho(h, sf) {
+  if (h > 4000) return 0;
+  let i = ATM.length - 1; while (i > 0 && h < ATM[i][0]) i--;
+  const [h0, r0, H] = ATM[i];
+  return r0 * Math.exp(-(h - h0) / H) * Math.pow(sf, clamp((h - 150) / 350, 0, 1));
+}
+const REENTRY = 130, HORIZON = 200; // km, 年
+const NU = 36, COSN = [], NUW = [];
+for (let k = 0; k < NU; k++) { const nu = 2 * Math.PI * (k + 0.5) / NU; COSN.push(Math.cos(nu)); }
+function rates(a, e, Bkm, sf) {
+  const pr = a * (1 - e * e);
+  let sw = 0, sa = 0, se = 0;
+  for (let k = 0; k < NU; k++) {
+    const c = COSN[k], r = pr / (1 + e * c), wgt = r * r;
+    sw += wgt;
+    const hh = r - RE; if (hh > 2500) continue;
+    const rh = rho(hh, sf); if (rh === 0) continue;
+    const v = Math.sqrt(MU * (2 / r - 1 / a)), q = rh * 1000 * Bkm; // Bkm: m²/kg、rh*1000 で 1/km
+    sa += wgt * (-a * a * q * v * v * v / MU);
+    se += wgt * (-q * v * (e + c));
+  }
+  return [sa / sw, se / sw];
+}
+function propagate(a, e, B, sf) { // B = CdA/m [m²/kg]、戻り値：履歴と寿命[年]
+  const T = [0], A = [a], E = [e];
+  let t = 0;
+  for (let it = 0; it < 4000; it++) {
+    const hp = a * (1 - e) - RE;
+    if (hp < REENTRY) return { T, A, E, life: t / YR };
+    const [da, de] = rates(a, e, B, sf);
+    if (da >= 0 || !isFinite(da)) break;
+    const tgt = Math.max(0.3, 0.025 * (a * (1 - e) - RE - 100) + 0.01 * a * e);
+    let dt = Math.min(tgt / -da, 5 * YR);
+    // 中点法
+    const [da2, de2] = rates(a + da * dt / 2, Math.max(0, e + de * dt / 2), B, sf);
+    a += da2 * dt; e = Math.max(0, e + de2 * dt); t += dt;
+    T.push(t); A.push(a); E.push(e);
+    if (t > HORIZON * YR) break;
+  }
+  return { T, A, E, life: Infinity };
+}
+function stateAt(f, tsec) {
+  if (tsec >= f.life * YR) return null;
+  const T = f.T; if (tsec >= T[T.length - 1]) return [f.A[f.A.length - 1], f.E[f.E.length - 1]];
+  let lo = 0, hi = T.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m] <= tsec) lo = m; else hi = m; }
+  const u = (tsec - T[lo]) / (T[hi] - T[lo] || 1);
+  return [f.A[lo] + (f.A[hi] - f.A[lo]) * u, f.E[lo] + (f.E[hi] - f.E[lo]) * u];
+}
+const DPRE = {
+  fy1c: { h: 865, mt: 750, mp: 600, v: 8.0 },
+  usa193: { h: 247, mt: 2300, mp: 20, v: 9.8 },
+  shakti: { h: 283, mt: 740, mp: 600, v: 9.8 },
+  k1408: { h: 480, mt: 1750, mp: 20, v: 7.6 },
+  geo: { h: 35786, mt: 3000, mp: 50, v: 3.1 },
+};
+const HIST = [
+  { y: 2007, c: "中国", t: "風雲1号C（FY-1C）", h: "約 865 km", n: "約 3,400〜3,500", fate: "15 年後も 8 割以上が軌道上。過去最悪のデブリ発生事例", k: "fy1c" },
+  { y: 2008, c: "米国", t: "USA-193（燃料タンク破壊）", h: "約 247 km", n: "約 170", fate: "約 1.7 年ですべて落下", k: "usa193" },
+  { y: 2019, c: "インド", t: "Microsat-R（ミッション・シャクティ）", h: "約 283 km", n: "約 130（検知は約 400）", fate: "一部は 1,000 km 超に跳ね上がり、約 3 年ですべて落下", k: "shakti" },
+  { y: 2021, c: "ロシア", t: "コスモス 1408", h: "約 480 km", n: "約 1,500〜1,800", fate: "宇宙ステーションの乗員が退避。約 2〜3 年でほぼすべて落下", k: "k1408" },
+];
+let DEB = null, dKey = "";
+function readDeb() { return { h: clamp(num("dH"), 200, 40000), mt: Math.max(0.1, num("dMt")), mp: Math.max(0.01, num("dMp")), v: clamp(num("dV"), 0.05, 20), sol: $("dSolar").value, nsim: parseInt($("dNsim").value) }; }
+function sliderYears() { const s = num("dT"); return s <= 0 ? 0 : Math.pow(10, -2.6 + 4.9 * s / 100); }
+function buildDebris(p) {
+  const emr = 0.5 * p.mp * (p.v * 1000) ** 2 / p.mt / 1000; // J/g
+  const cat = emr >= 40;
+  const M = cat ? p.mt + p.mp : p.mp * p.v * p.v;
+  const N = L => 0.1 * Math.pow(M, 0.75) * Math.pow(L, -1.71);
+  const n10 = N(0.1), n1 = N(0.01), n1mm = N(0.001);
+  const nsim = Math.max(0, Math.min(p.nsim, Math.round(n10)));
+  const sf = SOLAR[p.sol];
+  const rnd = rng(20240607);
+  const r0 = RE + p.h, v0 = Math.sqrt(MU / r0), n0 = Math.sqrt(MU / r0 ** 3);
+  const Lmax = Math.max(0.2, Math.min(4, 1.2 * Math.cbrt(p.mt / 300)));
+  const frags = [];
+  for (let i = 0; i < nsim; i++) {
+    let Lc = 0.1 * Math.pow(1 - rnd() * (1 - Math.pow(Lmax / 0.1, -1.71)), -1 / 1.71);
+    const lam = log10(Lc);
+    const mu = Math.max(-1.35, -0.75 - 0.6 * (lam + 1.1)); // 2 成分混合の平均に近づけた簡略式
+    const chi = clamp(mu + 0.55 * gauss(rnd), -2.6, 1.2);
+    const AM = Math.pow(10, chi), B = 2.2 * AM;
+    const dv = Math.min(800, Math.pow(10, 0.9 * chi + 2.6 + 0.4 * gauss(rnd))) / 1000; // km/s（観測された破片雲の広がりに合わせ −0.3 桁補正）
+    const cz = 2 * rnd() - 1, ph = 2 * Math.PI * rnd(), sz = Math.sqrt(1 - cz * cz);
+    const dx = dv * sz * Math.cos(ph), dy = dv * sz * Math.sin(ph), dz = dv * cz; // x 動径、y 進行方向、z 軌道面外
+    const vx = dx, vy = v0 + dy, vz = dz, v2 = vx * vx + vy * vy + vz * vz;
+    const eps = v2 / 2 - MU / r0;
+    if (eps >= 0) { frags.push({ Lc, AM, life: Infinity, esc: true, T: [0], A: [Infinity], E: [0], tilt: 0, ph: 0 }); continue; }
+    const a = -MU / (2 * eps);
+    const hx = 0, hy = -r0 * vz, hz = r0 * vy; // r=(r0,0,0) × v
+    const hmag = Math.sqrt(hy * hy + hz * hz);
+    const e = Math.sqrt(Math.max(0, 1 - hmag * hmag / (MU * a)));
+    const tilt = Math.atan2(Math.abs(hy), hz) / DEG;
+    let f;
+    if (a * (1 - e) - RE < REENTRY) f = { T: [0], A: [a], E: [e], life: Math.PI * Math.sqrt(a ** 3 / MU) / YR };
+    else f = propagate(a, e, B, sf);
+    f.Lc = Lc; f.AM = AM; f.tilt = tilt; f.ph = rnd() * 0.02; f.a0 = a; f.e0 = e;
+    frags.push(f);
+  }
+  return { p, emr, cat, M, n10, n1, n1mm, nsim, frags, sf, n0, r0 };
+}
+function lifeCurve(B, sf) { // 円軌道寿命（年）の高度配列 130..1300 km
+  const out = []; let t = 0;
+  for (let hh = REENTRY; hh <= 1300; hh += 1) {
+    const r = RE + hh + 0.5, q = rho(hh + 0.5, sf) * 1000 * B;
+    t += 1 / (q * Math.sqrt(MU * r));
+    out.push([hh + 1, t / YR]);
+  }
+  return out;
+}
+function updateDebris(full) {
+  const p = readDeb(); const key = JSON.stringify(p);
+  if (full || key !== dKey || !DEB) { DEB = buildDebris(p); dKey = key; drawLife(p); }
+  const D = DEB, o = circ(p.h);
+  $("dEnergy").innerHTML = `比エネルギー ${fmtNum(D.emr, 3)} J/g（基準 40 J/g）→ ${D.cat ? "<b>壊滅的破砕</b>（衛星全体が粉々）" : "部分的な破砕"}<br>衝突エネルギー ${fmtNum(0.5 * p.mp * (p.v * 1000) ** 2 / 1e6, 3)} MJ（TNT 約 ${fmtNum(0.5 * p.mp * (p.v * 1000) ** 2 / 4.184e6, 3)} kg 分）`;
+  const lives = D.frags.map(f => f.life).sort((a, b) => a - b);
+  const remain = y => lives.length ? lives.filter(l => l > y).length / lives.length : 0;
+  const maxAp = Math.max(0, ...D.frags.filter(f => !f.esc).map(f => f.A[0] * (1 + f.E[0]) - RE));
+  const half = lives.length ? lives[Math.floor(lives.length / 2)] : NaN;
+  $("dHero").innerHTML =
+    tile("追跡できる破片（10 cm 以上）", fmtNum(D.n10, 3) + " 個", D.cat ? "壊滅的破砕の場合の推定" : "部分破砕の推定", true) +
+    tile("1 cm 以上（追跡困難・危険）", fmtNum(D.n1, 3) + " 個", `1 mm 以上 ${fmtNum(D.n1mm, 2)} 個`) +
+    tile("半数が落ちるまで", fmtYears(half), `10 cm 以上 ${D.nsim} 個で計算`) +
+    tile("25 年後に残る割合", fmtNum(remain(25) * 100, 3) + " %", `1 年後 ${fmtNum(remain(1) * 100, 3)} % ・100 年後 ${fmtNum(remain(100) * 100, 3)} %`) +
+    tile("最も高く跳ね上がった破片", fmtNum(maxAp, 4) + " km", `元の高度 ${fmtNum(p.h, 4)} km`);
+  const m = [];
+  if (D.cat) m.push(["bad", `衝突エネルギーが衛星 1 g あたり ${fmtNum(D.emr, 3)} J と基準（40 J/g）を大きく超え、衛星全体が破片になります。秒速 ${p.v} km の衝突では、衛星の ${fmtNum(80 / (p.v * 1000) ** 2 * 1000 * 100, 2)} % の重さの物体でも壊滅的破砕になります。`]);
+  else m.push(["info", "衝突のエネルギーが基準以下なので、衛星の一部だけが壊れる「部分破砕」になります。共軌道型のゆっくりした接触や、小さな物体の衝突に相当します。"]);
+  if (p.h < 350) m.push(["warn", `低い高度での破壊でも、破片の一部は衝突のはずみで高度 ${fmtNum(maxAp, 3)} km まで跳ね上がり、他の衛星の高度帯を横切ります。`]);
+  if (p.h > 700 && p.h < 2000) m.push(["bad", `高度 ${fmtNum(p.h, 3)} km では大気がほとんどなく、破片は数十年〜百年以上残ります。この高度帯の衛星すべてが長期間、衝突の危険にさらされます。`]);
+  if (p.h >= 2000) m.push(["bad", "この高さには大気がないため、破片は事実上永久に残ります。特に静止軌道は「1本の道」を全員で共有しているため、汚染の影響は甚大です。"]);
+  const issCross = D.frags.filter(f => !f.esc && f.A[0] * (1 - f.E[0]) - RE < 425 && f.A[0] * (1 + f.E[0]) - RE > 400).length;
+  if (issCross) m.push(["warn", `シミュレーションした破片の ${fmtNum(issCross / Math.max(1, D.nsim) * 100, 3)} %（推定 ${fmtNum(issCross / Math.max(1, D.nsim) * D.n10, 3)} 個）が、宇宙ステーションの高度（約 400〜420 km）を横切ります。`]);
+  msgs("dMsgs", m);
+  $("dHist").innerHTML = `<table><tr><th>年</th><th>国</th><th>対象</th><th>高度</th><th class="n">追跡された破片</th><th>その後</th><th></th></tr>${HIST.map(r => `<tr><td>${r.y}</td><td>${r.c}</td><td>${r.t}</td><td>${r.h}</td><td class="n">${r.n}</td><td>${r.fate}</td><td><button class="btn ghost" data-k="${r.k}">この条件で計算</button></td></tr>`).join("")}</table><p class="small">出典：Secure World Foundation「Global Counterspace Capabilities」、同「ASAT Testing」資料、各国発表・報道。数値は資料により異なるため概数です。迎撃体の質量と相対速度は公開情報からの推定（本ツールの仮定）です。</p>`;
+  $("dHist").querySelectorAll("button").forEach(b => b.onclick = () => { $("dPreset").value = b.dataset.k; applyDebPreset(b.dataset.k); updateDebris(); });
+  drawRemain();
+  drawTimeDep();
+}
+function drawTimeDep() {
+  const y = sliderYears(); $("dTlab").textContent = y === 0 ? "0 日" : fmtYears(y);
+  drawGabbard(y); drawRing(y); drawBands(y); drawRemainMarker(y);
+}
+let gabCache = null;
+function drawGabbard(yrs) {
+  const D = DEB, p = D.p, { ctx, w, h } = setupCanvas($("dGabCv"));
+  const box = { l: 60, t: 12, r: w - 14, b: h - 42 };
+  const pts0 = D.frags.filter(f => !f.esc).map(f => { const a = f.A[0]; return [2 * Math.PI * Math.sqrt(a ** 3 / MU) / 60, a * (1 + f.E[0]) - RE, a * (1 - f.E[0]) - RE]; });
+  const Tp = 2 * Math.PI * Math.sqrt((RE + p.h) ** 3 / MU) / 60;
+  const xs = pts0.map(q => q[0]), ys = pts0.flatMap(q => [q[1], q[2]]);
+  let x0 = Math.min(Tp * 0.93, ...xs), x1 = Math.max(Tp * 1.07, ...xs);
+  if (x1 - x0 > Tp * 0.6) { x0 = Math.max(x0, Tp * 0.75); x1 = Math.min(x1, Tp * 1.6); }
+  x0 = Math.max(86.5, x0);
+  let y1 = Math.max(p.h * 1.15, ...ys.filter(isFinite)); y1 = Math.min(y1, p.h * 2.2 + 400);
+  const y0 = Math.max(0, Math.min(REENTRY - 20, ...ys));
+  const { X, Y } = axes(ctx, box, [x0, x1], [y0, y1], niceTicks(x0, x1, 6), niceTicks(y0, y1, 6), v => fmtNum(v, 4), v => fmtNum(v, 5), "1周の時間 [分]", "高度 [km]");
+  ctx.strokeStyle = css("--text-secondary"); ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(box.l, Y(p.h)); ctx.lineTo(box.r, Y(p.h)); ctx.stroke();
+  ctx.strokeStyle = css("--bad"); ctx.beginPath(); ctx.moveTo(box.l, Y(REENTRY)); ctx.lineTo(box.r, Y(REENTRY)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = css("--bad"); ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText("再突入（約 130 km）", box.r - 4, Y(REENTRY) - 2);
+  const ts = yrs * YR, live = [];
+  const c1 = css("--series-1"), c2 = css("--series-2");
+  ctx.save(); ctx.beginPath(); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip();
+  for (const f of D.frags) {
+    if (f.esc) continue; const s = stateAt(f, ts); if (!s) continue;
+    const [a, e] = s, P = 2 * Math.PI * Math.sqrt(a ** 3 / MU) / 60, ha = a * (1 + e) - RE, hp = a * (1 - e) - RE;
+    live.push([P, ha, hp, f]);
+    ctx.fillStyle = c2; ctx.beginPath(); ctx.arc(X(P), Y(ha), 2.2, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = c1; ctx.beginPath(); ctx.arc(X(P), Y(hp), 2.2, 0, 2 * Math.PI); ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle = css("--text-primary"); ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillText(`軌道上の破片 ${live.length} / ${D.nsim}（${yrs === 0 ? "破壊直後" : fmtYears(yrs) + "後"}）`, box.l + 6, box.t + 4);
+  attachHover($("dGabCv"), $("dGabTt"), (mx, my) => {
+    let best = null, bd = 64;
+    for (const q of live) for (const hh of [q[1], q[2]]) { const d = (X(q[0]) - mx) ** 2 + (Y(hh) - my) ** 2; if (d < bd) { bd = d; best = q; } }
+    if (!best) return null; const f = best[3];
+    return `大きさ約 ${fmtLen(f.Lc)}、面積/質量比 ${fmtNum(f.AM, 2)} m²/kg<br>遠地点 ${fmtNum(best[1], 4)} km / 近地点 ${fmtNum(best[2], 4)} km<br>周期 ${fmtNum(best[0], 4)} 分・寿命 ${fmtYears(f.life)}`;
+  });
+}
+function drawRing(yrs) {
+  const D = DEB, { ctx, w, h } = setupCanvas($("dRingCv"));
+  const cx = w / 2, cy = h / 2, R0 = Math.min(w, h) * 0.36, Re = R0 * 0.55;
+  ctx.fillStyle = css("--accent-weak"); ctx.strokeStyle = css("--accent"); ctx.beginPath(); ctx.arc(cx, cy, Re, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = css("--grid"); ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(cx, cy, R0, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+  const ts = yrs * YR, a0 = D.r0, n0 = D.n0, c = css("--series-2");
+  // 球殻状への広がり：軌道面のずれ（J2 による昇交点移動の差）を年数とともに模式的に増やす
+  const spread = clamp(yrs / 1.5, 0, 1);
+  ctx.fillStyle = c;
+  let k = 0;
+  for (const f of D.frags) {
+    k++; if (f.esc) continue; const s = stateAt(f, ts); if (!s) continue;
+    const [a, e] = s, n = Math.sqrt(MU / a ** 3);
+    const th = -Math.PI / 2 + (n - n0) * ts + f.ph * 50 + (f.ph - 0.01) * 2;
+    const M = n * ts + f.ph * 300;
+    const rr = R0 * (1 + 2.5 * (a - a0) / a0 * 10 * 0.1 + 0.6 * e * Math.cos(M));
+    const tiltAng = ((k * 2.399963) % (2 * Math.PI)) * spread; // 黄金角で散らす
+    const ex = Math.cos(th) * rr, ey = Math.sin(th) * rr * (1 - 0.85 * spread * Math.abs(Math.sin(tiltAng)));
+    const rot = tiltAng * 0.5;
+    const x = cx + ex * Math.cos(rot) - ey * Math.sin(rot), y = cy + ex * Math.sin(rot) + ey * Math.cos(rot);
+    ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 2 * Math.PI); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("地球", cx, cy);
+  ctx.textBaseline = "top"; ctx.fillStyle = css("--text-primary");
+  const stage = yrs < 1 / 365 ? "破片はまだ1か所に集まっている" : yrs < 30 / 365 ? "軌道に沿って帯状に伸びる" : yrs < 1 ? "軌道を一周するリング状" : "軌道面がずれて地球を包む殻状";
+  ctx.fillText(stage, cx, 6);
+}
+function drawBands(yrs) {
+  const D = DEB, { ctx, w, h } = setupCanvas($("dBandCv"));
+  const box = { l: 50, t: 10, r: w - 14, b: h - 40 };
+  const hmax = Math.min(Math.max(1000, D.p.h * 1.6), 3000), bw = hmax > 1500 ? 100 : 50;
+  const nb = Math.ceil((hmax - 150) / bw), c0 = new Array(nb).fill(0), c1 = new Array(nb).fill(0);
+  const ts = yrs * YR;
+  for (const f of D.frags) {
+    if (f.esc) continue;
+    const add = (arr, a, e) => { const hp = a * (1 - e) - RE, ha = a * (1 + e) - RE; for (let i = 0; i < nb; i++) { const lo = 150 + i * bw, hi = lo + bw; if (ha >= lo && hp < hi) arr[i]++; } };
+    add(c0, f.A[0], f.E[0]); const s = stateAt(f, ts); if (s) add(c1, s[0], s[1]);
+  }
+  const sc = D.n10 / Math.max(1, D.nsim);
+  const ymax = Math.max(1, ...c0) * sc * 1.1;
+  const { X, Y } = axes(ctx, box, [150, 150 + nb * bw], [0, ymax], niceTicks(150, 150 + nb * bw, 10), niceTicks(0, ymax, 4), v => v, v => fmtNum(v, 3), "高度 [km]", "破片数");
+  const bwp = (X(150 + bw) - X(150)) / 2 - 1;
+  for (let i = 0; i < nb; i++) {
+    const x = X(150 + i * bw);
+    ctx.fillStyle = css("--grid"); ctx.fillRect(x + 1, Y(c0[i] * sc), bwp, Y(0) - Y(c0[i] * sc));
+    ctx.fillStyle = css("--series-2"); ctx.fillRect(x + 1 + bwp, Y(c1[i] * sc), bwp, Y(0) - Y(c1[i] * sc));
+  }
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "right"; ctx.textBaseline = "top";
+  ctx.fillText(`灰：破壊直後　橙：${yrs === 0 ? "破壊直後" : fmtYears(yrs) + "後"}（10 cm 以上の推定数）`, box.r, box.t);
+}
+let remBox = null, remX = null;
+function drawRemain() {
+  const D = DEB, cv = $("dRemCv"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 56, t: 12, r: w - 14, b: h - 42 }; remBox = box;
+  const xr = [1 / 365, 200];
+  const { X, Y } = axes(ctx, box, xr, [0, 100], [1 / 365, 0.1, 1, 10, 100], [0, 20, 40, 60, 80, 100], v => v < 0.01 ? "1日" : v < 1 ? fmtNum(v * 12, 2) + "か月" : v + "年", v => v + "%", "破壊からの経過時間（対数）", "残っている割合", true, false);
+  remX = X;
+  const lives = D.frags.map(f => f.life), n = Math.max(1, lives.length), pts = [];
+  for (let k = 0; k <= 200; k++) { const yv = xr[0] * Math.pow(xr[1] / xr[0], k / 200); pts.push([X(yv), Y(lives.filter(l => l > yv).length / n * 100)]); }
+  line(ctx, pts, css("--series-1"), 2.5);
+  attachHover(cv, $("dRemTt"), mx => { if (mx < box.l || mx > box.r) return null; const yv = xr[0] * Math.pow(xr[1] / xr[0], (mx - box.l) / (box.r - box.l)); const fr = lives.filter(l => l > yv).length / n; return `${fmtYears(yv)}後：${fmtNum(fr * 100, 3)} %（推定 ${fmtNum(fr * D.n10, 3)} 個）`; });
+  remSnap = ctx.getImageData(0, 0, cv.width, cv.height);
+}
+let remSnap = null;
+function drawRemainMarker(yrs) {
+  const cv = $("dRemCv"); if (!remSnap || !remBox) return;
+  const ctx = cv.getContext("2d"); ctx.putImageData(remSnap, 0, 0);
+  if (yrs <= 0) return;
+  const dpr = window.devicePixelRatio || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const x = remX(clamp(yrs, 1 / 365, 200)); vline(ctx, x, remBox, css("--series-2"), [4, 3], fmtYears(yrs));
+}
+function drawLife(p) {
+  const sf = SOLAR[p.sol], cv = $("dLifeCv"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 64, t: 12, r: w - 14, b: h - 42 };
+  const { X, Y } = axes(ctx, box, [150, 1300], [1 / 365, 1e4], niceTicks(200, 1300, 11), [1 / 365, 0.1, 1, 10, 100, 1000, 1e4], v => v, v => v < 0.01 ? "1日" : v < 1 ? fmtNum(v * 12, 2) + "か月" : fmtNum(v, 5) + "年", "高度 [km]", "自然落下までの年数（対数）", false, true);
+  const sets = [[0.022, "--series-1"], [0.22, "--series-3"], [2.2, "--series-2"]].map(([B, c]) => [lifeCurve(B, sf), c]);
+  const cy = clipY(box);
+  for (const [cur, c] of sets) line(ctx, cur.filter(q => q[0] >= 150).map(([hh, t]) => [X(hh), cy(Y(Math.max(t, 1e-4)))]), css(c), 2.5);
+  if (p.h <= 1300) vline(ctx, X(p.h), box, css("--text-secondary"), [4, 4], `${p.h} km`);
+  attachHover(cv, $("dLifeTt"), mx => { if (mx < box.l || mx > box.r) return null; const hh = Math.round(150 + (mx - box.l) / (box.r - box.l) * 1150); const i = hh - REENTRY - 1; if (i < 0) return null; return `高度 ${hh} km<br>大きな衛星 ${fmtYears(sets[0][0][i][1])}<br>典型的な破片 ${fmtYears(sets[1][0][i][1])}<br>薄い破片 ${fmtYears(sets[2][0][i][1])}`; });
+}
+function applyDebPreset(k) { const q = DPRE[k]; if (!q) return; $("dH").value = q.h; $("dMt").value = q.mt; $("dMp").value = q.mp; $("dV").value = q.v; $("dT").value = 0; }
+let playing = null;
+function togglePlay() {
+  if (playing) { cancelAnimationFrame(playing); playing = null; $("dPlay").textContent = "▶ 時間を進める"; return; }
+  if (num("dT") >= 100) $("dT").value = 0;
+  $("dPlay").textContent = "⏸ 止める";
+  let last = performance.now();
+  const step = now => { const dt = now - last; last = now; const v = Math.min(100, num("dT") + dt / 90); $("dT").value = v; drawTimeDep(); if (v >= 100) { playing = null; $("dPlay").textContent = "▶ 時間を進める"; return; } playing = requestAnimationFrame(step); };
+  playing = requestAnimationFrame(step);
+}
+
+/* ================= ③ 防護・冗長化 ================= */
+const ARCH = { few: { N: 4, k: 3, S: 1, c: 1500 }, mid: { N: 24, k: 18, S: 3, c: 150 }, many: { N: 300, k: 200, S: 20, c: 15 } };
+const LF = [0]; for (let i = 1; i <= 5000; i++) LF.push(LF[i - 1] + Math.log(i));
+function binPmf(n, p) { const out = new Float64Array(n + 1); if (p <= 0) { out[0] = 1; return out; } if (p >= 1) { out[n] = 1; return out; } const lp = Math.log(p), lq = Math.log(1 - p); for (let j = 0; j <= n; j++) out[j] = Math.exp(LF[n] - LF[j] - LF[n - j] + j * lp + (n - j) * lq); return out; }
+function tailTable(M, q, k) { // T[m] = P(Bin(m,q) >= k)
+  const T = new Float64Array(M + 1);
+  for (let m = 0; m <= M; m++) { if (m < k) { T[m] = 0; continue; } const pm = binPmf(m, q); let s = 0; for (let j = k; j <= m; j++) s += pm[j]; T[m] = Math.min(1, s); }
+  return T;
+}
+function survModel(N, k, S, pe, p0) {
+  const M = N + S, T = tailTable(M, 1 - p0, k);
+  const P = A => { const a = Math.min(A, M), pm = binPmf(a, pe); let s = 0; for (let j = 0; j <= a; j++) s += pm[j] * T[M - j]; return s; };
+  return { M, P };
+}
+function readDef() { return { N: Math.max(1, Math.round(num("fN"))), k: Math.max(1, Math.round(num("fK"))), S: Math.max(0, Math.round(num("fS"))), cs: Math.max(0.01, num("fCs")), A: Math.max(0, Math.round(num("fA"))), pk: clamp(num("fPk"), 0, 1), prot: clamp(num("fProt"), 0, 95), p0: clamp(num("fP0"), 0, 0.9), ca: Math.max(0.01, num("fCa")) }; }
+function updateDefense() {
+  const p = readDef(); if (p.k > p.N) p.k = p.N;
+  if (p.N + p.S > 5000) { p.S = 5000 - p.N; }
+  const pe = p.pk * (1 - p.prot / 100);
+  const sm = survModel(p.N, p.k, p.S, pe, p.p0), Pa = sm.P(p.A);
+  let A50 = null; { let lo = 0, hi = sm.M; if (sm.P(hi) >= 0.5) A50 = Infinity; else if (sm.P(0) < 0.5) A50 = 0; else { while (hi - lo > 1) { const m = (lo + hi) >> 1; if (sm.P(m) >= 0.5) lo = m; else hi = m; } A50 = hi; } }
+  const eSurv = (sm.M - Math.min(p.A, sm.M) * pe) * (1 - p.p0);
+  const atkCost = isFinite(A50) ? A50 * p.ca : Infinity, sysCost = sm.M * p.cs;
+  $("fHero").innerHTML =
+    tile(`攻撃 ${p.A} 回でサービスが続く確率`, fmtNum(Pa * 100, 3) + " %", `1回の成功率 ${fmtNum(pe * 100, 3)} %（防護込み）`, true) +
+    tile("サービスを止めるのに必要な攻撃", A50 === Infinity ? "全機攻撃でも不可" : A50 + " 回", "継続確率が 50% を切る回数") +
+    tile("残る衛星の期待値", fmtNum(eSurv, 3) + " 機", `必要数 ${p.k} 機・観測や通信の間隔は約 ${fmtNum(p.N / Math.max(0.1, eSurv), 3)} 倍に`) +
+    tile("費用交換比（相手 ÷ 自分）", isFinite(atkCost) ? fmtNum(atkCost / sysCost, 3) : "∞", `止めるのに相手 ${isFinite(atkCost) ? fmtNum(atkCost, 4) : "—"} 億円 ／ 自分のシステム ${fmtNum(sysCost, 4)} 億円`);
+  const m = [];
+  const margin = p.N + p.S - p.k;
+  m.push(["info", `余裕（予備＋必要数を超える分）は ${margin} 機。相手は少なくとも ${margin + 1} 機を無力化しないとサービスを止められません。`]);
+  if (isFinite(atkCost) && atkCost / sysCost < 0.3) m.push(["bad", "相手は自分のシステムの 3 割以下の費用でサービスを止められます。少数の高価な衛星は「割に合う標的」になりやすい構成です。"]);
+  else if (!isFinite(atkCost) || atkCost / sysCost > 1) m.push(["info", "サービスを止めるのに相手のほうが多くの費用を要する構成です。分散・冗長化が抑止として働きます。"]);
+  if (p.prot > 0) m.push(["info", `防護（機動回避・遮へい・妨害対策など）で攻撃の成功率を ${p.prot}% 下げると、止めるのに必要な攻撃数は ${A50 === Infinity ? "全機以上" : A50 + " 回"} になります（防護なしと比べてみてください）。`]);
+  if (p.N <= 6) m.push(["warn", "衛星の数が少ないと、1 機失うだけで性能が大きく落ちます。同盟国や民間の衛星、航空機・地上手段との組み合わせ（多層化）も重要です。"]);
+  msgs("fMsgs", m);
+  drawSurv(p, pe); drawDist(p, pe); updateJam();
+  $("fMatrix").innerHTML = `<table><tr><th>防護策</th><th>直接上昇型</th><th>共軌道型</th><th>レーザー</th><th>電波妨害</th><th>サイバー</th><th>説明</th></tr>
+  ${[["宇宙状況把握（SSA）", "○", "◎", "○", "○", "△", "打上げ・接近・照射を早く知る。すべての対策の出発点"], ["機動・回避", "△", "◎", "△", "—", "—", "推進剤で軌道を変えて接近・衝突を避ける"], ["防護シャッター・フィルター", "—", "△", "◎", "—", "—", "強い光からカメラを守る（眩惑対策）"], ["ハードニング（耐放射線・電磁対策）", "—", "△", "○", "○", "—", "高高度核爆発や高出力電波への耐性"], ["ヌリングアンテナ・周波数ホッピング", "—", "—", "—", "◎", "—", "妨害方向の感度を下げる、周波数を素早く変える"], ["暗号化・認証", "—", "—", "—", "○", "◎", "偽信号（スプーフィング）や乗っ取りを防ぐ"], ["分散・冗長化（多数の衛星）", "◎", "○", "○", "○", "△", "1機やられても全体が止まらない"], ["地上局の分散・多重化", "—", "—", "—", "○", "◎", "地上局や回線への攻撃に備える"], ["迅速な打上げ・予備衛星", "◎", "○", "○", "—", "○", "失った機能をすぐ補う"], ["宇宙以外の代替手段", "○", "○", "○", "◎", "○", "慣性航法・航空機・地上回線などで補う"]].map(r => `<tr>${r.map((c, i) => `<td${i > 0 && i < 6 ? ' style="text-align:center"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</table><p class="small">◎ 特に有効　○ 有効　△ 一部有効　— ほぼ無関係（公開文献の整理に基づく定性的評価）</p>`;
+}
+function drawSurv(p, pe) {
+  const cv = $("fSurvCv"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 52, t: 12, r: w - 14, b: h - 42 };
+  const { X, Y } = axes(ctx, box, [1, 1000], [0, 1], [1, 10, 100, 1000], [0, .2, .4, .6, .8, 1], v => v, v => v * 100 + "%", "相手の攻撃の数 A（対数）", "サービス継続確率", true, false);
+  const xs = []; for (let k = 0; k <= 120; k++) xs.push(Math.pow(1000, k / 120));
+  const sm = survModel(p.N, p.k, p.S, pe, p.p0), fw = survModel(4, 3, 1, pe, p.p0), mn = survModel(300, 200, 20, pe, p.p0);
+  const st = f => xs.map(a => [X(a), Y(f.P(Math.round(a)))]);
+  line(ctx, st(fw), css("--series-2"), 1.8, [5, 4]); line(ctx, st(mn), css("--series-3"), 1.8, [5, 4]); line(ctx, st(sm), css("--series-1"), 2.8);
+  if (p.A >= 1) { const x = X(Math.min(1000, p.A)); vline(ctx, x, box, css("--text-secondary"), [3, 3], `A = ${p.A}`); ctx.fillStyle = css("--series-1"); ctx.beginPath(); ctx.arc(x, Y(sm.P(p.A)), 5, 0, 2 * Math.PI); ctx.fill(); }
+  attachHover(cv, $("fSurvTt"), mx => { if (mx < box.l || mx > box.r) return null; const a = Math.round(Math.pow(1000, (mx - box.l) / (box.r - box.l))); return `攻撃 ${a} 回<br>いまの設定 ${fmtNum(sm.P(a) * 100, 3)} %<br>大型・少数 ${fmtNum(fw.P(a) * 100, 3)} %<br>小型・多数 ${fmtNum(mn.P(a) * 100, 3)} %`; });
+}
+function drawDist(p, pe) {
+  const cv = $("fDistCv"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 52, t: 12, r: w - 14, b: h - 42 };
+  const M = p.N + p.S, a = Math.min(p.A, M), pa = binPmf(a, pe), dist = new Float64Array(M + 1);
+  for (let j = 0; j <= a; j++) { if (pa[j] < 1e-12) continue; const pf = binPmf(M - j, 1 - p.p0); for (let s = 0; s <= M - j; s++) dist[s] += pa[j] * pf[s]; }
+  let lo = 0, hi = M; while (lo < M && dist[lo] < 1e-4) lo++; while (hi > 0 && dist[hi] < 1e-4) hi--;
+  lo = Math.min(lo, p.k); hi = Math.max(hi, p.k); lo = Math.max(0, lo - 1); hi = Math.min(M, hi + 1);
+  const ymax = Math.max(...dist) * 1.1 || 1;
+  const { X, Y } = axes(ctx, box, [lo - 0.5, hi + 0.5], [0, ymax], niceTicks(lo, hi, 8).filter(v => Number.isInteger(v)), niceTicks(0, ymax, 4), v => v, v => fmtNum(v * 100, 2) + "%", "残る衛星の数", "確率");
+  const bw = Math.max(1, (X(1) - X(0)) * 0.8);
+  for (let s = lo; s <= hi; s++) { ctx.fillStyle = s >= p.k ? css("--good") : css("--bad"); ctx.fillRect(X(s) - bw / 2, Y(dist[s]), bw, Y(0) - Y(dist[s])); }
+  vline(ctx, X(p.k - 0.5), box, css("--text-secondary"), [4, 3], `必要数 ${p.k}`);
+}
+const JPRE = { gnss: { S: -158.5, f: 1.575, th: 24, nl: 0 }, gnssm: { S: -158.5, f: 1.575, th: 40, nl: 0 }, satcom: { S: -120.6, f: 12, th: -5, nl: 35 } };
+function updateJam() {
+  const S = num("jS"), f = Math.max(0.01, num("jF")), th = num("jTh"), P = Math.max(1e-6, num("jP")), nl = num("jNull");
+  const eirp = 10 * log10(P), dlos = 4.12 * (Math.sqrt(Math.max(0, num("jHj"))) + Math.sqrt(Math.max(0, num("jHr"))));
+  const JS = (d, extra = 0) => eirp - (92.45 + 20 * log10(f) + 20 * log10(d)) - nl - extra - S;
+  const dmax = d0 => Math.pow(10, (eirp - nl - d0 - S - th - 92.45 - 20 * log10(f)) / 20);
+  const dm = dmax(0), dmN = dmax(30), deff = Math.min(dm, dlos);
+  const cv = $("jCv"), { ctx, w, h } = setupCanvas(cv);
+  const box = { l: 52, t: 12, r: w - 14, b: h - 42 };
+  const yr = [Math.min(-40, th - 30), Math.max(80, th + 30)];
+  const { X, Y } = axes(ctx, box, [0.1, 10000], yr, [0.1, 1, 10, 100, 1000, 10000], niceTicks(yr[0], yr[1], 6), v => v >= 1 ? v + "" : v, v => v + " dB", "妨害源からの距離 [km]（対数）", "J/S", true, false);
+  ctx.fillStyle = css("--surface-2"); ctx.fillRect(X(Math.min(10000, dlos)), box.t, box.r - X(Math.min(10000, dlos)), box.b - box.t);
+  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.textBaseline = "top"; if (dlos < 8000) ctx.fillText("見通し外（届かない）", X(dlos) + 4, box.t + 18);
+  ctx.strokeStyle = css("--bad"); ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(box.l, Y(th)); ctx.lineTo(box.r, Y(th)); ctx.stroke(); ctx.setLineDash([]);
+  const ds = []; for (let k = 0; k <= 100; k++) ds.push(0.1 * Math.pow(1e5, k / 100));
+  const cy = clipY(box);
+  line(ctx, ds.map(d => [X(d), cy(Y(JS(d)))]), css("--series-2"), 2.5);
+  line(ctx, ds.map(d => [X(d), cy(Y(JS(d, 30)))]), css("--series-3"), 2, [5, 4]);
+  attachHover(cv, $("jTt"), mx => { if (mx < box.l || mx > box.r) return null; const d = 0.1 * Math.pow(1e5, (mx - box.l) / (box.r - box.l)); const v = JS(d); return `距離 ${fmtNum(d, 3)} km<br>J/S ${fmtNum(v, 3)} dB ${v > th && d < dlos ? "→ 受信不能" : "→ 受信可"}`; });
+  const exist = $("fHero").innerHTML.includes("妨害で受信できなくなる範囲") ? null : true;
+  if (exist) $("fHero").innerHTML += tile("妨害で受信できなくなる範囲", fmtKm(deff), `電力 ${fmtNum(P, 3)} W ・ ヌリング −30 dB を加えると ${fmtKm(Math.min(dmN, dlos))}`);
+  else { const tiles = $("fHero").querySelectorAll(".tile"); const t = tiles[tiles.length - 1]; t.querySelector(".val").textContent = fmtKm(deff); t.querySelector(".sub").textContent = `電力 ${fmtNum(P, 3)} W ・ ヌリング −30 dB を加えると ${fmtKm(Math.min(dmN, dlos))}`; }
+}
+
+/* ================= ④ 比較 ================= */
+const AX = ["到達できる高度", "効果が出る速さ", "デブリの多さ", "元に戻らなさ", "見つかりやすさ", "技術・費用の壁"];
+const TYPES = [
+  { n: "直接上昇型（体当たり）", s: [3, 5, 5, 5, 5, 4], alt: "主に低軌道（〜2,000 km）。静止軌道は大型ロケットが必要", time: "打上げから 10〜20 分（低軌道）", rev: "不可逆（破壊）", deb: "非常に多い", def: "分散・冗長化、迅速な再構成、SSA", ex: "米・露・中・印が破壊試験を実施（1985〜2021年）" },
+  { n: "共軌道型（接近・捕獲・体当たり）", s: [5, 2, 3, 4, 3, 5], alt: "全軌道", time: "数時間〜数週間（位相合わせ）", rev: "手段による（妨害なら可逆、破壊なら不可逆）", deb: "手段による", def: "SSA による接近監視、機動回避", ex: "旧ソ連の試験（1968〜82年）、近年の接近・追尾行動の報道" },
+  { n: "高出力レーザー（眩惑〜破壊）", s: [2, 5, 1, 3, 2, 4], alt: "主に低軌道（大気を通すため）", time: "ほぼ光速（見えている間のみ）", rev: "眩惑は可逆、焼損は不可逆", deb: "ほぼなし", def: "防護シャッター・フィルター、軌道の工夫", ex: "地上配備の眩惑用レーザーの開発が報告されている" },
+  { n: "電波妨害（ジャミング・スプーフィング）", s: [5, 5, 1, 1, 3, 2], alt: "全軌道（電波の届く範囲）", time: "即時", rev: "可逆（止めれば戻る）", deb: "なし", def: "ヌリングアンテナ、周波数ホッピング、暗号化・認証", ex: "測位信号の妨害は各地の紛争で日常的に報告" },
+  { n: "サイバー攻撃", s: [5, 4, 1, 2, 1, 2], alt: "全軌道（地上局・回線経由）", time: "準備は長いが実行は即時", rev: "データ改ざん・乗っ取りは不可逆にもなりうる", deb: "なし（乗っ取りで衝突させれば発生）", def: "暗号化、アクセス管理、地上局の分散", ex: "2022年の衛星通信網への攻撃などが報告" },
+  { n: "高高度核爆発", s: [3, 5, 1, 5, 5, 5], alt: "低軌道全域（放射線帯が長く残る）", time: "即時〜数か月（放射線の蓄積）", rev: "不可逆、無差別", deb: "少ないが放射線帯で多数の衛星が故障", def: "耐放射線設計（限界あり）", ex: "1962年の米国の大気圏外核実験で複数の衛星が故障。現在は条約で禁止" },
+];
+let cSel = new Set([0, 3]);
+function updateCompare() {
+  $("cTable").innerHTML = `<table><tr><th>種類</th><th>主な対象高度</th><th>効果が出るまで</th><th>可逆性</th><th>デブリ</th><th>主な防護策</th><th>公開されている例</th></tr>${TYPES.map((t, i) => `<tr class="click" data-i="${i}" style="${cSel.has(i) ? "font-weight:600" : ""}"><td>${cSel.has(i) ? "☑" : "☐"} ${t.n}</td><td>${t.alt}</td><td>${t.time}</td><td>${t.rev}</td><td>${t.deb}</td><td>${t.def}</td><td>${t.ex}</td></tr>`).join("")}</table>`;
+  $("cTable").querySelectorAll("tr.click").forEach(r => r.onclick = () => { const i = +r.dataset.i; if (cSel.has(i)) cSel.delete(i); else cSel.add(i); updateCompare(); });
+  const cols = ["--series-1", "--series-2", "--series-3", "--warn", "--bad", "--good"];
+  const { ctx, w, h } = setupCanvas($("cRadar"));
+  const cx = w / 2, cy = h / 2 + 4, R = Math.min(w, h) / 2 - 70;
+  ctx.strokeStyle = css("--grid"); ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const ang = i => -Math.PI / 2 + i * 2 * Math.PI / AX.length;
+  for (let lv = 1; lv <= 5; lv++) { ctx.beginPath(); AX.forEach((_, i) => { const x = cx + R * lv / 5 * Math.cos(ang(i)), y = cy + R * lv / 5 * Math.sin(ang(i)); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.stroke(); }
+  AX.forEach((a, i) => { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(ang(i)), cy + R * Math.sin(ang(i))); ctx.stroke(); ctx.fillStyle = css("--text-primary"); ctx.fillText(a, cx + (R + 34) * Math.cos(ang(i)), cy + (R + 18) * Math.sin(ang(i))); });
+  const leg = [];
+  [...cSel].sort().forEach(i => {
+    const c = css(cols[i]); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.globalAlpha = 0.15; ctx.beginPath();
+    TYPES[i].s.forEach((v, j) => { const x = cx + R * v / 5 * Math.cos(ang(j)), y = cy + R * v / 5 * Math.sin(ang(j)); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1; ctx.lineWidth = 2.2; ctx.stroke(); ctx.lineWidth = 1;
+    leg.push(`<span style="--c:var(${cols[i]})">${TYPES[i].n}</span>`);
+  });
+  $("cLegend").innerHTML = leg.join("") || "<span>表の行をクリックして選んでください</span>";
+  $("cTimeline").innerHTML = `<table><tr><th>年</th><th>出来事</th></tr>${[
+    ["1959", "米国が空中発射ミサイルで衛星の近くを通過させる試験（初期の ASAT 実験）"],
+    ["1962", "米国の大気圏外核実験（スターフィッシュ・プライム）で人工放射線帯ができ、複数の衛星が故障"],
+    ["1967", "宇宙条約発効（大量破壊兵器の軌道配備を禁止）"],
+    ["1968〜1982", "旧ソ連が共軌道型 ASAT（標的衛星に接近して破片で破壊）を繰り返し試験"],
+    ["1985", "米国が戦闘機から発射したミサイルで衛星（ソルウィンド）を破壊"],
+    ["2007", "中国が直接上昇型で気象衛星（風雲1号C）を破壊。史上最多のデブリ"],
+    ["2008", "米国が艦船発射ミサイルで故障衛星（USA-193）を破壊"],
+    ["2019", "インドが直接上昇型で衛星（Microsat-R）を破壊（ミッション・シャクティ）"],
+    ["2021", "ロシアが直接上昇型で衛星（コスモス 1408）を破壊。宇宙ステーション乗員が退避"],
+    ["2022", "米国が破壊的な直接上昇型ミサイル試験を行わないと表明。日本など多数の国が続く。12月に国連総会が同趣旨の決議を採択"],
+  ].map(r => `<tr><td style="white-space:nowrap">${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</table><p class="small">出典：Secure World Foundation「Global Counterspace Capabilities」、CSIS「Space Threat Assessment」、国連文書など公開情報。</p>`;
+}
+
+/* ================= ⑤ 解説の図 ================= */
+function drawDocFigures() {
+  const T = (x, y, s, o = "") => `<text x="${x}" y="${y}" class="svgt" font-size="15" text-anchor="middle" ${o}>${s}</text>`;
+  const Ts = (x, y, s) => `<text x="${x}" y="${y}" class="svgs" font-size="12.5" text-anchor="middle">${s}</text>`;
+  const sat = (x, y, c = "#257de0") => `<g transform="translate(${x},${y})"><rect x="-8" y="-6" width="16" height="12" fill="${c}"/><rect x="-28" y="-4" width="18" height="8" fill="#7aa7d8"/><rect x="10" y="-4" width="18" height="8" fill="#7aa7d8"/></g>`;
+  $("figTypes").innerHTML = `
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+  <path d="M0,420 Q450,300 900,420" fill="#cfe3f7" stroke="#257de0"/>
+  <path d="M40,120 Q450,40 860,120" fill="none" stroke="#257de0" stroke-dasharray="6 5"/>
+  ${T(450, 30, "衛星の軌道")}
+  <line x1="450" y1="0" x2="450" y2="420" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="4 4"/>
+  ${T(225, 290, "壊す（不可逆）", 'font-weight="700"')}${T(675, 290, "働きを妨げる（多くは可逆）", 'font-weight="700"')}
+  ${sat(150, 99)}<path d="M120,370 Q130,230 145,112" fill="none" stroke="#f47230" stroke-width="3" marker-end="url(#ar)"/>
+  ${T(100, 345, "① 直接上昇型")}${Ts(100, 362, "ミサイルで体当たり")}
+  ${sat(320, 76)}<g transform="translate(270,84)"><circle r="7" fill="#c62828"/></g><path d="M240,92 Q262,84 300,78" stroke="#c62828" stroke-width="2.5" fill="none" marker-end="url(#ar)"/>
+  ${T(300, 140, "② 共軌道型")}${Ts(300, 157, "軌道上で近づく")}
+  ${sat(560, 72)}<path d="M520,372 L557,84" stroke="#00b894" stroke-width="4" opacity=".85"/><rect x="505" y="366" width="30" height="18" fill="#00b894"/>
+  ${T(615, 255, "③ レーザー")}${Ts(615, 272, "まぶしくする・加熱")}
+  ${sat(720, 82)}${[0, 1, 2].map(i => `<path d="M${690 + i * 6},${360 - i * 8} q20,-110 22,-240" fill="none" stroke="#a86a00" stroke-width="2" stroke-dasharray="3 5" opacity=".9"/>`).join("")}<rect x="680" y="360" width="34" height="22" fill="#a86a00"/>
+  ${T(690, 340 - 0, "")}${T(775, 230, "④ 電波妨害")}${Ts(775, 247, "信号をかき消す・偽る")}
+  <rect x="800" y="350" width="60" height="34" rx="4" fill="#5c636e"/><path d="M830,350 L840,100" stroke="#5c636e" stroke-dasharray="2 4"/>${sat(842, 96)}
+  ${T(830, 330, "⑤ サイバー")}${Ts(830, 405, "地上局から侵入")}`;
+  $("figReach").innerHTML = `
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+  <g transform="translate(220,330)"><circle r="120" fill="#cfe3f7" stroke="#257de0"/><circle r="210" fill="none" stroke="#257de0" stroke-dasharray="6 5"/>
+  <path d="M0,-120 L0,-205" stroke="#f47230" stroke-width="4" marker-end="url(#ar2)"/>${sat(-30, -212)}<path d="M-60,-205 L-12,-212" stroke="#257de0" stroke-width="2" marker-end="url(#ar2)"/></g>
+  ${T(220, 30, "直接上昇型：高さだけかせぐ")}${Ts(220, 50, "頂点でほぼ止まった迎撃体に、衛星が秒速 7〜8 km で突っ込む")}
+  <g transform="translate(660,330)"><circle r="120" fill="#cfe3f7" stroke="#257de0"/><circle r="210" fill="none" stroke="#257de0" stroke-dasharray="6 5"/><circle r="140" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="2 3"/>
+  <path d="M-140,0 A175,165 0 0 1 35,-205" fill="none" stroke="#00b894" stroke-width="3" stroke-dasharray="7 4" marker-end="url(#ar2)"/>${sat(60, -202)}</g>
+  ${T(660, 30, "共軌道型：高さ＋横の速さ")}${Ts(660, 50, "低い軌道から楕円軌道で乗り移り（ホーマン遷移）、ゆっくり近づく")}`;
+  const dots = (cx, cy, fn, n = 70) => { let s = ""; const r = rng(7); for (let i = 0; i < n; i++) { const [x, y] = fn(r, i); s += `<circle cx="${cx + x}" cy="${cy + y}" r="2" fill="#f47230" opacity=".8"/>`; } return s; };
+  $("figDebris").innerHTML = [0, 1, 2].map(k => {
+    const cx = 150 + k * 300, cy = 150;
+    const body = `<circle cx="${cx}" cy="${cy}" r="45" fill="#cfe3f7" stroke="#257de0"/><circle cx="${cx}" cy="${cy}" r="95" fill="none" stroke="#257de0" stroke-dasharray="5 5" opacity=".5"/>`;
+    const d = k === 0 ? dots(cx, cy, r => [gauss(r) * 7, -95 + gauss(r) * 7])
+      : k === 1 ? dots(cx, cy, r => { const a = -Math.PI / 2 + gauss(r) * 0.6; const rr = 95 + gauss(r) * 6; return [rr * Math.cos(a), rr * Math.sin(a)]; })
+        : dots(cx, cy, (r, i) => { const a = r() * 2 * Math.PI, t = r() * Math.PI; const rr = 95 + gauss(r) * 6; return [rr * Math.cos(a), rr * Math.sin(a) * Math.cos(t)]; }, 140);
+    return body + d + T(cx, 275, ["破壊直後", "数日〜数週間後", "数か月〜数年後"][k]) + Ts(cx, 293, ["1か所にかたまる", "軌道に沿ってリング状", "地球を包む殻状"][k]);
+  }).join("");
+  $("figKessler").innerHTML = (() => {
+    let s = ""; const lv = [[450], [300, 600], [200, 380, 520, 700], [120, 230, 340, 450, 560, 670, 780]];
+    lv.forEach((xs, i) => xs.forEach((x, j) => { const y = 40 + i * 60; s += sat(x, y, i ? "#c62828" : "#257de0"); if (i < lv.length - 1) { const nx = lv[i + 1]; [nx[2 * j], nx[2 * j + 1]].forEach(x2 => { if (x2 !== undefined) s += `<line x1="${x}" y1="${y + 8}" x2="${x2}" y2="${y + 52}" stroke="#f47230" stroke-width="1.5" stroke-dasharray="3 3"/>`; }); } }));
+    return s + Ts(450, 252, "1回の衝突の破片が別の衛星を壊し、破片がさらに増える（連鎖）");
+  })();
+  const box = (x, y, w, t, sub, c) => `<rect x="${x}" y="${y}" width="${w}" height="80" rx="10" fill="${c}" fill-opacity=".15" stroke="${c}"/>${T(x + w / 2, y + 34, t, 'font-weight="700"')}${Ts(x + w / 2, y + 56, sub)}`;
+  $("figDefense").innerHTML = `
+  <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+  ${box(20, 40, 190, "① 見つける", "宇宙状況把握（SSA）", "#257de0")}
+  ${box(240, 40, 190, "② よける・耐える", "機動回避・シャッター・妨害対策", "#00b894")}
+  ${box(460, 40, 190, "③ 数で補う", "分散・冗長化・多国連携", "#f47230")}
+  ${box(680, 40, 190, "④ すぐ直す", "予備衛星・迅速な打上げ", "#a86a00")}
+  ${[210, 430, 650].map(x => `<line x1="${x + 2}" y1="80" x2="${x + 28}" y2="80" stroke="currentColor" stroke-width="2" marker-end="url(#ar3)"/>`).join("")}
+  ${T(450, 175, "攻撃の成功率を下げる（②）× 1機の重みを下げる（③）× 回復を早める（④）")}
+  ${Ts(450, 200, "どれか1つではなく、重ね合わせで「攻撃しても割に合わない」状態をつくる（抑止）")}
+  ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => sat(140 + i * 56, 265 + (i % 2) * 22, "#f47230")).join("")}
+  ${Ts(450, 320, "多数の小型衛星：1機あたりの価値が小さく、1発のミサイルでは割に合わない")}`;
+}
+
+/* ================= 初期化 ================= */
+function showTab(name) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + name));
+  if (name === "reach") updateReach();
+  if (name === "debris") updateDebris(true);
+  if (name === "defense") updateDefense();
+  if (name === "compare") updateCompare();
+  if (name === "learn") drawDocFigures();
+}
+function debounce(fn, ms) { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; }
+function init() {
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  const ur = debounce(updateReach, 80), ud = debounce(() => updateDebris(), 250), uf = debounce(updateDefense, 120);
+  $("rPreset").onchange = e => { if (e.target.value !== "custom") $("rH").value = e.target.value; updateReach(); };
+  document.querySelectorAll("#tab-reach input").forEach(e => e.addEventListener("input", () => { if (e.id === "rH") $("rPreset").value = "custom"; ur(); }));
+  $("dPreset").onchange = e => { applyDebPreset(e.target.value); updateDebris(); };
+  ["dH", "dMt", "dMp", "dV"].forEach(id => $(id).addEventListener("input", () => { $("dPreset").value = "custom"; ud(); }));
+  $("dSolar").onchange = () => updateDebris(); $("dNsim").onchange = () => updateDebris();
+  $("dT").addEventListener("input", () => drawTimeDep());
+  $("dPlay").onclick = togglePlay; $("dReset").onclick = () => { if (playing) togglePlay(); $("dT").value = 0; drawTimeDep(); };
+  segInit("fArch", v => { const a = ARCH[v]; $("fN").value = a.N; $("fK").value = a.k; $("fS").value = a.S; $("fCs").value = a.c; updateDefense(); });
+  ["fN", "fK", "fS", "fCs"].forEach(id => $(id).addEventListener("input", () => { $("fArch").querySelectorAll("button").forEach(b => b.classList.remove("active")); uf(); }));
+  ["fA", "fPk", "fProt", "fP0", "fCa"].forEach(id => $(id).addEventListener("input", uf));
+  $("jPreset").onchange = e => { const q = JPRE[e.target.value]; $("jS").value = q.S; $("jF").value = q.f; $("jTh").value = q.th; $("jNull").value = q.nl; updateJam(); };
+  ["jS", "jF", "jTh", "jP", "jNull", "jHj", "jHr"].forEach(id => $(id).addEventListener("input", updateJam));
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => showTab(document.querySelector(".tab.active").id.slice(4)), 150); });
+  updateReach();
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
