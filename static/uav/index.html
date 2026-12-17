@@ -617,6 +617,16 @@ const TGT = {
     emits: ["none", "datalink_c", "satcom"], emit: "datalink_c", desc: "翼幅15〜20 mのターボプロップ機。高度5,000〜8,000 mを20時間以上飛ぶ。衛星通信で遠くから操縦されることも多い。" },
   hale:  { name: "高高度長時間滞空機", em: "🦅", grp: "グループ5（HALE）", alt: 17000, v: 600, rcs: 1, rcsF: 0, area: 20, c0: 0.5, body: [18, 8], hot: [0.15, 330], sl: 115, f0: 150, mc: false, lights: false,
     emits: ["none", "datalink_c", "satcom"], emit: "satcom", desc: "翼幅35〜40 mのジェット無人機。旅客機より高い高度を30時間以上飛び、広い範囲を偵察する。" },
+  fiber: { name: "光ファイバー誘導FPV", em: "🧵", grp: "グループ1（1〜3 kg）", alt: 20, v: 100, rcs: 0.01, rcsF: 1, area: 0.03, c0: 0.5, body: [0.03, 12], hot: [0.002, 70], sl: 86, f0: 600, mc: true, lights: false,
+    emits: ["none"], emit: "none", desc: "細い光ファイバーを繰り出しながら飛び、映像と操縦を有線でやり取りするFPV。電波を出さないので電波探知が効かない。" },
+  delivery: { name: "物流ドローン", em: "📦", grp: "グループ2（10〜25 kg）", alt: 120, v: 80, rcs: 0.05, rcsF: 0.5, area: 0.4, c0: 0.5, body: [0.3, 5], hot: [0.01, 60], sl: 88, f0: 250, mc: true, lights: true, lightCd: 50,
+    emits: ["none", "datalink", "video"], emit: "datalink", desc: "荷物を運ぶ中型のマルチコプター。目視外飛行のため衝突防止灯を付け、データリンクで常時監視される。" },
+  vtol: { name: "VTOL固定翼機", em: "🛫", grp: "グループ2（10〜25 kg）", alt: 300, v: 90, rcs: 0.05, rcsF: 0.5, area: 0.5, c0: 0.5, body: [0.4, 5], hot: [0.01, 60], sl: 90, f0: 200, mc: false, lights: false,
+    emits: ["none", "datalink", "video"], emit: "datalink", desc: "ローターで垂直に離着陸し、巡航は翼で飛ぶ複合型（翼幅2〜3 m）。滑走路が不要で、測量・監視によく使われる。" },
+  uheli: { name: "無人ヘリコプター", em: "🚁", grp: "グループ3（100〜200 kg）", alt: 100, v: 100, rcs: 0.5, rcsF: 0.3, area: 1.5, c0: 0.6, body: [1.2, 6], hot: [0.02, 300], sl: 105, f0: 50, mc: true, lights: true, lightCd: 50,
+    emits: ["none", "datalink_c", "video"], emit: "datalink_c", desc: "農薬散布や艦艇からの運用に使われるエンジン式の無人ヘリ。ローターの低い音が遠くまで届く。" },
+  jet: { name: "ジェット推進無人機", em: "🚀", grp: "グループ3（100〜300 kg）", alt: 500, v: 600, rcs: 0.1, rcsF: 0, area: 0.6, c0: 0.5, body: [0.5, 10], hot: [0.01, 600], sl: 120, f0: 400, mc: false, lights: false,
+    emits: ["none", "datalink_c"], emit: "none", desc: "小型ジェットエンジンで高速に飛ぶ無人機（標的機など）。排気が熱く赤外線で見つけやすいが、速いので警戒時間は短い。" },
 };
 /* 電波：eirp dBm, f GHz, bw MHz, up=上向き指向（地上・海上からは受けにくい） */
 const EMIT = {
@@ -650,33 +660,48 @@ const RADAR_P = {
   nav:  { name: "航海用レーダー（X帯）", f: 9.4, pt: 25, g: 30, b: 10, nf: 5, l: 8, n: 8, ci: 10 },
   gsr:  { name: "対空捜索レーダー（S帯・大型）", f: 3, pt: 1000, g: 36, b: 1, nf: 3, l: 8, n: 8, ci: 40 },
   aew:  { name: "早期警戒機のレーダー（S帯）", f: 3, pt: 1000, g: 38, b: 5, nf: 3, l: 9, n: 32, ci: 50 },
+  s3d:  { name: "ドローン監視レーダー（S帯・回転式）", f: 3, pt: 1, g: 30, b: 2, nf: 3, l: 8, n: 32, ci: 40 },
+  mmw:  { name: "ミリ波レーダー（35 GHz・近距離）", f: 35, pt: 0.01, g: 35, b: 20, nf: 6, l: 6, n: 512, ci: 40 },
+  bird: { name: "鳥類探知レーダー（S帯・船舶用転用）", f: 3.05, pt: 30, g: 29, b: 4, nf: 4, l: 10, n: 16, ci: 20 },
+  sam:  { name: "防空ミサイルの射撃管制レーダー（C帯）", f: 5.5, pt: 100, g: 40, b: 5, nf: 3, l: 10, n: 64, ci: 50 },
 };
 const RF_P = {
   rf_fix:  { name: "据置型ドローン電波探知装置", nf: 6, gr: 10, snr: 10 },
   rf_hand: { name: "携帯型ドローン電波探知機", nf: 8, gr: 3, snr: 12 },
   esm_air: { name: "高感度電波傍受装置（機上）", nf: 4, gr: 8, snr: 10 },
+  rf_df:   { name: "電波探知＋方向探知の受信網（複数局）", nf: 5, gr: 12, snr: 10 },
+  rf_sa:   { name: "簡易スペクトラムアナライザ", nf: 10, gr: 2, snr: 15 },
 };
 const IR_P = {
   ir_mw:   { name: "冷却型赤外線カメラ（MWIR・望遠）", band: "mw", nei: 1e-13 },
   ir_lw:   { name: "非冷却赤外線カメラ（LWIR・望遠）", band: "lw", nei: 1.5e-12 },
   ir_hand: { name: "携帯型サーマルカメラ（LWIR）", band: "lw", nei: 6e-12 },
   ir_air:  { name: "機上IRST（MWIR）", band: "mw", nei: 5e-14 },
+  ir_wide: { name: "非冷却赤外線カメラ（LWIR・広角）", band: "lw", nei: 4e-12 },
+  ir_big:  { name: "大口径冷却カメラ（MWIR・長距離）", band: "mw", nei: 3e-14 },
 };
 /* カメラ：fov 水平画角°、px 横の画素数、n50 発見に必要なサイクル数、cmin 判別できる最小コントラスト */
 const EO_P = {
   eo_wide: { name: "広角監視カメラ（画角60°）", fov: 60, px: 1920, n50: 1, cmin: 0.03 },
   eo_tele: { name: "望遠カメラ（画角4°）", fov: 4, px: 1920, n50: 1, cmin: 0.02 },
   eo_long: { name: "長距離カメラ（画角1°）", fov: 1, px: 1920, n50: 1, cmin: 0.02 },
+  eo_4k:   { name: "4K望遠カメラ（画角2°）", fov: 2, px: 3840, n50: 1, cmin: 0.02 },
+  eo_ultra:{ name: "超望遠カメラ（画角0.3°）", fov: 0.3, px: 1920, n50: 1, cmin: 0.03 },
+  eo_phone:{ name: "スマートフォンのカメラ（画角65°）", fov: 65, px: 4000, n50: 1, cmin: 0.05 },
 };
 const VIS_P = {
   eye:   { name: "肉眼（広い空を捜す）", mag: 1, d: 0, ff: 3 },
   eyek:  { name: "肉眼（方向を教えてもらう）", mag: 1, d: 0, ff: 1.5 },
   b7x50: { name: "双眼鏡 7×50", mag: 7, d: 50, ff: 3 },
   b15:   { name: "大型双眼鏡 15×80", mag: 15, d: 80, ff: 3 },
+  b10:   { name: "双眼鏡 10×50", mag: 10, d: 50, ff: 3 },
+  b20:   { name: "据え置き大型双眼鏡 20×120", mag: 20, d: 120, ff: 3 },
 };
 const AC_P = {
   ear: { name: "人の耳", ag: 0, dt: 0, sig: 4, ex: 0 },
   arr: { name: "音響センサー（マイクアレイ）", ag: 14, dt: 0, sig: 4, ex: 0 },
+  node: { name: "小型音響ノード（マイク数個）", ag: 6, dt: 0, sig: 4, ex: 0 },
+  big: { name: "大型音響アレイ（地上固定）", ag: 20, dt: 0, sig: 4, ex: 0 },
 };
 const PRESETS = { radar: RADAR_P, rf: RF_P, ir: IR_P, eo: EO_P, vis: VIS_P, ac: AC_P };
 const WX = {

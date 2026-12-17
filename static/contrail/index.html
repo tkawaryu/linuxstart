@@ -894,6 +894,11 @@ const AIRCRAFT = {
   hale:    {name:'高高度無人機・偵察機', v:175, mf:0.10, b:40, eta:0.30, z:18000, A:40, C0:0.35, fuel:'jet'},
   prop:    {name:'ターボプロップ機', v:140, mf:0.20, b:27, eta:0.30, z:7500, A:80, C0:0.35, fuel:'jet'},
   h2:      {name:'水素燃焼の旅客機（将来）', v:230, mf:0.25, b:36, eta:0.40, z:11000, A:190, C0:0.35, fuel:'h2'},
+  regional:{name:'リージョナルジェット（CRJ・E-Jet級）', v:220, mf:0.35, b:26, eta:0.32, z:11000, A:90, C0:0.35, fuel:'jet'},
+  newfan:  {name:'最新の高効率エンジンの旅客機', v:230, mf:0.60, b:36, eta:0.40, z:11500, A:180, C0:0.35, fuel:'jet'},
+  safac:   {name:'旅客機（SAF 100%）', v:230, mf:0.70, b:34, eta:0.33, z:11000, A:180, C0:0.35, fuel:'saf'},
+  aew:     {name:'早期警戒機・空中給油機（旅客機改造）', v:220, mf:1.8, b:44, eta:0.30, z:9000, A:300, C0:0.4, fuel:'jet'},
+  male:    {name:'中高度無人機（ターボプロップ）', v:110, mf:0.05, b:20, eta:0.30, z:7500, A:25, C0:0.35, fuel:'jet'},
 };
 
 // ===== 艦船の煙・水蒸気 =====
@@ -903,6 +908,10 @@ const SHIPS = {
   cargo: {name:'大型商船（低速ディーゼル, 重油）', P:30, etaE:0.50, fexh:0.25, EI:1.15, Q:40.5e6, EF:1.4, MEC:3.5, Hs:45, Ds:2.5, Hm:50, Lh:300, spd:18, mode:'HFO'},
   fish:  {name:'漁船・小型船（高速ディーゼル）', P:0.8, etaE:0.40, fexh:0.32, EI:1.25, Q:42.8e6, EF:0.6, MEC:6, Hs:8, Ds:0.4, Hm:10, Lh:30, spd:10, mode:'MGO'},
   steam: {name:'蒸気タービン艦（重油ボイラ）', P:40, etaE:0.28, fexh:0.12, EI:1.15, Q:40.5e6, EF:0.8, MEC:5, Hs:30, Ds:3.5, Hm:35, Lh:170, spd:20, mode:'HFO'},
+  lng:   {name:'LNG運搬船（ガス焚き）', P:30, etaE:0.40, fexh:0.25, EI:2.25, Q:50.0e6, EF:0.02, MEC:5, Hs:45, Ds:2.5, Hm:50, Lh:290, spd:19, mode:'LNG'},
+  cruise:{name:'大型客船（ディーゼル電気推進）', P:50, etaE:0.45, fexh:0.30, EI:1.25, Q:42.8e6, EF:0.2, MEC:6, Hs:65, Ds:4.0, Hm:70, Lh:300, spd:20, mode:'MGO'},
+  tug:   {name:'タグボート（高速ディーゼル）', P:4, etaE:0.42, fexh:0.32, EI:1.25, Q:42.8e6, EF:0.5, MEC:6, Hs:12, Ds:0.8, Hm:15, Lh:35, spd:12, mode:'MGO'},
+  snork: {name:'潜水艦のシュノーケル排気（ディーゼル）', P:3, etaE:0.40, fexh:0.30, EI:1.25, Q:42.8e6, EF:0.3, MEC:6, Hs:3, Ds:0.5, Hm:4, Lh:70, spd:6, mode:'MGO'},
   coal:  {name:'第二次大戦期の石炭焚き船', P:15, etaE:0.18, fexh:0.15, EI:0.55, Q:29e6, EF:6.0, MEC:6, Hs:28, Ds:3.0, Hm:35, Lh:130, spd:14, mode:'coal'},
 };
 const LOADS = {
@@ -1041,6 +1050,10 @@ const TRAILS = {
   rsp:    {name:'固体ロケット（低煙）', v:600, mf:8, EIs:15, MEC:2.5, W0:1, z:2000, A:2, C0:0.5, K:0.5, white:true, tb:8},
   msp:    {name:'固体ロケット（最小煙）', v:600, mf:8, EIs:1.0, MEC:3, W0:1, z:2000, A:2, C0:0.5, K:0.5, white:true, tb:8},
   turbo:  {name:'巡航ミサイル（小型ターボファン）', v:240, mf:0.08, EIs:0.1, MEC:8, W0:0.5, z:50, A:1.5, C0:0.4, K:0.5, white:false},
+  trainer:{name:'練習機（小型ターボファン）', v:200, mf:0.2, EIs:0.05, MEC:8, W0:1.5, z:1000, A:20, C0:0.4, K:1.0, white:false},
+  uav2st: {name:'小型無人機（2ストロークエンジン）', v:50, mf:0.005, EIs:5, MEC:8, W0:0.5, z:300, A:1, C0:0.4, K:1.0, white:false},
+  liq:    {name:'液体燃料ロケット（ケロシン・参考）', v:800, mf:200, EIs:2, MEC:8, W0:5, z:5000, A:40, C0:0.5, K:0.5, white:false, tb:150},
+  booster:{name:'大型固体ロケットブースター（参考）', v:1000, mf:1000, EIs:330, MEC:0.8, W0:10, z:5000, A:50, C0:0.5, K:0.5, white:true, tb:120},
 };
 function trailAt(tr, t){
   const W = Math.sqrt(tr.W0*tr.W0 + 8*tr.K*t);
@@ -1157,6 +1170,11 @@ const AC_DESC = {
   hale:'高度 18 km 以上。成層圏は乾いて暖かめなので、雲ができない高さもあります。',
   prop:'低い高度を飛ぶため、ふつうは飛行機雲ができません。',
   h2:'水蒸気を約7倍出すため、より暖かい（低い）高度でも雲ができます。',
+  regional:'単通路機より小さく燃料も少ないため、雲は細めです。',
+  newfan:'エンジン効率が高い（排気が冷たい）ほど、少し暖かい高度でも雲ができやすくなります。',
+  safac:'すすが少ないので氷の粒の数が減り、雲は薄く早く消えやすくなります。',
+  aew:'同じ空域を長時間周回するため、飛行機雲が重なって目立つことがあります。',
+  male:'高度 7〜8 km では気温が高めで、ふつうは飛行機雲ができません。',
 };
 function loadAc(){ const a=AIRCRAFT[$('c-ac').value]; $('c-z').value=(a.z/1000).toFixed(1); $('c-v').value=a.v; $('c-mf').value=a.mf; $('c-eta').value=a.eta; $('c-b').value=a.b; $('c-A').value=a.A; $('c-fuel').value=a.fuel; $('c-acdesc').textContent=AC_DESC[$('c-ac').value]||''; $('c-issrZ').value=(a.z/1000).toFixed(1); }
 function loadAtm(){ $('c-rh').value=ATMOS[$('c-atm').value].rhBg; }
@@ -1303,6 +1321,10 @@ const TR_DESC = {
   rsp:'アルミを減らした推進剤。煙は少ないが、湿った寒い空気では白い尾（二次煙）が出ることがあります。',
   msp:'煙をほとんど出さない推進剤。発射炎は見えますが、尾はほぼ見えません。',
   turbo:'小型のターボファンで、低空を飛びます。煙はほぼなし。',
+  trainer:'現代のターボファンなので、すすはわずかです。',
+  uav2st:'オイルを混ぜて燃やす小さなエンジンは、近くでは薄い青白い煙が見えることがあります。',
+  liq:'ケロシンと液体酸素のロケットは、燃焼の具合で黒っぽい煙の尾を引くことがあります。',
+  booster:'宇宙ロケットの大きな固体ブースター。巨大な白い煙の柱が数十 km 先からも見えます。',
 };
 function loadTrail(){ const t=TRAILS[$('r-type').value]; $('r-z').value=t.z; $('r-v').value=t.v; $('r-mf').value=t.mf; $('r-EI').value=t.EIs; $('r-MEC').value=t.MEC; $('r-W0').value=t.W0; $('r-K').value=t.K; $('r-A').value=t.A; $('r-desc').textContent=TR_DESC[$('r-type').value]||''; }
 $('r-type').onchange=()=>{loadTrail(); render();}; loadTrail();

@@ -157,6 +157,13 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--text-secondary)}
       <option value="small">小型衛星コンステレーション（太陽同期 520 km × 12機）</option>
       <option value="iss">中傾斜角の軌道（400 km・傾斜角 51.6°）</option>
       <option value="geo">静止衛星（高度 35,786 km）</option>
+      <option value="vleo">超低高度の光学衛星（太陽同期 300 km）</option>
+      <option value="landsat">地球観測衛星（太陽同期 705 km・幅 185 km）</option>
+      <option value="conmid">中傾斜角の光学コンステレーション（500 km × 24機・傾斜角 53°）</option>
+      <option value="sarc">広域 SAR 衛星（太陽同期 693 km・幅 250 km）</option>
+      <option value="sarcon">小型 SAR コンステレーション（太陽同期 570 km × 16機）</option>
+      <option value="irsso">赤外観測衛星（太陽同期 800 km・夜も撮れる）</option>
+      <option value="wx">極軌道の気象衛星（830 km・幅 3,000 km）</option>
       <option value="custom">自分で設定</option>
     </select></div>
     <div class="row"><label>高度 [km]<span class="hint">低いほど細かく見えるが、一度に見える範囲は狭い</span></label><input type="number" id="oH" value="500" min="150" max="40000" step="10"></div>
@@ -252,6 +259,11 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--text-secondary)}
       <option value="cube">超小型衛星の光学（口径 0.1 m）</option>
       <option value="irm">中波赤外センサー（口径 0.3 m）</option>
       <option value="irl">長波赤外センサー（口径 0.3 m）</option>
+      <option value="vhr">超高分解能光学（口径 1.1 m・高度 620 km）</option>
+      <option value="nir">近赤外カメラ（口径 0.3 m）</option>
+      <option value="s2">地球観測の多波長カメラ（口径 0.15 m・高度 786 km）</option>
+      <option value="big45">中型の高分解能光学（口径 0.5 m・高度 450 km）</option>
+      <option value="cubeir">超小型衛星の熱赤外カメラ（口径 0.1 m・非冷却）</option>
       <option value="custom">自分で設定</option>
     </select></div>
   </div>
@@ -737,6 +749,13 @@ const OPRE = {
   small: { h: 520, sso: true, ltan: 22.5, N: 12, P: 3, sensor: "opt", eta: 30, swath: 20 },
   iss: { h: 400, sso: false, i: 51.6, ltan: 12, N: 1, P: 1, sensor: "opt", eta: 30, swath: 30 },
   geo: { h: 35786, sso: false, i: 0, ltan: 9.33, N: 1, P: 1, sensor: "ir", eta: 8.5, swath: 500 },
+  vleo: { h: 300, sso: true, ltan: 22.5, N: 1, P: 1, sensor: "opt", eta: 30, swath: 10 },
+  landsat: { h: 705, sso: true, ltan: 22, N: 1, P: 1, sensor: "opt", eta: 7.5, swath: 185 },
+  conmid: { h: 500, sso: false, i: 53, ltan: 12, N: 24, P: 6, sensor: "opt", eta: 30, swath: 20 },
+  sarc: { h: 693, sso: true, ltan: 18, N: 1, P: 1, sensor: "sar", incMin: 30, incMax: 46, swath: 250 },
+  sarcon: { h: 570, sso: true, ltan: 22.5, N: 16, P: 4, sensor: "sar", incMin: 20, incMax: 45, swath: 20 },
+  irsso: { h: 800, sso: true, ltan: 13.5, N: 1, P: 1, sensor: "ir", eta: 30, swath: 100 },
+  wx: { h: 830, sso: true, ltan: 13.5, N: 1, P: 1, sensor: "ir", eta: 56, swath: 3000 },
 };
 const SENSOR_DESC = {
   opt: "光学：太陽光の反射を撮る。昼間だけ・雲があると撮れない。",
@@ -1004,6 +1023,11 @@ const PPRE = {
   cube: { band: "vis", D: 0.1, f: 1.2, pix: 5.5, npx: 6000, tdi: 1, h: 500 },
   irm: { band: "mwir", D: 0.3, f: 0.9, pix: 15, npx: 2000, tdi: 1, h: 500, netd: 0.05 },
   irl: { band: "lwir", D: 0.3, f: 0.75, pix: 17, npx: 2000, tdi: 1, h: 500, netd: 0.08 },
+  vhr: { band: "vis", D: 1.1, f: 13.3, pix: 8, npx: 35000, tdi: 32, h: 620 },
+  nir: { band: "nir", D: 0.3, f: 3, pix: 6.5, npx: 12000, tdi: 8, h: 500 },
+  s2: { band: "vis", D: 0.15, f: 0.6, pix: 7.5, npx: 12000, tdi: 1, h: 786 },
+  big45: { band: "vis", D: 0.5, f: 5, pix: 5.5, npx: 16000, tdi: 16, h: 450 },
+  cubeir: { band: "lwir", D: 0.1, f: 0.2, pix: 17, npx: 640, tdi: 1, h: 500, netd: 0.1 },
 };
 const N50 = { det: 1.0, rec: 4.0, idt: 6.4 };
 const ttpf = (N, n50) => { const r = N / n50, E = 2.7 + 0.7 * r; const q = Math.pow(r, E); return q / (1 + q); };

@@ -740,7 +740,11 @@ const SHIPS = [
   { name: "大型コンテナ船（全長約300 m・1軸）", L: 300, B: 48, T: 14, Cb: 0.65, nProp: 1, Dp: 9.5, zSub: 0, v: 18, rpm: 80 },
   { name: "中型貨物船（全長約120 m・1軸）", L: 120, B: 20, T: 7, Cb: 0.7, nProp: 1, Dp: 4.5, zSub: 0, v: 12, rpm: 120 },
   { name: "鋼製の漁船（全長約40 m）", L: 40, B: 8, T: 3, Cb: 0.55, nProp: 1, Dp: 2.0, zSub: 0, v: 10, rpm: 350 },
-  { name: "中型潜水艦（全長約80 m・潜航深度 40 m）", L: 80, B: 8, T: 8, Cb: 0.8, nProp: 1, Dp: 4.5, zSub: 40, v: 6, rpm: 90 }
+  { name: "中型潜水艦（全長約80 m・潜航深度 40 m）", L: 80, B: 8, T: 8, Cb: 0.8, nProp: 1, Dp: 4.5, zSub: 40, v: 6, rpm: 90 },
+  { name: "掃海艇（FRP船体・全長約60 m・2軸）", L: 60, B: 10, T: 2.5, Cb: 0.45, nProp: 2, Dp: 1.8, zSub: 0, v: 8, rpm: 300 },
+  { name: "大型タンカー（全長約330 m・1軸）", L: 330, B: 60, T: 20, Cb: 0.82, nProp: 1, Dp: 10, zSub: 0, v: 15, rpm: 70 },
+  { name: "空母（全長約330 m・4軸）", L: 330, B: 40, T: 11, Cb: 0.55, nProp: 4, Dp: 6.5, zSub: 0, v: 20, rpm: 120 },
+  { name: "原子力潜水艦（全長約110 m・潜航深度 60 m）", L: 110, B: 10, T: 10, Cb: 0.8, nProp: 1, Dp: 6, zSub: 60, v: 8, rpm: 80 }
 ];
 const SEAS = [["外洋（太平洋・平均）", 34.5, 18], ["日本近海（夏）", 34, 25], ["日本近海（冬）", 34, 12], ["熱帯の海", 35, 29], ["北の海（冬）", 33, 2], ["バルト海（汽水）", 7, 10], ["河口・湾奥", 15, 18], ["地中海", 38, 20]];
 const LOCS = [["東京付近", 46400, 49.5], ["札幌付近", 50400, 57.5], ["那覇付近", 44500, 37.5], ["バルト海", 51000, 71], ["北大西洋", 51500, 72], ["赤道付近", 41500, -16]];
@@ -749,13 +753,28 @@ const BASE = { L: 150, B: 18, T: 5.3, Cb: 0.48, nProp: 2, Dp: 4.5, zSub: 0, v: 1
   h: 30, S: 34, Tw: 18, bed: "sand", ss: 3, F: 46400, Inc: 49.5, geo: 1, zs: 29.5, Lb: 5, en: 1, fc: 0.5, fL: 0.005, fH: 0.5, Ti: 20, eo: 0, pd: 0.9, pfa: 1e-4 };
 function mk(si, extra = {}) { const s = Object.assign({}, SHIPS[si]); delete s.name; return Object.assign({}, BASE, s, extra); }
 const PRESETS = [
-  { name: "護衛艦（ICCP）× 水深 30 m の海底センサー", p: mk(0) },
-  { name: "護衛艦（防食なし・塗装劣化）× 水深 30 m", p: mk(0, { cp: "none", fBare: 15, sg: 30 }) },
-  { name: "大型コンテナ船（流電陽極）× 水深 50 m の海峡", p: mk(3, { cp: "sac", h: 50, zs: 49.5, fBare: 10, sg: 30 }) },
-  { name: "フリゲート × バルト海（汽水・浅い）", p: mk(1, { h: 25, zs: 24.5, S: 7, Tw: 10, bed: "mud", F: 51000, Inc: 71 }) },
-  { name: "中型潜水艦（潜航）× 水深 100 m・岩盤", p: mk(6, { h: 100, zs: 99.5, bed: "rock", fBare: 3 }) },
-  { name: "小型艦艇（ASG 付き）× 水深 20 m", p: mk(2, { h: 20, zs: 19.5, sg: 1 }) },
-  { name: "鋼製の漁船（防食なし）× 水深 15 m・時化", p: mk(5, { cp: "none", h: 15, zs: 14.5, ss: 5, fBare: 20, sg: 30 }) }
+  // ---- 軍艦 ----
+  { g: "軍艦（水上）", name: "護衛艦（ICCP）× 水深 30 m の海底センサー", p: mk(0) },
+  { g: "軍艦（水上）", name: "護衛艦（防食なし・塗装劣化）× 水深 30 m", p: mk(0, { cp: "none", fBare: 15, sg: 30 }) },
+  { g: "軍艦（水上）", name: "フリゲート（ICCP）× 水深 30 m・泥", p: mk(1, { bed: "mud" }) },
+  { g: "軍艦（水上）", name: "フリゲート × バルト海（汽水・浅い）", p: mk(1, { h: 25, zs: 24.5, S: 7, Tw: 10, bed: "mud", F: 51000, Inc: 71 }) },
+  { g: "軍艦（水上）", name: "小型艦艇（ASG 付き）× 水深 20 m", p: mk(2, { h: 20, zs: 19.5, sg: 1 }) },
+  { g: "軍艦（水上）", name: "掃海艇（ICCP・ASG 付き）× 水深 20 m", p: mk(7, { h: 20, zs: 19.5, sg: 1 }) },
+  { g: "軍艦（水上）", name: "空母（ICCP・4軸）× 水深 40 m", p: mk(9, { h: 40, zs: 39.5 }) },
+  // ---- 商船・漁船 ----
+  { g: "商船・漁船", name: "大型コンテナ船（流電陽極）× 水深 50 m の海峡", p: mk(3, { cp: "sac", h: 50, zs: 49.5, fBare: 10, sg: 30 }) },
+  { g: "商船・漁船", name: "大型タンカー（流電陽極）× 水深 30 m の航路", p: mk(8, { cp: "sac", fBare: 10, sg: 30 }) },
+  { g: "商船・漁船", name: "中型貨物船（防食なし）× 河口・湾奥（水深 25 m）", p: mk(4, { cp: "none", fBare: 15, sg: 30, h: 25, zs: 24.5, S: 15, bed: "mud" }) },
+  { g: "商船・漁船", name: "鋼製の漁船（防食なし）× 水深 15 m・時化", p: mk(5, { cp: "none", h: 15, zs: 14.5, ss: 5, fBare: 20, sg: 30 }) },
+  // ---- 潜水艦 ----
+  { g: "潜水艦", name: "中型潜水艦（潜航）× 水深 100 m・岩盤", p: mk(6, { h: 100, zs: 99.5, bed: "rock", fBare: 3 }) },
+  { g: "潜水艦", name: "中型潜水艦（潜航・ASG 付き）× 水深 60 m・砂", p: mk(6, { h: 60, zs: 59.5, zSub: 30, sg: 1 }) },
+  { g: "潜水艦", name: "原子力潜水艦（潜航）× 水深 150 m", p: mk(10, { h: 150, zs: 149.5, fBare: 3 }) },
+  // ---- 条件のちがい ----
+  { g: "条件のちがい（護衛艦・水深 30 m）", name: "熱帯の海（水温が高く電気を通しやすい）", p: mk(0, { Tw: 29, S: 35 }) },
+  { g: "条件のちがい（護衛艦・水深 30 m）", name: "北の海・冬（水温 2 ℃）", p: mk(0, { Tw: 2, S: 33, F: 50400, Inc: 57.5 }) },
+  { g: "条件のちがい（護衛艦・水深 30 m）", name: "低速（6 ノット）で通過", p: mk(0, { v: 6, rpm: 60 }) },
+  { g: "条件のちがい（護衛艦・水深 30 m）", name: "海底が深い（水深 80 m）", p: mk(0, { h: 80, zs: 79.5 }) }
 ];
 const NUM_IDS = ["L", "B", "T", "Cb", "nProp", "Dp", "zSub", "v", "rpm", "fBare", "jS", "jP", "xA", "Iov", "h", "S", "Tw", "F", "Inc", "zs", "Lb", "en", "fc", "fL", "fH", "Ti", "eo", "pd"];
 const SEL_IDS = ["cp", "bed", "ss", "geo", "sg", "pfa"];
@@ -1239,7 +1258,7 @@ function showTab(name) {
 }
 function init() {
   const opt = (arr, f) => `<option value="">（選択してください）</option>` + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
-  $("preset").innerHTML = opt(PRESETS, x => x.name);
+  $("preset").innerHTML = `<option value="">（選択してください）</option>` + [...new Set(PRESETS.map(p => p.g))].map(g => `<optgroup label="${g}">` + PRESETS.map((p, i) => p.g === g ? `<option value="${i}">${p.name}</option>` : "").join("") + `</optgroup>`).join("");
   $("shipPick").innerHTML = opt(SHIPS, x => x.name);
   $("seaPick").innerHTML = opt(SEAS, x => `${x[0]}（塩分 ${x[1]}・${x[2]}℃）`);
   $("locPick").innerHTML = opt(LOCS, x => `${x[0]}（${fmtNum(x[1])} nT・${x[2]}°）`);

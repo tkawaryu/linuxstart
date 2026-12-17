@@ -684,6 +684,9 @@ const SUBS = [
   { name: "原子力潜水艦", desc: "空気がいらず、高速で長く潜航できる。原子炉の冷却ポンプなど止められない機械音がある。", L: 110, D: 10, disp: 7000, Lb: 110, km: 10, vc0: 5, tonal: 15, diesel: "0", dz: 0, TSbeam: 25, TSbow: 10, tsh: 0.035, perm: 0.3, resid: 0.5, Icor: 20, mast: 0.5, snork: 0.5, sail: 8 },
   { name: "旧式の潜水艦（騒がしい）", desc: "防振・消音対策が少ない古い設計。磁気処理もしていない想定。", L: 90, D: 8, disp: 2000, Lb: 125, km: 20, vc0: 3, tonal: 20, diesel: "1", dz: 25, TSbeam: 25, TSbow: 10, tsh: 0.025, perm: 0.4, resid: 1.0, Icor: 30, mast: 1, snork: 5, sail: 7 },
   { name: "小型潜水艇", desc: "沿岸・浅い海用の小さな潜水艇。小さく静かだが航続力は短い。", L: 30, D: 3.5, disp: 300, Lb: 100, km: 20, vc0: 3, tonal: 10, diesel: "1", dz: 20, TSbeam: 15, TSbow: 3, tsh: 0.015, perm: 0.3, resid: 0.5, Icor: 3, mast: 0.2, snork: 1, sail: 3 },
+  { name: "弾道ミサイル原潜（大型・静粛）", desc: "大型の原子力潜水艦。見つからないことが最優先で、ゆっくり深く行動する（値は公開文献の推定例）。", L: 170, D: 13, disp: 18000, Lb: 106, km: 10, vc0: 5, tonal: 12, diesel: "0", dz: 0, TSbeam: 28, TSbow: 12, tsh: 0.04, perm: 0.3, resid: 0.5, Icor: 25, mast: 0.5, snork: 0.5, sail: 10 },
+  { name: "静粛化した最新の通常型（推定）", desc: "防振・吸音タイルで機械音を大きく下げた新しい通常動力潜水艦（値は公開文献の推定例）。", L: 75, D: 8, disp: 3000, Lb: 98, km: 20, vc0: 4.5, tonal: 8, diesel: "1", dz: 22, TSbeam: 20, TSbow: 6, tsh: 0.03, perm: 0.3, resid: 0.4, Icor: 8, mast: 0.4, snork: 2.5, sail: 6 },
+  { name: "旧式の原子力潜水艦（騒がしい）", desc: "初期の設計の原子力潜水艦。高速は出せるが、機械音・流体音が大きい。", L: 105, D: 10, disp: 5000, Lb: 122, km: 12, vc0: 4, tonal: 20, diesel: "0", dz: 0, TSbeam: 26, TSbow: 11, tsh: 0.03, perm: 0.4, resid: 1.0, Icor: 30, mast: 1, snork: 0.5, sail: 8 },
 ];
 const SEAS = [
   { name: "外洋の深海（層あり）", H: 4000, mld: 60, bot: "mud", ship: "0.5" },
@@ -691,6 +694,9 @@ const SEAS = [
   { name: "大陸棚（水深 150 m）", H: 150, mld: 40, bot: "sand", ship: "0.5" },
   { name: "浅い沿岸（水深 60 m・船が多い）", H: 60, mld: 0, bot: "mud", ship: "0.9" },
   { name: "海峡・港の入口（水深 40 m・岩）", H: 40, mld: 0, bot: "rock", ship: "0.9" },
+  { name: "外洋の深海（夏・強い層 120 m）", H: 4000, mld: 120, bot: "mud", ship: "0.5" },
+  { name: "縁海（水深 1,000 m・層あり）", H: 1000, mld: 50, bot: "mud", ship: "0.7" },
+  { name: "浅い湾内（水深 30 m・砂・静か）", H: 30, mld: 0, bot: "sand", ship: "0.3" },
 ];
 const MODES = { deep: ["深く潜航", "海面には何も出ていない。手がかりは音・磁気・電界だけ。"], pd: ["潜望鏡深度", "深さ 15 m 前後で潜望鏡や ESM マストを出している。"], snort: ["シュノーケル", "シュノーケル筒を出してディーゼルで充電中。最もうるさく、見つかりやすい。"], surface: ["浮上", "船体が海面に出ている。"] };
 const KINDS = {
@@ -759,13 +765,31 @@ const FIELDS = {
 const BASE = Object.assign({}, SUBS[0], { sub: 0, mode: "deep", v: 5, z: 100, asp: "45", emit: "none", SS: "3", H: 4000, mld: 60, bot: "mud", ship: "0.5", vis: 20, light: "1", F: 46000, Inc: 50, hdg: 45, cond: 4, cz: "1", Lx: 12, plat: "mpa", h: 150, V: 200, pfa: "1e-4", reval: 5, sens: null });
 delete BASE.name; delete BASE.desc;
 const PRESETS = [
-  { name: "① 哨戒機 vs 電池で潜航中の潜水艦（外洋）", p: {} },
-  { name: "② 哨戒機 vs シュノーケル中の潜水艦", p: { mode: "snort", v: 4, emit: "none" } },
-  { name: "③ 水上艦 vs 原子力潜水艦（外洋・層の下）", p: Object.assign({}, SUBS[2], { sub: 2, v: 12, z: 200, plat: "ship", h: 25, V: 15 }) },
-  { name: "④ 哨戒ヘリ vs 大陸棚の潜水艦", p: { SS: "2", H: 150, mld: 40, bot: "sand", z: 80, v: 4, plat: "helo", h: 150, V: 90, reval: 3 } },
-  { name: "⑤ 海底センサー vs 港に近づく小型潜水艇", p: Object.assign({}, SUBS[4], { sub: 4, H: 40, mld: 0, bot: "rock", ship: "0.9", z: 25, v: 4, plat: "seabed", h: 0, V: 0, reval: 1 }) },
-  { name: "⑥ 潜水艦 vs 潜水艦（外洋）", p: { plat: "sub", h: 1.5, V: 6, z: 150, v: 6, reval: 10 } },
-  { name: "⑦ 哨戒機（高高度レーダー捜索）vs 潜望鏡深度でレーダーを使う潜水艦", p: { mode: "pd", v: 5, emit: "radar", h: 1500, SS: "2", reval: 20 } },
+  // ---- 哨戒機 ----
+  { g: "哨戒機から探す", name: "① 哨戒機 vs 電池で潜航中の潜水艦（外洋）", p: {} },
+  { g: "哨戒機から探す", name: "② 哨戒機 vs シュノーケル中の潜水艦", p: { mode: "snort", v: 4, emit: "none" } },
+  { g: "哨戒機から探す", name: "③ 哨戒機（高高度レーダー捜索）vs 潜望鏡深度でレーダーを使う潜水艦", p: { mode: "pd", v: 5, emit: "radar", h: 1500, SS: "2", reval: 20 } },
+  { g: "哨戒機から探す", name: "④ 哨戒機 vs AIP 潜水艦（長く潜ったまま）", p: Object.assign({}, SUBS[1], { sub: 1, v: 4, z: 120 }) },
+  { g: "哨戒機から探す", name: "⑤ 哨戒機 vs 浅く速く走る原子力潜水艦（MADが効く）", p: Object.assign({}, SUBS[2], { sub: 2, v: 15, z: 60 }) },
+  { g: "哨戒機から探す", name: "⑥ 哨戒機 vs 浅い沿岸の小型潜水艇（船が多い）", p: Object.assign({}, SUBS[4], { sub: 4, H: 60, mld: 0, bot: "mud", ship: "0.9", z: 30, v: 3 }) },
+  { g: "哨戒機から探す", name: "⑦ 哨戒機 vs 弾道ミサイル原潜（静粛・深く）", p: Object.assign({}, SUBS[5], { sub: 5, v: 4, z: 250 }) },
+  { g: "哨戒機から探す", name: "⑧ 哨戒機 vs 夜に浮上航行中の潜水艦", p: { mode: "surface", v: 8, light: "40", emit: "radar" } },
+  // ---- ヘリ ----
+  { g: "哨戒ヘリから探す", name: "⑨ 哨戒ヘリ vs 大陸棚の潜水艦", p: { SS: "2", H: 150, mld: 40, bot: "sand", z: 80, v: 4, plat: "helo", h: 150, V: 90, reval: 3 } },
+  { g: "哨戒ヘリから探す", name: "⑩ 哨戒ヘリ（吊下げソーナー）vs 層の下の原子力潜水艦", p: Object.assign({}, SUBS[2], { sub: 2, v: 10, z: 200, plat: "helo", h: 150, V: 90, reval: 3 }) },
+  // ---- 水上艦 ----
+  { g: "水上艦から探す", name: "⑪ 水上艦 vs 原子力潜水艦（外洋・層の下）", p: Object.assign({}, SUBS[2], { sub: 2, v: 12, z: 200, plat: "ship", h: 25, V: 15 }) },
+  { g: "水上艦から探す", name: "⑫ 水上艦 vs シュノーケル中の通常型（大陸棚）", p: { mode: "snort", v: 4, plat: "ship", h: 25, V: 15, H: 150, mld: 40, bot: "sand" } },
+  { g: "水上艦から探す", name: "⑬ 水上艦 vs 冬の外洋（層なし）の通常型", p: { plat: "ship", h: 25, V: 12, H: 4000, mld: 0, z: 100, v: 5 } },
+  { g: "水上艦から探す", name: "⑭ 水上艦 vs 静粛化した最新の通常型（推定）", p: Object.assign({}, SUBS[6], { sub: 6, plat: "ship", h: 25, V: 12, z: 100, v: 4 }) },
+  // ---- 潜水艦 ----
+  { g: "潜水艦から探す", name: "⑮ 潜水艦 vs 潜水艦（外洋）", p: { plat: "sub", h: 1.5, V: 6, z: 150, v: 6, reval: 10 } },
+  { g: "潜水艦から探す", name: "⑯ 潜水艦 vs 電池で潜航中の旧式潜水艦（大陸棚）", p: Object.assign({}, SUBS[3], { sub: 3, v: 4, H: 150, mld: 40, bot: "sand", z: 80, plat: "sub", h: 1.5, V: 6, reval: 10 }) },
+  { g: "潜水艦から探す", name: "⑰ 潜水艦 vs 騒がしい旧式の原子力潜水艦（収束帯で遠くまで聞こえる例）", p: Object.assign({}, SUBS[7], { sub: 7, v: 12, z: 150, plat: "sub", h: 1.5, V: 6, reval: 10 }) },
+  // ---- 海底センサー ----
+  { g: "海底センサーで探す", name: "⑱ 海底センサー vs 港に近づく小型潜水艇", p: Object.assign({}, SUBS[4], { sub: 4, H: 40, mld: 0, bot: "rock", ship: "0.9", z: 25, v: 4, plat: "seabed", h: 0, V: 0, reval: 1 }) },
+  { g: "海底センサーで探す", name: "⑲ 海底センサー vs 海峡を抜ける原子力潜水艦", p: Object.assign({}, SUBS[2], { sub: 2, H: 100, mld: 0, bot: "rock", ship: "0.9", z: 60, v: 8, plat: "seabed", h: 0, V: 0, reval: 1 }) },
+  { g: "海底センサーで探す", name: "⑳ 海底センサー vs 大陸棚を進む AIP 潜水艦", p: Object.assign({}, SUBS[1], { sub: 1, H: 150, mld: 40, bot: "sand", ship: "0.5", z: 80, v: 4, plat: "seabed", h: 0, V: 0, reval: 1 }) },
 ];
 const NUMS = ["L", "D", "disp", "Lb", "km", "vc0", "tonal", "dz", "TSbeam", "TSbow", "tsh", "perm", "resid", "Icor", "mast", "snork", "sail", "v", "z", "H", "mld", "vis", "F", "Inc", "hdg", "cond", "Lx", "h", "V", "reval"];
 const SELS = ["diesel", "asp", "emit", "SS", "bot", "ship", "light", "cz", "pfa"];
@@ -1343,7 +1367,7 @@ function showTab(name) {
 }
 function init() {
   const opt = (arr, f) => `<option value="">（選択してください）</option>` + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
-  $("preset").innerHTML = opt(PRESETS, x => x.name);
+  $("preset").innerHTML = `<option value="">（選択してください）</option>` + [...new Set(PRESETS.map(p => p.g))].map(g => `<optgroup label="${g}">` + PRESETS.map((p, i) => p.g === g ? `<option value="${i}">${p.name}</option>` : "").join("") + `</optgroup>`).join("");
   $("subPick").innerHTML = opt(SUBS, x => x.name);
   $("seaPick").innerHTML = opt(SEAS, x => x.name);
   $("preset").onchange = e => { if (e.target.value !== "") loadPreset(+e.target.value); };

@@ -836,14 +836,18 @@ const PLATS = [
   { name: "哨戒ヘリ（曳航バード）", sPos: "air", hAlt: 40, vRel: 60, rho: 0.6, sigP: 0.01, fL: 0.01, fH: 1 },
   { name: "小型UAV（磁力計搭載）", sPos: "air", hAlt: 60, vRel: 50, rho: 2, sigP: 0.05, fL: 0.01, fH: 1 },
   { name: "海底固定センサー（バリア）", sPos: "sea", seabed: true, vRel: 6, rho: 10, sigPs: 0.005, fL: 0.002, fH: 0.5 },
-  { name: "将来の量子センサー機（仮想）", sPos: "air", hAlt: 100, vRel: 180, rho: 0.01, sigP: 0.005, fL: 0.02, fH: 1 }
+  { name: "将来の量子センサー機（仮想）", sPos: "air", hAlt: 100, vRel: 180, rho: 0.01, sigP: 0.005, fL: 0.02, fH: 1 },
+  { name: "大型無人機（MAD 搭載・低空）", sPos: "air", hAlt: 150, vRel: 120, rho: 1, sigP: 0.03, fL: 0.02, fH: 1 }
 ];
 const TGTS = [
   { name: "大型潜水艦（全長約170 m級）", tL: 170, tD: 13, tT: 0.08, mur: 100, zT: 150 },
   { name: "中型潜水艦（全長約80 m級）", tL: 80, tD: 8, tT: 0.06, mur: 100, zT: 100 },
   { name: "小型潜水艦（全長約50 m）", tL: 50, tD: 6, tT: 0.04, mur: 100, zT: 50 },
   { name: "特殊潜航艇（全長約30 m）", tL: 30, tD: 3.5, tT: 0.025, mur: 100, zT: 40 },
-  { name: "大型UUV（鋼製・全長約10 m）", tL: 10, tD: 1.2, tT: 0.012, mur: 100, zT: 50 }
+  { name: "大型UUV（鋼製・全長約10 m）", tL: 10, tD: 1.2, tT: 0.012, mur: 100, zT: 50 },
+  { name: "原子力潜水艦（全長約110 m）", tL: 110, tD: 10, tT: 0.07, mur: 100, zT: 150 },
+  { name: "AIP潜水艦（全長約65 m）", tL: 65, tD: 7, tT: 0.05, mur: 100, zT: 100 },
+  { name: "中型UUV（一部鋼製・全長約4 m）", tL: 4, tD: 0.4, tT: 0.005, mur: 100, zT: 30 }
 ];
 const SENSORS = [["光ポンピング（セシウム・カリウム）", 1], ["ヘリウム4 光ポンピング", 0.6], ["フラックスゲート", 10], ["オーバーハウザー", 30], ["SQUID（超伝導）", 0.005], ["量子センサー（研究段階）", 0.01]];
 const LOCS = [["東京付近", 46400, 49.5], ["札幌付近", 50400, 57.5], ["那覇付近", 44500, 37.5], ["日本海中部", 48500, 53.5], ["台湾海峡付近", 44000, 34], ["南シナ海（低緯度）", 42000, 15], ["ハワイ付近", 35500, 37], ["北大西洋（アイスランド南方）", 51500, 72], ["赤道（シンガポール付近）", 41500, -16], ["南大西洋（地磁気が弱い地域）", 23000, -38]];
@@ -857,14 +861,30 @@ function mk(plat, tgt, loc, extra = {}) {
   return o;
 }
 const PRESETS = [
-  { name: "固定翼哨戒機 × 中型潜水艦（東京沖・深い海）", p: mk(0, 1, 0) },
-  { name: "哨戒ヘリ（曳航） × 小型潜水艦（沿岸）", p: mk(1, 2, 2, { wDep: 150, geol: 0.08 }) },
-  { name: "固定翼哨戒機 × 大型潜水艦（北大西洋）", p: mk(0, 0, 7, { wDep: 2500 }) },
-  { name: "海底固定センサー × 中型潜水艦（水深200 mの海峡）", p: mk(3, 1, 3, { wDep: 200, zT: 120, trk: 0, hdg: 180 }) },
-  { name: "小型UAV（低高度） × 大型UUV（浅い海）", p: mk(2, 4, 0, { wDep: 100, hAlt: 30, zT: 15, geol: 0.02 }) },
-  { name: "将来の量子センサー機 × 大型潜水艦（深深度 300 m）", p: mk(4, 0, 0, { zT: 300, wDep: 3000 }) },
-  { name: "固定翼哨戒機 × 中型潜水艦（消磁・脱磁済み）", p: mk(0, 1, 0, { rInd: 20, rPerm: 30 }) },
-  { name: "固定翼哨戒機 × 中型潜水艦（赤道付近）", p: mk(0, 1, 8) }
+  // ---- 哨戒機・ヘリ ----
+  { g: "哨戒機・ヘリ", name: "固定翼哨戒機 × 中型潜水艦（東京沖・深い海）", p: mk(0, 1, 0) },
+  { g: "哨戒機・ヘリ", name: "固定翼哨戒機 × 大型潜水艦（北大西洋）", p: mk(0, 0, 7, { wDep: 2500 }) },
+  { g: "哨戒機・ヘリ", name: "固定翼哨戒機 × 原子力潜水艦（札幌沖・深い海）", p: mk(0, 5, 1, { wDep: 3000 }) },
+  { g: "哨戒機・ヘリ", name: "固定翼哨戒機 × AIP潜水艦（日本海）", p: mk(0, 6, 3, { wDep: 2000 }) },
+  { g: "哨戒機・ヘリ", name: "固定翼哨戒機 × 特殊潜航艇（那覇沖・浅い海）", p: mk(0, 3, 2, { wDep: 100, zT: 30, geol: 0.08 }) },
+  { g: "哨戒機・ヘリ", name: "固定翼哨戒機（高度 200 m）× 中型潜水艦", p: mk(0, 1, 0, { hAlt: 200 }) },
+  { g: "哨戒機・ヘリ", name: "哨戒ヘリ（曳航） × 小型潜水艦（沿岸）", p: mk(1, 2, 2, { wDep: 150, geol: 0.08 }) },
+  { g: "哨戒機・ヘリ", name: "哨戒ヘリ（曳航） × 中型潜水艦（台湾海峡付近・浅い海）", p: mk(1, 1, 4, { wDep: 80, zT: 50, geol: 0.08 }) },
+  // ---- 無人機・将来 ----
+  { g: "無人機・将来のセンサー", name: "大型無人機（MAD 搭載） × 中型潜水艦", p: mk(5, 1, 0) },
+  { g: "無人機・将来のセンサー", name: "小型UAV（低高度） × 大型UUV（浅い海）", p: mk(2, 4, 0, { wDep: 100, hAlt: 30, zT: 15, geol: 0.02 }) },
+  { g: "無人機・将来のセンサー", name: "小型UAV（低高度） × 中型UUV（港の近く・ほぼ探知できない例）", p: mk(2, 7, 0, { wDep: 30, hAlt: 20, zT: 10, geol: 0.08 }) },
+  { g: "無人機・将来のセンサー", name: "将来の量子センサー機 × 大型潜水艦（深深度 300 m）", p: mk(4, 0, 0, { zT: 300, wDep: 3000 }) },
+  // ---- 海底センサー ----
+  { g: "海底センサー", name: "海底固定センサー × 中型潜水艦（水深200 mの海峡）", p: mk(3, 1, 3, { wDep: 200, zT: 120, trk: 0, hdg: 180 }) },
+  { g: "海底センサー", name: "海底固定センサー × 特殊潜航艇（水深60 mの湾口）", p: mk(3, 3, 0, { wDep: 60, zT: 30, trk: 0, hdg: 180 }) },
+  { g: "海底センサー", name: "海底固定センサー × AIP潜水艦（水深150 mの海峡）", p: mk(3, 6, 4, { wDep: 150, zT: 80, trk: 0, hdg: 180 }) },
+  // ---- 条件のちがい ----
+  { g: "条件のちがい（哨戒機 × 中型潜水艦）", name: "消磁・脱磁済みの潜水艦", p: mk(0, 1, 0, { rInd: 20, rPerm: 30 }) },
+  { g: "条件のちがい（哨戒機 × 中型潜水艦）", name: "赤道付近（伏角が小さい）", p: mk(0, 1, 8) },
+  { g: "条件のちがい（哨戒機 × 中型潜水艦）", name: "南大西洋（地磁気が弱い地域）", p: mk(0, 1, 9) },
+  { g: "条件のちがい（哨戒機 × 中型潜水艦）", name: "浅い海（水深 100 m・海底地質の雑音が大きい）", p: mk(0, 1, 0, { wDep: 100, zT: 50, geol: 0.08 }) },
+  { g: "条件のちがい（哨戒機 × 中型潜水艦）", name: "潜水艦が北へ向かって航行", p: mk(0, 1, 0, { hdg: 0 }) }
 ];
 const NUM_IDS = ["hAlt", "zSen", "vRel", "trk", "rho", "sigP", "fL", "fH", "sigPs", "tL", "tD", "tT", "mur", "mL", "mT", "mV", "zT", "hdg", "pRat", "bHdg", "bInc", "rInd", "rPerm", "F", "Inc", "wDep", "pd", "lOth", "area"];
 const SEL_IDS = ["sPos", "mMode", "geo", "geol", "ss", "gProc"];
@@ -1199,7 +1219,11 @@ const SHIPS = [
   { name: "中型貨物船（全長約120 m）", sL: 120, sB: 20, sT: 7, sTh: 0.06, sMur: 100, sV: 12, sPr: 40 },
   { name: "鋼製の漁船（全長約40 m）", sL: 40, sB: 8, sT: 3, sTh: 0.02, sMur: 100, sV: 10, sPr: 40 },
   { name: "掃海艦（非磁性の船体・全長約65 m）", sL: 65, sB: 11, sT: 3, sTh: 0.002, sMur: 100, sV: 8, sPr: 30 },
-  { name: "潜水艦（水上航行・全長約80 m）", sL: 80, sB: 8, sT: 7, sTh: 0.06, sMur: 100, sV: 10, sPr: 30 }
+  { name: "潜水艦（水上航行・全長約80 m）", sL: 80, sB: 8, sT: 7, sTh: 0.06, sMur: 100, sV: 10, sPr: 30 },
+  { name: "空母（全長約330 m）", sL: 330, sB: 40, sT: 11, sTh: 0.1, sMur: 100, sV: 15, sPr: 40 },
+  { name: "コンテナ船（全長約300 m）", sL: 300, sB: 48, sT: 14, sTh: 0.1, sMur: 100, sV: 18, sPr: 50 },
+  { name: "巡視船（全長約100 m）", sL: 100, sB: 14, sT: 5, sTh: 0.04, sMur: 100, sV: 15, sPr: 40 },
+  { name: "高速艇（アルミ船体・全長約30 m）", sL: 30, sB: 6, sT: 1.5, sTh: 0.003, sMur: 100, sV: 25, sPr: 30 }
 ];
 const MINE_IDS = ["sL", "sB", "sT", "sTh", "sMur", "sHdg", "sV", "sPr", "sBh", "dInd", "dPerm", "mDep", "mTh", "mOff"];
 const MINE_DEF = { sL: 150, sB: 18, sT: 5.5, sTh: 0.05, sMur: 100, sHdg: 0, sV: 12, sPr: 40, sBh: 90, dInd: 15, dPerm: 20, mDep: 30, mTh: 20, mOff: 0, mSen: "tot" };
@@ -1398,7 +1422,7 @@ function showTab(name) {
 function writeMine(o) { MINE_IDS.forEach(id => { if (o[id] !== undefined) $(id).value = o[id]; }); if (o.mSen) $("mSen").value = o.mSen; }
 function init() {
   const opt = (arr, f) => `<option value="">（選択してください）</option>` + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
-  $("preset").innerHTML = opt(PRESETS, x => x.name);
+  $("preset").innerHTML = `<option value="">（選択してください）</option>` + [...new Set(PRESETS.map(p => p.g))].map(g => `<optgroup label="${g}">` + PRESETS.map((p, i) => p.g === g ? `<option value="${i}">${p.name}</option>` : "").join("") + `</optgroup>`).join("");
   $("platPick").innerHTML = opt(PLATS, x => x.name);
   $("tgtPick").innerHTML = opt(TGTS, x => x.name);
   $("senPick").innerHTML = opt(SENSORS, x => `${x[0]}（${x[1]} pT/√Hz）`);

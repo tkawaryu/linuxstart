@@ -141,11 +141,15 @@ input[type=range]{width:100%}
   <div class="panel">
     <h2><span class="num">1</span>ねらわれる衛星の高度</h2>
     <div class="row full" style="grid-template-columns:1fr"><select id="rPreset">
+      <option value="250">超低軌道 250 km（寿命の短い偵察・試験衛星）</option>
       <option value="400">低軌道 400 km（宇宙ステーション・小型衛星）</option>
       <option value="550">低軌道 550 km（通信コンステレーション）</option>
       <option value="800" selected>低軌道 800 km（地球観測・気象衛星）</option>
       <option value="1200">低軌道 1,200 km（通信コンステレーション上層）</option>
+      <option value="2000">低軌道の上限 2,000 km</option>
+      <option value="8000">中軌道 8,000 km（中軌道の通信衛星）</option>
       <option value="20200">中軌道 20,200 km（測位衛星 GPS など）</option>
+      <option value="23200">中軌道 23,200 km（測位衛星 Galileo など）</option>
       <option value="35786">静止軌道 35,786 km（通信・早期警戒衛星）</option>
       <option value="custom">任意の高度</option>
     </select></div>
@@ -200,6 +204,12 @@ input[type=range]{width:100%}
       <option value="usa193">例：高度 247 km・2,300 kg の衛星（2008年の米国の破壊に近い条件）</option>
       <option value="shakti">例：高度 283 km・740 kg の衛星（2019年のインドの試験に近い条件）</option>
       <option value="k1408" selected>例：高度 480 km・1,750 kg の衛星（2021年のロシアの試験に近い条件）</option>
+      <option value="cube">仮想：高度 400 km・10 kg の超小型衛星に衝突</option>
+      <option value="leo550">仮想：高度 550 km・260 kg のコンステレーション衛星に衝突</option>
+      <option value="sso700">仮想：高度 700 km・1,000 kg の地球観測衛星に衝突</option>
+      <option value="big1000">仮想：高度 1,000 km・4,000 kg の大型衛星に衝突（長く残る例）</option>
+      <option value="slow">仮想：高度 500 km・1,000 kg に低速（1 km/s）で体当たり（共軌道型）</option>
+      <option value="meo">仮想：中軌道 20,200 km・2,000 kg の測位衛星</option>
       <option value="geo">仮想：静止軌道 35,786 km・3,000 kg</option>
       <option value="custom">任意の条件</option>
     </select></div>
@@ -267,7 +277,11 @@ input[type=range]{width:100%}
     <div class="row full" style="grid-template-columns:1fr"><select id="jPreset">
       <option value="gnss" selected>測位衛星の信号（GPS L1 民生用の規格値）</option>
       <option value="gnssm">測位衛星の信号（妨害に強い軍用信号の目安）</option>
+      <option value="gnss2">測位衛星の信号（新しい L5 民生信号の規格値）</option>
+      <option value="gnssa">測位衛星の信号（アレイアンテナで妨害方向を弱めた受信機）</option>
       <option value="satcom">静止衛星の通信（地上端末で受信）</option>
+      <option value="satcomp">静止衛星の通信（妨害に強い方式・指向性の高いアンテナ）</option>
+      <option value="leocom">低軌道通信衛星（小型端末で受信）</option>
     </select></div>
     <div class="row"><label>受信される衛星信号の強さ S</label><div class="pair"><input id="jS" type="number" value="-158.5" step="0.5"><select disabled><option>dBW</option></select></div></div>
     <div class="row"><label>周波数</label><div class="pair"><input id="jF" type="number" value="1.575" min="0.1" max="40" step="0.001"><select disabled><option>GHz</option></select></div></div>
@@ -747,6 +761,12 @@ const DPRE = {
   usa193: { h: 247, mt: 2300, mp: 20, v: 9.8 },
   shakti: { h: 283, mt: 740, mp: 600, v: 9.8 },
   k1408: { h: 480, mt: 1750, mp: 20, v: 7.6 },
+  cube: { h: 400, mt: 10, mp: 20, v: 9.0 },
+  leo550: { h: 550, mt: 260, mp: 20, v: 9.0 },
+  sso700: { h: 700, mt: 1000, mp: 50, v: 9.0 },
+  big1000: { h: 1000, mt: 4000, mp: 100, v: 9.0 },
+  slow: { h: 500, mt: 1000, mp: 100, v: 1.0 },
+  meo: { h: 20200, mt: 2000, mp: 50, v: 3.9 },
   geo: { h: 35786, mt: 3000, mp: 50, v: 3.1 },
 };
 const HIST = [
@@ -1030,7 +1050,7 @@ function drawDist(p, pe) {
   for (let s = lo; s <= hi; s++) { ctx.fillStyle = s >= p.k ? css("--good") : css("--bad"); ctx.fillRect(X(s) - bw / 2, Y(dist[s]), bw, Y(0) - Y(dist[s])); }
   vline(ctx, X(p.k - 0.5), box, css("--text-secondary"), [4, 3], `必要数 ${p.k}`);
 }
-const JPRE = { gnss: { S: -158.5, f: 1.575, th: 24, nl: 0 }, gnssm: { S: -158.5, f: 1.575, th: 40, nl: 0 }, satcom: { S: -120.6, f: 12, th: -5, nl: 35 } };
+const JPRE = { gnss: { S: -158.5, f: 1.575, th: 24, nl: 0 }, gnssm: { S: -158.5, f: 1.575, th: 40, nl: 0 }, satcom: { S: -120.6, f: 12, th: -5, nl: 35 }, gnss2: { S: -157.9, f: 1.176, th: 30, nl: 0 }, gnssa: { S: -158.5, f: 1.575, th: 24, nl: 30 }, satcomp: { S: -120.6, f: 20, th: 15, nl: 45 }, leocom: { S: -115, f: 12, th: 0, nl: 20 } };
 function updateJam() {
   const S = num("jS"), f = Math.max(0.01, num("jF")), th = num("jTh"), P = Math.max(1e-6, num("jP")), nl = num("jNull");
   const eirp = 10 * log10(P), dlos = 4.12 * (Math.sqrt(Math.max(0, num("jHj"))) + Math.sqrt(Math.max(0, num("jHr"))));

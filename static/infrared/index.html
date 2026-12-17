@@ -811,6 +811,14 @@ const TGTS = [
   { name: "小型ボート（船外機）", aFront: 3, aSide: 8, eps: 0.9, mach: 0, skinDT: 3, aHot: 0.3, tHot: 400, hotVis: "all", pLen: 0, pDia: 0, pT: 300, pEps: 0, tAlt: 1.5, bgType: "sea" },
   { name: "大型車両（戦車級）", aFront: 7, aSide: 15, eps: 0.92, mach: 0, skinDT: 4, aHot: 1.5, tHot: 360, hotVis: "all", pLen: 0, pDia: 0, pT: 300, pEps: 0, tAlt: 2, bgType: "ground" },
   { name: "人（立っている）", aFront: 0.75, aSide: 0.5, eps: 0.98, mach: 0, skinDT: 10, aHot: 0, tHot: 300, hotVis: "all", pLen: 0, pDia: 0, pT: 300, pEps: 0, tAlt: 1, bgType: "ground" },
+  { name: "ステルス機（排気を遮蔽・推定）", aFront: 4, aSide: 25, eps: 0.8, mach: 0.9, skinDT: 0, aHot: 0.1, tHot: 600, hotVis: "rear", pLen: 3, pDia: 0.8, pT: 450, pEps: 0.25, tAlt: 9000, bgType: "skyh" },
+  { name: "輸送機（4発ターボプロップ）", aFront: 20, aSide: 150, eps: 0.85, mach: 0.5, skinDT: 0, aHot: 1, tHot: 700, hotVis: "all", pLen: 4, pDia: 0.8, pT: 450, pEps: 0.2, tAlt: 7000, bgType: "skyh" },
+  { name: "小型ドローン（マルチコプター）", aFront: 0.03, aSide: 0.03, eps: 0.9, mach: 0, skinDT: 8, aHot: 0.002, tHot: 330, hotVis: "all", pLen: 0, pDia: 0, pT: 300, pEps: 0, tAlt: 100, bgType: "sky20" },
+  { name: "高速艇（ディーゼル）", aFront: 8, aSide: 40, eps: 0.9, mach: 0, skinDT: 4, aHot: 1, tHot: 450, hotVis: "all", pLen: 0, pDia: 0, pT: 300, pEps: 0, tAlt: 3, bgType: "sea" },
+  { name: "大型商船（全長 約300 m）", aFront: 600, aSide: 5000, eps: 0.9, mach: 0, skinDT: 4, aHot: 20, tHot: 450, hotVis: "all", pLen: 30, pDia: 5, pT: 450, pEps: 0.15, tAlt: 20, bgType: "skyh" },
+  { name: "浮上中の潜水艦（セイル）", aFront: 15, aSide: 120, eps: 0.95, mach: 0, skinDT: 2, aHot: 0.3, tHot: 330, hotVis: "all", pLen: 0, pDia: 0, pT: 300, pEps: 0, tAlt: 3, bgType: "sea" },
+  { name: "乗用車（エンジン稼働中）", aFront: 2.5, aSide: 6, eps: 0.9, mach: 0, skinDT: 5, aHot: 0.5, tHot: 350, hotVis: "all", pLen: 0, pDia: 0, pT: 300, pEps: 0, tAlt: 1, bgType: "ground" },
+  { name: "弾道ミサイルのブースター（燃焼中・参考）", aFront: 3, aSide: 20, eps: 0.8, mach: 3, skinDT: 0, aHot: 1, tHot: 1500, hotVis: "all", pLen: 100, pDia: 5, pT: 1800, pEps: 0.5, tAlt: 20000, bgType: "skyh" },
 ];
 const TGT_KEYS = ["aFront", "aSide", "eps", "mach", "skinDT", "aHot", "tHot", "hotVis", "pLen", "pDia", "pT", "pEps", "tAlt", "bgType"];
 const SENSORS = [
@@ -821,6 +829,10 @@ const SENSORS = [
   { name: "非冷却長波カメラ（監視用 50 mm）", l1: 8, l2: 14, D: 5, fl: 50, pitch: 12, sensMode: "netd", dstar: 0.2, netd: 50, tint: 10, fr: 30, tauO: 0.8 },
   { name: "非冷却長波カメラ（小型 19 mm）", l1: 8, l2: 14, D: 1.9, fl: 19, pitch: 12, sensMode: "netd", dstar: 0.2, netd: 50, tint: 10, fr: 30, tauO: 0.8 },
   { name: "小型赤外線シーカー級（中波・口径 7 cm）", l1: 3.7, l2: 4.8, D: 7, fl: 100, pitch: 30, sensMode: "dstar", dstar: 15, netd: 20, tint: 2, fr: 100, tauO: 0.7 },
+  { name: "携帯型サーマル（非冷却長波 35 mm）", l1: 8, l2: 14, D: 3.5, fl: 35, pitch: 12, sensMode: "netd", dstar: 0.2, netd: 50, tint: 10, fr: 30, tauO: 0.8 },
+  { name: "ドローン搭載の非冷却カメラ（13 mm）", l1: 8, l2: 14, D: 1.1, fl: 13, pitch: 12, sensMode: "netd", dstar: 0.2, netd: 50, tint: 10, fr: 30, tauO: 0.8 },
+  { name: "艦載の長距離 EO/IR（冷却中波・望遠 1000 mm）", l1: 3.5, l2: 5, D: 25, fl: 1000, pitch: 15, sensMode: "netd", dstar: 15, netd: 25, tint: 10, fr: 30, tauO: 0.6 },
+  { name: "ミサイル接近警報装置級（中波・広角 口径 2 cm）", l1: 3.7, l2: 4.8, D: 2, fl: 25, pitch: 30, sensMode: "dstar", dstar: 10, netd: 30, tint: 1, fr: 100, tauO: 0.7 },
 ];
 const SEN_KEYS = ["l1", "l2", "D", "fl", "pitch", "sensMode", "dstar", "netd", "tint", "fr", "tauO"];
 const WX = [
@@ -835,15 +847,30 @@ const WX = [
 ];
 const WX_KEYS = ["Tair", "RH", "vis", "rain"];
 const PRESETS = [
-  { name: "戦闘機（後方）を航空機搭載 IRST で探す（高度 6 km 同士）", t: 0, s: 0, w: 1, x: { sAlt: 6000, aspect: 180 } },
-  { name: "戦闘機（正面）を航空機搭載 IRST で探す（高度 6 km 同士）", t: 0, s: 0, w: 1, x: { sAlt: 6000, aspect: 0 } },
-  { name: "超音速の戦闘機（正面）を IRST で探す（高度 10 km）", t: 1, s: 0, w: 1, x: { sAlt: 10000, aspect: 0 } },
-  { name: "低空の巡航ミサイル級（正面）を艦載 IRST で探す", t: 4, s: 1, w: 3, x: { sAlt: 25, aspect: 0, aero: "mar" } },
-  { name: "艦船（横）を艦載 IRST で探す（水平線の制約）", t: 6, s: 1, w: 1, x: { sAlt: 25, aspect: 90, aero: "mar" } },
-  { name: "ヘリコプター（横）を地上の冷却中波カメラで", t: 3, s: 2, w: 1, x: { sAlt: 10, aspect: 90 } },
-  { name: "人を監視用の非冷却カメラで（夜間・地上）", t: 9, s: 4, w: 1, x: { sAlt: 10, aspect: 90 } },
-  { name: "車両を航空機の冷却中波カメラで（高度 3 km）", t: 8, s: 2, w: 1, x: { sAlt: 3000, aspect: 90 } },
-  { name: "旅客機（横）を地上の冷却長波カメラで", t: 2, s: 3, w: 1, x: { sAlt: 10, aspect: 90 } },
+  // ---- 空の目標 ----
+  { g: "空の目標", name: "戦闘機（後方）を航空機搭載 IRST で探す（高度 6 km 同士）", t: 0, s: 0, w: 1, x: { sAlt: 6000, aspect: 180 } },
+  { g: "空の目標", name: "戦闘機（正面）を航空機搭載 IRST で探す（高度 6 km 同士）", t: 0, s: 0, w: 1, x: { sAlt: 6000, aspect: 0 } },
+  { g: "空の目標", name: "超音速の戦闘機（正面）を IRST で探す（高度 10 km）", t: 1, s: 0, w: 1, x: { sAlt: 10000, aspect: 0 } },
+  { g: "空の目標", name: "アフターバーナー使用の戦闘機（後方）を IRST で（高度 10 km）", t: 1, s: 0, w: 1, x: { sAlt: 10000, aspect: 180, ab: true } },
+  { g: "空の目標", name: "ステルス機（後方・排気を遮蔽）を航空機搭載 IRST で（高度 9 km）", t: 10, s: 0, w: 1, x: { sAlt: 9000, aspect: 180 } },
+  { g: "空の目標", name: "旅客機（横）を地上の冷却長波カメラで", t: 2, s: 3, w: 1, x: { sAlt: 10, aspect: 90 } },
+  { g: "空の目標", name: "輸送機（横）を艦載の長距離 EO/IR で", t: 11, s: 9, w: 1, x: { sAlt: 25, aspect: 90, aero: "mar" } },
+  { g: "空の目標", name: "ヘリコプター（横）を地上の冷却中波カメラで", t: 3, s: 2, w: 1, x: { sAlt: 10, aspect: 90 } },
+  { g: "空の目標", name: "低空の巡航ミサイル級（正面）を艦載 IRST で探す", t: 4, s: 1, w: 3, x: { sAlt: 25, aspect: 0, aero: "mar" } },
+  { g: "空の目標", name: "小型ドローンを携帯型サーマルで（地上）", t: 12, s: 7, w: 1, x: { sAlt: 2, aspect: 90 } },
+  { g: "空の目標", name: "弾道ミサイルのブースター（燃焼中）を航空機搭載 IRST で", t: 17, s: 0, w: 0, x: { sAlt: 12000, aspect: 90 } },
+  // ---- 海の目標 ----
+  { g: "海の目標", name: "艦船（横）を艦載 IRST で探す（水平線の制約）", t: 6, s: 1, w: 1, x: { sAlt: 25, aspect: 90, aero: "mar" } },
+  { g: "海の目標", name: "大型商船（横）を艦載 IRST で（熱帯の海上）", t: 14, s: 1, w: 3, x: { sAlt: 25, aspect: 90, aero: "mar" } },
+  { g: "海の目標", name: "高速艇（正面）をヘリの冷却中波カメラで（高度 300 m）", t: 13, s: 2, w: 1, x: { sAlt: 300, aspect: 0, aero: "mar" } },
+  { g: "海の目標", name: "浮上中の潜水艦をドローン搭載の非冷却カメラで", t: 15, s: 8, w: 1, x: { sAlt: 300, aspect: 90, aero: "mar" } },
+  { g: "海の目標", name: "小型ボートを霧の中で監視用の非冷却カメラで", t: 7, s: 4, w: 5, x: { sAlt: 10, aspect: 90, aero: "mar" } },
+  // ---- 陸の目標 ----
+  { g: "陸の目標", name: "人を監視用の非冷却カメラで（夜間・地上）", t: 9, s: 4, w: 1, x: { sAlt: 10, aspect: 90 } },
+  { g: "陸の目標", name: "人をドローン搭載の非冷却カメラで（高度 120 m）", t: 9, s: 8, w: 1, x: { sAlt: 120, aspect: 90 } },
+  { g: "陸の目標", name: "乗用車（エンジン稼働中）を監視用の非冷却カメラで", t: 16, s: 4, w: 1, x: { sAlt: 10, aspect: 90 } },
+  { g: "陸の目標", name: "車両を航空機の冷却中波カメラで（高度 3 km）", t: 8, s: 2, w: 1, x: { sAlt: 3000, aspect: 90 } },
+  { g: "陸の目標", name: "車両を雨の中で冷却長波カメラで", t: 8, s: 3, w: 6, x: { sAlt: 10, aspect: 90 } },
 ];
 const DEF_REST = { ab: false, sun: false, aero: "cont", bgT: 15, lph: 0.75, jit: 0.02, Pd: 90, pfaExp: 8, clT: 0.05, nInt: 1, snrTh: 2.5, crit: "nvesd" };
 const NUM = ["aspect", "tAlt", "mach", "aFront", "aSide", "eps", "skinDT", "aHot", "tHot", "pLen", "pDia", "pT", "pEps", "bgT", "Tair", "RH", "vis", "rain", "sAlt", "l1", "l2", "D", "fl", "pitch", "dstar", "netd", "tint", "fr", "tauO", "lph", "jit", "Pd", "pfaExp", "clT", "nInt", "snrTh"];
@@ -1269,7 +1296,7 @@ function showTab(name) {
 }
 function init() {
   const opt = (arr, f) => `<option value="">（選択してください）</option>` + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
-  $("preset").innerHTML = opt(PRESETS, x => x.name);
+  $("preset").innerHTML = `<option value="">（選択してください）</option>` + [...new Set(PRESETS.map(p => p.g))].map(g => `<optgroup label="${g}">` + PRESETS.map((p, i) => p.g === g ? `<option value="${i}">${p.name}</option>` : "").join("") + `</optgroup>`).join("");
   $("tgtPick").innerHTML = opt(TGTS, x => x.name);
   $("senPick").innerHTML = opt(SENSORS, x => x.name);
   $("wxPick").innerHTML = opt(WX, x => x.name);

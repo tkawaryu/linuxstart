@@ -628,13 +628,24 @@ const OSI = { low: { m: 0.3, t: 2 }, mid: { m: 1, t: 1 }, high: { m: 2.5, t: 0.4
 const CAMO = { none: 1, part: 0.5, good: 0.15 };
 const ADVDEF = { sGnd: -70, sAir: -65, sSat: -75, hGnd: 100, hAir: 8000, dfGnd: 1.5, dfAir: 3, satErr: 5, sAis: 48, leak: 0.03, cellR: 25, cloud: 50, lobe: "0" };
 const PRESETS = [
-  { name: "平時の水上艦が近海を航行（相手：中）", u: 0, post: "peace", adv: "mid" },
-  { name: "警戒態勢の艦隊が外洋を航行（相手：高）", u: 1, post: "alert", adv: "high" },
-  { name: "厳格な電波管制の艦隊が外洋を航行（相手：高）", u: 1, post: "strict", adv: "high" },
-  { name: "潜水艦が外洋で露頂（相手：高）", u: 2, post: "alert", adv: "high" },
-  { name: "陸上部隊が前線近くを移動・スマホ制限なし（相手：中）", u: 3, post: "peace", adv: "mid" },
-  { name: "陸上部隊が前線近くを移動・端末回収（相手：中）", u: 3, post: "strict", adv: "mid" },
-  { name: "港に停泊中の艦（相手：低＝商用・公開情報のみ）", u: 4, post: "peace", adv: "low" },
+  { g: "水上艦・艦隊", name: "平時の水上艦が近海を航行（相手：中）", u: 0, post: "peace", adv: "mid" },
+  { g: "水上艦・艦隊", name: "警戒態勢の艦隊が外洋を航行（相手：高）", u: 1, post: "alert", adv: "high" },
+  { g: "水上艦・艦隊", name: "厳格な電波管制の艦隊が外洋を航行（相手：高）", u: 1, post: "strict", adv: "high" },
+  { g: "潜水艦", name: "潜水艦が外洋で露頂（相手：高）", u: 2, post: "alert", adv: "high" },
+  { g: "陸上部隊", name: "陸上部隊が前線近くを移動・スマホ制限なし（相手：中）", u: 3, post: "peace", adv: "mid" },
+  { g: "陸上部隊", name: "陸上部隊が前線近くを移動・端末回収（相手：中）", u: 3, post: "strict", adv: "mid" },
+  { g: "港に停泊中", name: "港に停泊中の艦（相手：低＝商用・公開情報のみ）", u: 4, post: "peace", adv: "low" },
+  { g: "水上艦・艦隊", name: "平時の水上艦が沿岸を航行・AIS も出したまま（相手：中）", u: 0, post: "peace", adv: "mid", x: { area: "coast", d: 15 } },
+  { g: "水上艦・艦隊", name: "警戒態勢の水上艦が外洋を航行（相手：低）", u: 0, post: "alert", adv: "low", x: { area: "ocean", d: 400 } },
+  { g: "水上艦・艦隊", name: "艦隊が近海で訓練・予定を公表（相手：中）", u: 1, post: "peace", adv: "mid", x: { area: "near", d: 80 } },
+  { g: "水上艦・艦隊", name: "厳格な電波管制の水上艦が近海を航行（相手：高）", u: 0, post: "strict", adv: "high" },
+  { g: "潜水艦", name: "潜水艦が近海で露頂・平時の運用（相手：中）", u: 2, post: "peace", adv: "mid", x: { area: "near", d: 80 } },
+  { g: "潜水艦", name: "潜水艦が外洋で厳格に電波管制（相手：高）", u: 2, post: "strict", adv: "high" },
+  { g: "陸上部隊", name: "陸上部隊が警戒態勢で移動（相手：高）", u: 3, post: "alert", adv: "high" },
+  { g: "陸上部隊", name: "陸上部隊が前線から遠い後方を移動・制限なし（スマホで遠くても見つかる例）", u: 3, post: "peace", adv: "mid", x: { d: 150 } },
+  { g: "陸上部隊", name: "陸上部隊・端末回収（相手：低＝商用・公開情報のみ）", u: 3, post: "strict", adv: "low" },
+  { g: "港に停泊中", name: "港に停泊中の艦（相手：高）", u: 4, post: "peace", adv: "high" },
+  { g: "港に停泊中", name: "港に停泊中の艦・情報管理を厳格に（港では隠しきれない例）", u: 4, post: "strict", adv: "high" },
 ];
 const NUMS = ["v", "n", "crew", "d", "eirp", "fGHz", "hAnt", "radarDuty", "commRate", "aisFrac", "phoneF", "pubRate", "airSorties", "airStand", "elint", "imgOpt", "imgSar", "cloud", "sGnd", "sAir", "sSat", "hGnd", "hAir", "dfGnd", "dfAir", "satErr", "sAis", "leak", "cellR", "sigTh", "T"];
 const SELS = ["lobe", "commBand", "ais", "wifi", "camo", "shore", "osint"];
@@ -770,7 +781,7 @@ function syncUI(p) {
   $("rowWifi").classList.toggle("hidden", !sea || !!U.noWifi);
 }
 function applyP(p) { cur = p; writeParams(p); syncUI(p); }
-function loadPreset(i) { const P = PRESETS[i]; applyP(buildP(P.u, P.post, P.adv)); $("preset").value = String(i); update(); }
+function loadPreset(i) { const P = PRESETS[i]; applyP(Object.assign(buildP(P.u, P.post, P.adv), P.x || {})); $("preset").value = String(i); update(); }
 function schedule() { clearTimeout(timer); timer = setTimeout(() => { const keep = cur; cur = Object.assign({}, keep, readParams()); syncUI(cur); update(); }, 80); }
 function update() {
   const p = Object.assign({}, cur, readParams()); cur = p;
@@ -1016,7 +1027,7 @@ function showTab(name) {
 }
 function init() {
   const opt = (arr, f, blank) => (blank ? `<option value="">（選択してください）</option>` : "") + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
-  $("preset").innerHTML = opt(PRESETS, x => x.name, true);
+  $("preset").innerHTML = `<option value="">（選択してください）</option>` + [...new Set(PRESETS.map(p => p.g))].map(g => `<optgroup label="${g}">` + PRESETS.map((p, i) => p.g === g ? `<option value="${i}">${p.name}</option>` : "").join("") + `</optgroup>`).join("");
   $("unitPick").innerHTML = opt(UNITS, x => x.name, false);
   $("preset").onchange = e => { if (e.target.value !== "") loadPreset(+e.target.value); };
   $("unitPick").onchange = e => {
