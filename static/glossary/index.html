@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用語集（シグネチャ・探知ツール共通）</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--surface-1:#fff;--border:#d9dde3;--text-primary:#191919;--text-secondary:#5c636e;--accent:#257de0}
+@media (prefers-color-scheme: dark){:root{--bg:#121212;--surface-1:#1b1b1b;--border:#3a3a3a;--text-primary:#efefef;--text-secondary:#a3a3a3;--accent:#338ced}}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.7;font-size:15px}
+main{max-width:900px;margin:0 auto;padding:16px 20px 40px} h1{font-size:22px} h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:30px;font-size:18px}
+.gloss dt{font-weight:700;margin-top:10px}.gloss dd{margin:2px 0 0 1.2em;color:var(--text-primary)}
+</style></head><body>
+<!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>📖 用語集</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全24本）</a></nav><!--/sig-relbar--><main><h1>📖 用語集（シグネチャ・探知ツール共通）</h1>
+<p>このプロジェクトの各ツールで使う用語をまとめました。ブラウザの検索（Ctrl+F／⌘F）でも探せます。</p>
+<h2>基本</h2><dl class="gloss">
+<dt>シグネチャ</dt><dd>目標が出したり反射したりする「見つかる手がかり」の強さ。電波の反射・熱・音・磁気など種類ごとにある。</dd>
+<dt>dB（デシベル）</dt><dd>何倍かを対数で表す単位。電力のような量は 10 dB＝10倍、振幅（磁気・電界・明暗差・水圧）は 20 dB＝10倍。3 dB ≒ 2倍（電力）。</dd>
+<dt>探知距離</dt><dd>センサーが目標を見つけられる一番遠い距離。このツールでは余裕度が 0 dB 以上になる最大の距離。</dd>
+<dt>余裕度（マージン）</dt><dd>届く信号が、見つけるのに必要な強さを何 dB 上回っているか。0 以上なら探知できる。</dd>
+<dt>許容距離</dt><dd>これより内側なら見つかっても構わない距離（例：相手の武器の射程の外側）。このツールでの評価の基準。</dd>
+<dt>見通し線・水平線</dt><dd>地球が丸いため、ある距離より先は低い物が隠れる。電波は約 4.12(√h₁+√h₂) km、光は約 3.83(√h₁+√h₂) km（h は m）。</dd>
+<dt>EMCON（電波管制）</dt><dd>自分のレーダーや通信の発信を止めたり絞ったりして、逆探知されないようにすること。</dd>
+<dt>Pd・Pfa</dt><dd>探知確率（見つけられる確率）と誤警報確率（何もないのに見つけたと判断する確率）。</dd>
+</dl>
+<h2>電波・光</h2><dl class="gloss">
+<dt>RCS（レーダー断面積）</dt><dd>レーダーの電波をどれだけ強く跳ね返すかを面積 [m²] で表した量。大きいほど遠くから見える。</dd>
+<dt>レーダー方程式</dt><dd>探知距離が送信電力・アンテナ・RCS の4乗根に比例するという関係。RCS を 1/10 にしても距離は 56％ にしかならない。</dd>
+<dt>クラッタ</dt><dd>海面・地面・雨などからの不要な反射。目標の反射がこれに埋もれると見つけにくい。</dd>
+<dt>ESM</dt><dd>相手の電波を受信して、その存在・方向・種類を知る装置（逆探知）。レーダーより遠くから相手を見つけられることが多い。</dd>
+<dt>EIRP</dt><dd>実効放射電力。送信電力にアンテナの利得を掛けたもの。ESM に見つかる強さを決める。</dd>
+<dt>LPI</dt><dd>低被探知（Low Probability of Intercept）。広い帯域に薄く電力を広げるなどして、ESM に見つかりにくくしたレーダーや通信。</dd>
+<dt>SAR（合成開口レーダー）</dt><dd>衛星や航空機が動きながら電波で撮影する画像レーダー。雲や夜でも撮れ、海面の航跡も写る。</dd>
+<dt>NESZ</dt><dd>SAR の雑音レベルを散乱係数で表したもの。これより暗い物は雑音に埋もれる。</dd>
+<dt>IRST</dt><dd>赤外線捜索追尾装置。目標の熱を遠くから点として見つける。</dd>
+<dt>NEI</dt><dd>雑音等価放射照度。赤外線センサーが雑音と区別できる最小の明るさ。</dd>
+<dt>ジョンソン基準</dt><dd>カメラ画像で目標を「見つける・見分ける・特定する」のに、目標が何画素（何サイクル）に写る必要があるかの目安。発見は約 1.5〜2 画素。</dd>
+<dt>IFOV</dt><dd>カメラ 1 画素が受け持つ角度。小さいほど遠くの物が多くの画素に写る。</dd>
+<dt>GSD（地上分解能）</dt><dd>衛星画像の 1 画素が地上で何 m にあたるか。</dd>
+<dt>視程</dt><dd>空気の澄み具合。黒い物が見分けられなくなる距離。もやや霧で短くなり、光・赤外線の減衰に効く。</dd>
+<dt>コントラスト（明暗差）</dt><dd>目標と背景の明るさの差の割合。遠くなると大気の影響で小さくなり、目の閾値を下回ると見えなくなる。</dd>
+</dl>
+<h2>音・水中</h2><dl class="gloss">
+<dt>ソーナー方程式</dt><dd>音源の強さ − 伝搬損失 − (雑音 − 指向性利得) − 検出閾値 ≥ 0 なら探知、という関係。</dd>
+<dt>SL（音源レベル）</dt><dd>目標が出す水中音の強さ [dB re 1 µPa @1 m]。</dd>
+<dt>TL（伝搬損失）</dt><dd>音が伝わるうちに弱まる量。近くは球面拡散（20 log R）、浅い海の遠くは円筒拡散（10 log R）＋吸収。</dd>
+<dt>TS（ターゲットストレングス）</dt><dd>アクティブソーナーの音をどれだけ跳ね返すか [dB]。無反響タイルで下げる。</dd>
+<dt>DI・DT</dt><dd>指向性利得（アレイで雑音を減らせる量）と検出閾値（見つけるのに必要な信号の余裕）。</dd>
+<dt>Sv（体積散乱強度）</dt><dd>泡などの小さな粒が音を散乱する強さ。航跡追尾魚雷は船の泡の航跡の Sv を頼りに追う。</dd>
+<dt>DAS（分布型音響センシング）</dt><dd>海底や地中の光ファイバーを、何千個ものマイク・振動計のように使う技術。</dd>
+</dl>
+<h2>磁気・電界・水圧・その他</h2><dl class="gloss">
+<dt>MAD</dt><dd>磁気探知機。潜水艦の鉄の船体がつくる地磁気の乱れを航空機から検出する。</dd>
+<dt>消磁（デガウシング）</dt><dd>船体にコイルを巻いて電流を流し、船の磁気を打ち消すこと。</dd>
+<dt>UEP（水中電界）</dt><dd>船体の腐食防止電流やプロペラ軸の電流が海水中につくる電界。電界機雷や海底センサーで検出される。</dd>
+<dt>ICCP</dt><dd>外部電源式の防食装置。電流の流し方を最適化すると UEP を下げられる。</dd>
+<dt>水圧シグネチャ</dt><dd>船が進むと船の下の水の流れが速くなり、水圧が下がる（ベルヌーイの定理）。水圧機雷はこれに反応する。速力のほぼ2乗に比例。</dd>
+<dt>航跡（ウェイク）</dt><dd>船が通ったあとに残る白波・泡・ケルビン波・海面の油膜状の筋など。船そのものより大きく、長く残る。</dd>
+<dt>Kd（拡散減衰係数）</dt><dd>水中で光が弱まる割合 [1/m]。澄んだ外洋で約 0.04、濁った港で 0.25 程度。ライダーは Kd×深さ が 3〜4 程度まで届く。</dd>
+<dt>Schmidt–Appleman 判定</dt><dd>排気の水蒸気と熱から、飛行機雲ができるかどうかを気温・湿度で判定する方法。</dd>
+<dt>UGS</dt><dd>無人地上センサー。地中の振動計（ジオフォン）やマイクで人や車両の通過を検知する。</dd>
+</dl>
+<h2>このツールの評価</h2><dl class="gloss">
+<dt>許容オーバー</dt><dd>許容距離の何倍で見つかるかを「2倍で1点、4倍で2点…」と数え、重み（と衛星が通る確率）を掛けて合計した点数。</dd>
+<dt>効果（％）</dt><dd>そのシグネチャを推奨量だけ下げたとき、許容オーバーの合計が何％減るか。S ≥ 30、A ≥ 15、B ≥ 5。</dd>
+<dt>実現の目安</dt><dd>対策でおおむね下げられる量 [dB] の上限の目安。必要量がこれを超える場合は運用・戦術での回避が必要。</dd>
+<dt>費用対効果</dt><dd>効果（％）を費用・難しさ（★1〜5）で割った値。安く効く対策ほど大きい。</dd>
+<dt>再訪間隔</dt><dd>同じ場所の上空を衛星が再び通るまでの時間。滞在時間が短いほど見られる確率は下がる。</dd>
+<dt>アスペクト（向き）</dt><dd>相手から見た目標の向き。真横からは RCS が大きく、後ろからは排気が見えて赤外線が強い。</dd>
+</dl>
+</main></body></html>
