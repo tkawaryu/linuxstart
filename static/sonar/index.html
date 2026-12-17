@@ -159,6 +159,8 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
         <div class="row"><label>電気入力電力 P<sub>e</sub></label><div class="pair"><input id="pe" type="number" step="any" value="20"><select disabled><option>kW</option></select></div></div>
         <div class="row"><label>電気音響変換効率 η<span class="hint">圧電セラミック送波器で 0.3〜0.7</span></label><input id="eta" type="number" step="any" value="0.5"></div>
       </div>
+        <div class="row"><label>送信ビーム<span class="hint">艦船の大型ソーナーは全周へ同時に送信（ODT）することが多い</span></label><select id="txBeam"><option value="same">受波と同じ鋭いビームで送信</option><option value="odt">全周送信（ODT：垂直方向だけ絞る）</option></select></div>
+        <div class="row"><label>キャビテーション限界<span class="hint">送波面の音響強度に上限をかける</span></label><select id="cavLim"><option value="1">限界で送信電力を頭打ちにする</option><option value="0">制限しない（警告のみ）</option></select></div>
       <div data-src="direct">
         <div class="row"><label>音源レベル SL<span class="hint">dB re 1 μPa @ 1 m（送波指向性込み）</span></label><div class="pair"><input id="slDirect" type="number" step="any" value="225"><select disabled><option>dB</option></select></div></div>
       </div>
@@ -333,7 +335,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <p class="small" style="margin-top:0">各プリセットの条件（それぞれの用途に合った代表的な目標）で探知距離を並べます。行をクリックすると計算ツールに読み込みます。数値は代表的・推定値です。</p>
     <div class="row" style="max-width:460px"><label>海況（全プリセット共通で上書き）</label><select id="cmpSS"><option value="">各プリセットのまま</option><option value="1">1</option><option value="3">3</option><option value="5">5</option></select></div>
     <div class="chartbox"><canvas id="cCmp" height="380"></canvas><div class="tooltip" id="ttCmp"></div></div>
-    <div class="small">横軸は対数目盛。</div>
+    <div class="small">横軸は対数目盛。青＝アクティブ、橙＝パッシブ。表の FOM は SL − (NL − DI) − DT − 損失（TSを含まない）、許容損失はアクティブでは FOM + TS（往復 2TL の上限）、パッシブでは FOM そのもの（片道 TL の上限）です。</div>
     <div style="overflow-x:auto;margin-top:10px"><table id="cmpTable"></table></div>
   </div>
   <div class="panel">
@@ -541,6 +543,17 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <tr><td>DT</td><td>検出閾値</td><td>「いる」と判断するのに必要な信号の強さ</td><td>（小さいほど良い）長く聞く・広い帯域・整合フィルタ</td></tr>
     <tr><td>RL</td><td>残響レベル</td><td>海中・海面・海底からの「こだま」の重なり（アクティブのみ）</td><td>（小さいほど良い）狭いビーム、短いパルス、FM波形</td></tr>
   </table>
+
+  <h3>性能指数（FOM）：アクティブとパッシブで意味が違う</h3>
+  <p>ソーナーの「強さ」を1つの数字で表すのが<b>性能指数 FOM（Figure of Merit）</b>です。ソーナー方程式で、探知できるぎりぎりの伝搬損失を求めたものです。</p>
+  <table>
+    <tr><th>種類</th><th>式</th><th>意味</th></tr>
+    <tr><td>パッシブ FOM</td><td>SL − (NL − DI) − DT</td><td>片道の伝搬損失 TL がこれ以下なら探知できる。SL は目標の放射雑音</td></tr>
+    <tr><td>アクティブ FOM</td><td>SL − (NL − DI) − DT</td><td>SL は自分の送信音。目標の反射（TS）は含めない</td></tr>
+    <tr><td>アクティブの許容往復損失</td><td>FOM + TS</td><td>往復の損失 2TL がこれ以下なら探知できる（雑音だけを考えた場合）</td></tr>
+  </table>
+  <div class="callout">同じ「FOM」でも、パッシブの値（多くは 70〜100 dB 程度）とアクティブの値は比べられません。アクティブで TS を含めた値は往復分なので大きくなり、片道に直すと半分です。例えば往復 180 dB は片道約 90 dB にあたります。さらにアクティブでは残響で頭打ちになるため、FOM だけから出した距離は実際より長めになります。このツールでは2つを分けて表示し、探知距離は残響も含めて計算しています。</div>
+  <p>水上艦の大型ソーナーは、全周へ同時に音を出す<b>全周送信（ODT）</b>を使うことが多く、送信の指向性は垂直方向だけになります。受信と同じ鋭いビームで送ると考えると音源レベルを10 dB 以上も高く見積もってしまうので注意が必要です。</p>
 
   <h2>5. 伝搬損失：音はどう弱まるか</h2>
   <h3>(1) 拡散損失：広がって薄まる</h3>
@@ -767,7 +780,8 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 
   <h3>2. 音源レベル</h3>
   <div class="eq">SL = 170.8 + 10 log(η P<sub>e</sub> [W]) + DI<sub>T</sub> &nbsp; [dB re 1 μPa @ 1 m]</div>
-  <p>170.8 dB は海水中（ρc ≈ 1.5×10⁶ kg/m²s）で 1 W を全方向に放射したときの 1 m でのレベル。送波と受波は同じ送受波器とし DI<sub>T</sub> = DI。送波面の音響強度が キャビテーション限界 ≈ 0.3 W/cm² × (1 + z/10)²（z：深さ m、長パルス・低周波の目安）を超えると警告します。</p>
+  <p>170.8 dB は海水中（ρc ≈ 1.5×10⁶ kg/m²s）で 1 W を全方向に放射したときの 1 m でのレベル。送信ビームが受波と同じ場合は DI<sub>T</sub> = DI。全周送信（ODT）の場合は垂直開口 h だけで絞るとして DI<sub>T</sub> = 10 log(2h/λ)（線音源の近似、円筒アレイは h = 高さ）。音響出力 ηP<sub>e</sub> は、送波面の音響強度がキャビテーション限界 ≈ 0.3 W/cm² × (1 + z/10)²（z：深さ m、長パルス・低周波の目安）を超えないよう、放射面積（ODTの円筒は πDH）× 限界強度で頭打ちにします（切り替え可）。</p>
+  <p><b>性能指数</b>：FOM = SL − (NL + 10 log B − DI) − DT − L（アクティブでは TS を含まない）。アクティブの許容往復損失は FOM + TS、パッシブでは FOM が許容片道 TL です。</p>
 
   <h3>3. 伝搬損失</h3>
   <div class="eq">TL = 20 log R + αR·10⁻³ （球面） / &nbsp; 20 log R<sub>0</sub> + 10 log(R/R<sub>0</sub>) + αR·10⁻³ （R &gt; R<sub>0</sub>、円筒）</div>
@@ -855,7 +869,8 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <tr><td>拡散</td><td>20 log R 固定</td><td>水深から球面→円筒拡散への遷移、実用的拡散を選択可</td></tr>
     <tr><td>雑音</td><td>一定値</td><td>Wenz曲線の4成分モデル（乱流・船舶・風波・熱雑音）を周波数ごとに計算＋自己雑音</td></tr>
     <tr><td>指向性</td><td>DI を手入力</td><td>送受波器の形と寸法・波長から厳密式で DI・ビーム幅・パターンを計算</td></tr>
-    <tr><td>音源レベル</td><td>SL を手入力</td><td>電力・効率・送波 DI から計算、キャビテーション限界を警告</td></tr>
+    <tr><td>音源レベル</td><td>SL を手入力</td><td>電力・効率・送波 DI から計算。全周送信（ODT）では垂直方向の指向性だけ、キャビテーション限界で出力を頭打ち</td></tr>
+    <tr><td>性能指数</td><td>FOM を1つだけ示す</td><td>TSを含まないFOMと、TS込みの許容往復損失（アクティブ）、許容片道損失（パッシブ）を分けて表示</td></tr>
     <tr><td>波長</td><td>c = 1500 m/s 固定</td><td>Mackenzie 式で水温・塩分・深さから音速を計算</td></tr>
     <tr><td>検出閾値</td><td>DT を手入力</td><td>P<sub>d</sub>・P<sub>fa</sub> から検出指数を求め、整合フィルタ／エネルギー検出の処理利得、目標のゆらぎを反映</td></tr>
     <tr><td>残響</td><td>無視</td><td>体積・海面（Chapman-Harris）・海底（ランバート則）残響を等価ビーム幅と垂直パターンで計算し、雑音と合成</td></tr>
@@ -1053,6 +1068,19 @@ function transducer(p, lam) {
 const RG_N = 420, RG_MIN = 10, RG_MAX = 1e6;
 const RGRID = Array.from({ length: RG_N }, (_, i) => RG_MIN * Math.pow(RG_MAX / RG_MIN, i / (RG_N - 1)));
 
+/* 送信：送信ビームの指向性 DI_T とキャビテーションで制限された音響出力 */
+function txSource(p, tr, lam) {
+  const t = p.trType;
+  const vert = t === "circ" ? p.trD : t === "rect" ? p.trB : t === "cyl" ? p.cylH : 0;
+  let DIt = tr.DI, area = tr.area;
+  if (p.txBeam === "odt") {
+    DIt = t === "direct" ? Math.max(0, dB(101.6 / Math.max(p.dirV, 0.5))) : vert > 0 ? Math.max(0, dB(2 * vert / lam)) : 0;
+    if (t === "cyl") area = Math.PI * p.cylD * p.cylH;
+  }
+  const Pin = p.pe * 1000 * p.eta, Imax = 3000 * Math.pow(1 + Math.max(p.zs, 0) / 10, 2), Pmax = Imax * area;
+  const limited = p.cavLim !== "0" && Pin > Pmax;
+  return { DIt, area, Pin, Pmax, Imax, Pac: limited ? Pmax : Pin, limited };
+}
 function compute(p, opt = {}) {
   const fk = Math.max(p.f, 0.01), fHz = fk * 1e3;
   const Tz = tempAt(p.zs, p), c = mackenzie(Tz, p.sal, p.zs), lam = c / fHz;
@@ -1067,7 +1095,8 @@ function compute(p, opt = {}) {
   const zfa = Qinv(p.pfa), zd = Qinv(p.pd);
   const res = { p, fk, c, lam, tr, alpha, R0, NL, TL, spr };
   if (p.mode === "active") {
-    const SL = p.srcMode === "power" ? 170.8 + dB(Math.max(p.pe * 1000 * p.eta, 1e-9)) + tr.DI : p.slDirect;
+    const tx = txSource(p, tr, lam);
+    const SL = p.srcMode === "power" ? 170.8 + dB(Math.max(tx.Pac, 1e-9)) + tx.DIt : p.slDirect;
     const tau = p.tau / 1000, B = p.wave === "lfm" ? Math.max(p.bwFm, 1 / tau) : 1 / tau, taue = p.wave === "lfm" ? 1 / B : tau;
     const d = p.fluct === "rayleigh" ? Math.log(p.pfa) / Math.log(p.pd) - 1 : Math.pow(zfa - zd, 2);
     const DTn = p.det === "coh" ? dB(d / (2 * tau * B)) : 5 * log10(d / Math.max(1, B * tau));
@@ -1093,7 +1122,7 @@ function compute(p, opt = {}) {
     const SEr = R => p.revOn ? EL(R) - RLparts(R).tot - DTr : Infinity;
     const SE = R => { const a = SEn(R), b = SEr(R); return -dB(lin(-a) + (isFinite(b) ? lin(-b) : 0)); };
     Object.assign(res, { SL, tau, B, taue, d, DTn, DTr, noiseBand, EL, SEn, SEr, SE, RLparts, Ssurf, Sbot, blind: c * tau / 2,
-      FOM: SL + p.ts - noiseBand - p.lsys - DTn, dExp: p.det === "coh" ? 10 : 5 });
+      tx, FOMn: SL - noiseBand - p.lsys - DTn, FOM: SL + p.ts - noiseBand - p.lsys - DTn, dExp: p.det === "coh" ? 10 : 5 });
   } else {
     const nb = p.pType === "nb", B = nb ? Math.max(p.df, 1e-3) : Math.max(p.bwBb, 1e-3), T = Math.max(p.tInt, 1e-3);
     const SLsig = nb ? p.slTone : p.sl1k + p.slope * Math.log2(fk) + dB(B);
@@ -1102,7 +1131,7 @@ function compute(p, opt = {}) {
     const noiseBand = NL + dB(B) - tr.DI;
     const EL = R => SLsig - TL(R) - p.lsys;
     const SEn = R => EL(R) - noiseBand - DTn;
-    Object.assign(res, { SL: SLsig, B, T, d, DTn, noiseBand, EL, SEn, SE: SEn, SEr: () => Infinity, FOM: SLsig - noiseBand - p.lsys - DTn, dExp: 5 });
+    Object.assign(res, { SL: SLsig, B, T, d, DTn, noiseBand, EL, SEn, SE: SEn, SEr: () => Infinity, FOMn: SLsig - noiseBand - p.lsys - DTn, FOM: SLsig - noiseBand - p.lsys - DTn, dExp: 5 });
   }
   // 探知距離の探索
   const se = RGRID.map(res.SE);
@@ -1134,17 +1163,33 @@ const BASE = { mode: "active", f: 7.5, srcMode: "power", pe: 20, eta: 0.5, slDir
   pType: "bb", bwBb: 1000, df: 1, tInt: 10, trType: "cyl", trD: 0.3, trA: 1, trB: 0.05, cylD: 1.5, cylH: 1, lineN: 64, lineD: 1.5,
   dirDI: 20, dirH: 10, dirV: 10, ts: 15, sl1k: 140, slope: -6, slTone: 140, ss: 3, ship: 0.5, depth: 1000, temp: 15, spread: "auto", r0: 1000,
   sal: 35, ph: 8, zs: 10, zt: 100, mld: 50, absModel: "fg", noiseMode: "wenz", nlDirect: 60, selfN: "", tlx: 0,
-  pd: 0.5, pfa: 1e-4, lsys: 3, det: "coh", fluct: "steady", revOn: 1, sv: -80, bottom: -27 };
+  pd: 0.5, pfa: 1e-4, lsys: 3, txBeam: "same", cavLim: "1", det: "coh", fluct: "steady", revOn: 1, sv: -80, bottom: -27 };
 const PRESETS = [
-  { name: "船底装備ソーナー（中周波・水上艦、対潜水艦）", tgt: "潜水艦（平均）", p: { mode: "active", f: 7.5, pe: 10, eta: 0.4, wave: "lfm", tau: 250, bwFm: 400, trType: "cyl", cylD: 1.5, cylH: 1.0, ts: 15, depth: 3000, zs: 7, zt: 100, mld: 60 } },
-  { name: "大型艦首ソーナー（低中周波 3.5 kHz）", tgt: "潜水艦（平均）", p: { mode: "active", f: 3.5, pe: 60, eta: 0.3, wave: "lfm", tau: 1000, bwFm: 200, trType: "cyl", cylD: 4.8, cylH: 1.5, ts: 15, depth: 4000, zs: 8, zt: 100, mld: 60 } },
-  { name: "ディッピングソーナー（ヘリ吊下）", tgt: "潜水艦（平均）", p: { mode: "active", f: 10, pe: 5, eta: 0.5, wave: "cw", tau: 200, trType: "cyl", cylD: 0.5, cylH: 0.6, ts: 15, depth: 500, zs: 100, zt: 120, mld: 50 } },
-  { name: "曳航アレイ（パッシブ広帯域、商船を聞く）", tgt: "大型商船", p: { mode: "passive", f: 0.5, pType: "bb", bwBb: 200, tInt: 10, trType: "line", lineN: 128, lineD: 1.5, sl1k: 140, slope: -6, depth: 3000, zs: 150, zt: 5, mld: 60, ss: 3, ship: 0.5 } },
-  { name: "ソノブイ（無指向性、狭帯域トーナル）", tgt: "潜水艦（シュノーケル）トーナル", p: { mode: "passive", f: 0.1, pType: "nb", df: 1, tInt: 60, trType: "omni", slTone: 140, depth: 2000, zs: 60, zt: 15, ss: 3, ship: 0.3 } },
-  { name: "漁業用スキャニングソナー（魚群）", tgt: "魚群（中規模）", p: { mode: "active", f: 60, srcMode: "direct", slDirect: 212, wave: "cw", tau: 4, trType: "circ", trD: 0.25, ts: -10, depth: 150, zs: 3, zt: 30, mld: 30, sv: -75 } },
-  { name: "機雷探知ソーナー（前方監視・高周波）", tgt: "沈底機雷（円筒形）", p: { mode: "active", f: 100, srcMode: "direct", slDirect: 215, wave: "lfm", tau: 2, bwFm: 10000, trType: "rect", trA: 0.5, trB: 0.1, ts: -20, depth: 40, zs: 5, zt: 39, mld: 40, sv: -80 } },
-  { name: "サイドスキャンソーナー（400 kHz）", tgt: "小型の沈底物体", p: { mode: "active", f: 400, srcMode: "direct", slDirect: 215, wave: "lfm", tau: 1, bwFm: 20000, trType: "rect", trA: 0.8, trB: 0.012, ts: -25, depth: 30, zs: 20, zt: 29, mld: 30 } },
-  { name: "魚雷・UUVの警戒（艦船の中周波パッシブ）", tgt: "魚雷（高速・推定）", p: { mode: "passive", f: 5, pType: "bb", bwBb: 2000, tInt: 1, trType: "cyl", cylD: 1.5, cylH: 1, sl1k: 132, slope: -6, depth: 1000, zs: 7, zt: 50, ss: 3, selfN: 68 } }
+  // ---- 水上艦 ----
+  { g: "水上艦", name: "船底装備ソーナー（中周波 7.5 kHz・中型艦、アクティブ）", tgt: "潜水艦（平均）", p: { mode: "active", f: 7.5, pe: 10, eta: 0.4, txBeam: "odt", wave: "lfm", tau: 100, bwFm: 400, trType: "cyl", cylD: 1.5, cylH: 1.0, ts: 15, depth: 3000, zs: 7, zt: 100, mld: 60, selfN: 55, lsys: 5 } },
+  { g: "水上艦", name: "船底装備ソーナー（中周波・パッシブ広帯域）", tgt: "潜水艦（シュノーケル）", p: { mode: "passive", f: 3, pType: "bb", bwBb: 2000, tInt: 5, trType: "cyl", cylD: 1.5, cylH: 1.0, sl1k: 130, slope: -6, depth: 3000, zs: 7, zt: 15, mld: 60, selfN: 58, lsys: 3 } },
+  { g: "水上艦", name: "大型艦首ソーナー（低中周波 3.5 kHz、アクティブ）", tgt: "潜水艦（平均）", p: { mode: "active", f: 3.5, pe: 60, eta: 0.3, txBeam: "odt", wave: "lfm", tau: 200, bwFm: 200, trType: "cyl", cylD: 4.8, cylH: 1.5, ts: 15, depth: 4000, zs: 8, zt: 100, mld: 60, selfN: 52, lsys: 5 } },
+  { g: "水上艦", name: "可変深度ソーナー（VDS、層の下へ降ろす）", tgt: "潜水艦（平均）", p: { mode: "active", f: 5, pe: 10, eta: 0.4, txBeam: "odt", wave: "lfm", tau: 200, bwFm: 300, trType: "cyl", cylD: 1.2, cylH: 0.8, ts: 15, depth: 3000, zs: 150, zt: 150, mld: 60, lsys: 5 } },
+  { g: "水上艦", name: "低周波アクティブ曳航ソーナー（LFAS 1.5 kHz）", tgt: "潜水艦（平均）", p: { mode: "active", f: 1.5, srcMode: "direct", slDirect: 215, wave: "lfm", tau: 1000, bwFm: 300, trType: "line", lineN: 64, lineD: 0.5, ts: 15, depth: 3000, zs: 80, zt: 100, mld: 60, lsys: 5 } },
+  { g: "水上艦", name: "曳航アレイ（パッシブ広帯域、商船を聞く）", tgt: "大型商船", p: { mode: "passive", f: 0.5, pType: "bb", bwBb: 200, tInt: 10, trType: "line", lineN: 128, lineD: 1.5, sl1k: 140, slope: -6, depth: 3000, zs: 150, zt: 5, mld: 60, ss: 3, ship: 0.5 } },
+  { g: "水上艦", name: "曳航アレイ（狭帯域トーナル、潜水艦）", tgt: "潜水艦（シュノーケル）トーナル", p: { mode: "passive", f: 0.15, pType: "nb", df: 0.5, tInt: 60, trType: "line", lineN: 128, lineD: 4, slTone: 140, depth: 4000, zs: 200, zt: 15, mld: 60, ss: 3, ship: 0.5 } },
+  { g: "水上艦", name: "魚雷・UUVの警戒（艦船の中周波パッシブ）", tgt: "魚雷（高速・推定）", p: { mode: "passive", f: 5, pType: "bb", bwBb: 2000, tInt: 1, trType: "cyl", cylD: 1.5, cylH: 1, sl1k: 132, slope: -6, depth: 1000, zs: 7, zt: 50, ss: 3, selfN: 68 } },
+  { g: "水上艦", name: "魚雷警戒ソーナー（高周波アクティブ 25 kHz）", tgt: "魚雷", p: { mode: "active", f: 25, srcMode: "direct", slDirect: 215, wave: "lfm", tau: 20, bwFm: 2000, trType: "cyl", cylD: 0.5, cylH: 0.3, ts: -20, depth: 1000, zs: 7, zt: 50, mld: 50, selfN: 60, lsys: 5 } },
+  // ---- 潜水艦 ----
+  { g: "潜水艦", name: "潜水艦 艦首ソーナー（パッシブ広帯域、水上艦を聞く）", tgt: "水上艦（巡航）", p: { mode: "passive", f: 2, pType: "bb", bwBb: 1500, tInt: 10, trType: "cyl", cylD: 2.5, cylH: 2, sl1k: 130, slope: -6, depth: 3000, zs: 100, zt: 5, mld: 60, selfN: 45 } },
+  { g: "潜水艦", name: "潜水艦 側面アレイ（低周波パッシブ、商船を聞く）", tgt: "大型商船", p: { mode: "passive", f: 0.5, pType: "bb", bwBb: 300, tInt: 20, trType: "line", lineN: 48, lineD: 1.2, sl1k: 140, slope: -6, depth: 3000, zs: 150, zt: 5, mld: 60, selfN: 50 } },
+  // ---- 航空機 ----
+  { g: "航空機", name: "ディッピングソーナー（ヘリ吊下）", tgt: "潜水艦（平均）", p: { mode: "active", f: 10, pe: 5, eta: 0.5, txBeam: "odt", wave: "cw", tau: 200, trType: "cyl", cylD: 0.5, cylH: 0.6, ts: 15, depth: 500, zs: 100, zt: 120, mld: 50, lsys: 5 } },
+  { g: "航空機", name: "ソノブイ（無指向性、狭帯域トーナル）", tgt: "潜水艦（シュノーケル）トーナル", p: { mode: "passive", f: 0.1, pType: "nb", df: 1, tInt: 60, trType: "omni", slTone: 140, depth: 2000, zs: 60, zt: 15, ss: 3, ship: 0.3 } },
+  { g: "航空機", name: "アクティブソノブイ（水平全周・垂直に絞ったピン）", tgt: "潜水艦（平均）", p: { mode: "active", f: 7, srcMode: "direct", slDirect: 205, wave: "lfm", tau: 200, bwFm: 400, trType: "direct", dirDI: 10, dirH: 360, dirV: 15, ts: 15, depth: 2000, zs: 150, zt: 100, mld: 50, lsys: 5 } },
+  // ---- 対機雷・港湾 ----
+  { g: "対機雷・港湾", name: "機雷探知ソーナー（前方監視・高周波）", tgt: "沈底機雷（円筒形）", p: { mode: "active", f: 100, srcMode: "direct", slDirect: 215, wave: "lfm", tau: 2, bwFm: 10000, trType: "rect", trA: 0.5, trB: 0.1, ts: -20, depth: 40, zs: 5, zt: 39, mld: 40, sv: -80 } },
+  { g: "対機雷・港湾", name: "サイドスキャンソーナー（400 kHz）", tgt: "小型の沈底物体", p: { mode: "active", f: 400, srcMode: "direct", slDirect: 215, wave: "lfm", tau: 1, bwFm: 20000, trType: "rect", trA: 0.8, trB: 0.012, ts: -25, depth: 30, zs: 20, zt: 29, mld: 30 } },
+  { g: "対機雷・港湾", name: "合成開口ソーナー搭載AUV（100 kHz）", tgt: "沈底機雷（円筒形）", p: { mode: "active", f: 100, srcMode: "direct", slDirect: 210, wave: "lfm", tau: 10, bwFm: 20000, trType: "rect", trA: 1.2, trB: 0.03, ts: -20, depth: 40, zs: 30, zt: 39, mld: 40 } },
+  { g: "対機雷・港湾", name: "港湾防護ソーナー（ダイバー探知 70 kHz）", tgt: "ダイバー", p: { mode: "active", f: 70, srcMode: "direct", slDirect: 206, wave: "lfm", tau: 5, bwFm: 20000, trType: "rect", trA: 0.8, trB: 0.1, ts: -15, depth: 20, zs: 5, zt: 10, mld: 20, sv: -70 } },
+  // ---- 民生 ----
+  { g: "民生・調査", name: "漁業用スキャニングソナー（魚群）", tgt: "魚群（中規模）", p: { mode: "active", f: 60, srcMode: "direct", slDirect: 212, wave: "cw", tau: 4, trType: "circ", trD: 0.25, ts: -10, depth: 150, zs: 3, zt: 30, mld: 30, sv: -75 } },
+  { g: "民生・調査", name: "魚群探知機（50 kHz、真下の1尾）", tgt: "魚（体長30 cm）", p: { mode: "active", f: 50, srcMode: "direct", slDirect: 205, wave: "cw", tau: 1, trType: "circ", trD: 0.2, ts: -42, depth: 600, zs: 300, zt: 300, mld: 30, sv: -75 } }
 ];
 const TS_LIST = [["潜水艦（真横）", 25], ["潜水艦（平均）", 15], ["潜水艦（艦首方向）", 10], ["水上艦（真横）", 25], ["大型UUV（推定）", -15], ["魚雷", -20], ["小型UUV（推定）", -25],
   ["係維機雷（球形・直径約1 m）", -12], ["沈底機雷（円筒形）", -20], ["小型の沈底物体", -25], ["ダイバー", -15], ["魚群（中規模）", -10], ["魚（体長30 cm）", -42], ["剛体球（半径1 m）", -6]];
@@ -1160,7 +1205,7 @@ const THREATS = [
 
 /* ================= 入出力 ================= */
 const NUM_IDS = ["f","pe","eta","slDirect","tau","bwFm","bwBb","df","tInt","trD","trA","trB","cylD","cylH","lineN","lineD","dirDI","dirH","dirV","ts","sl1k","slope","slTone","depth","temp","r0","sal","ph","zs","zt","mld","nlDirect","tlx","pd","lsys","sv"];
-const SEL_IDS = ["srcMode","wave","pType","trType","ss","ship","spread","absModel","noiseMode","det","fluct","revOn","bottom"];
+const SEL_IDS = ["srcMode","txBeam","cavLim","wave","pType","trType","ss","ship","spread","absModel","noiseMode","det","fluct","revOn","bottom"];
 const NUM_SEL = ["ss","ship","revOn","bottom"];
 let curMode = "active";
 function readParams() {
@@ -1381,7 +1426,7 @@ function drawSsp(p) {
 function budgetTable(res) {
   const p = res.p, R = res.Rdet > 10 && res.Rdet < RG_MAX ? res.Rdet : 1000, act = p.mode === "active";
   const rows = [];
-  rows.push([act ? "音源レベル SL" : (p.pType === "nb" ? "目標のトーナルレベル SL" : `目標の放射雑音（帯域 ${fmtHz(res.B)} 内）SL`), res.SL, act ? (p.srcMode === "power" ? `170.8 + 10log(${fmtNum(p.pe * p.eta * 1000)} W) + DI` : "直接入力") : "dB re 1μPa @1m"]);
+  rows.push([act ? "音源レベル SL" : (p.pType === "nb" ? "目標のトーナルレベル SL" : `目標の放射雑音（帯域 ${fmtHz(res.B)} 内）SL`), res.SL, act ? (p.srcMode === "power" ? `170.8 + 10log(${fmtNum(res.tx.Pac)} W) + DI<sub>T</sub>(${res.tx.DIt.toFixed(1)})` : "直接入力") : "dB re 1μPa @1m"]);
   rows.push([act ? "伝搬損失 −2TL（往復）" : "伝搬損失 −TL", -(act ? 2 : 1) * res.TL(R), `拡散 ${res.spr(R).toFixed(1)} ＋ 吸収 ${(res.alpha * R / 1000).toFixed(1)} dB（片道）`]);
   if (act) rows.push(["目標強度 +TS", p.ts, ""]);
   rows.push(["損失 −L", -p.lsys, "信号処理・システム"]);
@@ -1398,6 +1443,8 @@ function budgetTable(res) {
     rows.push(["残響に対する余裕 SE_R", res.SEr(R), `DT_R = ${res.DTr.toFixed(1)} dB`]);
   }
   rows.push(["合計の信号余裕 SE", res.SE(R), `距離 ${fmtR(R)} で`, true]);
+  if (act) { rows.push(["性能指数 FOM（TSを含まない）", res.FOMn, "SL − (NL − DI) − DT − 損失"]); rows.push(["許容往復損失（TS込み）", res.FOM, "FOM + TS ＝ 探知できる 2TL の上限（雑音のみ）"]); }
+  else rows.push(["性能指数 FOM（パッシブ）", res.FOM, "SL − (NL − DI) − DT − 損失 ＝ 探知できる TL の上限"]);
   $("budget").innerHTML = `<tr><th>項目</th><th class="n">dB</th><th>備考</th></tr>` + rows.map(([a, b, c, bold]) => `<tr${bold ? ' style="font-weight:700"' : ""}><td>${a}</td><td class="n">${isFinite(b) ? b.toFixed(1) : "—"}</td><td class="small">${c}</td></tr>`).join("");
 }
 function tgtTable(p) {
@@ -1417,9 +1464,13 @@ function messages(res) {
   if (res.Rmin) m.push(["warn", `${fmtR(res.Rmin)} より近い距離では残響などに埋もれて探知できない計算です。`]);
   if (act && res.blind > Math.min(res.Rdet, 1e9) * 0.3) m.push([res.blind >= res.Rdet ? "bad" : "warn", `送信中は受信できないため、${fmtR(res.blind)}（cτ/2）より近くは見えません。パルスを短くすると改善します。`]);
   if (act && p.srcMode === "power") {
-    const I = p.pe * 1000 * p.eta / res.tr.area, Ic = 3000 * Math.pow(1 + p.zs / 10, 2);
-    if (I > Ic) m.push(["warn", `送波面の音響強度 ${fmtNum(I / 1e4)} W/cm² がキャビテーション限界の目安 ${fmtNum(Ic / 1e4)} W/cm²（深さ ${p.zs} m）を超えています。実際には気泡が発生し、これ以上の音は出せません（短いパルス・高い周波数では限界が上がります）。`]);
+    const tx = res.tx, I = tx.Pin / tx.area;
+    if (I > tx.Imax) m.push(["warn", tx.limited
+      ? `送波面の音響強度 ${fmtNum(I / 1e4)} W/cm² がキャビテーション限界の目安 ${fmtNum(tx.Imax / 1e4)} W/cm²（深さ ${p.zs} m）を超えるため、音響出力を ${fmtNum(tx.Pmax / 1000)} kW に頭打ちにして計算しました（入力 ${fmtNum(tx.Pin / 1000)} kW）。`
+      : `送波面の音響強度 ${fmtNum(I / 1e4)} W/cm² がキャビテーション限界の目安 ${fmtNum(tx.Imax / 1e4)} W/cm²（深さ ${p.zs} m）を超えています。実際には気泡が発生し、これ以上の音は出せません（短いパルス・高い周波数では限界が上がります）。`]);
+    if (p.txBeam === "odt") m.push(["info", `全周送信（ODT）のため、送信の指向性は垂直方向だけの DI<sub>T</sub> = ${tx.DIt.toFixed(1)} dB（受信 DI = ${res.tr.DI.toFixed(1)} dB）で計算しています。`]);
   }
+  if (act && res.FOM > 200) m.push(["warn", `TSを含めた許容往復損失が ${res.FOM.toFixed(0)} dB と大きめです。音源レベル・パルス長（処理利得）・雑音（自己雑音）の設定が楽観的でないか確認してください。`]);
   const nf = res.tr.size * res.tr.size / res.lam;
   if (res.Rdet > 0 && nf > res.Rdet * 0.5) m.push(["info", `近距離音場（D²/λ ≈ ${fmtR(nf)}）の範囲を含みます。この範囲ではビームがまだ形成されず、計算は概算になります。`]);
   if (p.trType === "line") {
@@ -1438,7 +1489,12 @@ function hero(res) {
   const rTxt = R >= RG_MAX ? "1000 km 以上" : R > 0 ? fmtR(R) : "探知不可";
   const tiles = [
     ["main", "探知距離（Pd=" + p.pd + "）", rTxt, act ? `往復時間 ${R > 0 && R < RG_MAX ? fmtSec(2 * R / res.c) : "—"}` : `${(R / 1852).toFixed(1)} 海里`],
-    ["", act ? "性能指数 FOM（許容 2TL）" : "性能指数 FOM（許容 TL）", res.FOM.toFixed(1) + " dB", "これだけ損失しても探知できる"],
+    ...(act ? [
+      ["", "性能指数 FOM（アクティブ）", res.FOMn.toFixed(1) + " dB", "= SL − (NL − DI) − DT − 損失（TSを含まない）"],
+      ["", "許容往復損失 2TL（TS込み）", res.FOM.toFixed(1) + " dB", `= FOM + TS（${fmtNum(p.ts)} dB の目標）`]
+    ] : [
+      ["", "性能指数 FOM（パッシブ）", res.FOM.toFixed(1) + " dB", "= SL − (NL − DI) − DT − 損失 ＝ 許容 TL（片道）"]
+    ]),
     ["", act ? "音源レベル SL" : "受信信号（1 m 換算）", res.SL.toFixed(1) + " dB", act ? "re 1 μPa @ 1 m" : "帯域内の放射雑音"],
     ["", "指向性指数 DI", res.tr.DI.toFixed(1) + " dB", `水平ビーム幅 ${res.tr.bwH >= 360 ? "全方向" : res.tr.bwH.toFixed(1) + "°"}`],
     ["", "雑音スペクトルレベル", res.NL.toFixed(1) + " dB", `re 1 μPa²/Hz @ ${fmtNum(p.f)} kHz`]
@@ -1473,6 +1529,7 @@ function compareAll() {
     const p = Object.assign({}, BASE, pr.p); if (ssO !== "") p.ss = +ssO;
     const r = compute(p); return { i, pr, p, r };
   });
+  $("cCmp").setAttribute("height", String(rows.length * 30 + 44));
   const cv = $("cCmp"), { ctx, w, h } = setupCanvas(cv), box = { l: Math.min(330, w * 0.45), t: 10, r: w - 70, b: h - 34 };
   const xr = [10, 1e6], bh = (box.b - box.t) / rows.length;
   const X = v => box.l + (log10(v) - 1) / 5 * (box.r - box.l);
@@ -1487,7 +1544,7 @@ function compareAll() {
   });
   attachHover(cv, $("ttCmp"), (mx, my) => { const k = Math.floor((my - box.t) / bh); if (k < 0 || k >= rows.length) return null; const o = rows[k]; return `${o.pr.name}<br>目標：${o.pr.tgt}<br>探知距離 ${fmtR(o.r.Rdet)}`; });
   cv.onclick = e => { const r = cv.getBoundingClientRect(); const k = Math.floor((e.clientY - r.top - box.t) / bh); if (k >= 0 && k < rows.length) loadPreset(k, true); };
-  $("cmpTable").innerHTML = `<tr><th>プリセット</th><th>方式</th><th class="n">周波数</th><th>送受波器</th><th>目標</th><th class="n">DI</th><th class="n">探知距離</th><th>制約</th></tr>` + rows.map(o => `<tr class="click" data-i="${o.i}"><td>${o.pr.name}</td><td>${o.p.mode === "active" ? "アクティブ" : "パッシブ"}</td><td class="n">${fmtHz(o.p.f * 1000)}</td><td>${$("trType").querySelector(`option[value="${o.p.trType}"]`).textContent.replace(/（.*）/, "")}</td><td>${o.pr.tgt}</td><td class="n">${o.r.tr.DI.toFixed(1)} dB</td><td class="n">${o.r.Rdet > 0 ? fmtR(o.r.Rdet) : "—"}</td><td>${o.r.limit}</td></tr>`).join("");
+  $("cmpTable").innerHTML = `<tr><th>プリセット</th><th>方式</th><th class="n">周波数</th><th>送受波器</th><th>目標</th><th class="n">DI</th><th class="n">FOM</th><th class="n">許容損失</th><th class="n">探知距離</th><th>制約</th></tr>` + rows.map(o => `<tr class="click" data-i="${o.i}"><td><span class="small">${o.pr.g}</span><br>${o.pr.name}</td><td style="white-space:nowrap">${o.p.mode === "active" ? "アクティブ" : "パッシブ"}</td><td class="n">${fmtHz(o.p.f * 1000)}</td><td>${$("trType").querySelector(`option[value="${o.p.trType}"]`).textContent.replace(/（.*）/, "")}</td><td>${o.pr.tgt}</td><td class="n">${o.r.tr.DI.toFixed(1)} dB</td><td class="n">${o.r.FOMn.toFixed(0)} dB</td><td class="n">${o.p.mode === "active" ? "2TL " + o.r.FOM.toFixed(0) : "TL " + o.r.FOM.toFixed(0)} dB</td><td class="n">${o.r.Rdet > 0 ? fmtR(o.r.Rdet) : "—"}</td><td style="white-space:nowrap">${o.r.limit}</td></tr>`).join("");
   document.querySelectorAll("#cmpTable tr.click").forEach(tr => tr.onclick = () => loadPreset(+tr.dataset.i, true));
 }
 
@@ -1648,8 +1705,8 @@ function drawRoc() {
 function drawDocFigures() { const p = lastP || Object.assign({}, BASE); drawNoise("docNoise", Object.assign({}, p, { f: 0 }), null); drawRoc(); }
 
 /* ================= 状態・初期化 ================= */
-function saveState(p) { try { localStorage.setItem("sonarTool.v1", JSON.stringify(p)); } catch (e) {} }
-function loadState() { try { const s = localStorage.getItem("sonarTool.v1"); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function saveState(p) { try { localStorage.setItem("sonarTool.v2", JSON.stringify(p)); } catch (e) {} }
+function loadState() { try { const s = localStorage.getItem("sonarTool.v2"); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
 function loadPreset(i, gotoCalc) {
   writeParams(PRESETS[i].p); $("preset").value = String(i);
   if (gotoCalc) showTab("calc");
@@ -1665,7 +1722,7 @@ function showTab(name) {
 }
 function setThreat(i) { const t = THREATS[i]; $("tVt").value = t.vt; $("tSL").value = t.sl; $("tTS").value = t.ts; $("tRun").value = t.run; }
 function init() {
-  $("preset").innerHTML = `<option value="">（選択してください）</option>` + PRESETS.map((p, i) => `<option value="${i}">${p.name}</option>`).join("");
+  $("preset").innerHTML = `<option value="">（選択してください）</option>` + [...new Set(PRESETS.map(p => p.g))].map(g => `<optgroup label="${g}">` + PRESETS.map((p, i) => p.g === g ? `<option value="${i}">${p.name}</option>` : "").join("") + `</optgroup>`).join("");
   $("tsPick").innerHTML = `<option value="">（選択）</option>` + TS_LIST.map(([n, s]) => `<option value="${s}">${n}（${s} dB）</option>`).join("");
   $("mTgt").innerHTML = MINE_LIST.map(([n, s], i) => `<option value="${s}"${i === 1 ? " selected" : ""}>${n}（TS ${s} dB）</option>`).join("");
   $("tThreat").innerHTML = THREATS.map((t, i) => `<option value="${i}">${t.name}</option>`).join("");
