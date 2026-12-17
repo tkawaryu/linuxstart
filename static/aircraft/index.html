@@ -563,6 +563,24 @@ const TGT = {
     radar: { f: 2.4, pt: 0, g: 0 }, emits: ["none", "datalink"], emit: "datalink", desc: "家庭用・業務用のマルチコプター（重さ1〜2 kg級）。とても小さいが、操縦電波で見つけやすい。" },
   cm: { name: "巡航ミサイル", em: "🚀", alt: 30, v: 850, rcs: [0.1, 0.5, 0.1], area: [0.3, 2.5, 0.3], ir: [2, 30, 150], jet: true, ab: false, c0: 0.5, lights: false, sl: 130, f0: 250, dir: [-5, 0, 3],
     radar: { f: 10, pt: 0, g: 0 }, emits: ["none"], emit: "none", desc: "海面すれすれを飛ぶ小型ジェット推進の飛しょう体（参考）。水平線の下に隠れて近づくため見つけにくい。" },
+  transport: { name: "大型輸送機", em: "🛬", alt: 7000, v: 550, rcs: [10, 50, 20], area: [20, 150, 20], ir: [15, 150, 300], jet: false, ab: false, c0: 0.6, lights: true, sl: 150, f0: 100, dir: [0, 0, 0],
+    radar: { f: 9.4, pt: 0.2, g: 30 }, emits: ["none", "wxradar", "adsb"], emit: "adsb", desc: "4発ターボプロップ級の大型輸送機。大きく遅いので、どのセンサーでも見つけやすい。" },
+  mpa: { name: "哨戒機（低空）", em: "🛩️", alt: 300, v: 350, rcs: [20, 80, 30], area: [15, 120, 15], ir: [15, 120, 250], jet: false, ab: false, c0: 0.6, lights: false, sl: 145, f0: 100, dir: [0, 0, 0],
+    radar: { f: 9.5, pt: 8, g: 33 }, emits: ["none", "radar_main", "radar_side", "adsb"], emit: "radar_side", desc: "海の上を低く飛んで捜索する哨戒機。高度が低いので水平線に隠れやすいが、捜索レーダーの電波で先に気づかれやすい。" },
+  bizjet: { name: "ビジネスジェット", em: "🛫", alt: 12000, v: 850, rcs: [2, 10, 3], area: [5, 40, 5], ir: [5, 150, 500], jet: true, ab: false, c0: 0.6, lights: true, sl: 140, f0: 250, dir: [-5, 0, 3],
+    radar: { f: 9.3, pt: 0.05, g: 28 }, emits: ["none", "wxradar", "adsb"], emit: "adsb", desc: "小型の双発ジェット機。旅客機より小さいが、高い高度を飛ぶので遠くからでも見通せる。" },
+  trainer: { name: "練習機・軽攻撃機", em: "✈️", alt: 3000, v: 700, rcs: [1, 5, 2], area: [3, 15, 3], ir: [2, 60, 250], jet: true, ab: false, c0: 0.6, lights: false, sl: 140, f0: 250, dir: [-5, 0, 3],
+    radar: { f: 10, pt: 1, g: 28 }, emits: ["none", "radar_side"], emit: "none", desc: "アフターバーナーのない小型ジェット機（亜音速）。戦闘機より小さく、後方の赤外線も控えめ。" },
+  atkheli: { name: "攻撃ヘリ（地形追従）", em: "🚁", alt: 30, v: 250, rcs: [2, 8, 3], area: [3, 15, 3], ir: [10, 50, 50], jet: false, ab: false, c0: 0.6, lights: false, sl: 133, f0: 20, dir: [0, 0, 0],
+    radar: { f: 35, pt: 0.05, g: 30 }, emits: ["none", "radar_main"], emit: "none", desc: "地面すれすれを飛ぶ細身のヘリ。排気の冷却で赤外線を抑え、山や木の陰に隠れる。低い周波数のローター音は遠くまで届く。" },
+  hale: { name: "高高度無人偵察機", em: "🛸", alt: 18000, v: 600, rcs: [1, 5, 2], area: [3, 40, 3], ir: [2, 40, 150], jet: true, ab: false, c0: 0.4, lights: false, sl: 130, f0: 250, dir: [-5, 0, 3],
+    radar: { f: 9.6, pt: 0.5, g: 30 }, emits: ["none", "datalink_uav", "radar_side"], emit: "datalink_uav", desc: "成層圏の高さを長時間飛ぶ大型の無人機。高すぎて目や耳ではまず気づかないが、見通しは非常によい。" },
+  ucav: { name: "ステルス無人攻撃機", em: "🛸", alt: 10000, v: 800, rcs: [0.005, 0.05, 0.01], area: [4, 25, 4], ir: [1, 30, 100], jet: true, ab: false, c0: 0.35, lights: false, sl: 140, f0: 250, dir: [-5, 0, 3],
+    radar: { f: 10, pt: 0, g: 0 }, emits: ["none", "datalink_uav"], emit: "none", desc: "尾翼のない全翼機型の無人機（値は公開文献の推定例）。RCSはステルス機並みに小さく、排気口を機体の上に隠している。" },
+  loiter: { name: "徘徊型弾薬（プロペラ）", em: "🛩", alt: 1500, v: 150, rcs: [0.05, 0.2, 0.05], area: [0.15, 1.2, 0.15], ir: [0.5, 2, 3], jet: false, ab: false, c0: 0.5, lights: false, sl: 110, f0: 200, dir: [0, 0, 0],
+    radar: { f: 2.4, pt: 0, g: 0 }, emits: ["none", "datalink_uav"], emit: "datalink_uav", desc: "小さなエンジンとプロペラで飛ぶ使い捨ての無人機。RCSも熱も小さいが、エンジン音（芝刈り機のような音）は耳でも聞こえる。" },
+  balloon: { name: "高高度気球", em: "🎈", alt: 18000, v: 30, rcs: [1, 1, 1], area: [300, 300, 300], ir: [0.5, 0.5, 0.5], jet: false, ab: false, c0: 0.3, lights: false, sl: 0, f0: 250, dir: [0, 0, 0],
+    radar: { f: 2.4, pt: 0, g: 0 }, emits: ["none", "datalink_uav"], emit: "none", desc: "成層圏に浮かぶ大きな気球。動きがとても遅くレーダーではドップラーで分けにくいが、昼間は大きさのため肉眼や双眼鏡で見えることがある。音は出さない。" },
 };
 const EMIT = {
   none: { name: "なし（電波を出さない）" },
@@ -590,28 +608,42 @@ const RADAR_P = {
   coast: { name: "小型監視レーダー（X帯）", f: 9.4, pt: 25, g: 30, b: 5, nf: 4, l: 8, n: 20 },
   aew: { name: "早期警戒機のレーダー（S帯）", f: 3, pt: 1000, g: 38, b: 1, nf: 3, l: 9, n: 10 },
   fcr: { name: "戦闘機の火器管制レーダー（X帯）", f: 10, pt: 10, g: 35, b: 0.1, nf: 3, l: 5, n: 512 },
+  asr: { name: "空港監視レーダー（S帯・ASR級）", f: 2.8, pt: 25, g: 34, b: 1, nf: 3, l: 8, n: 20 },
+  lrs: { name: "長距離捜索レーダー（L帯）", f: 1.3, pt: 2000, g: 35, b: 0.5, nf: 3, l: 9, n: 10 },
+  sam: { name: "防空ミサイルの射撃管制レーダー（C帯）", f: 5.5, pt: 100, g: 40, b: 5, nf: 3, l: 10, n: 16 },
+  shipx: { name: "艦艇の対空・対水上レーダー（X帯）", f: 9.5, pt: 50, g: 32, b: 5, nf: 4, l: 8, n: 32 },
+  cuas: { name: "ドローン監視レーダー（X帯・FMCW 換算）", f: 9.5, pt: 0.01, g: 25, b: 0.00002, nf: 5, l: 8, n: 1 },
 };
 const IR_P = {
   irst_a: { name: "機上IRST（MWIR）", band: "mw", nei: 5e-14 },
   irst_g: { name: "艦艇・地上IRST（MWIR）", band: "mw", nei: 5e-14 },
   irst_lw: { name: "IRST（LWIR）", band: "lw", nei: 1e-13 },
   cam: { name: "小型赤外線カメラ（LWIR）", band: "lw", nei: 2e-12 },
+  irst_big: { name: "高性能IRST（大口径・MWIR）", band: "mw", nei: 2e-14 },
+  eoir: { name: "冷却型EO/IRカメラ（MWIR・艦載／機上ポッド）", band: "mw", nei: 1e-13 },
+  uncool: { name: "非冷却赤外線カメラ（LWIR・ドローン搭載）", band: "lw", nei: 5e-12 },
 };
 const VIS_P = {
   eye: { name: "肉眼（広い空を捜す）", mag: 1, d: 0, ff: 3 },
   eyek: { name: "肉眼（方向を教えてもらう）", mag: 1, d: 0, ff: 1.5 },
   b7x50: { name: "双眼鏡 7×50", mag: 7, d: 50, ff: 3 },
   b15: { name: "大型双眼鏡 15×80", mag: 15, d: 80, ff: 3 },
+  b10: { name: "双眼鏡 10×50", mag: 10, d: 50, ff: 3 },
+  b20: { name: "据え置き大型双眼鏡 20×120（艦の見張り）", mag: 20, d: 120, ff: 3 },
 };
 const AC_P = {
   ear: { name: "人の耳", ag: 0, dt: 0, sig: 4, ex: 0 },
   arr: { name: "音響センサー（マイクアレイ）", ag: 12, dt: 0, sig: 4, ex: 0 },
+  node: { name: "小型音響ノード（マイク数個）", ag: 6, dt: 0, sig: 4, ex: 0 },
+  big: { name: "大型音響アレイ（低周波・地上固定）", ag: 18, dt: 0, sig: 4, ex: 0 },
 };
 const ESM_P = {
   esm: { name: "電波傍受装置（広帯域）", smin: -70, gr: 0 },
   esm_s: { name: "高感度電波傍受装置", smin: -85, gr: 5 },
   rwr: { name: "レーダー警報受信機（RWR）", smin: -55, gr: 0 },
   rfdet: { name: "ドローン用電波探知機", smin: -95, gr: 6 },
+  shipesm: { name: "艦艇の電波傍受装置（中感度）", smin: -75, gr: 3 },
+  elint: { name: "電子情報収集（高感度・指向性アンテナ）", smin: -95, gr: 15 },
 };
 const PRESETS = { radar: RADAR_P, ir: IR_P, vis: VIS_P, ac: AC_P, esm: ESM_P };
 const WX = {

@@ -579,6 +579,26 @@ const MSL = {
     profiles: { air: "同じ高度の航空機から（空対空）", sam: "地上・海上から（地対空）" }, prof: "air",
     rcs: [[0.01, 0.1, 0.02], [0.01, 0.1, 0.02]], area: [[0.03, 0.6, 0.03], [0.03, 0.6, 0.03]], plume: [500, 3000, 5000], cd: 1e4, trail: 300,
     seeker: { on: 15, f: 10, pt: 0.1, g: 25 }, desc: "見張る側（自分の航空機）を狙って飛んでくるミサイル。ロケットは数秒しか燃えず、その後は惰性で飛ぶ。ロケットが燃えている間の熱や紫外線を捉える「ミサイル接近警報装置」が代表的な対策。" },
+  lrsam: { name: "長射程の対空ミサイル（ロフト軌道）", short: "長射程対空", em: "🎇", kind: "aam", D: 80, Dmin: 20, Dmax: 200, mach: 4, tb: 8, plat: "fighter", surf: "sea",
+    profiles: { air: "同じ高度の航空機から（空対空）", sam: "地上・海上から（地対空）" }, prof: "air",
+    rcs: [[0.02, 0.2, 0.04], [0.02, 0.2, 0.04]], area: [[0.05, 1.2, 0.05], [0.05, 1.2, 0.05]], plume: [800, 5000, 8000], cd: 2e4, trail: 500,
+    seeker: { on: 20, f: 10, pt: 0.2, g: 27 }, desc: "遠くから山なりに（ロフト軌道で）飛んでくる大型の対空ミサイル。ロケットが燃え尽きた後の長い惰性飛行中は熱が小さく、赤外線の警報装置では捉えにくい。" },
+  smallas: { name: "小型の対艦ミサイル（ヘリ・小型艇から）", short: "小型対艦", em: "🚀", kind: "cruise", D: 25, Dmin: 5, Dmax: 60, mach: 0.8, hc: 15, ht: 5, plat: "ship", surf: "sea",
+    profiles: { lo: "低空巡航（シースキミング）", popup: "終末ポップアップ（急上昇→急降下）" }, prof: "lo",
+    rcs: [[0.03, 0.3, 0.08], [0.03, 0.3, 0.08]], area: [[0.05, 0.8, 0.05], [0.04, 0.7, 0.04]], boost: { tb: 2, I: [150, 800, 1500] }, jet: [0.5, 3, 10], cd: 1e4, trail: 300,
+    seeker: { on: 10, f: 10, pt: 0.05, g: 22 }, desc: "ヘリコプターや小型艇から撃つ軽い対艦ミサイル。射程は短いが小さく、低く飛ぶため艦艇のレーダーで捉えにくい。" },
+  alcm: { name: "空中発射の巡航ミサイル（低RCS）", short: "低RCS巡航", em: "🛩️", kind: "cruise", land: true, D: 600, Dmin: 50, Dmax: 1500, mach: 0.75, hc: 60, ht: 60, plat: "ground", surf: "hill",
+    profiles: { lo: "地形に沿った低空飛行", mid: "中高度巡航→終末低空" }, prof: "lo",
+    rcs: [[0.01, 0.1, 0.03], [0.01, 0.1, 0.03]], area: [[0.25, 3.5, 0.25], [0.2, 3, 0.2]], boost: { tb: 0.1, I: [1, 1, 1] }, jet: [0.3, 3, 12], cd: 2e4, trail: 500,
+    seeker: null, desc: "航空機から落とされてからエンジンを始動する巡航ミサイル（RCSは公開文献の推定例）。ロケットブースターを使わないので発射時の熱もなく、形状でRCSを小さくしている。" },
+  rocket: { name: "誘導ロケット弾（短射程の弾道飛行）", short: "誘導ロケット", em: "🎯", kind: "ballistic", D: 70, Dmin: 15, Dmax: 300, tb: 10, sep: false, plat: "ground", surf: "land",
+    profiles: { me: "最小エネルギー軌道（標準）", loft: "ロフテッド軌道（高く打ち上げる）", dep: "ディプレスト軌道（低く速く）" }, prof: "me",
+    rcs: [[0.05, 0.5, 0.1], [0.05, 0.5, 0.1]], area: [[0.05, 1.5, 0.05], [0.05, 1.5, 0.05]], plume: [2000, 8000, 12000], cd: 5e4, trail: 2000,
+    seeker: null, desc: "トラックの発射機から撃つ細長いロケット弾。数十秒〜数分で着弾し、高さも数十km程度。小さくて速いので、見つけてから着弾までの時間が短い。" },
+  icbm: { name: "大陸間弾道ミサイル（参考）", short: "大陸間弾道", em: "🌍", kind: "ballistic", D: 10000, Dmin: 5500, Dmax: 13000, tb: 180, sep: true, plat: "ground", surf: "land",
+    profiles: { me: "最小エネルギー軌道（標準）", loft: "ロフテッド軌道（高く打ち上げる）", dep: "ディプレスト軌道（低く速く）" }, prof: "me",
+    rcs: [[4, 40, 8], [0.01, 0.1, 0.03]], area: [[3, 50, 3], [0.4, 2, 0.4]], plume: [1e5, 5e5, 8e5], cd: 1e7, trail: 1e5,
+    seeker: null, desc: "射程5,500 km以上。高度1,000 km以上まで上がり、30分前後で地球の反対側近くまで届く。大きな噴射炎は早期警戒衛星ですぐ捉えられ、地上の大型レーダーは水平線の上に出てから追う。" },
 };
 const PLAT = {
   ship: { name: "艦艇", em: "🚢", h: 25, sens: { radar: "ship_s", ir: "irst", vis: "b7x50", esm: "esm_s", sat: "geo" } },
@@ -593,26 +613,38 @@ const RADAR_P = {
   bmd: { name: "大型の弾道ミサイル警戒レーダー（L帯）", f: 1.3, pt: 10000, g: 47, b: 1, nf: 2, l: 8, n: 64, imp: 40, el: 90 },
   aew: { name: "早期警戒機のレーダー（S帯）", f: 3, pt: 1000, g: 38, b: 1, nf: 3, l: 9, n: 10, imp: 45, el: 30 },
   fcr: { name: "戦闘機の火器管制レーダー（X帯）", f: 10, pt: 10, g: 35, b: 0.1, nf: 3, l: 5, n: 512, imp: 50, el: 60 },
+  ship_mfr: { name: "艦載の多機能レーダー（X帯・フェーズドアレイ）", f: 9.5, pt: 100, g: 40, b: 10, nf: 3, l: 8, n: 32, imp: 45, el: 85 },
+  tpy: { name: "移動式の弾道ミサイル追尾レーダー（X帯・大型）", f: 9.5, pt: 500, g: 50, b: 10, nf: 3, l: 8, n: 64, imp: 40, el: 90 },
+  nav: { name: "航海用レーダー（X帯）", f: 9.4, pt: 25, g: 30, b: 10, nf: 5, l: 8, n: 8, imp: 20, el: 25 },
+  lrs: { name: "地上の長距離捜索レーダー（L帯）", f: 1.3, pt: 2000, g: 35, b: 0.5, nf: 3, l: 9, n: 10, imp: 40, el: 30 },
 };
 const IR_P = {
   irst: { name: "赤外線捜索追尾装置 IRST（MWIR）", band: "mw", nei: 5e-14 },
   irst_lw: { name: "IRST（LWIR）", band: "lw", nei: 1e-13 },
   maws: { name: "ミサイル接近警報装置（広視野）", band: "mw", nei: 1e-11 },
   cam: { name: "小型赤外線カメラ（LWIR）", band: "lw", nei: 2e-12 },
+  irst_big: { name: "高性能IRST（大口径・MWIR）", band: "mw", nei: 2e-14 },
+  eoir: { name: "冷却型EO/IRカメラ（MWIR）", band: "mw", nei: 1e-13 },
 };
 const VIS_P = {
   eye: { name: "肉眼（広い空を捜す）", mag: 1, d: 0, ff: 3 },
   b7x50: { name: "双眼鏡 7×50", mag: 7, d: 50, ff: 3 },
   b15: { name: "大型双眼鏡 15×80", mag: 15, d: 80, ff: 3 },
+  b10: { name: "双眼鏡 10×50", mag: 10, d: 50, ff: 3 },
+  b20: { name: "据え置き大型双眼鏡 20×120（艦の見張り）", mag: 20, d: 120, ff: 3 },
 };
 const ESM_P = {
   esm_s: { name: "高感度電波傍受装置", smin: -85, gr: 5 },
   esm: { name: "電波傍受装置（広帯域）", smin: -70, gr: 0 },
   rwr: { name: "レーダー警報受信機（RWR）", smin: -65, gr: 0 },
+  shipesm: { name: "艦艇の電波傍受装置（中感度）", smin: -75, gr: 3 },
+  elint: { name: "電子情報収集（高感度・指向性アンテナ）", smin: -95, gr: 15 },
 };
 const SAT_P = {
   geo: { name: "静止軌道の早期警戒衛星（赤外線）", hv: 10000, dl: 30 },
   slow: { name: "通報まで時間がかかる場合", hv: 15000, dl: 90 },
+  fast: { name: "次世代の早期警戒衛星（低い高さから・通報が速い）", hv: 5000, dl: 15 },
+  leo: { name: "低軌道の衛星群（雲の上に出たら・通報 20 秒）", hv: 8000, dl: 20 },
 };
 const PRESETS = { radar: RADAR_P, ir: IR_P, vis: VIS_P, esm: ESM_P, sat: SAT_P };
 const WX = {
@@ -686,13 +718,13 @@ function buildKin(D, hFun, vFun, opt) {
 }
 function trajCruise(m, st) {
   const D = st.D, prof = st.prof, mach = st.mach > 0 ? st.mach : m.mach, hc = st.hc > 0 ? st.hc : m.hc, ht = Math.min(m.ht, hc);
-  const tb = m.boost.tb, termS = m.kind === "cruise" && m === MSL.lacm ? 0 : 10;
-  const hiAlt = m === MSL.ssm ? m.hiAlt : m === MSL.lacm ? 3000 : 1500;
+  const tb = m.boost.tb, termS = m.kind === "cruise" && (m === MSL.lacm || m.land) ? 0 : 10;
+  const hiAlt = m === MSL.ssm ? m.hiAlt : (m === MSL.lacm || m.land) ? 3000 : 1500;
   const hFun = x => {
     const s = -x, l = D + x; // s：残り距離, l：発射からの距離
     let h;
     if (prof === "hilo" || prof === "mid") {
-      const cl = Math.min(D * 0.3, prof === "hilo" ? 40 : 15), d1 = prof === "hilo" ? 60 : (m === MSL.lacm ? 100 : 30), d2 = prof === "hilo" ? 30 : (m === MSL.lacm ? 70 : 15);
+      const cl = Math.min(D * 0.3, prof === "hilo" ? 40 : 15), d1 = prof === "hilo" ? 60 : ((m === MSL.lacm || m.land) ? 100 : 30), d2 = prof === "hilo" ? 30 : ((m === MSL.lacm || m.land) ? 70 : 15);
       const dd1 = Math.min(d1, D * 0.6), dd2 = Math.min(d2, D * 0.4);
       h = l < cl ? hiAlt * smooth(l / cl) : hiAlt;
       if (s < dd1) h = hc + (hiAlt - hc) * smooth((s - dd2) / Math.max(0.1, dd1 - dd2));

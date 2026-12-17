@@ -796,7 +796,14 @@ const TGTS = [
   { name: "戦闘機（側面・高度 3,000 m）", tW: 18, tH: 5, tZ: 3000, fill: 0.35, C0: -0.6, bg: "1" },
   { name: "大型機（側面・高度 6,000 m）", tW: 45, tH: 12, tZ: 6000, fill: 0.3, C0: -0.6, bg: "1" },
   { name: "ヘリコプター（高度 150 m）", tW: 15, tH: 4, tZ: 150, fill: 0.4, C0: -0.6, bg: "1" },
-  { name: "小型ドローン（高度 100 m）", tW: 0.4, tH: 0.2, tZ: 100, fill: 0.5, C0: -0.7, bg: "1" }
+  { name: "小型ドローン（高度 100 m）", tW: 0.4, tH: 0.2, tZ: 100, fill: 0.5, C0: -0.7, bg: "1" },
+  { name: "コンテナ船（全長 300 m・背が高い）", tW: 300, tH: 55, tZ: 0, fill: 0.5, C0: -0.4, bg: "2" },
+  { name: "巡視船（白い船体・全長 100 m）", tW: 100, tH: 25, tZ: 0, fill: 0.45, C0: 0.5, bg: "2" },
+  { name: "水上バイク・小型高速艇（全長 3 m）", tW: 3, tH: 1.2, tZ: 0, fill: 0.6, C0: -0.4, bg: "2" },
+  { name: "低姿勢の無人艇（水面上 0.4 m）", tW: 8, tH: 0.4, tZ: 0, fill: 0.7, C0: -0.6, bg: "2" },
+  { name: "旅客機（側面・高度 10,000 m）", tW: 60, tH: 15, tZ: 10000, fill: 0.3, C0: -0.6, bg: "1" },
+  { name: "人（陸地・迷彩服）", tW: 0.5, tH: 1.7, tZ: 0, fill: 0.7, C0: -0.15, bg: "4" },
+  { name: "戦車・装甲車（陸地・迷彩）", tW: 7, tH: 2.5, tZ: 0, fill: 0.7, C0: -0.15, bg: "4" }
 ];
 const VISES = [["極めて良い（50 km）", 50], ["非常に良い（30 km）", 30], ["良い（20 km）", 20], ["やや良い（10 km）", 10], ["かすみ（5 km）", 5], ["もや（2 km）", 2], ["霧（1 km）", 1], ["濃い霧（300 m）", 0.3], ["非常に濃い霧（100 m）", 0.1]];
 const LUMS = [["快晴の昼（水平線の空）", 6000], ["曇りの昼", 2000], ["雨・暗い曇り", 300], ["日の出・日の入り", 100], ["市民薄明（日没後 約30分）", 3], ["航海薄明（日没後 約1時間）", 0.03], ["満月の夜", 0.01], ["半月の夜", 0.003], ["星明りの夜", 0.0003], ["曇った暗夜", 0.00003]];
@@ -807,21 +814,39 @@ const CAMS = [
   { name: "一眼カメラ＋300 mm 望遠レンズ", fL: 300, pix: 4, dAp: 75, nPx: 6000, cCam: 0.02, jit: 10 },
   { name: "監視カメラ（光学ズーム）", fL: 100, pix: 2.9, dAp: 30, nPx: 1920, cCam: 0.03, jit: 10 },
   { name: "小型ドローンのカメラ", fL: 8, pix: 1.55, dAp: 4, nPx: 4000, cCam: 0.03, jit: 30 },
-  { name: "スマートフォン（望遠側）", fL: 15, pix: 1.0, dAp: 4, nPx: 4000, cCam: 0.04, jit: 40 }
+  { name: "スマートフォン（望遠側）", fL: 15, pix: 1.0, dAp: 4, nPx: 4000, cCam: 0.04, jit: 40 },
+  { name: "沿岸の超望遠監視カメラ", fL: 1500, pix: 5, dAp: 250, nPx: 1920, cCam: 0.02, jit: 3 },
+  { name: "固定監視用 4K カメラ（中望遠）", fL: 50, pix: 2, dAp: 20, nPx: 3840, cCam: 0.03, jit: 10 },
+  { name: "アクションカメラ（広角）", fL: 3, pix: 1.55, dAp: 1.5, nPx: 4000, cCam: 0.04, jit: 30 }
 ];
 const BASE = { hObs: 20, aid: "b7", mag: 7, dObj: 50, tauB: 0.85, ff: 3, tW: 150, tH: 35, tZ: 0, fill: 0.45, c0p: "-0.4", C0: -0.4, bgp: "2", K: 2, vis: 20, Lb: 6000, kRef: 1.16, Ha: 1200, Icd: 12, hL: 10, Et: "", vS: 15, glR: 3, sect: 90, fovG: 5 };
 function mk(name, o) { return { name, p: Object.assign({}, BASE, o) }; }
 const PRESETS = [
-  mk("艦橋の見張り：双眼鏡で大型船（晴れた昼）", {}),
-  mk("艦橋の見張り：かすみの中の小型ボート", { tW: 8, tH: 2.5, fill: 0.5, vis: 5, Lb: 2000 }),
-  mk("月夜に大型船を双眼鏡で（灯火なし）", { Lb: 0.01, vis: 20 }),
-  mk("穏やかな海で潜望鏡を肉眼で探す", { aid: "naked", tW: 0.2, tH: 1, fill: 0.9, c0p: "-0.6", C0: -0.6, vis: 20, Lb: 2000, ff: 2 }),
-  mk("哨戒機（500 m）から漁船を見下ろす", { hObs: 500, aid: "naked", tW: 20, tH: 8, fill: 0.45, c0p: "0.5", C0: 0.5, bgp: "6", K: 6, vis: 20, fovG: 5 }),
-  mk("ヘリ（150 m）から漂流者を捜索", { hObs: 150, aid: "naked", tW: 0.5, tH: 0.4, fill: 0.7, c0p: "1.5", C0: 1.5, bgp: "6", K: 6, vis: 10, Lb: 2000, vS: 60 }),
-  mk("艦艇から空の戦闘機を見つける", { aid: "naked", tW: 18, tH: 5, tZ: 3000, fill: 0.35, c0p: "-0.6", C0: -0.6, bgp: "1", K: 1, vis: 30 }),
-  mk("海岸の高台（100 m）から水平線の船", { hObs: 100, aid: "b7", vis: 50 }),
-  mk("霧（視程 1 km）の中の大型船", { vis: 1, Lb: 1000 }),
-  mk("地上から小型ドローンを肉眼で", { hObs: 1.7, aid: "naked", tW: 0.4, tH: 0.2, tZ: 100, fill: 0.5, c0p: "-0.6", C0: -0.6, bgp: "1", K: 1, vis: 20, ff: 2 })
+  // ---- 艦船から ----
+  Object.assign(mk("艦橋の見張り：双眼鏡で大型船（晴れた昼）", {}), { g: "艦船から見る" }),
+  Object.assign(mk("艦橋の見張り：かすみの中の小型ボート", { tW: 8, tH: 2.5, fill: 0.5, vis: 5, Lb: 2000 }), { g: "艦船から見る" }),
+  Object.assign(mk("艦橋の見張り：大型双眼鏡 20×120 でタンカー（水平線の先）", { aid: "b20", tW: 300, tH: 45, fill: 0.35, vis: 50 }), { g: "艦船から見る" }),
+  Object.assign(mk("マスト上の見張り台（35 m）から水上バイク", { hObs: 35, tW: 3, tH: 1.2, fill: 0.6, vis: 20 }), { g: "艦船から見る" }),
+  Object.assign(mk("小型艇（3 m）から低姿勢の無人艇を探す", { hObs: 3, tW: 8, tH: 0.4, fill: 0.7, c0p: "-0.6", C0: -0.6, vis: 20 }), { g: "艦船から見る" }),
+  Object.assign(mk("穏やかな海で潜望鏡を肉眼で探す", { aid: "naked", tW: 0.2, tH: 1, fill: 0.9, c0p: "-0.6", C0: -0.6, vis: 20, Lb: 2000, ff: 2 }), { g: "艦船から見る" }),
+  Object.assign(mk("艦艇から空の戦闘機を見つける", { aid: "naked", tW: 18, tH: 5, tZ: 3000, fill: 0.35, c0p: "-0.6", C0: -0.6, bgp: "1", K: 1, vis: 30 }), { g: "艦船から見る" }),
+  // ---- 航空機から ----
+  Object.assign(mk("哨戒機（500 m）から漁船を見下ろす", { hObs: 500, aid: "naked", tW: 20, tH: 8, fill: 0.45, c0p: "0.5", C0: 0.5, bgp: "6", K: 6, vis: 20, fovG: 5 }), { g: "航空機から見る" }),
+  Object.assign(mk("哨戒機（500 m）から浮上した潜水艦", { hObs: 500, aid: "naked", tW: 70, tH: 10, fill: 0.3, c0p: "-0.6", C0: -0.6, bgp: "6", K: 6, vis: 20 }), { g: "航空機から見る" }),
+  Object.assign(mk("ヘリ（150 m）から漂流者を捜索", { hObs: 150, aid: "naked", tW: 0.5, tH: 0.4, fill: 0.7, c0p: "1.5", C0: 1.5, bgp: "6", K: 6, vis: 10, Lb: 2000, vS: 60 }), { g: "航空機から見る" }),
+  Object.assign(mk("ヘリ（150 m）から迷彩の人を捜す（陸地）", { hObs: 150, aid: "naked", tW: 0.5, tH: 1.7, fill: 0.7, c0p: "-0.15", C0: -0.15, bgp: "4", K: 4, vis: 20 }), { g: "航空機から見る" }),
+  Object.assign(mk("高高度（10,000 m）から大型船を見下ろす", { hObs: 10000, aid: "naked", bgp: "6", K: 6, vis: 30 }), { g: "航空機から見る" }),
+  // ---- 陸・沿岸から ----
+  Object.assign(mk("海岸の高台（100 m）から水平線の船", { hObs: 100, aid: "b7", vis: 50 }), { g: "陸・沿岸から見る" }),
+  Object.assign(mk("灯台（100 m）から大型双眼鏡でゴムボート", { hObs: 100, aid: "b15", tW: 5, tH: 1, fill: 0.6, c0p: "-0.6", C0: -0.6, vis: 20 }), { g: "陸・沿岸から見る" }),
+  Object.assign(mk("地上から双眼鏡 10×42 で迷彩の車両", { hObs: 1.7, aid: "b10", tW: 7, tH: 2.5, fill: 0.7, c0p: "-0.15", C0: -0.15, bgp: "4", K: 4, vis: 20 }), { g: "陸・沿岸から見る" }),
+  Object.assign(mk("地上から小型ドローンを肉眼で", { hObs: 1.7, aid: "naked", tW: 0.4, tH: 0.2, tZ: 100, fill: 0.5, c0p: "-0.6", C0: -0.6, bgp: "1", K: 1, vis: 20, ff: 2 }), { g: "陸・沿岸から見る" }),
+  Object.assign(mk("地上から高高度の旅客機を肉眼で", { hObs: 1.7, aid: "naked", tW: 60, tH: 15, tZ: 10000, fill: 0.3, c0p: "-0.6", C0: -0.6, bgp: "1", K: 1, vis: 40 }), { g: "陸・沿岸から見る" }),
+  // ---- 夜間・悪天候 ----
+  Object.assign(mk("月夜に大型船を双眼鏡で（灯火なし）", { Lb: 0.01, vis: 20 }), { g: "夜間・悪天候" }),
+  Object.assign(mk("半月の夜に漁船を大型双眼鏡 15×80 で", { aid: "b15", tW: 20, tH: 8, fill: 0.45, c0p: "0.5", C0: 0.5, Lb: 0.003 }), { g: "夜間・悪天候" }),
+  Object.assign(mk("雨・暗い曇りの日に護衛艦", { tW: 120, tH: 30, fill: 0.4, Lb: 300, vis: 10 }), { g: "夜間・悪天候" }),
+  Object.assign(mk("霧（視程 1 km）の中の大型船", { vis: 1, Lb: 1000 }), { g: "夜間・悪天候" })
 ];
 const NUM_IDS = ["hObs", "mag", "dObj", "tauB", "tW", "tH", "tZ", "fill", "C0", "K", "vis", "Lb", "kRef", "Ha", "Icd", "hL", "vS", "glR", "sect", "fovG"];
 const EO_IDS = ["fL", "pix", "dAp", "nPx", "cCam", "lam", "jit"];
@@ -1203,7 +1228,7 @@ function showTab(name) {
 }
 function init() {
   const opt = (arr, f) => `<option value="">（選択してください）</option>` + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
-  $("preset").innerHTML = opt(PRESETS, x => x.name);
+  $("preset").innerHTML = `<option value="">（選択してください）</option>` + [...new Set(PRESETS.map(p => p.g))].map(g => `<optgroup label="${g}">` + PRESETS.map((p, i) => p.g === g ? `<option value="${i}">${p.name}</option>` : "").join("") + `</optgroup>`).join("");
   $("obsPick").innerHTML = opt(OBS, x => x.name);
   $("aidPick").innerHTML = AIDS.map(a => `<option value="${a.id}">${a.name}</option>`).join("");
   $("tgtPick").innerHTML = opt(TGTS, x => x.name);
