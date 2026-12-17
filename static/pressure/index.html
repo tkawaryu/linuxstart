@@ -798,20 +798,39 @@ const SHIPS = [
   { name: "漁船・小型船（約 20 m）", L: 20, B: 5, T: 1.6, Cb: 0.45, Cm: 0.75, CpS: 0.75, zSub: 0 },
   { name: "通常動力潜水艦（約 80 m・潜航）", L: 80, B: 9, T: 9, Cb: 0.6, Cm: 0.785, CpS: 0.75, zSub: 40 },
   { name: "大型原子力潜水艦（約 170 m・潜航）", L: 170, B: 13, T: 13, Cb: 0.6, Cm: 0.785, CpS: 0.78, zSub: 60 },
+  { name: "高速フェリー（約 120 m）", L: 120, B: 20, T: 4.5, Cb: 0.50, Cm: 0.85, CpS: 0.75, zSub: 0 },
+  { name: "巡視船（約 100 m）", L: 100, B: 14, T: 5, Cb: 0.50, Cm: 0.82, CpS: 0.75, zSub: 0 },
+  { name: "自動車運搬船（約 200 m）", L: 200, B: 32, T: 9.5, Cb: 0.62, Cm: 0.98, CpS: 0.75, zSub: 0 },
 ];
 const SENS = [["水晶振動式（精密）", 0.05, 0.001], ["差圧計（DPG）", 0.01, 0.003], ["ピエゾ抵抗式", 0.5, 0.01], ["小型 MEMS", 5, 0.05]];
 const BASE = { L: 150, B: 18, T: 5.3, Cb: 0.48, Cm: 0.80, CpS: 0.75, zSub: 0, v: 12, h: 30, ss: 2, Hsw: 0.5, Tsw: 10, rIG: 1, hs: 0.3, es: 0.05, fcs: 0.001,
   autoBand: 1, fL: 0.002, fH: 0.04, eo: 0.2, pd: 0.5, pfa: 0.001 };
 function mk(si, extra = {}) { const s = Object.assign({}, SHIPS[si]); delete s.name; return Object.assign({}, BASE, s, extra); }
 const PRESETS = [
-  { name: "フリゲートが 12 kn で水深 30 m を通過（海底センサー）", p: mk(0) },
-  { name: "大型タンカーが 10 kn で水深 30 m の航路を通過", p: mk(8, { v: 10, h: 30 }) },
-  { name: "客船 13.4 kn・水深 20.5 m（実測との比較）", p: mk(5, { v: 13.4, h: 20.5, hs: 0.5 }) },
-  { name: "コンテナ船が 18 kn で水深 50 m を通過", p: mk(7, { v: 18, h: 50 }) },
-  { name: "掃海艇が 5 kn で水深 20 m をゆっくり進む", p: mk(2, { v: 5, h: 20 }) },
-  { name: "潜水艦が深さ 40 m・8 kn で水深 80 m を通過", p: mk(10, { v: 8, h: 80 }) },
-  { name: "小型船が 20 kn で水深 10 m を通過", p: mk(9, { v: 20, h: 10 }) },
-  { name: "うねりの高い日（うねり 2 m・12 秒）", p: mk(0, { Hsw: 2, Tsw: 12, ss: 4 }) },
+  // ---- 軍艦 ----
+  { g: "軍艦", name: "フリゲートが 12 kn で水深 30 m を通過（海底センサー）", p: mk(0) },
+  { g: "軍艦", name: "大型駆逐艦が 15 kn で水深 40 m を通過", p: mk(1, { v: 15, h: 40 }) },
+  { g: "軍艦", name: "揚陸艦が 10 kn で水深 20 m の浅い湾に入る", p: mk(3, { v: 10, h: 20 }) },
+  { g: "軍艦", name: "大型空母が 15 kn で水深 50 m を通過", p: mk(4, { v: 15, h: 50 }) },
+  { g: "軍艦", name: "掃海艇が 5 kn で水深 20 m をゆっくり進む", p: mk(2, { v: 5, h: 20 }) },
+  { g: "軍艦", name: "巡視船が 15 kn で水深 25 m を通過", p: mk(13, { v: 15, h: 25 }) },
+  // ---- 商船・小型船 ----
+  { g: "商船・小型船", name: "大型タンカーが 10 kn で水深 30 m の航路を通過", p: mk(8, { v: 10, h: 30 }) },
+  { g: "商船・小型船", name: "客船 13.4 kn・水深 20.5 m（実測との比較）", p: mk(5, { v: 13.4, h: 20.5, hs: 0.5 }) },
+  { g: "商船・小型船", name: "コンテナ船が 18 kn で水深 50 m を通過", p: mk(7, { v: 18, h: 50 }) },
+  { g: "商船・小型船", name: "一般貨物船が 12 kn で水深 20 m の港内航路を進む", p: mk(6, { v: 12, h: 20 }) },
+  { g: "商船・小型船", name: "自動車運搬船が 16 kn で水深 40 m を通過", p: mk(14, { v: 16, h: 40 }) },
+  { g: "商船・小型船", name: "高速フェリーが 25 kn で水深 30 m を通過", p: mk(12, { v: 25, h: 30 }) },
+  { g: "商船・小型船", name: "小型船が 20 kn で水深 10 m を通過", p: mk(9, { v: 20, h: 10 }) },
+  // ---- 潜水艦 ----
+  { g: "潜水艦", name: "潜水艦が深さ 40 m・8 kn で水深 80 m を通過", p: mk(10, { v: 8, h: 80 }) },
+  { g: "潜水艦", name: "潜水艦が深さ 20 m・5 kn で水深 40 m の浅い海を通過", p: mk(10, { v: 5, h: 40, zSub: 20 }) },
+  { g: "潜水艦", name: "大型原子力潜水艦が深さ 60 m・10 kn で水深 150 m を通過", p: mk(11, { v: 10, h: 150 }) },
+  // ---- 条件のちがい ----
+  { g: "条件のちがい（フリゲート）", name: "6 kn の低速で水深 30 m を通過", p: mk(0, { v: 6 }) },
+  { g: "条件のちがい（フリゲート）", name: "12 kn で水深 60 m（深め）を通過", p: mk(0, { h: 60 }) },
+  { g: "条件のちがい（フリゲート）", name: "うねりの高い日（うねり 2 m・12 秒）", p: mk(0, { Hsw: 2, Tsw: 12, ss: 4 }) },
+  { g: "条件のちがい（フリゲート）", name: "安価な小型 MEMS センサーで測る（海の雑音が大きいので差は小さい）", p: mk(0, { es: 5, fcs: 0.05 }) },
 ];
 const NUM_IDS = ["L", "B", "T", "Cb", "Cm", "CpS", "zSub", "v", "h", "Hsw", "Tsw", "rIG", "hs", "es", "fcs", "fL", "fH", "eo", "pd"];
 const SEL_IDS = ["ss", "autoBand", "pfa"];
@@ -1221,7 +1240,7 @@ function showTab(name) {
 }
 function init() {
   const opt = (arr, f) => `<option value="">（選択してください）</option>` + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
-  $("preset").innerHTML = opt(PRESETS, x => x.name);
+  $("preset").innerHTML = `<option value="">（選択してください）</option>` + [...new Set(PRESETS.map(p => p.g))].map(g => `<optgroup label="${g}">` + PRESETS.map((p, i) => p.g === g ? `<option value="${i}">${p.name}</option>` : "").join("") + `</optgroup>`).join("");
   $("shipPick").innerHTML = opt(SHIPS, x => x.name);
   $("senPick").innerHTML = opt(SENS, x => `${x[0]}（${x[1]} Pa/√Hz）`);
   $("preset").onchange = e => { if (e.target.value !== "") loadPreset(+e.target.value); };

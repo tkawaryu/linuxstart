@@ -497,6 +497,14 @@ const TARGETS = {
   stealth:  { name: "ステルス艦", desc: "傾斜した船体でレーダー反射を減らし、排熱・雑音・磁気も抑えた艦（6000 t級）。", L: 150, B: 18, T: 5.5, D: 6000, Hs: 15, Hm: 30, V: 18, hull: "steel", rcsRed: 20, irSupp: true, stackFrac: 0.02, dTstack: 80, C0: 0.4, lightCd: 94, quiet: 15, degauss: 20, uepRed: 15, radF: 3.0, radP: 200, radG: 35, emit: false, lights: false },
   carrier:  { name: "大型空母", desc: "全長330 m・10万t級。とても大きく、どのセンサーでも目立つ。", L: 330, B: 40, T: 11, D: 100000, Hs: 30, Hm: 65, V: 25, hull: "steel", rcsRed: 0, irSupp: false, stackFrac: 0.005, dTstack: 60, C0: 0.45, lightCd: 94, quiet: 8, degauss: 15, uepRed: 0, radF: 3.0, radP: 300, radG: 38, emit: true, lights: false },
   merchant: { name: "大型商船", desc: "全長300 mのコンテナ船。軍艦のような静粛化・消磁はしていない。", L: 300, B: 48, T: 14, D: 140000, Hs: 40, Hm: 55, V: 18, hull: "steel", rcsRed: 0, irSupp: false, stackFrac: 0.02, dTstack: 100, C0: 0.6, lightCd: 94, quiet: 0, degauss: 0, uepRed: 0, radF: 9.4, radP: 25, radG: 30, emit: true, lights: true },
+  yacht:    { name: "プレジャーボート・ヨット", desc: "全長12 m程度のFRP製ヨット。マストは高いが船体は小さく、金属が少ない。", L: 12, B: 4, T: 1.5, D: 10, Hs: 2.5, Hm: 15, V: 6, hull: "frp", rcsRed: 0, irSupp: false, stackFrac: 0.005, dTstack: 40, C0: 0.6, lightCd: 4.3, quiet: 0, degauss: 0, uepRed: 0, radF: 9.4, radP: 2, radG: 24, emit: false, lights: true },
+  fac:      { name: "ミサイル艇", desc: "全長50 m・250 t級の高速の小型戦闘艇（アルミ製上部構造）。背が低く速い。", L: 50, B: 8, T: 2, D: 250, Hs: 6, Hm: 12, V: 30, hull: "frp", rcsRed: 3, irSupp: false, stackFrac: 0.02, dTstack: 70, C0: 0.45, lightCd: 12, quiet: 3, degauss: 0, uepRed: 0, radF: 9.4, radP: 25, radG: 28, emit: true, lights: false },
+  mcm:      { name: "掃海艇", desc: "全長60 m・600 t級。機雷に反応されないよう、船体をFRPや木で作り、磁気・音・電界を徹底して抑えている。", L: 60, B: 10, T: 2.5, D: 600, Hs: 8, Hm: 18, V: 10, hull: "frp", rcsRed: 0, irSupp: false, stackFrac: 0.02, dTstack: 60, C0: 0.45, lightCd: 94, quiet: 15, degauss: 25, uepRed: 15, radF: 9.4, radP: 10, radG: 28, emit: true, lights: false },
+  patrol:   { name: "巡視船", desc: "全長95 m・3500 t級の白い船体の大型巡視船。灯火をつけ、航海用レーダーを出して行動することが多い。", L: 95, B: 14, T: 5, D: 3500, Hs: 12, Hm: 25, V: 15, hull: "steel", rcsRed: 0, irSupp: false, stackFrac: 0.03, dTstack: 80, C0: 0.6, lightCd: 94, quiet: 3, degauss: 0, uepRed: 0, radF: 9.4, radP: 25, radG: 30, emit: true, lights: true },
+  aoe:      { name: "補給艦", desc: "全長220 m・2万5千t級。燃料や弾薬を艦隊に届ける大型艦。", L: 220, B: 27, T: 9, D: 25000, Hs: 20, Hm: 40, V: 18, hull: "steel", rcsRed: 0, irSupp: false, stackFrac: 0.02, dTstack: 90, C0: 0.45, lightCd: 94, quiet: 3, degauss: 10, uepRed: 0, radF: 9.4, radP: 25, radG: 30, emit: true, lights: false },
+  lhd:      { name: "強襲揚陸艦", desc: "全長250 m・4万t級の全通甲板の艦。背が高く、横から見た面積がとても大きい。", L: 250, B: 32, T: 8, D: 40000, Hs: 25, Hm: 55, V: 20, hull: "steel", rcsRed: 0, irSupp: false, stackFrac: 0.01, dTstack: 80, C0: 0.45, lightCd: 94, quiet: 5, degauss: 15, uepRed: 0, radF: 3.0, radP: 200, radG: 33, emit: true, lights: false },
+  tanker:   { name: "大型タンカー（VLCC）", desc: "全長330 m・30万t級の原油タンカー。喫水が深く、水中の圧力・磁気の影響も大きい。", L: 330, B: 60, T: 20, D: 300000, Hs: 30, Hm: 45, V: 15, hull: "steel", rcsRed: 0, irSupp: false, stackFrac: 0.02, dTstack: 100, C0: 0.6, lightCd: 94, quiet: 0, degauss: 0, uepRed: 0, radF: 9.4, radP: 25, radG: 30, emit: true, lights: true },
+  cruise:   { name: "大型客船", desc: "全長300 m級のクルーズ船。白く背が高く、夜は窓や甲板の明かりで非常に目立つ。", L: 300, B: 38, T: 8.5, D: 100000, Hs: 60, Hm: 70, V: 20, hull: "steel", rcsRed: 0, irSupp: false, stackFrac: 0.02, dTstack: 90, C0: 0.7, lightCd: 500, quiet: 5, degauss: 0, uepRed: 0, radF: 9.4, radP: 25, radG: 30, emit: true, lights: true },
 };
 
 /* ===================== 探す側プリセット（仮定値） ===================== */
@@ -530,6 +538,22 @@ const PLATS = {
     en: { mag: true, uep: true, sonar: true },
     mag: { mode: "seabed", Bth: 5, bottom: 30 }, uep: { Eth: 1 },
     sonar: { kind: "海底ハイドロホン", f: 300, BW: 100, DI: 0, depth: 30, self: 0, T: 10 } },
+  patrolship: { name: "巡視船", h: 15, desc: "航海用レーダー・双眼鏡・赤外線カメラで周りを見張る。", hEdit: true,
+    en: { radar: true, esm: true, eye: true, ir: true },
+    radar: { fGHz: 9.4, PtkW: 25, GdB: 30, tauUs: 0.25, NFdB: 4, LdB: 5, n: 12, thetaDeg: 1.2, IcdB: 5 },
+    esm: { Smin: -60, Gr: 0 }, eye: { M: 7, Dobj: 50, Ff: 3, hOff: -5 }, ir: { band: "LW", pitch: 12, focal: 150, D: 75, NETD: 40 } },
+  aew: { name: "早期警戒機", h: 9000, desc: "高空から大型のS帯レーダーとESMで広い海域を見張る。高さがあるので水平線が遠い。", hEdit: true,
+    en: { radar: true, esm: true, eye: true },
+    radar: { fGHz: 3.0, PtkW: 1000, GdB: 38, tauUs: 1, NFdB: 3, LdB: 8, n: 10, thetaDeg: 1, IcdB: 10 },
+    esm: { Smin: -75, Gr: 5 }, eye: { M: 1, Dobj: 7, Ff: 3, hOff: 0 }, ir: { band: "MW", pitch: 15, focal: 300, D: 120, NETD: 25 } },
+  uav: { name: "無人哨戒機（中高度）", h: 6000, desc: "高度6,000 mを長時間飛ぶ無人機。海上捜索レーダーと高性能の赤外線カメラ。", hEdit: true,
+    en: { radar: true, esm: true, ir: true },
+    radar: { fGHz: 9.6, PtkW: 5, GdB: 32, tauUs: 0.5, NFdB: 4, LdB: 7, n: 16, thetaDeg: 2.5, IcdB: 10 },
+    esm: { Smin: -65, Gr: 0 }, eye: { M: 1, Dobj: 7, Ff: 3, hOff: 0 }, ir: { band: "MW", pitch: 15, focal: 400, D: 150, NETD: 25 } },
+  usv: { name: "無人水上艇（哨戒）", h: 3, desc: "全長10 m前後の無人艇。低いマストの小型レーダーとカメラで近くを見張る。", hEdit: true,
+    en: { radar: true, esm: true, eye: true, ir: true },
+    radar: { fGHz: 9.4, PtkW: 4, GdB: 26, tauUs: 0.25, NFdB: 5, LdB: 5, n: 8, thetaDeg: 3.5, IcdB: 0 },
+    esm: { Smin: -60, Gr: 0 }, eye: { M: 1, Dobj: 7, Ff: 3, hOff: 0 }, ir: { band: "LW", pitch: 12, focal: 50, D: 40, NETD: 50 } },
 };
 const PARAMS = {
   radar: [["fGHz", "周波数", "GHz"], ["PtkW", "送信尖頭電力", "kW"], ["GdB", "アンテナ利得", "dBi"], ["tauUs", "パルス幅", "µs"], ["NFdB", "雑音指数", "dB"], ["LdB", "損失の合計", "dB"], ["n", "積分パルス数", "回"], ["thetaDeg", "ビーム幅（方位）", "°"], ["IcdB", "クラッタ抑圧（ドップラー等）", "dB"]],

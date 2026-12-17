@@ -619,13 +619,21 @@ const TYPES = [
   { id: "usv", em: "🛥️", name: "小型USV（無人艇）", L: 8, B: 2.5, T: 0.6, fb: 1, cb: 0.4, prop: "jet", v: 30, desc: "全長8 m級の無人水上艇。船体は小さいが、高速時の白波が見つかる手がかりになる。" },
   { id: "ssp", em: "🔭", name: "潜水艦（潜望鏡深度）", L: 75, B: 8, T: 8, fb: 0, cb: 0.7, prop: "prop", v: 5, sub: true, depth: 15, mast: true, desc: "潜望鏡・マストを海面に出した浅い深さ（軸の深さ15 m）。マストの白波（フェザー）が手がかり。" },
   { id: "ssn", em: "🐋", name: "潜水艦（潜航中）", L: 100, B: 10, T: 10, fb: 0, cb: 0.7, prop: "prop", v: 15, sub: true, depth: 150, mast: false, desc: "深く潜って航行中（軸の深さ150 m）。海面の航跡は深さと速さで大きく変わる。" },
+  { id: "sss", em: "🌫️", name: "潜水艦（シュノーケル中）", L: 70, B: 7.5, T: 7.5, fb: 0, cb: 0.7, prop: "prop", v: 6, sub: true, depth: 12, mast: true, desc: "シュノーケル筒を出してディーゼルで充電中（軸の深さ12 m）。太い筒の白波と排気が手がかり。" },
+  { id: "lhd", em: "🚢", name: "強襲揚陸艦", L: 250, B: 32, T: 8, fb: 18, cb: 0.6, prop: "prop", v: 18, desc: "全長250 m級の大型艦。背が高く、太い船体が海をかき混ぜる。" },
+  { id: "vlcc", em: "🛢️", name: "大型タンカー（VLCC）", L: 330, B: 60, T: 20, fb: 10, cb: 0.82, prop: "prop", v: 13, desc: "全長330 mの巨大な原油タンカー。遅いが喫水がとても深く、熱航跡・泡の航跡が長く残る。" },
+  { id: "ferry", em: "⛴️", name: "高速フェリー（ウォータージェット）", L: 110, B: 20, T: 3.5, fb: 9, cb: 0.45, prop: "jet", v: 35, desc: "全長110 m級の高速船。ウォータージェットで35ノット前後で走り、真っ白な航跡を残す。" },
+  { id: "fish", em: "🎣", name: "漁船", L: 25, B: 6, T: 2.5, fb: 2.5, cb: 0.55, prop: "prop", v: 10, desc: "全長25 m級の漁船。遅いので航跡は小さめ。" },
+  { id: "uuv", em: "🐟", name: "大型UUV（潜航中）", L: 15, B: 1.5, T: 1.5, fb: 0, cb: 0.7, prop: "prop", v: 5, sub: true, depth: 30, mast: false, desc: "全長15 m級の無人潜水機（軸の深さ30 m）。小さく遅いので海面の航跡はとても弱い。" },
 ];
 // センサー（教科書的な代表値）
 const SENSORS = [
   { id: "sarX", em: "🛰️", name: "SAR衛星（高分解能X帯）", kind: "sar", band: "X", res: 3, nesz: -19, looks: 1, inc: 35, slant: 700e3, vp: 7600, desc: "分解能3 mのXバンド合成開口レーダー衛星。雲・夜でも撮れる。" },
   { id: "sarC", em: "🛰️", name: "SAR衛星（広域C帯）", kind: "sar", band: "C", res: 20, nesz: -23, looks: 4, inc: 35, slant: 850e3, vp: 7500, desc: "分解能20 m・幅250 kmの広域モード。Cバンドは細いV字航跡（ブラッグ波）も映る。" },
   { id: "sarA", em: "✈️", name: "航空機SAR", kind: "sar", band: "X", res: 1, nesz: -30, looks: 1, inc: 70, slant: 60e3, vp: 180, desc: "哨戒機などの機上SAR。分解能が高く雑音も小さいが、浅い角度で見下ろす。" },
+  { id: "sarS", em: "🛰️", name: "小型SAR衛星（超高分解能 X帯）", kind: "sar", band: "X", res: 0.5, nesz: -17, looks: 1, inc: 35, slant: 600e3, vp: 7600, desc: "分解能0.5 mのスポットライト撮影ができる小型のXバンドSAR衛星。狭い範囲しか撮れないが細かい。" },
   { id: "opt", em: "📷", name: "光学衛星", kind: "opt", gsd: 3, desc: "地上分解能3 mの可視光衛星（昼・晴れのみ）。太陽のぎらつき（サングリント）の中では滑らかな航跡も映る。" },
+  { id: "optH", em: "🔍", name: "高分解能光学衛星（0.5 m）", kind: "opt", gsd: 0.5, desc: "地上分解能0.5 mの商用の高分解能衛星（昼・晴れのみ）。撮影範囲は狭い。" },
   { id: "irS", em: "🌡️", name: "熱赤外衛星", kind: "ir", gsd: 70, netd: 0.1, desc: "地上分解能70 mの熱赤外センサー（ECOSTRESS・Landsat級）。海面温度のわずかな差（熱航跡）を見る。" },
   { id: "irA", em: "🔥", name: "航空機の赤外カメラ", kind: "ir", gsd: 1, netd: 0.03, desc: "高度3000 m程度から見る冷却型赤外カメラ。昼夜使える。" },
   { id: "eye", em: "👀", name: "航空機からの目視", kind: "eye", alt: 1500, desc: "高度1500 mの哨戒機・ヘリから人の目（双眼鏡なし）で探す。昼のみ。" },
@@ -851,7 +859,7 @@ function evalAll(s) { const r = {}; for (const sen of SENSORS) r[sen.id] = evalS
 /* ================= 入力 ================= */
 const STORE = "wakeTool.v1";
 let curType = "ddg";
-const SEN_COL = { sarX: "#257de0", sarC: "#5aa6f0", sarA: "#1b4f9c", opt: "#8a6d00", irS: "#e0602a", irA: "#b8401a", eye: "#6b7380", lidar: "#0a9a76", torp: "#c62828" };
+const SEN_COL = { sarX: "#257de0", sarC: "#5aa6f0", sarA: "#1b4f9c", sarS: "#3d63d4", opt: "#8a6d00", optH: "#b08a00", irS: "#e0602a", irA: "#b8401a", eye: "#6b7380", lidar: "#0a9a76", torp: "#c62828" };
 const num = id => parseFloat($(id).value);
 function readEnv() {
   return { U: num("wind"), swell: num("swell") || 0, day: $("day").value === "1", strat: +$("strat").value, hm: num("hm") || 30, vis: num("vis") || 20, glint: $("glint").checked, surf: $("surf").checked, kd: parseFloat($("sKd").value) };

@@ -164,6 +164,11 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)} td.mid{color:va
       <option value="small" selected>小型光学コンステ 24機（太陽同期 500 km, 6面）</option>
       <option value="sarc">小型SARコンステ 36機（太陽同期 560 km, 6面）</option>
       <option value="mega">大規模コンステ 72機（550 km, 傾斜 53°, 12面）</option>
+      <option value="one">光学衛星 1機だけ（太陽同期 600 km）</option>
+      <option value="ir">赤外観測衛星 2機（太陽同期 800 km）</option>
+      <option value="vleo">超低高度の光学衛星 6機（300 km）</option>
+      <option value="mid">中傾斜の光学衛星 8機（傾斜 45°, 450 km）</option>
+      <option value="elintw">電波収集衛星 12機（傾斜 70°, 600 km）</option>
       <option value="custom">カスタム</option></select></div>
     <div class="typedesc" id="wPresetDesc"></div>
     <div style="margin-top:8px" class="modebtns four" id="wSensor">
@@ -349,6 +354,10 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)} td.mid{color:va
     <div class="full" style="margin-top:6px"><select id="cPreset">
       <option value="geo">静止衛星（GEO）の軍用・商用回線</option>
       <option value="leo">低軌道コンステの端末回線（LEO 550 km）</option>
+      <option value="meo">中軌道（MEO 8,000 km）の高速回線</option>
+      <option value="ka">Ka帯の高スループット衛星（GEO）</option>
+      <option value="uhf">UHF帯の戦術衛星通信（GEO・小型端末）</option>
+      <option value="prot">周波数ホッピングの耐妨害回線（GEO・EHF帯・参考）</option>
       <option value="custom">カスタム</option></select></div>
     <div class="row"><label>衛星までの距離 [km]</label><input id="cR" type="number" value="38000"></div>
     <div class="row"><label>周波数 [GHz]</label><input id="cF" type="number" step="0.1" value="8"></div>
@@ -677,7 +686,12 @@ const W_PRESETS = {
   elint: { h: 1000, sso: false, inc: 63.4, T: 3, P: 1, F: 0, spread: 0, ltan: 0, sensor: "esm", desc: "電波を傍受する衛星 3 機の編隊（傾斜 63°, 高度 1,000 km）。地平線近くまでの広い範囲の電波発射を捉えます（電波を出していなければ見つからない）。" },
   small: { h: 500, sso: true, inc: 97.4, T: 24, P: 6, F: 1, spread: 90, ltan: 9, sensor: "opt", desc: "小型光学衛星 24 機（6 面×4 機）。1 機の性能は控えめでも、数で再訪を短くする最近の方式です。" },
   sarc: { h: 560, sso: true, inc: 97.6, T: 36, P: 6, F: 1, spread: 180, ltan: 0, sensor: "sar", desc: "小型 SAR 衛星 36 機（6 面×6 機）。昼夜・天候を問わず 1 時間前後で再訪できる規模です。" },
-  mega: { h: 550, sso: false, inc: 53, T: 72, P: 12, F: 1, spread: 360, ltan: 0, sensor: "opt", desc: "傾斜 53° の大規模コンステレーション 72 機（12 面×6 機）。仮にカメラを載せた場合の頻度を見る架空の例です。" }
+  mega: { h: 550, sso: false, inc: 53, T: 72, P: 12, F: 1, spread: 360, ltan: 0, sensor: "opt", desc: "傾斜 53° の大規模コンステレーション 72 機（12 面×6 機）。仮にカメラを載せた場合の頻度を見る架空の例です。" },
+  one: { h: 600, sso: true, inc: 97.8, T: 1, P: 1, F: 0, spread: 0, ltan: 10.5, sensor: "opt", desc: "光学衛星 1 機だけの場合。同じ場所の上空に来るのは数日に 1 回程度で、空白の時間が長くなります。" },
+  ir: { h: 800, sso: true, inc: 98.6, T: 2, P: 1, F: 0, spread: 0, ltan: 13.5, sensor: "ir", desc: "赤外観測衛星 2 機（太陽同期 800 km）。夜も熱で見えますが、雲は通りません。" },
+  vleo: { h: 300, sso: true, inc: 96.7, T: 6, P: 3, F: 1, spread: 90, ltan: 10.5, sensor: "opt", desc: "超低高度（300 km）の光学衛星 6 機。低いぶん細かく撮れますが、1 回に見える範囲は狭くなります。" },
+  mid: { h: 450, sso: false, inc: 45, T: 8, P: 4, F: 1, spread: 360, ltan: 0, sensor: "opt", desc: "傾斜 45° の光学衛星 8 機。中緯度の上空を通る回数が多く、地方時が毎回ずれる配置です。" },
+  elintw: { h: 600, sso: false, inc: 70, T: 12, P: 4, F: 1, spread: 360, ltan: 0, sensor: "esm", desc: "電波収集衛星 12 機（傾斜 70°, 600 km）。電波を出すと短い時間で気づかれる規模の例です。" }
 };
 const W_SENSORS = {
   opt: { etaMax: 30, etaMin: 0, el: 10, day: true, cloud: true, desc: "光学：分解能は高いが、昼（太陽高度が設定値以上）かつ晴れのときだけ。" },
@@ -898,7 +912,9 @@ function updateGnss() {
   // scale bar
   const sb = niceTicks(0, maxR, 3)[1] || maxR / 2; g.strokeStyle = cssv("--text-primary"); g.beginPath(); g.moveTo(w - 20 - sb * sc, h - 14); g.lineTo(w - 20, h - 14); g.stroke(); g.textAlign = "right"; g.fillStyle = cssv("--text-primary"); g.fillText(sb < 1 ? fmt(sb * 1000, 0) + " m" : fmtSig(sb, 2) + " km", w - 20, h - 20);
 }
-const C_PRESETS = { geo: { R: 38000, f: 8, Eu: 50, GT: 0, Es: 40, GTt: 15, Rb: 512, req: 5, SS: 0 }, leo: { R: 1100, f: 12, Eu: 38, GT: 5, Es: 36, GTt: 8, Rb: 20000, req: 3, SS: 0 } };
+const C_PRESETS = { geo: { R: 38000, f: 8, Eu: 50, GT: 0, Es: 40, GTt: 15, Rb: 512, req: 5, SS: 0 }, leo: { R: 1100, f: 12, Eu: 38, GT: 5, Es: 36, GTt: 8, Rb: 20000, req: 3, SS: 0 },
+  meo: { R: 9000, f: 20, Eu: 55, GT: 10, Es: 50, GTt: 15, Rb: 50000, req: 5, SS: 0 }, ka: { R: 38000, f: 20, Eu: 52, GT: 18, Es: 60, GTt: 20, Rb: 100000, req: 4, SS: 0 },
+  uhf: { R: 38000, f: 0.3, Eu: 20, GT: -15, Es: 28, GTt: -10, Rb: 16, req: 5, SS: 0 }, prot: { R: 38000, f: 44, Eu: 55, GT: 10, Es: 45, GTt: 20, Rb: 2.4, req: 5, SS: 1000 } };
 function cParams() { return { dir: segVal("cDir"), R: num("cR"), f: num("cF"), Eu: num("cEu"), GT: num("cGT"), Es: num("cEs"), GTt: num("cGTt"), Rb: num("cRb") * 1e3, req: num("cReq"), SS: Math.max(0, num("cSS") || 0) * 1e6, Ej: num("cEj"), Bj: Math.max(1e-3, num("cBj")) * 1e6, dG: num("cPos"), dj: num("cDj") }; }
 function satLink(p, Ej, o) {
   o = o || {}; const SS = o.SS !== undefined ? o.SS : p.SS; const dG = o.dG !== undefined ? o.dG : p.dG;

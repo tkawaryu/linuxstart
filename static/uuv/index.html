@@ -701,12 +701,16 @@ const SUBS = [
   { name: "大型 UUV（全長 8 m 級）", desc: "艦艇や港から運用する大型機。数日〜数週間の長期航行。静かな設計の仮定。", v: 4, L: 8, D: 1.0, Lb: 104, fpk: 600, km: 25, vc0: 6, tonal: 10, ftone: 3000, gen: "0", dz: 0, TSbeam: 2, TSbow: -15, mom: 150, Icor: 1.5, mast: 0.1, mastH: 1.0 },
   { name: "超大型 UUV（全長 16 m 級・発電機付き）", desc: "港から自力で出入りする大型機。長距離を航行し、ときどき水面近くで発電機を回して充電する想定。", v: 4, L: 16, D: 2.4, Lb: 110, fpk: 400, km: 25, vc0: 5, tonal: 12, ftone: 2000, gen: "1", dz: 22, TSbeam: 10, TSbow: -8, mom: 1500, Icor: 4, mast: 1.0, mastH: 1.5 },
   { name: "水中グライダー", desc: "プロペラを持たず、浮力を変えて翼で滑空しながらゆっくり進む。ほぼ無音だが、数時間おきに水面に出て衛星通信する。", v: 0.6, L: 1.8, D: 0.22, Lb: 68, fpk: 1000, km: 0, vc0: 99, tonal: 0, ftone: 0, gen: "0", dz: 0, TSbeam: -15, TSbow: -30, mom: 1, Icor: 0.05, mast: 0.01, mastH: 0.5 },
+  { name: "有線 ROV（作業用・全長 2 m 級）", desc: "船からケーブルでつながり、人が操縦する水中ロボット。複数のスラスターで細かく動くため、遅くても音は大きめ。", v: 1, L: 2, D: 1.0, Lb: 110, fpk: 1000, km: 20, vc0: 4, tonal: 15, ftone: 5000, gen: "0", dz: 0, TSbeam: -5, TSbow: -10, mom: 20, Icor: 0.5, mast: 0.01, mastH: 0.3 },
+  { name: "長期滞在型 UUV（燃料電池・全長 10 m 級）", desc: "燃料電池で数週間以上潜ったまま行動する大型機。発電機を回さず、浮上も少ない静かな設計の仮定。", v: 3, L: 10, D: 1.3, Lb: 100, fpk: 500, km: 25, vc0: 6, tonal: 8, ftone: 2500, gen: "0", dz: 0, TSbeam: 4, TSbow: -12, mom: 250, Icor: 1.5, mast: 0.1, mastH: 1.0 },
 ];
 const SEAS = [
   { name: "港の入口（水深 20 m・船が多い）", H: 20, mld: 0, bot: "mud", ship: "0.9" },
   { name: "岩の多い水道（水深 40 m）", H: 40, mld: 0, bot: "rock", ship: "0.5" },
   { name: "大陸棚（水深 120 m）", H: 120, mld: 30, bot: "sand", ship: "0.5" },
   { name: "外洋の深海（層あり）", H: 4000, mld: 60, bot: "mud", ship: "0.5" },
+  { name: "浅い湾（水深 10 m・泥・静か）", H: 10, mld: 0, bot: "mud", ship: "0.3" },
+  { name: "大陸斜面（水深 1,000 m）", H: 1000, mld: 50, bot: "mud", ship: "0.5" },
 ];
 const MODES = { deep: ["潜航して移動", "水中を自分のプロペラで進んでいる。手がかりは音・反射・磁気・電界。"], bottom: ["海底に着底", "海底に止まってモーターを切り、待機・観測している。自分の音はほぼ出ないが、海底の岩などと見分けにくい。"], surface: ["水面（測位・通信）", "GPS で位置を直したり衛星通信したりするために水面に浮かび、アンテナを出している。"] };
 const EMIT = {
@@ -798,13 +802,27 @@ const FIELDS = {
 const BASE = Object.assign({}, SUBS[1], { sub: 1, mode: "deep", z: 15, asp: "45", aco: "none", emit: "none", SS: "2", H: 20, mld: 0, bot: "mud", ship: "0.9", vis: 10, light: "1", F: 46000, cond: 4, cz: "1", Lx: 12, plat: "harbor", h: 20, V: 0, pfa: "1e-4", reval: 0.5, sens: null });
 delete BASE.name; delete BASE.desc;
 const PRESETS = [
-  { name: "① 港湾監視 vs 港に入り込む中型 UUV", p: {} },
-  { name: "② 港湾監視 vs 港の入口に着底した小型 UUV（岩場）", p: Object.assign({}, SUBS[0], { sub: 0, mode: "bottom", H: 40, bot: "rock", ship: "0.5", reval: 0.3 }) },
-  { name: "③ 掃海艇 vs 海底に着底した小型 UUV", p: Object.assign({}, SUBS[0], { sub: 0, mode: "bottom", H: 40, bot: "sand", ship: "0.5", plat: "mcm", h: 12, V: 5, reval: 0.3 }) },
-  { name: "④ 水上艦 vs 音響モデムで通信する大型 UUV（大陸棚）", p: Object.assign({}, SUBS[2], { sub: 2, aco: "modem", z: 60, H: 120, mld: 30, bot: "sand", ship: "0.5", plat: "ship", h: 25, V: 10, SS: "3", reval: 2 }) },
-  { name: "⑤ 哨戒機 vs 水面で衛星通信する水中グライダー", p: Object.assign({}, SUBS[4], { sub: 4, mode: "surface", emit: "sat", H: 4000, mld: 60, ship: "0.5", plat: "mpa", h: 300, V: 200, SS: "2", vis: 20, reval: 5 }) },
-  { name: "⑥ 潜水艦 vs 超大型 UUV（外洋）", p: Object.assign({}, SUBS[3], { sub: 3, z: 100, H: 4000, mld: 60, ship: "0.5", plat: "sub", h: 1.5, V: 5, SS: "3", reval: 3 }) },
-  { name: "⑦ 哨戒ヘリ vs 水面で充電する超大型 UUV", p: Object.assign({}, SUBS[3], { sub: 3, mode: "surface", emit: "none", H: 120, mld: 30, bot: "sand", ship: "0.5", plat: "helo", h: 100, V: 90, SS: "3", vis: 15, reval: 5 }) },
+  // ---- 港湾監視 ----
+  { g: "港湾監視システム", name: "① 港湾監視 vs 港に入り込む中型 UUV", p: {} },
+  { g: "港湾監視システム", name: "② 港湾監視 vs 港の入口に着底した小型 UUV（岩場）", p: Object.assign({}, SUBS[0], { sub: 0, mode: "bottom", H: 40, bot: "rock", ship: "0.5", reval: 0.3 }) },
+  { g: "港湾監視システム", name: "③ 港湾監視 vs 測位用ピンガーを鳴らす小型 UUV", p: Object.assign({}, SUBS[0], { sub: 0, aco: "pinger", z: 10, reval: 0.3 }) },
+  { g: "港湾監視システム", name: "④ 港湾監視 vs ほぼ無音の水中グライダー", p: Object.assign({}, SUBS[4], { sub: 4, z: 15, reval: 0.3 }) },
+  { g: "港湾監視システム", name: "⑤ 港湾監視 vs 岸壁で作業する有線 ROV", p: Object.assign({}, SUBS[5], { sub: 5, z: 15, H: 20, reval: 0.3 }) },
+  // ---- 掃海艇 ----
+  { g: "掃海艇", name: "⑥ 掃海艇 vs 海底に着底した小型 UUV", p: Object.assign({}, SUBS[0], { sub: 0, mode: "bottom", H: 40, bot: "sand", ship: "0.5", plat: "mcm", h: 12, V: 5, reval: 0.3 }) },
+  { g: "掃海艇", name: "⑦ 掃海艇 vs 泥の海底に着底した中型 UUV", p: Object.assign({}, SUBS[1], { sub: 1, mode: "bottom", H: 30, bot: "mud", ship: "0.5", plat: "mcm", h: 12, V: 5, reval: 0.3 }) },
+  { g: "掃海艇", name: "⑧ 掃海艇 vs DVL・側方ソーナーを使って進む中型 UUV", p: Object.assign({}, SUBS[1], { sub: 1, aco: "dvl", z: 30, H: 40, bot: "sand", ship: "0.5", plat: "mcm", h: 12, V: 5, reval: 0.3 }) },
+  // ---- 水上艦 ----
+  { g: "水上艦", name: "⑨ 水上艦 vs 音響モデムで通信する大型 UUV（大陸棚）", p: Object.assign({}, SUBS[2], { sub: 2, aco: "modem", z: 60, H: 120, mld: 30, bot: "sand", ship: "0.5", plat: "ship", h: 25, V: 10, SS: "3", reval: 2 }) },
+  { g: "水上艦", name: "⑩ 水上艦 vs 外洋を進む超大型 UUV", p: Object.assign({}, SUBS[3], { sub: 3, z: 80, H: 4000, mld: 60, ship: "0.5", plat: "ship", h: 25, V: 10, SS: "3", reval: 3 }) },
+  // ---- 航空機 ----
+  { g: "航空機", name: "⑪ 哨戒機 vs 水面で衛星通信する水中グライダー", p: Object.assign({}, SUBS[4], { sub: 4, mode: "surface", emit: "sat", H: 4000, mld: 60, ship: "0.5", plat: "mpa", h: 300, V: 200, SS: "2", vis: 20, reval: 5 }) },
+  { g: "航空機", name: "⑫ 哨戒機 vs 水面で GPS 測位・通信する大型 UUV", p: Object.assign({}, SUBS[2], { sub: 2, mode: "surface", emit: "sat", H: 120, mld: 30, bot: "sand", ship: "0.5", plat: "mpa", h: 300, V: 200, SS: "3", vis: 20, reval: 5 }) },
+  { g: "航空機", name: "⑬ 哨戒ヘリ vs 水面で充電する超大型 UUV", p: Object.assign({}, SUBS[3], { sub: 3, mode: "surface", emit: "none", H: 120, mld: 30, bot: "sand", ship: "0.5", plat: "helo", h: 100, V: 90, SS: "3", vis: 15, reval: 5 }) },
+  { g: "航空機", name: "⑭ 哨戒ヘリ（吊下げソーナー）vs 大陸棚の大型 UUV", p: Object.assign({}, SUBS[2], { sub: 2, z: 60, H: 120, mld: 30, bot: "sand", ship: "0.5", plat: "helo", h: 100, V: 90, SS: "3", reval: 3 }) },
+  // ---- 潜水艦 ----
+  { g: "潜水艦", name: "⑮ 潜水艦 vs 超大型 UUV（外洋）", p: Object.assign({}, SUBS[3], { sub: 3, z: 100, H: 4000, mld: 60, ship: "0.5", plat: "sub", h: 1.5, V: 5, SS: "3", reval: 3 }) },
+  { g: "潜水艦", name: "⑯ 潜水艦 vs 燃料電池の長期滞在型 UUV", p: Object.assign({}, SUBS[6], { sub: 6, z: 100, H: 4000, mld: 60, ship: "0.5", plat: "sub", h: 1.5, V: 5, SS: "3", reval: 3 }) },
 ];
 const NUMS = ["L", "D", "Lb", "fpk", "km", "vc0", "tonal", "ftone", "dz", "TSbeam", "TSbow", "mom", "Icor", "mast", "mastH", "v", "z", "H", "mld", "vis", "F", "cond", "Lx", "h", "V", "reval"];
 const SELS = ["gen", "asp", "aco", "emit", "SS", "bot", "ship", "light", "cz", "pfa"];
@@ -1414,7 +1432,7 @@ function showTab(name) {
 }
 function init() {
   const opt = (arr, f) => `<option value="">（選択してください）</option>` + arr.map((x, i) => `<option value="${i}">${f(x)}</option>`).join("");
-  $("preset").innerHTML = opt(PRESETS, x => x.name);
+  $("preset").innerHTML = `<option value="">（選択してください）</option>` + [...new Set(PRESETS.map(p => p.g))].map(g => `<optgroup label="${g}">` + PRESETS.map((p, i) => p.g === g ? `<option value="${i}">${p.name}</option>` : "").join("") + `</optgroup>`).join("");
   $("subPick").innerHTML = opt(SUBS, x => x.name);
   $("seaPick").innerHTML = opt(SEAS, x => x.name);
   $("preset").onchange = e => { if (e.target.value !== "") loadPreset(+e.target.value); };

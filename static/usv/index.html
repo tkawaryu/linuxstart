@@ -501,6 +501,10 @@ const TARGETS = {
   sail:     { name: "観測型USV（帆・波力）", desc: "全長7 m前後。風や波で何か月も走り続ける海洋観測・監視用。細い帆が高く立ち、音はほとんど出さない。", L: 7, B: 1, T: 0.5, D: 0.8, Hs: 0.3, Hm: 5, rcsX: 0.5, V: 3, hull: "frp", prop: "electric", rcsRed: 0, irSupp: false, stackFrac: 0, dTstack: 0, C0: 0.5, lightCd: 2, airSL: 40, quiet: 25, degauss: 0, uepRed: 0, radOn: false, linkOn: false, satOn: true, lights: true, ...EMIT_DEF, satP: 2 },
   medium:   { name: "中型USV（40 m級）", desc: "全長40 m・140 t級の三胴船（複合材）。数か月の連続航行で、哨戒・追尾に使う中型の無人艇。", L: 40, B: 12, T: 2, D: 140, Hs: 4, Hm: 10, rcsX: 150, V: 14, hull: "frp", prop: "diesel", rcsRed: 0, irSupp: false, stackFrac: 0.02, dTstack: 70, C0: 0.45, lightCd: 12, airSL: 95, quiet: 0, degauss: 0, uepRed: 0, radOn: true, linkOn: true, satOn: true, lights: true, ...EMIT_DEF, satP: 50 },
   large:    { name: "大型USV（60 m級）", desc: "全長60 m・1500 t級の鋼製の大型無人艇（補給船を改造したものなど）。ミサイルやセンサーを積む「無人の船」。", L: 60, B: 13, T: 3, D: 1500, Hs: 8, Hm: 18, rcsX: 2000, V: 15, hull: "steel", prop: "diesel", rcsRed: 0, irSupp: false, stackFrac: 0.02, dTstack: 80, C0: 0.5, lightCd: 12, airSL: 100, quiet: 0, degauss: 0, uepRed: 0, radOn: true, linkOn: true, satOn: true, lights: true, ...EMIT_DEF, satP: 100 },
+  fastatk:  { name: "高速攻撃型USV（7 m級）", desc: "全長7 m前後の高速艇に船外機2基を積んだ無人艇。速度40ノット以上で航跡が大きい。", L: 7, B: 2.2, T: 0.5, D: 3, Hs: 0.8, Hm: 1.6, rcsX: 2, V: 45, hull: "frp", prop: "outboard", rcsRed: 0, irSupp: false, stackFrac: 0.05, dTstack: 60, C0: 0.35, lightCd: 0, airSL: 105, quiet: -8, degauss: 0, uepRed: 0, radOn: false, linkOn: true, satOn: true, lights: false, ...EMIT_DEF, linkG: 2, satP: 5 },
+  mini:     { name: "小型偵察USV（2 m級・電動）", desc: "全長2 m前後のバッテリー駆動の小さな無人艇。港内の調査・警備用。とても小さく静か。", L: 2, B: 0.6, T: 0.2, D: 0.1, Hs: 0.3, Hm: 1, rcsX: 0.1, V: 5, hull: "frp", prop: "electric", rcsRed: 0, irSupp: false, stackFrac: 0, dTstack: 0, C0: 0.4, lightCd: 2, airSL: 50, quiet: 20, degauss: 0, uepRed: 0, radOn: false, linkOn: true, satOn: false, lights: true, ...EMIT_DEF, linkP: 1, linkG: 2 },
+  mcmusv:   { name: "掃海用USV（11 m級）", desc: "機雷を探すソーナーや掃海具を引く11 m級の無人艇。磁気・音をできるだけ抑えて作られる。", L: 11, B: 3.5, T: 0.9, D: 12, Hs: 1.6, Hm: 3.5, rcsX: 5, V: 20, hull: "frp", prop: "diesel", rcsRed: 0, irSupp: false, stackFrac: 0.03, dTstack: 60, C0: 0.45, lightCd: 4.3, airSL: 95, quiet: 5, degauss: 10, uepRed: 10, radOn: true, linkOn: true, satOn: false, lights: true, ...EMIT_DEF, radP: 0.025, radG: 22 },
+  fishconv: { name: "漁船を無人化したUSV（20 m級）", desc: "全長20 m級の鋼製漁船に遠隔操縦装置を付けた改造艇。見た目は普通の漁船と区別しにくい。", L: 20, B: 5.5, T: 2.2, D: 120, Hs: 6, Hm: 10, rcsX: 300, V: 10, hull: "steel", prop: "diesel", rcsRed: 0, irSupp: false, stackFrac: 0.02, dTstack: 70, C0: 0.6, lightCd: 12, airSL: 100, quiet: 0, degauss: 0, uepRed: 0, radOn: true, linkOn: true, satOn: true, lights: true, ...EMIT_DEF, satP: 20 },
 };
 
 /* ===================== 探す側プリセット（仮定値） ===================== */
@@ -533,6 +537,18 @@ const PLATS = {
     en: { mag: true, uep: true, sonar: true },
     mag: { mode: "seabed", Bth: 2, bottom: 15 }, uep: { Eth: 1 },
     sonar: { kind: "海底ハイドロホン", f: 2000, BW: 1000, DI: 0, depth: 15, self: 0, T: 5 } },
+  mpa: { name: "哨戒機", h: 1500, desc: "高度1,500 m前後から海上捜索レーダー・ESM・赤外線カメラで広く探す。", hEdit: true,
+    en: { radar: true, esm: true, eye: true, ir: true },
+    radar: { fGHz: 9.5, PtkW: 50, GdB: 34, tauUs: 0.05, NFdB: 3, LdB: 6, n: 32, thetaDeg: 2.5, IcdB: 15 },
+    esm: { Smin: -70, SminC: -95, Gr: 0 }, eye: { M: 1, Dobj: 7, Ff: 3, hOff: 0 }, ir: { band: "MW", pitch: 15, focal: 300, D: 120, NETD: 25 } },
+  drone: { name: "小型ドローン（カメラ）", h: 150, desc: "艦や港から上げる小型ドローン。昼間カメラと小型の赤外線カメラだけで見張る。", hEdit: true,
+    en: { eye: true, ir: true },
+    radar: { fGHz: 9.4, PtkW: 0.01, GdB: 20, tauUs: 0.05, NFdB: 5, LdB: 5, n: 8, thetaDeg: 10, IcdB: 0 },
+    esm: { Smin: -60, SminC: -85, Gr: 0 }, eye: { M: 10, Dobj: 30, Ff: 4, hOff: 0 }, ir: { band: "LW", pitch: 12, focal: 35, D: 30, NETD: 50 } },
+  shipnav: { name: "商船・漁船（航海用レーダー）", h: 15, desc: "一般の船の航海用レーダーと見張り。軍用の高性能センサーはない。", hEdit: true,
+    en: { radar: true, eye: true },
+    radar: { fGHz: 9.4, PtkW: 25, GdB: 30, tauUs: 0.25, NFdB: 5, LdB: 8, n: 12, thetaDeg: 1.2, IcdB: 5 },
+    esm: { Smin: -50, SminC: -80, Gr: 0 }, eye: { M: 7, Dobj: 50, Ff: 3, hOff: 0 }, ir: { band: "LW", pitch: 17, focal: 50, D: 40, NETD: 60 } },
 };
 const PARAMS = {
   radar: [["fGHz", "周波数", "GHz"], ["PtkW", "送信尖頭電力", "kW"], ["GdB", "アンテナ利得", "dBi"], ["tauUs", "パルス幅", "µs"], ["NFdB", "雑音指数", "dB"], ["LdB", "損失の合計", "dB"], ["n", "積分パルス数", "回"], ["thetaDeg", "ビーム幅（方位）", "°"], ["IcdB", "クラッタ抑圧（ドップラー・走査間積分）", "dB"]],
