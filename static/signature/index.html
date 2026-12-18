@@ -190,7 +190,8 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <h2><span class="num">2</span>環境</h2>
     <div class="row"><label>視程<span class="hint">空気の澄み具合（晴れ 20〜40 km、もや 5 km）</span></label><div class="pair"><input type="number" id="eVis" value="20" min="0.5" max="100" step="1"><select disabled><option>km</option></select></div></div>
     <div class="row"><label>海況（シーステート）<span class="hint">0 鏡のよう 〜 6 大しけ</span></label><select id="eSS"><option value="0">0 平穏</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3 やや波</option><option value="4">4</option><option value="5">5</option><option value="6">6 大しけ</option></select></div>
-    <div class="row"><label>天気<span class="hint">曇りは雲底 1 km。光学衛星と雲をまたぐ目視・赤外線が無効</span></label><select id="eCloud"><option value="0" selected>晴れ</option><option value="2">曇り（雲底 1 km）</option></select></div>
+    <div class="row"><label>天気<span class="hint">曇りは雲底 1 km。光学衛星と雲をまたぐ目視・赤外線が無効</span></label><select id="eCloud"><option value="0" selected>晴れ</option><option value="2">曇り（雲底 1 km）</option><option value="3">雨（雲底 1 km・5 mm/h）</option></select></div>
+    <div class="row"><label>気温・湿度<span class="hint">空気中の水蒸気。多いほど赤外線（特に長波）が弱まる</span></label><select id="eHum"><option value="0">乾燥・寒冷</option><option value="1" selected>標準（15℃・60％）</option><option value="2">高温多湿（28℃・85％）</option></select></div>
     <div class="row"><label>昼・夜<span class="hint">夜は目視が大きく低下、光学衛星は撮影不可</span></label><select id="eNight"><option value="0" selected>昼</option><option value="1">夜（月明かり）</option></select></div>
     <div class="row"><label>船舶の交通量<span class="hint">水中の雑音（ソーナーの邪魔）に効く</span></label><select id="eShip"><option value="0">少ない</option><option value="1" selected>普通</option><option value="2">多い</option></select></div>
     <div class="row"><label>海水の透明度<span class="hint">水中ライダー（レーザー）に効く</span></label><select id="eKd"><option value="0">外洋の澄んだ水</option><option value="1" selected>沿岸</option><option value="2">港湾・濁った水</option></select></div>
@@ -437,7 +438,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 <tr><td>レーダー</td><td>S/(N+C/I) + 積分利得 − 必要S/N。S/N = P<sub>t</sub>G²λ²σ / ((4π)³R⁴kT₀BFL)・大気減衰 0.006f<sup>0.6</sup> dB/km（往復）。海面クラッタ σ₀ = −40 + 5(SS−3) + 10log(ψ°) dB、面積 R·θ·c/(2B)、I＝MTI/ドップラー改善量</td><td>RCS σ [m²]</td></tr>
 <tr><td>衛星SAR</td><td>S/(N+C) − 閾値。S/N = σ/(NESZ·δ²)·(R<sub>ref</sub>/R)³、S/C = σ/(σ₀·δ²)、σ₀ = −24 + 2SS dB</td><td>RCS</td></tr>
 <tr><td>ESM</td><td>EIRP + G<sub>r</sub> + 20log(λ/4πR) − 受信感度</td><td>EIRP [dBW]</td></tr>
-<tr><td>赤外線</td><td>10log( ΔI·τ(R)/R² / (NEI·SNR) )、τ = exp(−(β<sub>a</sub>+β<sub>m</sub>)R)、β<sub>a</sub> = 3.912/V·(λ/0.55)<sup>−q</sup>（Kimのq）、高度による減衰の低下 exp(−h/1.2 km)</td><td>放射強度差 ΔI [W/sr]</td></tr>
+<tr><td>赤外線</td><td>10log( ΔI·τ(R)/R² / (NEI·SNR) )、τ = exp(−(β<sub>a</sub>+β<sub>雨</sub>)R − A(R))、β<sub>a</sub> = 3.912/V·(λ/0.55)<sup>−q</sup>·exp(−h/1.2 km)（Kimのq）。水蒸気・CO₂の吸収 A(R)：長波 (0.00344w + 0.00038w²)R + 0.0977√(wR)、中波 (0.06 + 0.20√(w₀/7.7)·e<sup>−h<sub>e</sub>/1.5 km</sup>)√R（R は km、w は水蒸気量 g/m³ を経路の代表高度 h<sub>e</sub> で e<sup>−h<sub>e</sub>/2 km</sup> 倍）。雨 β<sub>雨</sub> = 0.23 /km。赤外線ツールの21ケースに合わせた近似（④の比較表）</td><td>放射強度差 ΔI [W/sr]</td></tr>
 <tr><td>目視・光学</td><td>20log(C<sub>a</sub>/C<sub>th</sub>)、C<sub>a</sub> = C₀·exp(−3.912R/V)、C<sub>th</sub> = 0.02(1+(6′/α)²)·k<sub>s</sub>（αは倍率込みの視角[分]、夜は×15）</td><td>明暗差 C₀・面積 A</td></tr>
 <tr><td>光学衛星</td><td>min( 20log(n/n<sub>req</sub>), 20log(0.7C₀/0.03) )、n = √A/(GSD·R/H)。雲・夜は不可</td><td>C₀・A</td></tr>
 <tr><td>パッシブソーナー</td><td>SL(f) − TL − (NL − DI) − DT、SL(f) = SL₁₀₀ − 20log(f/100)</td><td>放射雑音 SL [dB re 1µPa²/Hz@1m]</td></tr>
@@ -507,9 +508,46 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 <tr><td>水圧機雷</td><td>フリゲート 12 ノット・水深 30 m・しきい値 250 Pa</td><td class="n">真上 620 Pa・危険幅 107 m（片側 53 m）・安全速力 7.1 kt</td><td class="n">真上 627 Pa・片側 87 m</td><td class="n">片側 53 m・安全速力 7.6 kt</td><td>修正：横への広がり ℓ = 0.3L + Δz → 0.1L + Δz</td></tr>
 <tr><td>航跡追尾魚雷</td><td>フリゲート 16 ノット／駆逐艦 18 ノット</td><td class="n">2.0 km／2.5 km</td><td class="n">3.7 km（17.5 kt）</td><td class="n">2.1 km／2.4 km</td><td>修正：魚雷が追える Sv の下限を −55 → −50 dB に</td></tr>
 <tr><td>水中ライダー</td><td>掃海ヘリ 高度300 m・潜水艦の船体（反射率 0.1）・Kd 0.085</td><td class="n">深さ 22.6 m まで（昼夜とも）</td><td class="n">約 42 m（夜はさらに深く）</td><td class="n">22.6 m（昼夜とも）</td><td>修正：減衰を K ≈ 1.38Kd に、基準を掃海ヘリに。船体は水との明暗差で探すので夜の上乗せをやめた</td></tr>
+<tr><td>赤外線</td><td>赤外線ツールのプリセット21種（下の表）</td><td class="n">—</td><td class="n">ばらつき 0.49</td><td class="n">ばらつき 0.28</td><td>修正：水蒸気量と経路の高さで変わる大気の吸収、環境に「気温・湿度」「雨」を追加（第4版）</td></tr>
 <tr><td>地中振動</td><td>戦車・普通の地盤・ジオフォン</td><td class="n">約 600 m（DSIAC の調査）</td><td class="n">616 m</td><td class="n">—</td><td>一致（同じ資料で校正）</td></tr>
 </table>
-<p class="small">赤外線は、個別ツールが温度差・画素・背景の放射まで計算するのに対し、統合版は放射強度と雑音等価放射照度だけで計算するため、入力をそろえた比較ができていません（地上の熱カメラだけジョンソン基準で補っています）。</p>
+<h3 id="ircheck">赤外線：入力の対応表と21ケースの比較（第4版）</h3>
+<p>赤外線ツールは目標の温度・面積・排気、レンズと検出器、気温・湿度から計算します。統合版は「帯域内の放射強度 ΔI」と「雑音等価照度 NEI」だけを使います。そこで、赤外線ツールのプリセット21種それぞれについて、ツールの「計算の内訳」に出る ΔI・NEI・必要 SNR と、高さ・視程・気温・湿度・雨を下の表のとおり統合版に入れ、点目標として探知できる距離を比べました。</p>
+<table>
+<tr><th>赤外線ツールの値</th><th>統合版の入力</th></tr>
+<tr><td>目標の帯域内コントラスト強度 ΔI [W/sr]</td><td>目標の基準値「赤外線強度 中赤外／遠赤外」</td></tr>
+<tr><td>雑音等価照度 NEI [W/cm²]（口径・D*・積分時間・クラッタから決まる）</td><td>センサーの「雑音等価放射照度 NEI」</td></tr>
+<tr><td>必要な SNR（Pd・誤警報確率から）</td><td>センサーの「必要 S/N」</td></tr>
+<tr><td>波長帯 3〜5 µm／8〜12 µm</td><td>中赤外（mw）／遠赤外（lw）</td></tr>
+<tr><td>センサーの高さ・目標の高度</td><td>センサー高さ・目標の高さ</td></tr>
+<tr><td>視程・気温と湿度・雨</td><td>環境の「視程」「気温・湿度」「天気（雨）」</td></tr>
+</table>
+<p><b>直す前</b>は水蒸気量を考えず、高度による吸収の減り方も単純だったため、高い高度の中波（戦闘機 6 km・航空機から地上の車両）で個別ツールの約半分、高温多湿・雨の長波で約3倍と、ずれのばらつき（対数の二乗平均）が 0.49 ありました。大気の吸収を「水蒸気の連続吸収（距離に比例）＋吸収線（距離の平方根に比例）」に分け、水蒸気量と経路の高さで変わるようにした結果、ばらつきは <b>0.28</b>（おおむね ±30％）に下がりました。統合版の環境に「気温・湿度」と「雨」を追加しています。</p>
+<table>
+<tr><th>赤外線ツールのプリセット</th><th class="n">帯域</th><th class="n">赤外線ツール</th><th class="n">統合版</th><th class="n">比</th><th>備考</th></tr>
+<tr><td>戦闘機（後方）を航空機搭載 IRST で探す（高度 6 km 同士）</td><td class="n">中波</td><td class="n">316 km</td><td class="n">312 km</td><td class="n">0.99</td><td class="small"></td></tr>
+<tr><td>戦闘機（正面）を航空機搭載 IRST で探す（高度 6 km 同士）</td><td class="n">中波</td><td class="n">44 km</td><td class="n">60 km</td><td class="n">1.37</td><td class="small"></td></tr>
+<tr><td>超音速の戦闘機（正面）を IRST で探す（高度 10 km）</td><td class="n">中波</td><td class="n">73 km</td><td class="n">84 km</td><td class="n">1.15</td><td class="small"></td></tr>
+<tr><td>アフターバーナー使用の戦闘機（後方）を IRST で（高度 10 km）</td><td class="n">中波</td><td class="n">655 km</td><td class="n">752 km</td><td class="n">1.15</td><td class="small"></td></tr>
+<tr><td>ステルス機（後方・排気を遮蔽）を航空機搭載 IRST で（高度 9 km）</td><td class="n">中波</td><td class="n">91 km</td><td class="n">93 km</td><td class="n">1.02</td><td class="small"></td></tr>
+<tr><td>旅客機（横）を地上の冷却長波カメラで</td><td class="n">長波</td><td class="n">249 km</td><td class="n">186 km</td><td class="n">0.75</td><td class="small"></td></tr>
+<tr><td>輸送機（横）を艦載の長距離 EO/IR で</td><td class="n">中波</td><td class="n">304 km</td><td class="n">340 km</td><td class="n">1.12</td><td class="small"></td></tr>
+<tr><td>ヘリコプター（横）を地上の冷却中波カメラで</td><td class="n">中波</td><td class="n">79 km</td><td class="n">78 km</td><td class="n">0.99</td><td class="small"></td></tr>
+<tr><td>低空の巡航ミサイル級（正面）を艦載 IRST で探す</td><td class="n">長波</td><td class="n">6.4 km</td><td class="n">6.7 km</td><td class="n">1.05</td><td class="small"></td></tr>
+<tr><td>小型ドローンを携帯型サーマルで（地上）</td><td class="n">長波</td><td class="n">2.8 km</td><td class="n">2.5 km</td><td class="n">0.90</td><td class="small"></td></tr>
+<tr><td>弾道ミサイルのブースター（燃焼中）を航空機搭載 IRST で</td><td class="n">中波</td><td class="n">968 km</td><td class="n">961 km</td><td class="n">0.99</td><td class="small"></td></tr>
+<tr><td>艦船（横）を艦載 IRST で探す（水平線の制約）</td><td class="n">長波</td><td class="n">33 km</td><td class="n">32 km</td><td class="n">0.99</td><td class="small"></td></tr>
+<tr><td>大型商船（横）を艦載 IRST で（熱帯の海上）</td><td class="n">長波</td><td class="n">13 km</td><td class="n">23 km</td><td class="n">1.81</td><td class="small">個別ツールは背景クラッタ・経路の放射で短くなる（画像探知の距離のほうが長い）</td></tr>
+<tr><td>高速艇（正面）をヘリの冷却中波カメラで（高度 300 m）</td><td class="n">中波</td><td class="n">69 km</td><td class="n">73 km</td><td class="n">1.06</td><td class="small"></td></tr>
+<tr><td>浮上中の潜水艦をドローン搭載の非冷却カメラで</td><td class="n">長波</td><td class="n">8.2 km</td><td class="n">8.9 km</td><td class="n">1.09</td><td class="small"></td></tr>
+<tr><td>小型ボートを霧の中で監視用の非冷却カメラで</td><td class="n">長波</td><td class="n">620 m</td><td class="n">890 m</td><td class="n">1.44</td><td class="small">個別ツールは背景クラッタ・経路の放射で短くなる（画像探知の距離のほうが長い）</td></tr>
+<tr><td>人を監視用の非冷却カメラで（夜間・地上）</td><td class="n">長波</td><td class="n">6.5 km</td><td class="n">6.0 km</td><td class="n">0.93</td><td class="small"></td></tr>
+<tr><td>人をドローン搭載の非冷却カメラで（高度 120 m）</td><td class="n">長波</td><td class="n">1.9 km</td><td class="n">1.8 km</td><td class="n">0.96</td><td class="small"></td></tr>
+<tr><td>乗用車（エンジン稼働中）を監視用の非冷却カメラで</td><td class="n">長波</td><td class="n">16 km</td><td class="n">14 km</td><td class="n">0.90</td><td class="small"></td></tr>
+<tr><td>車両を航空機の冷却中波カメラで（高度 3 km）</td><td class="n">中波</td><td class="n">133 km</td><td class="n">132 km</td><td class="n">0.99</td><td class="small"></td></tr>
+<tr><td>車両を雨の中で冷却長波カメラで</td><td class="n">長波</td><td class="n">5.0 km</td><td class="n">13 km</td><td class="n">2.64</td><td class="small">個別ツールは背景クラッタ・経路の放射で短くなる（画像探知の距離のほうが長い）</td></tr>
+</table>
+<p class="small">比が 1.4 を超える3件（熱帯の商船・霧・雨）は、赤外線ツールの点目標探知が背景クラッタ（温度ムラ）と経路の放射で制限されているもので、同じツールでも「画像で探知」の距離のほうが長くなっています。統合版はこの効果を入れていないため、蒸し暑い日・雨・霧では赤外線の探知距離をやや長め（安全側でない方向）に出します。</p>
 
 <h2 id="assume">仮定値の一覧（出典と校正の状態）</h2>
 <p>このツールの数値はすべて公開資料にもとづく代表値です。<b>◎ 校正済み</b>＝実測・文献の値に合うよう係数を合わせたもの、<b>○ 文献値</b>＝教科書・論文の典型値をそのまま使ったもの、<b>△ 仮定</b>＝妥当な範囲から選んだ仮の値（結果を見るときは幅をもって読む）。</p>
@@ -723,7 +761,7 @@ function ambientNL(f, env) {
   return db(idb(wind) + idb(ship));
 }
 function sonarTL(R, r0, f) { const sp = R < r0 ? 20 * Math.log10(Math.max(R, 1)) : 20 * Math.log10(r0) + 10 * Math.log10(R / r0); return sp + thorp(f) * R / 1000; }
-function cloudBlocks(env, h1, h2) { if (env.cloud !== 2) return false; const cb = 1000; return (h1 > cb) !== (h2 > cb); }
+function cloudBlocks(env, h1, h2) { if (env.cloud !== 2 && env.cloud !== 3) return false; const cb = 1000; return (h1 > cb) !== (h2 > cb); }
 
 /* ---------- 速力・向き（アスペクト）による補正 ---------- */
 const ASPN = ["正面", "斜め45°", "真横", "後方"];
@@ -784,6 +822,8 @@ const KD = [0.04, 0.1, 0.25];          // 海水の拡散減衰係数 Kd [1/m]�
 const SOILA = [0.003, 0.008, 0.015];  // 地盤の減衰係数 [1/m]：硬い／普通／柔らかい
 const envKd = env => KD[env.kd == null ? 1 : env.kd];
 const envSoil = env => SOILA[env.soil == null ? 1 : env.soil];
+const HUMW = [3, 7.7, 23];             // 地表の水蒸気量 [g/m³]：乾燥・寒冷／標準（15℃・60％）／高温多湿（28℃・85％）
+const envW = env => env.w != null ? env.w : HUMW[env.hum == null ? 1 : env.hum];
 
 /* ---------- 余裕度 margin(R) [dB]：0以上で探知 ---------- */
 function margin(s, tg, sig, env, R) {
@@ -884,8 +924,13 @@ function margin(s, tg, sig, env, R) {
       const I0 = s.band === "lw" ? sig.ir.lw : sig.ir.mw;
       if (I0 <= 0) return -999;
       const ba = bv * Math.pow(lamu / 0.55, -kimQ(env.vis));
-      const bm = (s.band === "lw" ? 0.06 : 0.09) * Math.exp(-hm / 3000);
-      const E = I0 * Math.exp(-(ba + bm) * Rk) / (R * R);
+      // 大気の吸収（第4版）：赤外線ツール（帯域ごとの透過率）に合わせた近似。水蒸気量 w [g/m³]、経路の代表高度 he
+      // 長波：連続吸収 (0.00344w + 0.00038w²)·R ＋ 吸収線 0.0977√w·√R、中波：(0.06 + 0.20·√(w/7.7)·e^(−he/1500))·√R（CO₂・水蒸気）
+      const he = Math.min(s.h, ht) + Math.abs(s.h - ht) / 4, w = envW(env) * Math.exp(-he / 2000);
+      const nep = s.band === "lw" ? (0.00344 * w + 0.00038 * w * w) * Rk + 0.0977 * Math.sqrt(w * Rk)
+                                  : (0.06 + 0.20 * Math.sqrt(envW(env) / 7.7) * Math.exp(-he / 1500)) * Math.sqrt(Rk);
+      const rainB = env.cloud === 3 && Math.min(s.h, ht) < 3000 ? 0.23 : 0; // 雨 5 mm/h 程度
+      const E = I0 * Math.exp(-(ba + rainB) * Rk - nep) / (R * R);
       const mRad = db(E / (s.nei * 1e4 * s.snr));
       if (s.ifov && sig.vis && sig.vis.a > 0) {
         // ジョンソン基準：目標の大きさ √A が何画素に写るか（地表の熱クラッタの中では画素数で決まりやすい）
@@ -901,7 +946,7 @@ function margin(s, tg, sig, env, R) {
     return 20 * Math.log10(Ca / Cth);
   }
   if (t === "satopt") {
-    if (env.cloud === 2 || env.night) return -999;
+    if (env.cloud >= 2 || env.night) return -999;
     if (R > s.alt * 1600) return -999;
     if (sig.vis.a <= 0 || sig.vis.c0 <= 0) return -999;
     const H = s.alt * 1000;
@@ -1179,7 +1224,7 @@ function initState(key) {
   const feas = {}; for (const c in COMPS) feas[c] = COMPS[c].feas;
   S = { tgt: key, env: readEnv(), threats: tg.threats.map(t => Object.assign(clone(t), { on: true })), sig: clone(tg.sig), feas, plan: {}, sensComp: "all", v: tg.v, asp: ASP[tg.kind] ? ASP[tg.kind].def : 1, sort: S && S.sort || "eff" };
 }
-function readEnv() { return { vis: Math.max(0.5, +$("eVis").value || 20), ss: +$("eSS").value, cloud: +$("eCloud").value, night: $("eNight").value === "1", ship: +$("eShip").value, kd: +$("eKd").value, con: +$("eCon").value, soil: +$("eSoil").value, dwell: Math.max(0.1, +$("eDwell").value || 6) }; }
+function readEnv() { return { vis: Math.max(0.5, +$("eVis").value || 20), ss: +$("eSS").value, cloud: +$("eCloud").value, night: $("eNight").value === "1", ship: +$("eShip").value, kd: +$("eKd").value, con: +$("eCon").value, soil: +$("eSoil").value, dwell: Math.max(0.1, +$("eDwell").value || 6), hum: +$("eHum").value }; }
 function tgObj() { const t = TARGETS[S.tgt]; const v = S.v || t.v; return { geo: t.geo, sig: condSig(t, S.sig, v, S.asp), v }; }
 /* 衛星：その海域・地域にいる時間 T の間に上空を通る確率 P = 1 − exp(−T/再訪間隔) */
 function passProb(th) { return th.s.rev ? 1 - Math.exp(-(S.env.dwell || 6) / th.s.rev) : 1; }
@@ -1630,7 +1675,7 @@ function initTabs() {
   });
 }
 function initEvents() {
-  ["eVis", "eSS", "eCloud", "eNight", "eShip", "eKd", "eCon", "eSoil", "eDwell"].forEach(id => $(id).addEventListener("change", update));
+  ["eVis", "eSS", "eCloud", "eNight", "eShip", "eKd", "eCon", "eSoil", "eDwell", "eHum"].forEach(id => $(id).addEventListener("change", update));
   $("tSpeed").addEventListener("change", () => { const t = TARGETS[S.tgt]; S.v = clamp(+$("tSpeed").value || t.v, 0.05, t.v * 3); $("tSpeed").value = +S.v.toFixed(2); speedInfo(); update(); });
   $("tAsp").addEventListener("change", () => { S.asp = +$("tAsp").value; update(); });
   $("selSort").addEventListener("change", () => { S.sort = $("selSort").value; update(); });
@@ -1640,7 +1685,7 @@ function initEvents() {
   $("selSens").onchange = () => { S.sensComp = $("selSens").value; drawSens(); };
   $("btnCsv").onclick = exportCsv;
   $("btnSave").onclick = () => download("signature-priority-settings.json", JSON.stringify({ v: 1, S, env: S.env }, null, 1), "application/json");
-  $("fileLoad").onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); if (!o.S || !TARGETS[o.S.tgt]) throw 0; S = o.S; $("eVis").value = o.env.vis; $("eSS").value = o.env.ss; $("eCloud").value = o.env.cloud; $("eNight").value = o.env.night ? "1" : "0"; $("eShip").value = o.env.ship; if (o.env.kd != null) $("eKd").value = o.env.kd; if (o.env.con != null) $("eCon").value = o.env.con; if (o.env.soil != null) $("eSoil").value = o.env.soil; if (o.env.dwell != null) $("eDwell").value = o.env.dwell; if (!S.v) S.v = TARGETS[S.tgt].v; if (S.asp == null) S.asp = ASP[TARGETS[S.tgt].kind] ? ASP[TARGETS[S.tgt].kind].def : 1; for (const c in COMPS) if (S.feas[c] == null) S.feas[c] = COMPS[c].feas; buildAll(); } catch (_) { alert("設定ファイルを読み込めませんでした。"); } }); e.target.value = ""; };
+  $("fileLoad").onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const o = JSON.parse(t); if (!o.S || !TARGETS[o.S.tgt]) throw 0; S = o.S; $("eVis").value = o.env.vis; $("eSS").value = o.env.ss; $("eCloud").value = o.env.cloud; $("eNight").value = o.env.night ? "1" : "0"; $("eShip").value = o.env.ship; if (o.env.kd != null) $("eKd").value = o.env.kd; if (o.env.con != null) $("eCon").value = o.env.con; if (o.env.soil != null) $("eSoil").value = o.env.soil; if (o.env.dwell != null) $("eDwell").value = o.env.dwell; if (o.env.hum != null) $("eHum").value = o.env.hum; if (!S.v) S.v = TARGETS[S.tgt].v; if (S.asp == null) S.asp = ASP[TARGETS[S.tgt].kind] ? ASP[TARGETS[S.tgt].kind].def : 1; for (const c in COMPS) if (S.feas[c] == null) S.feas[c] = COMPS[c].feas; buildAll(); } catch (_) { alert("設定ファイルを読み込めませんでした。"); } }); e.target.value = ""; };
   let rt = null; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if ($("t-main").classList.contains("active")) update(); }, 150); });
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
 }
