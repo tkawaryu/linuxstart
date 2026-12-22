@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>発射の瞬間 やさしい解説</title>
+<meta name="claude:search" content="ロケットやミサイルの発射がなぜ遠くから気づかれるのかを、光・煙・音・電波に分けて図で説明する日本語の解説ページ。音源標定から早期警戒衛星までの歴史、ホットローンチなどの用語集、Jアラートが届いたときの行動、よくある質問、参考文献付き。計算機能はない。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+
+.doc{margin:0 auto}
+.toc{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 0 12px;font-size:14px}.toc a,.doc a{color:var(--accent)}
+.lead{font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0}
+.cards .panel{margin:0}.cards h3{margin:0 0 4px;font-size:16px}.cards p{margin:0;font-size:14px}
+.time{list-style:none;margin:14px 0;padding:0 0 0 18px;border-left:3px solid var(--accent)}
+.time li{margin:0 0 14px}.time b{display:block;color:var(--accent)}
+.scroll{overflow-x:auto}.doc details{border-bottom:1px solid var(--border);padding:8px 0}.doc details p{margin:6px 0}
+.doc h2{scroll-margin-top:12px}
+.sky{fill:var(--accent-weak)}.land{fill:var(--surface-2);stroke:var(--border)}.ln{stroke:var(--text-secondary);fill:none;stroke-width:2}
+.fire{fill:var(--series-2)}.smk{fill:var(--border)}.body{fill:var(--text-primary)}.wave{stroke:var(--accent);fill:none;stroke-width:2}.dash{stroke-dasharray:6 5}
+</style>
+</head>
+<body>
+<header>
+  <h1>発射の瞬間 やさしい解説</h1>
+  <p>ロケットやミサイルの発射は、なぜ遠くから気づかれるのか。しくみ、歴史、用語を図で説明します。計算機能はありません。</p>
+  <nav class="toc" aria-label="目次"><a href="#signs">4つのしるし</a><a href="#how">打ち上げ方</a><a href="#history">歴史</a><a href="#policy">三文書</a><a href="#jalert">Jアラート</a><a href="#words">用語集</a><a href="#faq">よくある質問</a><a href="#refs">参考文献</a></nav>
+</header>
+<main><div class="doc">
+
+<p class="lead">発射は、とても大きなエネルギーが短い時間に一度に出る出来事です。そのエネルギーが光や熱、煙、音になって周りに広がるため、離れた場所からも気づかれます。</p>
+
+<h2 id="signs">発射で出る4つのしるし</h2>
+<figure>
+<svg viewBox="0 0 800 380" role="img" aria-label="発射で出る光と熱、煙、音、電波の反射を示した図">
+<rect class="sky" width="800" height="320"/><rect class="land" y="320" width="800" height="60"/>
+<path class="smk" d="M392 318C370 300 384 250 390 190L410 190C416 250 430 300 408 318Z"/><ellipse class="smk" cx="400" cy="314" rx="95" ry="22"/>
+<path class="fire" d="M390 140L400 205L410 140Z"/><path class="body" d="M390 140V80L400 55L410 80V140Z"/>
+<g class="ln"><path d="M425 165L520 130M425 172L525 172M425 180L520 212"/></g>
+<text class="svgt" x="535" y="165" font-size="20" font-weight="700">光と熱</text><text class="svgs" x="535" y="190" font-size="15">いちばん早く届く</text>
+<text class="svgt" x="515" y="296" font-size="20" font-weight="700">煙</text><text class="svgs" x="545" y="296" font-size="15">終わった後も残る</text>
+<g class="wave"><path d="M340 215Q315 245 340 278M310 200Q272 245 310 292M280 186Q230 245 280 306"/></g>
+<text class="svgt" x="110" y="240" font-size="20" font-weight="700">音</text><text class="svgs" x="110" y="264" font-size="15">遅れて届く</text>
+<g class="wave dash"><path d="M90 130L375 95"/></g><circle class="body" cx="80" cy="131" r="9"/>
+<text class="svgt" x="60" y="80" font-size="20" font-weight="700">電波の反射</text><text class="svgs" x="60" y="104" font-size="15">レーダーが機体を見る</text>
+</svg>
+<figcaption>しくみを示す模式図です。大きさや距離は実際の比率ではありません。</figcaption>
+</figure>
+<div class="cards">
+<div class="panel"><h3>光と熱</h3><p>高温の燃焼ガスは、目に見える光だけでなく赤外線も強く出します。水蒸気と二酸化炭素が、それぞれ決まった波長の赤外線を出すためです。</p></div>
+<div class="panel"><h3>煙</h3><p>燃料の種類によって、白く濃い煙が残るものと、煙が薄いものがあります。湿った空気では、排気の水分が雲のように白く見えることもあります。</p></div>
+<div class="panel"><h3>音</h3><p>噴き出すガスが周りの空気とぶつかり、低くひびく音になります。大型ロケットほど低い音になります。雷と同じで、光より後に聞こえます。</p></div>
+<div class="panel"><h3>電波の反射</h3><p>レーダーは自分で電波を出し、機体からはね返る電波をとらえます。炎や煙を見る方法と違い、燃え終わった後も追えます。</p></div>
+</div>
+<div class="callout"><b>身近な例：気象衛星にも写る。</b>2023年11月18日の大型ロケット「スターシップ」の試験では、アメリカの気象衛星 GOES-16 が、1段目の雲を16種類すべての画像でとらえました。一方、ずっと小さいロケットの打ち上げは、通常の表示では見えなかったと報告されています。</div>
+
+<h2 id="how">打ち上げ方の違い</h2>
+<figure>
+<svg viewBox="0 0 800 330" role="img" aria-label="ホットローンチとコールドローンチの違い">
+<rect class="sky" width="800" height="330"/><path class="ln" d="M400 20V310"/>
+<text class="svgt" x="200" y="36" text-anchor="middle" font-size="20" font-weight="700">ホットローンチ</text><text class="svgt" x="600" y="36" text-anchor="middle" font-size="20" font-weight="700">コールドローンチ</text>
+<path class="ln" d="M165 160V290H235V160"/><path class="body" d="M190 240V180L200 160L210 180V240Z"/><path class="fire" d="M190 240L200 282L210 240Z"/>
+<text class="svgs" x="200" y="316" text-anchor="middle" font-size="15">筒の中でエンジンに点火</text>
+<path class="ln" d="M565 210V290H635V210"/><path class="smk" d="M572 288V235Q600 215 628 235V288Z"/><path class="body" d="M590 140V88L600 68L610 88V140Z"/><path class="fire" d="M592 140L600 172L608 140Z"/>
+<text class="svgs" x="600" y="316" text-anchor="middle" font-size="15">ガスで押し出し、外で点火</text>
+</svg>
+<figcaption>左は自分のエンジンで筒から出る方式、右は別のガスで押し出してからエンジンに点火する方式です。</figcaption>
+</figure>
+<p>ホットローンチは、素早く撃てる一方、筒と船体が高温の排気に耐え、排気を逃がす必要があります。コールドローンチは発射装置を熱から守れますが、押し出した後に点火しないと機体が落ちてくる危険があります。</p>
+<p>潜水艦の弾道ミサイルでは、ガスの力で水中から押し出し、離れてからエンジンに点火する方式が知られています。</p>
+
+<h2 id="history">「発射に気づく」技術の歴史</h2>
+<ul class="time">
+<li><b>第一次世界大戦：音で探す</b>見えない大砲の位置を、複数のマイクに音が届く時刻の差から求める「音源標定」が実用になりました。イギリスでは、ノーベル賞を受けた物理学者ローレンス・ブラッグが開発を率いました。</li>
+<li><b>1970年：宇宙から熱を見る</b>アメリカが早期警戒衛星 DSP の1号機を打ち上げました。赤外線で、ミサイルやロケットの発射と核爆発を見つける衛星です。</li>
+<li><b>1991年：湾岸戦争</b>DSP がイラクのスカッドミサイルの発射をとらえ、イスラエルとサウジアラビアの市民や部隊への警報に使われました。</li>
+<li><b>現在：後継の衛星へ</b>DSP の役割は、後継の SBIRS に引き継がれています。静止軌道の6機が地球を見張り、低い軌道の衛星や地上のレーダーがそれを補います。</li>
+</ul>
+
+<h2 id="policy">日本の三文書との関わり</h2>
+<p>2026年12月18日に閣議決定された防衛力整備計画には、次の記述があります。</p>
+<div class="callout">「高い残存性と活動の秘匿性を有し、反撃能力にも活用可能なスタンド・オフ防衛能力を適時・確実に発揮するため垂直ミサイル発射装置（ＶＬＳ）搭載潜水艦を整備する。」</div>
+<p>ふだん見つかりにくい潜水艦も、発射すれば光や音が出ます。「隠れていること」と「撃つこと」は両立しにくい、というのがこのテーマの要点です。この点は、上の文書に書かれている内容ではなく、このページの説明です。</p>
+
+<h2 id="jalert">Jアラートが届いたら</h2>
+<p>発射を早くとらえることは、住民への警報にもつながります。弾道ミサイルが日本に落下または上空を通過するおそれがあるとき、屋外スピーカーや携帯電話の緊急速報メールで知らされます。発射から10分もしないうちに届くおそれがあるため、すぐに動くことが大切です。</p>
+<div class="cards">
+<div class="panel"><h3>屋外にいる</h3><p>近くの建物の中か地下へ避難します。</p></div>
+<div class="panel"><h3>建物がない</h3><p>物陰に身を隠すか、地面に伏せて頭を守ります。</p></div>
+<div class="panel"><h3>屋内にいる</h3><p>窓から離れ、できれば窓のない部屋へ移ります。</p></div>
+<div class="panel"><h3>車に乗っている</h3><p>車を止めて避難します。近くに施設がなければ、車から離れて伏せ、頭を守ります。</p></div>
+</div>
+<p class="small">政府広報（2025年3月）をもとにまとめました。最新の案内は内閣官房の国民保護ポータルサイトで確認してください。</p>
+
+<h2 id="words">用語集</h2>
+<div class="scroll"><table>
+<tr><th>用語</th><th>意味</th></tr>
+<tr><td>プルーム</td><td>エンジンから噴き出す高温のガスの流れ。炎のように見える部分を含みます。</td></tr>
+<tr><td>ブースター</td><td>発射の直後だけ使い、加速が終わると切り離す補助ロケット。</td></tr>
+<tr><td>VLS</td><td>垂直発射装置。ミサイルを立てて収め、真上に発射します。</td></tr>
+<tr><td>赤外線</td><td>目に見えない光の仲間。熱いものほど強く出します。</td></tr>
+<tr><td>音源標定</td><td>複数の場所に音が届く時刻の差から、音の出た場所を求める方法。</td></tr>
+<tr><td>早期警戒衛星</td><td>発射の熱を宇宙から見張り、警報のきっかけを作る衛星。</td></tr>
+<tr><td>静止軌道</td><td>地上から見て衛星が同じ場所に止まって見える軌道。高度は約3万6千km。</td></tr>
+<tr><td>スタンド・オフ</td><td>相手の攻撃が届きにくい、離れた所から対処するという考え方。</td></tr>
+</table></div>
+
+<h2 id="faq">よくある質問</h2>
+<details open><summary>雲があると、衛星から見えなくなりますか？</summary><p>厚い雲は赤外線をさえぎります。ただし、機体が燃焼しながら雲の上に出れば見えるようになります。</p></details>
+<details><summary>民間のロケットも同じように見えますか？</summary><p>はい。光、煙、音が出るしくみは同じです。打ち上げ見学で、炎が見えてから遅れて音が届くのもこのためです。</p></details>
+<details><summary>発射がわかれば、必ず迎撃できますか？</summary><p>いいえ。発射を知ることと、飛んでくるものを追い続けて止めることは別の課題です。発射の探知は、警報や追跡を始めるきっかけです。</p></details>
+<details><summary>なぜ計算ツールではないのですか？</summary><p>このページは、公開されている歴史と基本のしくみを知るためのものです。探知距離や時間の見積もりは扱っていません。</p></details>
+
+<h2 id="refs">参考文献</h2>
+<ul>
+<li><a href="https://www.mod.go.jp/j/policy/agenda/guideline/plan/pdf/plan.pdf">防衛省「防衛力整備計画」</a>（引用箇所）</li>
+<li><a href="https://www.gov-online.go.jp/media/cd/202503/202503_03.html">政府広報オンライン「明日への声」vol.102</a>（Jアラート）</li>
+<li><a href="https://en.wikipedia.org/wiki/Artillery_sound_ranging">Wikipedia: Artillery sound ranging</a>（音源標定の歴史）</li>
+<li><a href="https://en.wikipedia.org/wiki/DSP-23">Wikipedia: Defense Support Program</a>（DSP の歴史）</li>
+<li><a href="https://thestar.com.my/news/world/2024/11/22/explainer-how-the-us-tracks-ballistic-missile-launches">The Star: How the US tracks ballistic missile launches</a>（SBIRS、2024年）</li>
+<li>CIMSS Satellite Blog: <a href="https://cimss.ssec.wisc.edu/satellite-blog/archives/55659">Starship 2 test launch</a>、<a href="https://cimss.ssec.wisc.edu/satellite-blog/?p=60408">How Small of a Rocket Signature can GOES “see”?</a></li>
+<li><a href="https://physics.byu.edu/docs/publication/9856">ブリガムヤング大学：ロケット打ち上げの音の研究</a></li>
+<li><a href="https://www.globalmilitary.net/news/hot-launch-mk-41-vs-cold-launch-bulava-how-vertical-launch-cells-fire-missiles-explainer/">Global Military: Hot launch と cold launch の解説</a></li>
+</ul>
+</div></main>
+<footer>公開情報をもとにした教育用の解説です。</footer>
+</body>
+</html>
