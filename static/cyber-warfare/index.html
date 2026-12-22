@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>サイバー戦の計算ツール（侵入から検知・復旧までの時間と対策の効果）</title>
+<meta name="claude:search" content="サイバー攻撃の侵入から検知・封じ込め・復旧までの時間と、対策ごとの被害の減り方を試算する、防御側の日本語教育ツール。ランサムウェア・破壊型・スパイ型など12の場面を選び、多要素認証、ネットワーク分割、監視、バックアップなどの導入度を動かすと、止められる確率・停止日数・想定損失が変わる。対策の順位、自己診断、初動の手順、図解、計算式と参考文献つき。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.modebtns{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.modebtns button{padding:8px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:14px;font-family:inherit}
+.modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.doc table{margin:10px 0}
+.scnbtns{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+.scnbtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:12.5px;font-family:inherit;line-height:1.3}
+.scnbtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pill{display:inline-block;font-size:11px;font-weight:400;border-radius:9px;padding:0 7px;margin-left:4px;background:var(--surface-2);color:var(--text-secondary);border:1px solid var(--border)}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.grp{font-size:13px;font-weight:700;margin:10px 0 2px}
+.ct{display:grid;grid-template-columns:1fr 62px;gap:0 8px;align-items:center;margin:7px 0}
+.ct label{font-size:13.5px;grid-column:1/3}.ct .hint{font-size:11.5px;color:var(--text-secondary);line-height:1.35;display:block}
+.ct input[type=range]{width:100%;accent-color:var(--accent);height:26px;margin:0}
+.ct input[type=number]{width:100%;padding:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.nets{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.net h3{font-size:14px;margin:0 0 6px}.net p{font-size:13px;margin:6px 0 0;min-height:3.2em}
+.cells{display:grid;grid-template-columns:repeat(20,1fr);gap:3px}
+.cells i,.keys i{aspect-ratio:1;border-radius:3px;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;color:#fff}
+.h0{background:var(--border)}.h1{background:var(--series-2)}.h2{background:var(--bad)}
+:root[data-theme="dark"] .h2{color:#121212}
+.scrub{display:grid;grid-template-columns:auto 1fr 9.5em;gap:10px;align-items:center;margin-top:12px}
+.scrub input{width:100%;accent-color:var(--accent)}.scrub output{font-size:13.5px;font-variant-numeric:tabular-nums}
+.keys{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--text-secondary);margin-top:8px}.keys span{display:inline-flex;align-items:center;gap:5px}.keys i{width:14px;height:14px}
+#race svg{display:block;width:100%}
+.bars{display:grid;grid-template-columns:minmax(120px,230px) 1fr 92px;gap:6px 8px;align-items:center;font-size:13px}
+.bars .bar{height:16px;border-radius:0 4px 4px 0;background:var(--series-1);min-width:2px}.bars .bar.base{background:var(--text-secondary)}
+.bars .n{text-align:right;font-variant-numeric:tabular-nums}
+.bars .sub{display:block;font-size:11.5px;color:var(--text-secondary)}
+.tor{display:grid;grid-template-columns:minmax(120px,240px) 1fr;gap:6px 8px;align-items:center;font-size:13px}
+.tor .track{position:relative;height:18px;background:var(--surface-2);border-radius:3px}
+.tor .mid{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--text-primary)}
+.tor .lo,.tor .hi{position:absolute;top:2px;height:14px;border-radius:2px}.tor .lo{background:var(--series-3)}.tor .hi{background:var(--series-2)}
+.tor .tv{font-size:11.5px;color:var(--text-secondary)}
+.checks{display:grid;gap:3px}.checks label{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:6px;font-size:13.5px;border:1px solid transparent;cursor:pointer}
+.checks label:hover{background:var(--surface-2)}.checks label.on{background:var(--accent-weak);border-color:var(--accent)}.checks input{margin-top:4px}
+.steps{margin:0;padding-left:1.5em;font-size:14px}.steps li{margin:0 0 9px}
+.refs a{color:var(--accent);overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+.hero{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr);gap:0}#inputs{display:contents}#inputs .panel{order:2}#inputs .panel:first-child{order:0}#inputs+div{order:1}}
+@media(max-width:600px){.rank th:nth-child(2),.rank td:nth-child(2){display:none}.rank td:first-child{min-width:8.5em}main{padding:12px 12px 32px}header{padding:12px 12px 0}nav.tabs button{padding:7px 9px;font-size:13px}.nets{grid-template-columns:1fr}.scrub{grid-template-columns:auto 1fr}.scrub output{grid-column:1/3}
+.hero{grid-template-columns:1fr 1fr}.tile{padding:8px 10px}.tile .val{font-size:22px}.bars{grid-template-columns:118px 1fr 78px}.doc figure{overflow-x:auto}.doc figure svg{min-width:620px}.eq{font-size:16px}.row input,.row select,.ct input[type=number]{font-size:16px}
+.wide,.wide tbody,.wide tr,.wide td{display:block}.wide tr:first-child{display:none}.wide td{border:0;padding:2px 0}.wide tr{border-bottom:1px solid var(--border);padding:8px 0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡 サイバー戦の計算ツール <span class="pill">防御・理解のための教育用</span></h1>
+  <p>サイバー攻撃は、入られた瞬間に終わるのではなく、<b>「攻撃者が目的を果たすまで」と「守る側が見つけて止めるまで」の時間の競争</b>です。このツールは、侵入から検知・封じ込め・復旧までの時間と、対策ごとの被害の減り方を試算します。攻撃の手順は扱いません。数値は公開統計に合わせた<b>説明用の目安</b>で、特定の組織の被害を予測するものではありません。サーバー不要、このファイルだけで動きます。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="sim" class="active">① 侵入から復旧までの計算</button>
+    <button data-tab="cmp">② 対策の比較</button>
+    <button data-tab="chk">③ 自己診断と初動</button>
+    <button data-tab="learn">④ やさしい解説（図解）</button>
+    <button data-tab="ref">⑤ 計算式・仮定・参考文献</button>
+  </nav>
+</header>
+<main>
+<section class="tab active" id="tab-sim">
+<div class="layout">
+<div id="inputs">
+  <div class="panel">
+    <h2><span class="num">1</span>場面の例</h2>
+    <div class="scnbtns" id="scnBtns"></div>
+    <div class="typedesc" id="scnDesc"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>守る側の対策（導入度 %）</h2>
+    <p class="small">0 = 何もしていない、100 = 全体に行き渡り、きちんと運用できている。③の自己診断から入れることもできます。</p>
+    <div id="ctrls"></div>
+    <div class="btnrow"><button class="btn ghost" id="btnNone">対策をすべて 0 に</button><button class="btn ghost" id="btnReset">最初の例に戻す</button></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">3</span>攻撃と組織の条件</h2>
+    <div class="row"><label for="mode">攻撃のねらい</label><select id="mode"><option value="ransom">暗号化して脅す</option><option value="wiper">壊して止める</option><option value="spy">こっそり盗む</option></select></div>
+    <div class="row"><label for="p0">対策がないときの年間侵入確率 (%)<span class="hint">狙われやすさ。業種・規模・知名度で変わる</span></label><input id="p0" type="number" min="0" max="99" step="1"></div>
+    <div class="row"><label for="hosts">パソコン・サーバーの台数</label><input id="hosts" type="number" min="10" step="10"></div>
+    <div class="row"><label for="loss">全面停止したときの損失（万円/日）</label><input id="loss" type="number" min="0" step="10"></div>
+    <details class="advanced" id="adv">
+      <summary>くわしい条件</summary>
+      <div class="row"><label for="tb">侵入から横に広がり始めるまで（時間・中央値）</label><input id="tb" type="number" min="0.1" step="0.1"></div>
+      <div class="row"><label for="dbl">入られた台数が倍になる時間（時間）</label><input id="dbl" type="number" min="0.1" step="0.5"></div>
+      <div class="row"><label for="ti">広がり始めてから暗号化・破壊まで（時間・中央値）</label><input id="ti" type="number" min="0.5" step="1"></div>
+      <div class="row"><label for="tx">データの半分が持ち出される時間（時間）</label><input id="tx" type="number" min="1" step="1"></div>
+      <div class="row"><label for="stealth">見つかりにくさ（倍）<span class="hint">1 = 一般的な犯罪者。国家が関わるスパイ型は 10〜30</span></label><input id="stealth" type="number" min="0.1" step="0.5"></div>
+      <div class="row"><label for="rec">バックアップがあるときの全面復旧（日・中央値）</label><input id="rec" type="number" min="0.1" step="1"></div>
+      <div class="row"><label for="resp">調査・復旧費用（万円・中央値）</label><input id="resp" type="number" min="0" step="100"></div>
+      <div class="row"><label for="data">データがすべて漏れたときの損失（万円）</label><input id="data" type="number" min="0" step="100"></div>
+      <p class="small" style="margin:8px 0 2px"><b>侵入口の割合</b>（合計が 100 でなくても自動でそろえます）</p>
+      <div class="row"><label for="vVuln">公開機器の弱点（VPN 装置など）</label><input id="vVuln" type="number" min="0" step="5"></div>
+      <div class="row"><label for="vCred">盗まれた・弱いパスワード</label><input id="vCred" type="number" min="0" step="5"></div>
+      <div class="row"><label for="vMail">だましのメール・電話</label><input id="vMail" type="number" min="0" step="5"></div>
+      <div class="row"><label for="vOther">委託先・取引先・その他</label><input id="vOther" type="number" min="0" step="5"></div>
+    </details>
+  </div>
+</div>
+<div>
+  <div class="hero" id="hero"></div>
+  <ul class="msgs" id="msgs"></ul>
+  <div class="panel">
+    <h2>100 台のようす（中央値の場合）</h2>
+    <div class="nets" id="nets"></div>
+    <div class="scrub"><button class="btn" id="play">▶ 再生</button><input type="range" id="clock" min="0" max="200" value="120" aria-label="侵入からの時間"><output id="clockOut"></output></div>
+    <div class="keys"><span><i class="h0"></i>無事</span><span><i class="h1"></i>侵入された</span><span><i class="h2">×</i><span id="keyBad">暗号化された</span></span></div>
+  </div>
+  <div class="panel">
+    <h2>どちらが先か：時間の競争</h2>
+    <div id="race"></div>
+    <p class="small">丸は中央値（半分がこれより早い）、帯は 10〜90 % の範囲。横軸は、右へ行くほど 1 目盛りの時間が長くなる対数の目盛りです。</p>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h2 id="cumT">時間とともに進む確率</h2><div class="legend" id="legCum"></div><div class="chartbox"><canvas id="cCum" height="260"></canvas><div class="tooltip" id="ttCum"></div></div></div>
+    <div class="panel"><h2>侵入されたとき、何日以上止まるか</h2><div class="legend" id="legDown"></div><div class="chartbox"><canvas id="cDown" height="260"></canvas><div class="tooltip" id="ttDown"></div></div></div>
+  </div>
+  <div class="panel"><h2>どこから入られるか（年間）</h2><div id="entryOut"></div></div>
+</div>
+</div>
+</section>
+
+<section class="tab" id="tab-cmp">
+<p class="small">①の条件をそのまま使います。どの行も同じ 3,000 通りの攻撃で比べているので、差は対策の違いだけを表します。</p>
+<div class="panel"><h2>1つだけ完璧にするなら、どれが効くか</h2><div id="cmpBars"></div></div>
+<div class="grid2">
+  <div class="panel"><h2>おすすめの順番</h2><p class="small">年間の想定損失がいちばん減る対策を、1つずつ 90 % まで引き上げたときの順番です（費用や手間は考えていません）。</p><div id="greedy"></div></div>
+  <div class="panel"><h2>早く気づくほど止められる</h2><div class="legend" id="legDet"></div><div class="chartbox"><canvas id="cDet" height="280"></canvas><div class="tooltip" id="ttDet"></div></div><p class="small" id="detNote"></p></div>
+</div>
+<div class="grid2">
+  <div class="panel"><h2>バックアップと復旧日数</h2><div class="legend" id="legBak"></div><div class="chartbox"><canvas id="cBak" height="260"></canvas><div class="tooltip" id="ttBak"></div></div><p class="small">横軸は「切り離して保管し、戻す練習もしたバックアップ」の導入度。暗号化・破壊まで進んだ場合だけの停止日数です。</p></div>
+  <div class="panel"><h2>結果を大きく左右する条件</h2><p class="small">各条件を半分・2倍にしたときの年間の想定損失。</p><div id="tor"></div></div>
+</div>
+</section>
+
+<section class="tab" id="tab-chk">
+<div class="layout">
+<div class="panel">
+  <h2>できているものにチェック</h2>
+  <div class="checks" id="checks"></div>
+  <div class="btnrow"><button class="btn" id="chkApply">この結果で①を計算する</button><button class="btn ghost" id="chkClear">チェックを外す</button></div>
+</div>
+<div>
+  <div class="panel"><h2>対策ごとの導入度（目安）</h2><div id="chkOut"></div><p class="small">チェックの割合をそのまま導入度とみなす簡易な目安です。正式な点検には、IPA の「中小企業の情報セキュリティ対策ガイドライン」などを使ってください。</p></div>
+  <div class="panel">
+    <h2>攻撃に気づいたら：最初の動き</h2>
+    <ol class="steps">
+      <li><b>ネットワークから切り離す</b><br>LAN ケーブルを抜く、無線を切る。広がりを止めるのが最優先です。</li>
+      <li><b>電源は切らず、消さない</b><br>電源を切ったり初期化したりすると、原因を調べる手がかりが失われます。暗号化が今まさに進んでいて切り離せないときは、専門家の指示を優先します。</li>
+      <li><b>責任者と担当へ、決めておいた別の手段で連絡する</b><br>社内メールやチャットは攻撃者に見られているおそれがあります。電話などを使います。</li>
+      <li><b>バックアップを守る</b><br>バックアップ装置を切り離し、戻す前に感染の有無を確認します。</li>
+      <li><b>記録する</b><br>気づいた時刻、画面の写真、行った操作を時系列で残します。</li>
+      <li><b>外部に相談・報告する</b><br>都道府県警察のサイバー犯罪相談窓口、JPCERT/CC、IPA、保守会社・保険会社。個人情報の漏えいのおそれがあれば、個人情報保護委員会への報告も必要になることがあります。</li>
+      <li><b>入口をふさいでから復旧する</b><br>同じ弱点やパスワードを残したまま戻すと、もう一度入られます。</li>
+    </ol>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="tab" id="tab-learn"><div class="doc">
+<h2>1. サイバー戦とは？</h2>
+<p>サイバー戦は、<b>コンピューターやネットワークを通じて、相手の活動を止めたり、情報を盗んだり、機械を壊したりする争い</b>です。日本の防衛では、陸・海・空に宇宙・サイバー・電磁波を加えた領域を組み合わせて守る考え方がとられています。海や空の戦いとちがって、平時から続き、軍だけでなく会社・病院・港・電力も当事者になります。</p>
+<table class="wide">
+<tr><th>名前</th><th>ねらう相手</th><th>起きること</th></tr>
+<tr><td><b>サイバー戦</b></td><td>コンピューターとネットワーク</td><td>業務の停止、データの盗難、機器の故障</td></tr>
+<tr><td>情報戦</td><td>情報（位置・計画・通信など）</td><td>居場所や意図が知られる</td></tr>
+<tr><td>認知戦</td><td>人の考え方・判断</td><td>分断、不信、判断の遅れ</td></tr>
+<tr><td>電子戦</td><td>電波</td><td>レーダーや通信が使えなくなる</td></tr>
+</table>
+
+<h2>2. 攻撃は 1 回の出来事ではなく「時間の流れ」</h2>
+<p>映画のように一瞬で終わるのではなく、多くの攻撃は次の段階を踏みます。<b>最後の段階までに見つけて止めれば、大きな被害にはなりません。</b></p>
+<figure><svg viewBox="0 0 860 270" role="img" aria-label="侵入から復旧までの流れ">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+<g text-anchor="middle" font-size="15">
+<text x="80" y="30" class="svgt" font-weight="700">攻撃する側</text>
+<g fill="none" stroke="var(--series-2)" stroke-width="2"><rect x="20" y="45" width="150" height="62" rx="8"/><rect x="250" y="45" width="150" height="62" rx="8"/><rect x="560" y="45" width="180" height="62" rx="8" fill="var(--series-2)" fill-opacity=".18"/></g>
+<text x="95" y="73" class="svgt" font-weight="700">侵入</text><text x="95" y="94" class="svgs" font-size="13">1 台に入られる</text>
+<text x="325" y="73" class="svgt" font-weight="700">横に広がる</text><text x="325" y="94" class="svgs" font-size="13">ほかの機器へ移る</text>
+<text x="650" y="73" class="svgt" font-weight="700">目的を果たす</text><text x="650" y="94" class="svgs" font-size="13">暗号化・破壊・盗難</text>
+<g stroke="currentColor" stroke-width="2" marker-end="url(#a1)"><line x1="172" y1="76" x2="246" y2="76"/><line x1="402" y1="76" x2="556" y2="76"/><line x1="402" y1="197" x2="436" y2="197"/><line x1="592" y1="197" x2="636" y2="197"/></g>
+<text x="80" y="150" class="svgt" font-weight="700">守る側</text>
+<g fill="none" stroke="var(--series-1)" stroke-width="2"><rect x="250" y="166" width="150" height="62" rx="8"/><rect x="440" y="166" width="150" height="62" rx="8"/><rect x="640" y="166" width="150" height="62" rx="8"/></g>
+<text x="325" y="194" class="svgt" font-weight="700">検知</text><text x="325" y="215" class="svgs" font-size="13">おかしいと気づく</text>
+<text x="515" y="194" class="svgt" font-weight="700">封じ込め</text><text x="515" y="215" class="svgs" font-size="13">切り離して止める</text>
+<text x="715" y="194" class="svgt" font-weight="700">復旧</text><text x="715" y="215" class="svgs" font-size="13">元に戻す</text>
+<text x="430" y="258" class="svgs" font-size="14">「封じ込め」が「目的を果たす」より先なら、被害は小さくて済む</text>
+</g></svg><figcaption>図1　攻撃と防御の流れ。①の「どちらが先か」は、この上下の競争を計算しています。</figcaption></figure>
+<ul>
+<li>侵入してから組織の中枢（ID を管理するサーバー）に届くまでは、調査事例の中央値で <b>3.4 時間</b>（Sophos, 2026）。別の集計では、犯罪グループが別の機器に移り始めるまで平均 <b>29 分</b>、最速で 27 秒でした（CrowdStrike, 2026）。</li>
+<li>気づくまでの日数は世界の中央値で <b>14 日</b>。自分で見つけた場合は約 9 日、外から教えられた場合は約 25 日でした（Mandiant, 2026）。</li>
+<li>ランサムウェアの <b>88 %</b> は、夜間や休日など業務時間外に動き出しています（Sophos, 2026）。24 時間の見張りが効く理由です。</li>
+</ul>
+
+<h2>3. 広がりを止める「しきり」</h2>
+<figure><svg viewBox="0 0 860 250" role="img" aria-label="ネットワーク分割の効果"><g id="segFig"></g></svg><figcaption>図2　左は 1 つの部屋、右は防火扉で 4 つに分けた部屋。同じ 1 台から始まっても、右は 1 部屋で止まります。船の水密区画と同じ考え方です。</figcaption></figure>
+<p>専門会社の実験では、検知だけの環境は攻撃者役に <b>2.5 時間</b>で全台に入られましたが、検知とネットワーク分割を組み合わせると 38 分で止まり、追加で入られたのは 1 台だけでした（Bishop Fox / Illumio, 2022。分割製品の販売会社が依頼した実験です）。</p>
+
+<h2>4. 最後のとりで：戻せるバックアップ</h2>
+<figure><svg viewBox="0 0 860 220" role="img" aria-label="3-2-1ルール"><g text-anchor="middle" font-size="15">
+<g fill="var(--accent-weak)" stroke="var(--accent)" stroke-width="2"><rect x="40" y="50" width="200" height="90" rx="10"/><rect x="330" y="50" width="200" height="90" rx="10"/><rect x="620" y="50" width="200" height="90" rx="10"/></g>
+<text x="140" y="88" class="svgt" font-weight="700" font-size="19">3 つ持つ</text><text x="140" y="116" class="svgs" font-size="13">本番 ＋ 写し 2 つ</text>
+<text x="430" y="88" class="svgt" font-weight="700" font-size="19">2 種類に分ける</text><text x="430" y="116" class="svgs" font-size="13">ディスクとテープなど</text>
+<text x="720" y="88" class="svgt" font-weight="700" font-size="19">1 つは切り離す</text><text x="720" y="116" class="svgs" font-size="13">ネットワークの外・別の場所</text>
+<text x="430" y="184" class="svgt">＋ 実際に「戻す練習」をしておく</text></g></svg><figcaption>図3　3-2-1 ルール。つながったままのバックアップは、いっしょに暗号化されます。</figcaption></figure>
+<p>日本の 2025 年の被害では、約 9 割がバックアップを取っていたのに、<b>被害直前の状態まで戻せたのは約 2 割</b>（99 件中 20 件）でした。戻せなかった理由の多くは「バックアップも暗号化された」ことです。「取ってある」と「戻せる」は別ものなのです。</p>
+
+<h2>5. 実際に起きたこと</h2>
+<table class="wide">
+<tr><th>出来事</th><th>何が起きたか</th><th>学べること</th></tr>
+<tr><td><b>名古屋港</b><br>2023年7月</td><td>コンテナ管理システムの物理サーバー 8 台がすべて暗号化。約 2 日半で全ターミナルが再開。船 37 隻、コンテナ約 2 万本に影響</td><td>保守用 VPN の未対応の弱点。バックアップは 3 日分だけだった</td></tr>
+<tr><td><b>大阪急性期・総合医療センター</b><br>2022年10月</td><td>給食の委託業者を経由して侵入。電子カルテの再稼働まで 43 日、全面復旧まで 73 日</td><td>委託先も自分の守りの一部。共通のパスワードと全員管理者権限が広がりを許した</td></tr>
+<tr><td><b>衛星通信 KA-SAT</b><br>2022年2月</td><td>ウクライナ侵攻の当日、VPN 装置の設定の誤りから管理網に侵入。欧州で数万台の通信端末が使えなくなり、約 3 万台の代替機を出荷</td><td>軍事行動と同時に行われた例。民間のサービスも戦いの対象になる</td></tr>
+<tr><td><b>海運大手マースク</b><br>2017年6月</td><td>破壊型の NotPetya に巻き込まれ、サーバー約 4,000 台とパソコン約 4 万 5,000 台を約 10 日で入れ直し</td><td>自分が標的でなくても巻き添えになる。手作業で業務を続けた力が被害を抑えた</td></tr>
+</table>
+
+<h2>6. 日本の動き：能動的サイバー防御</h2>
+<p>2025 年に「サイバー対処能力強化法」が成立しました（5 月 23 日公布）。柱は ①国と民間の協力、②通信情報の利用、③攻撃元のサーバーへのアクセス・無害化 の 3 つです。電気・金融・航空など 15 分野の指定事業者には、機器の届出と事故の報告が求められます。一部は 2026 年 10 月 1 日に始まり、通信情報の利用は 2027 年 11 月までに始まる予定です。</p>
+
+<h2>7. この計算でわかること・わからないこと</h2>
+<ul>
+<li><b>わかること</b>：どの対策が時間の競争のどこに効くか、対策を重ねる順番の目安、早さとバックアップの価値。</li>
+<li><b>わからないこと</b>：あなたの組織が実際に攻撃される確率や正確な損害額。攻撃者の腕前、業務の事情、運で大きく変わります。</li>
+<li>工場の機械や船の制御装置への物理的な被害、サイトを混雑させて止める攻撃（DDoS）は計算に入っていません。</li>
+</ul>
+</div></section>
+
+<section class="tab" id="tab-ref"><div class="doc">
+<h2>計算のしくみ</h2>
+<p>ばらつきのある時間を対数正規分布で表し、3,000 通りの攻撃をくり返し計算しています（モンテカルロ法）。乱数は毎回同じなので、入力が同じなら結果も同じです。</p>
+<h3>年間の侵入確率</h3>
+<div class="eq">λ = −ln(1 − p<sub>0</sub>) Σ<sub>v</sub> s<sub>v</sub> · k<sub>v</sub>　　P = 1 − e<sup>−λ</sup></div>
+<p>p<sub>0</sub> は対策がないときの年間侵入確率、s<sub>v</sub> は侵入口 v の割合、k<sub>v</sub> は対策をすり抜ける割合です。</p>
+<h3>時間の競争</h3>
+<div class="eq">検知 = min(自分で気づく, 外から知らされる, 暗号化・破壊)　　封じ込め = 検知 + 対応時間</div>
+<p>封じ込め &lt; 暗号化・破壊 なら「止められた」とします。ばらつき（対数の標準偏差）は、広がり始め 1.0、攻撃の完成 1.2、自分で検知 1.5、外部から 1.2、対応 0.8、復旧 1.2 です。</p>
+<h3>広がり</h3>
+<div class="eq">N(t) = C / (1 + (C − 1) · 2<sup>−(t−t<sub>b</sub>)/d</sup>)</div>
+<p>t<sub>b</sub> は広がり始める時刻、d は倍になる時間、C は届く範囲の台数（ネットワーク分割で全体の 20 % まで縮む）。</p>
+<h3>停止日数と損失</h3>
+<div class="eq">停止日数 = T<sub>復旧</sub> × (0.3 + 0.7 × 暗号化された割合)</div>
+<div class="eq">損失 = ½ × 1日の損失 × 停止日数 × (1 − 0.6 × 業務継続計画) + 調査・復旧費 + 漏えいの損失</div>
+<p>½ は、復旧が進むにつれ損失が直線的に減ると考えた係数です。バックアップから戻せないときの復旧は 5 倍かかるとし、「壊して止める」攻撃ではさらに 1.3 倍、停止は最長 365 日で打ち切ります。止められた場合も、入られた機器の掃除に中央値 3 日 × 入られた割合の停止と、調査費の 30 % がかかるとします。漏えいの損失は「1 − 2<sup>−経過時間/半減時間</sup>」の割合で増えます。</p>
+
+<h2>対策の効き方（導入度 100 % のとき）</h2>
+<table class="wide">
+<tr><th>対策</th><th>計算での効果</th><th>根拠</th></tr>
+<tr><td>多要素認証</td><td>パスワードからの侵入 −95 %、だましのメール経由 −40 %</td><td>Microsoft の研究で、漏れたパスワードでも乗っ取りの危険が 98.56 % 減。すり抜けの手口を考えて控えめにした</td></tr>
+<tr><td>弱点の修正の速さ</td><td>公開機器からの侵入は 42 % + 58 % × (1 − e<sup>−日数/30</sup>) に比例</td><td>42 % は公表前に悪用された割合（CrowdStrike）。基準の 43 日は修正完了までの中央値（Verizon）。30 日は仮定</td></tr>
+<tr><td>メール対策</td><td>だましのメール・電話経由 −50 %</td><td>仮定。研修だけの効果はクリック率で約 2 % 減と小さいという大規模研究があり、技術的な対策を含む値</td></tr>
+<tr><td>委託先の管理</td><td>委託先経由 −50 %</td><td>仮定</td></tr>
+<tr><td>ネットワーク分割</td><td>届く範囲 −80 %、広がり始め 3 倍・倍になる時間 2 倍・完成まで 1.5 倍に遅く</td><td>Bishop Fox / Illumio の実験を参考にした控えめな仮定</td></tr>
+<tr><td>管理者権限の管理</td><td>広がり始め 2.5 倍・倍になる時間 1.7 倍・完成まで 1.5 倍に遅く</td><td>保険データで、導入組織は事故の確率が約 2.9 分の 1（Marsh McLennan）。時間への換算は仮定</td></tr>
+<tr><td>端末の監視（EDR）</td><td>自分で気づくまでの時間 1/12</td><td>仮定。下の照合表で全体を調整</td></tr>
+<tr><td>24 時間の見張り</td><td>気づくまで 1/8、対応時間 −60 %</td><td>仮定。業務時間外の攻撃が 88 % という統計を考慮</td></tr>
+<tr><td>対応計画と訓練</td><td>対応時間 −60 %、復旧日数 −30 %</td><td>仮定</td></tr>
+<tr><td>戻せるバックアップ</td><td>戻せる確率 95 %</td><td>仮定。導入度 20 % で日本の実績（約 2 割）に合う</td></tr>
+<tr><td>業務継続計画</td><td>停止中の損失 −60 %</td><td>仮定</td></tr>
+</table>
+
+<h2>公開統計との照合</h2>
+<p>「標準的な会社」の設定で計算した値と、公開されている統計の比較です。計算値はこのページがその場で出しています。</p>
+<div id="calib"></div>
+<p class="small">統計の対象（国・規模・被害の重さ）は計算の条件と同じではないため、ぴったり合うことより、桁と傾向が合うことを確かめるための表です。復旧日数の倍率（5 倍）と検知の速さは、この表に近づくように調整しました。そのため、独立した検証ではありません。</p>
+
+<h2>参考文献</h2>
+<ol class="small refs">
+<li>警察庁『令和8年版 警察白書』第3章（2025 年の被害 226 件、侵入経路は有効回答 92 件のうち VPN 機器 66.3 %・リモートデスクトップ 20.7 %）. <a href="https://www.npa.go.jp/hakusyo/r08/honbun/html/cc3314000.html">npa.go.jp</a></li>
+<li>警察庁「サイバー空間をめぐる脅威の情勢等」の復旧期間・バックアップの値は、原文の図から直接ではなく、次の解説記事の引用で確認しました：<a href="https://www.tsukaeru.net/blog/ransomware-statistics-2026/">2025 年通年（使えるねっと）</a>、<a href="https://catalog.monex.co.jp/article/?p=80593">2025 年上半期（マネックス）</a></li>
+<li>Google Mandiant, <i>M-Trends 2026</i>. <a href="https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026">概要</a>・<a href="https://www.helpnetsecurity.com/2026/03/24/mandiant-m-trends-2026/">検知日数の内訳（Help Net Security）</a></li>
+<li>CrowdStrike, <i>2026 Global Threat Report</i>. <a href="https://www.crowdstrike.com/en-us/press-releases/2026-crowdstrike-global-threat-report/">発表資料</a></li>
+<li>Sophos, <i>Active Adversary Report 2026</i>. <a href="https://www.sophos.com/en-us/press/press-releases/sophos-active-adversary-report-2026-identity-attacks-dominate-as-threat-groups-proliferate">発表資料</a></li>
+<li>Sophos, <i>The State of Ransomware 2026</i>（17 か国 2,158 人）. <a href="https://assets.sophos.com/X24WTUEQ/at/jbww7pmb8n3gp99wr6hfq4/sophos-state-ransomware-report-2026.pdf">報告書</a></li>
+<li>Verizon, <i>2026 DBIR</i>（修正の中央値 43 日）. <a href="https://www.securityweek.com/verizon-dbir-2026-vulnerability-exploitation-overtakes-credential-theft-as-top-breach-vector/">SecurityWeek の記事</a></li>
+<li>Meyer ほか (2023) How effective is multifactor authentication at deterring cyberattacks? <a href="https://arxiv.org/abs/2305.00945">arXiv:2305.00945</a></li>
+<li>Marsh McLennan (2023) Using data to prioritize cybersecurity investments. <a href="https://www.guycarp.com/content/dam/guycarp-rebrand/pdf/Insights/2023/Using_data_to_prioritize_cybersecurity_investments_report.pdf">報告書</a></li>
+<li>カリフォルニア大学サンディエゴ校 (2025) フィッシング訓練の効果（職員 19,500 人、8 か月）. <a href="https://today.ucsd.edu/story/cybersecurity-training-programs-dont-prevent-employees-from-falling-for-phishing-scams">大学の解説</a></li>
+<li>Bishop Fox / Illumio (2022) Ransomware Scenario Emulation. <a href="https://www.globenewswire.com/news-release/2022/08/10/2495853/0/en/New-Bishop-Fox-Emulation-Uses-Zero-Trust-Segmentation-to-Stop-Ransomware-Attacks-in-Less-Than-10-Minutes.html">発表資料</a></li>
+<li>国土交通省 (2023) 名古屋港のシステム障害に関する検討資料. <a href="https://www.mlit.go.jp/kowan/content/001633393.pdf">PDF</a></li>
+<li>大阪急性期・総合医療センター (2023) 調査報告書 概要. <a href="https://www.gh.opho.jp/pdf/reportgaiyo_v01.pdf">PDF</a></li>
+<li>Viasat (2022) KA-SAT Network cyber attack overview. <a href="https://www.viasat.com/perspectives/corporate/2022/ka-sat-network-cyber-attack-overview/">viasat.com</a></li>
+<li>マースクの復旧（2018 年の会長発言）. <a href="https://www.itpro.com/cyber-attacks/30393/maersk-rebuilt-hefty-it-infrastructure-a-mere-10-days-after-notpetya-attack">ITPro の記事</a></li>
+<li>大和総研 (2026) サイバー対処能力強化法の解説. <a href="https://www.dir.co.jp/report/technology/feature/20261127_026213.pdf">PDF</a></li>
+</ol>
+</div></section>
+</main>
+<footer>サイバー戦の計算ツール — 教育・防御目的の簡易モデルです。実際の事故では専門家と関係機関に相談してください。</footer>
+
+<script>
+"use strict";
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+/* ================= 入力の既定値 =================
+   時間はすべて「時間」、金額は「万円」。対策は導入度 0〜100 %。 */
+const BASE = {
+  mode: "ransom", p0: 25, vVuln: 35, vCred: 35, vMail: 20, vOther: 10,
+  tb: 3.4, dbl: 4, hosts: 500, ti: 72, tx: 72, stealth: 1,
+  loss: 300, resp: 1000, data: 3000, rec: 10,
+  mfa: 40, patch: 43, mail: 40, vend: 20,
+  seg: 20, pam: 20, edr: 40, soc: 30, ir: 20, bak: 20, bcp: 20
+};
+const CTRL = ["mfa", "mail", "vend", "seg", "pam", "edr", "soc", "ir", "bak", "bcp"];
+const NT = 3000;
+const NOBAK = 5;                  // バックアップから戻せないときの復旧日数の倍率
+
+/* ================= 乱数（毎回同じ系列 = 条件の違いだけを比べられる） ================= */
+const RND = (() => {
+  let a = 20261222;
+  const u = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const g = () => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(2 * Math.PI * u());
+  return Array.from({ length: NT }, () => ({ zb: g(), zi: g(), zs: g(), ze: g(), zr: g(), zd: g(), zc: g(), ub: u() }));
+})();
+const logn = (med, sig, z) => med * Math.exp(sig * z);
+const median = (arr, q = 0.5) => { const a = Float64Array.from(arr).sort(); const i = (a.length - 1) * q, l = Math.floor(i); return a.length ? a[l] + (i - l) * ((a[l + 1] ?? a[l]) - a[l]) : NaN; };
+const mean = arr => arr.reduce((s, x) => s + x, 0) / Math.max(1, arr.length);
+
+/* ================= ① 入口：年間の侵入確率 ================= */
+const ZERO_DAY = 0.42;            // 公表前に悪用される割合。パッチの速さでは防げない分
+const expo = d => ZERO_DAY + (1 - ZERO_DAY) * (1 - Math.exp(-Math.max(0, d) / 30));
+function entry(P) {
+  const c = k => clamp(P[k] / 100, 0, 1);
+  const sum = Math.max(1e-9, P.vVuln + P.vCred + P.vMail + P.vOther);
+  const lam0 = -Math.log(1 - clamp(P.p0 / 100, 0, 0.999));
+  const pass = {                  // 対策をすり抜ける割合
+    vVuln: expo(P.patch) / expo(43),
+    vCred: 1 - 0.95 * c("mfa"),
+    vMail: (1 - 0.5 * c("mail")) * (1 - 0.4 * c("mfa")),
+    vOther: 1 - 0.5 * c("vend")
+  };
+  const by = {}; let lam = 0;
+  for (const k in pass) { by[k] = lam0 * P[k] / sum * pass[k]; lam += by[k]; }
+  return { lam, by, pass, lam0, p: 1 - Math.exp(-lam) };
+}
+
+/* ================= ② 侵入後：時間の競争 ================= */
+function medians(P) {
+  const c = k => clamp(P[k] / 100, 0, 1), st = Math.max(0.1, P.stealth);
+  return {
+    tb: P.tb * (1 + 2 * c("seg")) * (1 + 1.5 * c("pam")),
+    dbl: P.dbl * (1 + c("seg")) * (1 + 0.7 * c("pam")),
+    ti: P.ti * (1 + 0.5 * c("seg")) * (1 + 0.5 * c("pam")),
+    self: 25 * 24 * st * Math.pow(1 / 12, c("edr")) * Math.pow(1 / 8, c("soc")),   // 自分で気づく
+    ext: 25 * 24 * st,                                                              // 外部から知らされる
+    resp: 48 * (1 - 0.6 * c("ir")) * (1 - 0.6 * c("soc")),
+    fmax: 1 - 0.8 * c("seg"),
+    pb: 0.95 * c("bak"),
+    rec: P.rec * (1 - 0.3 * c("ir")),
+    bcp: 1 - 0.6 * c("bcp")
+  };
+}
+function spread(t, dbl, H, fmax) {          // 1 台から倍々で増え、届く範囲で頭打ち
+  if (t <= 0) return 1 / H;
+  const cap = Math.max(1, H * fmax), r = Math.LN2 / dbl;
+  return cap / (1 + (cap - 1) * Math.exp(-r * t)) / H;
+}
+function simulate(P) {
+  const m = medians(P), e = entry(P), H = Math.max(1, P.hosts), visible = P.mode !== "spy";
+  const n = NT, o = { m, e, det: new Array(n), con: new Array(n), imp: new Array(n), tb: new Array(n), stop: new Array(n), D: new Array(n), S: new Array(n), X: new Array(n), down: new Array(n), cost: new Array(n), bk: new Array(n) };
+  for (let i = 0; i < n; i++) {
+    const z = RND[i];
+    const tb = logn(m.tb, 1.0, z.zb), ti = visible ? tb + logn(m.ti, 1.2, z.zi) : Infinity;
+    let td = Math.min(logn(m.self, 1.5, z.zs), logn(m.ext, 1.2, z.ze));
+    if (visible) td = Math.min(td, ti);     // 画面が暗号化されれば必ず気づく
+    const tc = td + logn(m.resp, 0.8, z.zr), stop = tc < ti, tEnd = tc;
+    const S = spread(tEnd - tb, m.dbl, H, m.fmax), D = stop ? 0 : spread(ti - tb, m.dbl, H, m.fmax);
+    const X = P.mode === "wiper" ? 0 : 1 - Math.exp(-Math.max(0, tEnd - tb) / Math.max(1, P.tx) * Math.LN2);
+    const bk = z.ub < m.pb;
+    const down = Math.min(365, stop ? logn(3, 0.8, z.zd) * S : logn(m.rec * (bk ? 1 : NOBAK) * (P.mode === "wiper" ? 1.3 : 1), 1.2, z.zd) * (0.3 + 0.7 * D));
+    const cost = logn(P.resp, 1.0, z.zc) * (stop ? 0.3 : 1);
+    o.tb[i] = tb; o.imp[i] = ti; o.det[i] = td; o.con[i] = tc; o.stop[i] = stop; o.D[i] = D; o.S[i] = S; o.X[i] = X; o.bk[i] = bk; o.down[i] = down;
+    o.cost[i] = 0.5 * P.loss * down * m.bcp + cost + P.data * X;
+  }
+  const hit = o.stop.map(s => !s), dn = o.down.filter((_, i) => hit[i]);
+  o.pStop = o.stop.filter(Boolean).length / n;
+  o.medDet = median(o.det); o.medCon = median(o.con); o.medS = median(o.S); o.meanX = mean(o.X);
+  o.hitDown = dn; o.medDown = median(o.down); o.meanDown = mean(o.down); o.p90Down = median(o.down, 0.9);
+  o.meanCost = mean(o.cost); o.p90Cost = median(o.cost, 0.9);
+  o.year = e.lam * o.meanCost; o.avail = clamp(1 - e.lam * o.meanDown / 365 , 0, 1);
+  return o;
+}
+
+/* ================= 場面の例 ================= */
+const NONE = { mfa: 0, patch: 90, mail: 0, vend: 0, seg: 0, pam: 0, edr: 0, soc: 0, ir: 0, bak: 0, bcp: 0 };
+const SCN = [
+  { name: "標準的な会社", desc: "社員数百人の会社に、暗号化して脅す攻撃（ランサムウェア）。対策は一部だけ。公開統計に近い結果になるよう合わせた基準の例です。", s: {} },
+  { name: "対策がほとんどない小さな会社", desc: "台数は少ないが、見張りもバックアップの切り離しもない。", s: { ...NONE, hosts: 40, loss: 50, resp: 500, data: 500, p0: 15 } },
+  { name: "しっかり守っている会社", desc: "主な対策がほぼ行き渡っている。入られても、多くは途中で止まります。", s: { mfa: 95, patch: 7, mail: 80, vend: 70, seg: 75, pam: 80, edr: 95, soc: 90, ir: 80, bak: 90, bcp: 70 } },
+  { name: "VPN 装置の弱点を突かれる", desc: "外につながる機器の修正が 90 日遅れている。日本の被害で最も多い入口です。", s: { patch: 90, vVuln: 75, vCred: 15, vMail: 5, vOther: 5 } },
+  { name: "速い攻撃（半日で暗号化）", desc: "手慣れた犯罪グループ。横に広がり始めるまで約 30 分、その 6 時間後には暗号化を始めます。", s: { tb: 0.5, dbl: 1, ti: 6, tx: 12 } },
+  { name: "委託先から入られた病院", desc: "給食や保守の委託先の回線を経由。診療を止めにくく、台数も多い。", s: { hosts: 2200, loss: 2500, resp: 20000, data: 10000, rec: 20, vVuln: 20, vCred: 20, vMail: 10, vOther: 50, seg: 5, pam: 0, edr: 10, soc: 10, vend: 10, bak: 40 } },
+  { name: "港・物流のシステム", desc: "台数は少ないが、止まると多くの会社が困る。復旧手順が決まっていれば数日で戻せます。", s: { hosts: 60, loss: 5000, resp: 5000, data: 300, rec: 4, ti: 24, bak: 60, vVuln: 60, vCred: 30, vMail: 5, vOther: 5 } },
+  { name: "工場（止められない機械）", desc: "古い機器が多く、修正に時間がかかる。事務所と工場の間のしきりが鍵になります。", s: { hosts: 1200, loss: 3000, resp: 5000, patch: 180, seg: 10, edr: 15, soc: 15, rec: 14 } },
+  { name: "重要インフラへの破壊型攻撃", desc: "国家が関わる、壊して止める攻撃。身代金では元に戻りません。準備が長く、見つかりにくい。", s: { mode: "wiper", p0: 40, hosts: 3000, loss: 10000, resp: 20000, ti: 240, stealth: 5, seg: 50, edr: 50, soc: 60, ir: 50, bak: 50, bcp: 40 } },
+  { name: "長く潜むスパイ", desc: "壊さず、気づかれずに情報を盗み続ける。検知まで数か月かかることも珍しくありません。", s: { mode: "spy", p0: 40, stealth: 25, tx: 720, dbl: 72, data: 50000, loss: 500, hosts: 1000 } },
+  { name: "基地の業務ネットワーク", desc: "補給や連絡を担う事務系の網への破壊型攻撃（架空の例）。損失額は任務への影響を金額に置きかえた仮の値です。", s: { mode: "wiper", p0: 50, hosts: 1500, loss: 2000, resp: 5000, ti: 120, stealth: 8, mfa: 80, patch: 30, seg: 60, pam: 60, edr: 60, soc: 70, ir: 60, bak: 50, bcp: 50, vend: 40 } },
+  { name: "休日の夜に見張りがいない", desc: "端末の監視ソフトは入れたが、警報を見る人が平日の昼しかいない。", s: { edr: 90, soc: 0 } },
+];
+const CINFO = [
+  ["入られにくくする"],
+  ["mfa", "多要素認証", "パスワードに加えてスマホなどでも確認"],
+  ["patch", "弱点を直すまでの日数", "小さいほど良い。世界の中央値は 43 日", "日"],
+  ["mail", "だましのメール対策", "添付の検査・なりすまし防止など"],
+  ["vend", "委託先・取引先の管理", "接続の制限、契約での確認"],
+  ["広がりにくくする"],
+  ["seg", "ネットワークを分ける", "防火扉のように区切る"],
+  ["pam", "管理者権限をしぼる", "強い権限を持つ人・時間を限る"],
+  ["早く気づいて止める"],
+  ["edr", "端末の監視（EDR）", "おかしな動きを自動で見つける"],
+  ["soc", "24 時間の見張り", "夜や休日も警報を見て動ける"],
+  ["ir", "対応計画と訓練", "誰が何をするか決めて練習する"],
+  ["早く元に戻す"],
+  ["bak", "戻せるバックアップ", "切り離して保管し、戻す練習もする"],
+  ["bcp", "業務継続計画", "止まっても手作業などで続ける"],
+];
+const CN = Object.fromEntries(CINFO.filter(c => c[1]).map(c => [c[0], c[1]]));
+const BADWORD = { ransom: "暗号化", wiper: "破壊", spy: "持ち出し" };
+
+/* ================= 表示の道具 ================= */
+const $ = id => document.getElementById(id);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const pc = (x, d = 0) => isFinite(x) ? (x * 100).toFixed(x > 0 && x < 0.1 && d === 0 ? 1 : d) + " %" : "—";
+const num = x => x >= 100 ? Math.round(x).toLocaleString("ja-JP") : x >= 10 ? x.toFixed(0) : x.toFixed(1);
+const fH = h => !isFinite(h) ? "—" : h < 1 ? Math.round(h * 60) + " 分" : h < 48 ? num(h) + " 時間" : num(h / 24) + " 日";
+const fD = d => d < 0.05 ? "ほぼ 0 日" : num(d) + " 日";
+const yen = m => m >= 1e4 ? (m / 1e4).toFixed(m >= 1e5 ? 0 : 1) + " 億円" : m >= 100 ? (Math.round(m / 10) * 10).toLocaleString("ja-JP") + " 万円" : Math.round(m) + " 万円";
+const tile = (a, b, c, main) => `<div class="tile${main ? " main" : ""}"><div class="lab">${a}</div><div class="val">${b}</div><div class="sub">${c}</div></div>`;
+const legend = (id, s) => $(id).innerHTML = s.map(x => `<span class="${x.dash ? "dash" : ""}" style="--c:${x.c}">${x.n}</span>`).join("");
+function niceMax(v) { if (!(v > 0)) return 1; const p = 10 ** Math.floor(Math.log10(v)), m = v / p; return [1, 2, 2.5, 5, 10].find(k => m <= k + 1e-9) * p; }
+function lineChart(cid, tid, xs, series, o) {
+  const c = $(cid), dpr = devicePixelRatio || 1, w = c.clientWidth, h = +c.getAttribute("height"), x = c.getContext("2d");
+  if (!w) return;
+  c.width = w * dpr; c.height = h * dpr; c.style.height = h + "px"; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const L = 48, R = 14, T = 12, B = 40, f = o.log ? Math.log10 : v => v, a = f(xs[0]), b = f(xs[xs.length - 1]);
+  const ym = o.ymax || niceMax(Math.max(...series.flatMap(s => s.y)) * 1.02);
+  const X = v => L + (f(v) - a) / (b - a) * (w - L - R), Y = v => h - B - v / ym * (h - T - B);
+  x.clearRect(0, 0, w, h); x.font = "12px system-ui,sans-serif"; x.lineWidth = 1; x.strokeStyle = css("--grid"); x.fillStyle = css("--text-secondary");
+  for (let i = 0; i <= 4; i++) { const v = ym * i / 4; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(w - R, Y(v)); x.stroke(); x.textAlign = "right"; x.fillText(o.yf(v), L - 6, Y(v) + 4); }
+  let last = -99; x.textAlign = "center";
+  o.ticks.forEach(([v, t]) => { const p = X(v), tw = x.measureText(t).width; if (p - tw / 2 < last + 6 || p > w - R + 1) return; const q = Math.min(p, w - tw / 2 - 2); x.fillText(t, q, h - B + 16); last = q + tw / 2; });
+  x.fillText(o.xlab, (L + w - R) / 2, h - 5);
+  if (o.mark && o.mark[0] >= xs[0]) { x.strokeStyle = css("--text-secondary"); x.setLineDash([2, 3]); x.beginPath(); x.moveTo(X(o.mark[0]), T); x.lineTo(X(o.mark[0]), h - B); x.stroke(); x.setLineDash([]); const right = X(o.mark[0]) > w * 0.7; x.textAlign = right ? "right" : "left"; x.fillText(o.mark[1], X(o.mark[0]) + (right ? -5 : 5), T + 10); }
+  series.forEach(s => { x.strokeStyle = s.c; x.lineWidth = 2; x.setLineDash(s.dash ? [5, 4] : []); x.beginPath(); s.y.forEach((v, i) => i ? x.lineTo(X(xs[i]), Y(v)) : x.moveTo(X(xs[i]), Y(v))); x.stroke(); }); x.setLineDash([]);
+  const tt = $(tid);
+  c.onpointermove = c.onpointerdown = ev => {
+    const r = c.getBoundingClientRect(), mx = ev.clientX - r.left; let bi = 0, bd = 1e9;
+    xs.forEach((v, i) => { const d = Math.abs(X(v) - mx); if (d < bd) { bd = d; bi = i; } });
+    tt.innerHTML = `<b>${o.xf(xs[bi])}</b><br>` + series.map(s => `<span style="color:${s.c}">●</span> ${s.n}：${o.yt(s.y[bi])}`).join("<br>");
+    tt.style.display = "block"; tt.style.top = "8px"; tt.style.left = Math.max(0, Math.min(mx + 12, w - tt.offsetWidth - 2)) + "px";
+  };
+  c.onpointerleave = () => tt.style.display = "none";
+}
+const share = (arr, t) => arr.filter(v => v <= t).length / arr.length;
+const DAYT = [[0, "0"], [7, "7日"], [30, "30日"], [60, "60日"], [90, "90日"]];
+const HT = [[0.1, "6分"], [1, "1時間"], [10, "10時間"], [24, "1日"], [100, "4日"], [240, "10日"], [720, "30日"], [2400, "100日"], [8760, "1年"]];
+
+/* ================= ① ================= */
+const KEYS = Object.keys(BASE);
+const LIM = { p0: [0, 99], hosts: [1, 1e6], tb: [0.01, 1e5], dbl: [0.05, 1e5], ti: [0.1, 1e5], tx: [0.5, 1e6], stealth: [0.1, 1000], rec: [0.05, 365], patch: [0, 3650] };
+let P = { ...BASE }, scnIdx = 0, cur, non, playing = 0;
+function readP() {
+  const o = {};
+  for (const k of KEYS) { if (k === "mode") { o.mode = $("mode").value; continue; } const v = parseFloat($(k).value), l = LIM[k] || (CTRL.includes(k) ? [0, 100] : [0, 1e9]); o[k] = isFinite(v) ? clamp(v, l[0], l[1]) : BASE[k]; }
+  return o;
+}
+function writeP(q) { for (const k of KEYS) { $(k).value = q[k]; const r = $(k + "_r"); if (r) r.value = q[k]; } }
+const noDef = q => ({ ...q, ...NONE, patch: Math.max(90, q.patch) });
+function update() {
+  P = readP(); cur = simulate(P); non = simulate(noDef(P));
+  const spy = P.mode === "spy", bad = BADWORD[P.mode], e = cur.e;
+  $("hero").innerHTML =
+    (spy ? tile("盗まれるデータの割合（平均）", pc(cur.meanX), `対策なしでは ${pc(non.meanX)}`, true)
+      : tile(`${bad}される前に止められる確率`, pc(cur.pStop), `対策なしでは ${pc(non.pStop)}`, true)) +
+    tile("1年間に侵入される確率", pc(e.p), `対策なしでは ${pc(non.e.p)}`) +
+    tile("気づくまで（中央値）", fH(cur.medDet), `止めるまで ${fH(cur.medCon)}`) +
+    tile("侵入されたときの停止日数", fD(cur.meanDown), `平均。10 回に 1 回は ${fD(cur.p90Down)} 以上`) +
+    tile("侵入1回あたりの損失", yen(cur.meanCost), `平均。対策なしでは ${yen(non.meanCost)}`) +
+    tile("年間の想定損失", yen(cur.year), `侵入の起きやすさ × 損失。対策なし ${yen(non.year)}`);
+  const ms = [], red = non.year > 0 ? 1 - cur.year / non.year : 0;
+  if (red > 0.005) ms.push(["info", `今の対策で、年間の想定損失は対策なしより <b>${pc(red)}</b> 小さくなっています。`]);
+  if (!spy) {
+    const mi = median(cur.imp);
+    if (cur.medCon > mi) ms.push(["bad", `止めるまで（${fH(cur.medCon)}）が、${bad}まで（${fH(mi)}）より遅く、半分以上の場合で間に合いません。`]);
+    else ms.push(["info", `止めるまで（${fH(cur.medCon)}）が、${bad}まで（${fH(mi)}）より早く、時間の競争では有利です。`]);
+    if (cur.m.pb < 0.5) ms.push(["warn", `バックアップから戻せる確率は ${pc(cur.m.pb)} です。戻せないと、復旧は約 ${NOBAK} 倍長くかかる計算です。`]);
+  } else ms.push(["warn", "盗むだけの攻撃は画面に何も出ません。見張りがなければ、外部からの連絡で初めて気づくことになります。"]);
+  if (P.edr >= 50 && P.soc < 30) ms.push(["warn", "監視ソフトはありますが、警報を見る人が足りません。24 時間の見張りを足すと大きく効きます。"]);
+  $("msgs").innerHTML = ms.map(m => `<li class="${m[0]}"><span class="ic">${{ info: "ℹ", warn: "⚠", bad: "✖" }[m[0]]}</span>${m[1]}</li>`).join("");
+  $("keyBad").textContent = bad + "された"; document.querySelector(".keys span:last-of-type").classList.remove("hidden");
+  $("nets").innerHTML = ["今の対策", "対策なし"].map((t, j) => `<div class="net"><h3>${t}</h3><div class="cells" id="nc${j}">${"<i></i>".repeat(100)}</div><p id="np${j}"></p></div>`).join("");
+  drawNets(); drawRace(); drawCum(); drawEntry(); saveState();
+}
+const clockH = () => 0.1 * 10 ** (+$("clock").value / 200 * 4.4);
+function drawNets() {
+  const t = clockH(); $("clockOut").textContent = "侵入から " + fH(t);
+  [cur, non].forEach((r, j) => {
+    const mt = r.m, tb = median(r.tb), ti = P.mode === "spy" ? Infinity : median(r.imp), tc = r.medCon, td = r.medDet, hit = ti < tc && t >= ti;
+    const at = q => Math.max(1, Math.round(100 * spread(q - tb, mt.dbl, P.hosts, mt.fmax)));
+    const nI = at(Math.min(t, tc)), nE = hit ? at(ti) : 0, el = $("nc" + j).children;
+    for (let i = 0; i < 100; i++) { const c = i < nE ? "h2" : i < nI ? "h1" : "h0"; el[i].className = c; el[i].textContent = c === "h2" ? "×" : ""; }
+    let s = t < tb ? "最初の 1 台に入られました。まだ誰も気づいていません。" : `入られた機器は 100 台中およそ ${nI} 台。`;
+    if (hit) s = `${BADWORD[P.mode]}が始まりました（100 台中およそ ${nE} 台）。${t >= tc ? "切り離しは終わり、復旧に入ります。" : ""}`;
+    else if (t >= tc) s = `切り離しが完了。広がりは 100 台中およそ ${nI} 台で止まりました。`;
+    else if (t >= td) s += "異常に気づき、対応を始めています。";
+    $("np" + j).textContent = s;
+  });
+}
+function play() {
+  if (playing) { clearInterval(playing); playing = 0; $("play").textContent = "▶ 再生"; return; }
+  if (+$("clock").value >= 199) $("clock").value = 0;
+  $("play").textContent = "⏸ 停止";
+  playing = setInterval(() => { $("clock").value = +$("clock").value + 1; drawNets(); if (+$("clock").value >= 200) play(); }, 50);
+}
+function drawRace() {
+  const box = $("race"), w = box.clientWidth; if (!w) return;
+  const nar = w < 560, L = nar ? 92 : 150, R = 14, rows = [["広がり始める", "tb"]];
+  if (P.mode !== "spy") rows.push([BADWORD[P.mode] + "が始まる", "imp"]);
+  rows.push(["守る側が気づく", "det"], ["止め終わる", "con"]);
+  const hh = 50, H = rows.length * hh + 34, lo = -1, hi = 4.2, X = v => L + clamp((Math.log10(Math.max(v, 1e-9)) - lo) / (hi - lo), 0, 1) * (w - L - R);
+  let g = `<svg viewBox="0 0 ${w} ${H}" height="${H}" role="img" aria-label="各段階までの時間">`, last = -99;
+  HT.forEach(([v, t]) => { const x = X(v); g += `<line x1="${x}" x2="${x}" y1="4" y2="${H - 26}" stroke="var(--grid)"/>`; if (x - last > (nar ? 46 : 54) && x < w - 14) { g += `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="12" class="svgs">${t}</text>`; last = x; } });
+  rows.forEach(([n, k], i) => {
+    const y = i * hh + 6;
+    g += `<text x="0" y="${y + 24}" font-size="${nar ? 12 : 14}" class="svgt">${n}</text>`;
+    [[cur, "--series-1", 13], [non, "--text-secondary", 33]].forEach(([r, col, dy]) => {
+      const a = X(median(r[k], .1)), b = X(median(r[k], .9)), m = X(median(r[k])), lab = fH(median(r[k])), right = m < w - 90;
+      g += `<line x1="${a}" x2="${b}" y1="${y + dy}" y2="${y + dy}" stroke="var(${col})" stroke-width="6" stroke-opacity=".3" stroke-linecap="round"/><circle cx="${m}" cy="${y + dy}" r="5.5" fill="var(${col})" stroke="var(--surface-1)" stroke-width="2"/><text x="${m + (right ? 10 : -10)}" y="${y + dy + 4}" text-anchor="${right ? "start" : "end"}" font-size="12" class="svgt" stroke="var(--surface-1)" stroke-width="3" paint-order="stroke">${lab}</text>`;
+    });
+  });
+  box.innerHTML = `<div class="legend"><span style="--c:var(--series-1)">今の対策</span><span style="--c:var(--text-secondary)">対策なし</span></div>` + g + "</svg>";
+}
+function drawCum() {
+  const xs = Array.from({ length: 90 }, (_, i) => 0.1 * 10 ** (i / 89 * 4.4)), spy = P.mode === "spy";
+  const s = [{ n: "気づいた", y: xs.map(t => share(cur.det, t)), c: css("--series-1") }, { n: "止め終わった", y: xs.map(t => share(cur.con, t)), c: css("--series-3") }];
+  if (!spy) s.push({ n: BADWORD[P.mode] + "まで進む（止めなければ）", y: xs.map(t => share(cur.imp, t)), c: css("--series-2"), dash: true });
+  legend("legCum", s);
+  lineChart("cCum", "ttCum", xs, s, { log: true, ymax: 1, ticks: HT, xlab: "侵入からの時間（対数）", yf: v => Math.round(v * 100) + "%", yt: v => pc(v), xf: v => fH(v) });
+  const ds = Array.from({ length: 91 }, (_, i) => i), ex = r => ds.map(d => r.down.filter(v => v >= Math.max(d, 0.04)).length / NT);
+  const d = [{ n: "今の対策", y: ex(cur), c: css("--series-1") }, { n: "対策なし", y: ex(non), c: css("--text-secondary"), dash: true }];
+  legend("legDown", d);
+  lineChart("cDown", "ttDown", ds, d, { ymax: 1, ticks: DAYT, xlab: "停止日数", yf: v => Math.round(v * 100) + "%", yt: v => pc(v), xf: v => v + " 日以上" });
+}
+function drawEntry() {
+  const n = { vVuln: "公開機器の弱点", vCred: "盗まれたパスワード", vMail: "だましのメール・電話", vOther: "委託先・その他" }, b = cur.e.by, mx = Math.max(...Object.values(non.e.by), 1e-9);
+  $("entryOut").innerHTML = `<div class="bars">` + Object.keys(n).map(k => `<div>${n[k]}</div><div><div class="bar" style="width:${b[k] / mx * 100}%"></div><div class="bar base" style="height:5px;margin-top:2px;width:${non.e.by[k] / mx * 100}%"></div></div><div class="n">${pc(1 - Math.exp(-b[k]), 1)}<span class="sub">なし ${pc(1 - Math.exp(-non.e.by[k]), 1)}</span></div>`).join("") + `</div><p class="small">太い棒が今の対策、細い灰色の棒が対策なし。</p>`;
+}
+
+/* ================= ② ================= */
+const best = k => k === "patch" ? { patch: Math.min(P.patch, 7) } : { [k]: 100 };
+function updateCmp() {
+  P = readP(); const r0 = simulate(P), spy = P.mode === "spy", all = ["patch", ...CTRL];
+  const res = all.map(k => { const r = simulate({ ...P, ...best(k) }); return { k, r, y: r.year }; }).sort((a, b) => a.y - b.y);
+  const mx = Math.max(r0.year, 1e-9), rest = v => v < r0.year * 0.995 ? "−" + pc(1 - v / r0.year) : "変化なし";
+  $("cmpBars").innerHTML = `<div class="scroll"><table class="rank"><tr><th>対策</th><th style="width:30%">年間の想定損失</th><th class="n">金額</th><th class="n">減り方</th><th class="n">年間侵入</th><th class="n">${spy ? "盗難割合" : "止められる"}</th><th class="n">平均停止</th></tr>` +
+    [{ k: "", r: r0, y: r0.year }, ...res].map(q => `<tr><td>${q.k ? (q.k === "patch" ? "弱点を 7 日以内に直す" : CN[q.k]) : "<b>今のまま</b>"}</td><td><div class="bars" style="display:block"><div class="bar${q.k ? "" : " base"}" style="width:${q.y / mx * 100}%"></div></div></td><td class="n">${yen(q.y)}</td><td class="n">${q.k ? rest(q.y) : "—"}</td><td class="n">${pc(q.r.e.p)}</td><td class="n">${pc(spy ? q.r.meanX : q.r.pStop)}</td><td class="n">${fD(q.r.meanDown)}</td></tr>`).join("") + `</table></div><p class="small">それぞれの対策だけを 100 %（弱点の修正は 7 日）にした場合です。</p>`;
+  let q = { ...P }, y = r0.year; const steps = [];
+  for (let s = 0; s < 6; s++) {
+    let b = null;
+    for (const k of all) { const v = k === "patch" ? Math.min(q.patch, 7) : Math.max(q[k], 90); if (v === q[k]) continue; const t = { ...q, [k]: v }, yy = simulate(t).year; if (!b || yy < b.yy) b = { k, t, yy }; }
+    if (!b || b.yy > y * 0.995) break; steps.push([b.k, b.yy]); q = b.t; y = b.yy;
+  }
+  $("greedy").innerHTML = steps.length ? `<div class="bars"><div><b>今のまま</b></div><div><div class="bar base" style="width:100%"></div></div><div class="n">${yen(r0.year)}</div>` + steps.map(([k, v], i) => `<div>${i + 1}. ${k === "patch" ? "弱点を 7 日で直す" : CN[k]}</div><div><div class="bar" style="width:${v / mx * 100}%"></div></div><div class="n">${yen(v)}</div>`).join("") + "</div>" : `<p class="small">これ以上大きく減らせる対策は見つかりませんでした。</p>`;
+  drawDet(); drawBak(); drawTor(r0);
+}
+function drawDet() {
+  // 検知の中央値を直接動かし、対応の速さ 3 通りで比べる
+  const spy = P.mode === "spy", xs = Array.from({ length: 28 }, (_, i) => 0.25 * 10 ** (i / 27 * 3.5)), m = medians(P);
+  const f = (det, resp) => { let a = 0; for (let i = 0; i < NT; i++) { const z = RND[i], tb = logn(m.tb, 1, z.zb), ti = spy ? Infinity : tb + logn(m.ti, 1.2, z.zi), tc = Math.min(logn(det, 1.5, z.zs), ti) + logn(resp, .8, z.zr); a += spy ? 1 - Math.exp(-Math.max(0, tc - tb) / P.tx * Math.LN2) : tc < ti ? 1 : 0; } return a / NT; };
+  const s = [[2, "--series-1"], [12, "--series-3"], [48, "--series-2"]].map(([r, c]) => ({ n: `対応 ${r} 時間`, y: xs.map(d => f(d, r)), c: css(c) }));
+  legend("legDet", s);
+  lineChart("cDet", "ttDet", xs, s, { log: true, ymax: 1, ticks: HT, xlab: "自分で気づくまでの時間（中央値・対数）", yf: v => Math.round(v * 100) + "%", yt: v => pc(v), xf: v => "気づくまで " + fH(v), mark: [Math.min(m.self, xs[27]), "今の設定"] });
+  $("detNote").textContent = `縦軸は${spy ? "盗まれるデータの割合（低いほど良い）" : BADWORD[P.mode] + "の前に止められる確率"}。気づくのが早くても、切り離すまでに時間がかかると間に合いません。攻撃の速さは①の設定です。`;
+}
+function drawBak() {
+  const xs = Array.from({ length: 21 }, (_, i) => i * 5), rs = P.mode === "spy" ? [] : xs.map(b => simulate({ ...P, bak: b }).hitDown);
+  if (!rs.length || rs[0].length < 20) { $("legBak").textContent = P.mode === "spy" ? "「こっそり盗む」攻撃ではシステムが壊れないため、この図は使いません。" : "ほとんどの攻撃を途中で止められているため、比べられる数がありません。"; $("cBak").getContext("2d").clearRect(0, 0, 9999, 9999); $("cBak").onpointermove = $("cBak").onpointerdown = null; return; }
+  const s = [{ n: "中央値", y: rs.map(a => median(a)), c: css("--series-1") }, { n: "10 回に 1 回の長さ", y: rs.map(a => median(a, .9)), c: css("--series-2") }];
+  legend("legBak", s);
+  lineChart("cBak", "ttBak", xs, s, { ticks: [0, 25, 50, 75, 100].map(v => [v, v + "%"]), xlab: "戻せるバックアップの導入度", yf: v => Math.round(v) + "日", yt: fD, xf: v => "導入度 " + v + " %", mark: [P.bak, "今"] });
+}
+function drawTor(r0) {
+  const it = [["p0", "狙われやすさ"], ["hosts", "台数"], ["loss", "1日の損失"], ["resp", "調査・復旧費用"], ["data", "漏えいの損失"], ["rec", "復旧にかかる日数"], ["ti", "攻撃の完成までの時間"], ["dbl", "倍になる時間"], ["stealth", "見つかりにくさ"]].filter(a => !(P.mode === "spy" && ["ti", "rec"].includes(a[0])) && !(P.mode === "wiper" && a[0] === "data"));
+  const t = it.map(([k, n]) => ({ n, lo: simulate({ ...P, [k]: P[k] / 2 }).year, hi: simulate({ ...P, [k]: Math.min(P[k] * 2, k === "p0" ? 99 : Infinity) }).year })).sort((a, b) => Math.abs(b.hi - b.lo) - Math.abs(a.hi - a.lo));
+  const mn = Math.min(...t.flatMap(a => [a.lo, a.hi]), r0.year), mx = Math.max(...t.flatMap(a => [a.lo, a.hi]), r0.year), X = v => mx > mn ? (v - mn) / (mx - mn) * 100 : 50, seg = (v, c) => `<div class="${c}" style="left:${Math.min(X(v), X(r0.year))}%;width:${Math.abs(X(v) - X(r0.year))}%"></div>`;
+  $("tor").innerHTML = `<div class="tor">` + t.map(a => `<div>${a.n}<br><span class="tv">半分 ${yen(a.lo)} ／ 2倍 ${yen(a.hi)}</span></div><div class="track">${seg(a.lo, "lo")}${seg(a.hi, "hi")}<div class="mid" style="left:${X(r0.year)}%"></div></div>`).join("") + `</div><div class="legend" style="margin-top:8px"><span style="--c:var(--series-3)">半分にしたとき</span><span style="--c:var(--series-2)">2 倍にしたとき</span><span style="--c:var(--text-primary)">縦線 = 今 ${yen(r0.year)}</span></div>`;
+}
+
+/* ================= ③ ================= */
+const CHK = [
+  ["mfa", "VPN・リモート接続のすべてで多要素認証を使っている"], ["mfa", "メールとクラウドサービスでも多要素認証を使っている"],
+  ["patch", "外につながる機器（VPN 装置など）の一覧がある"], ["patch", "重大な弱点は公表から 1 週間以内に直す決まりがあり、守れている"],
+  ["mail", "添付ファイルやリンクを自動で検査している"], ["mail", "怪しいメールを報告する窓口があり、使われている"],
+  ["vend", "委託先・保守会社からの接続を、必要なときだけに限っている"], ["vend", "委託先の対策を契約や点検で確認している"],
+  ["seg", "事務用とサーバー・制御用のネットワークを分けている"], ["seg", "部署や用途の間の通信を、必要なものだけに絞っている"],
+  ["pam", "ふだんの作業に管理者権限を使っていない"], ["pam", "機器ごとに管理者パスワードを変えている"],
+  ["edr", "パソコンに動きを監視する仕組み（EDR）を入れている"], ["edr", "サーバーにも監視を入れている"],
+  ["soc", "夜間・休日も警報を見る人（または外部サービス）がいる"], ["soc", "見張り役の判断だけで機器を切り離せる"],
+  ["ir", "事故のときの連絡先と役割を紙でも用意している"], ["ir", "1 年以内に訓練をした"],
+  ["bak", "ネットワークから切り離したバックアップがある"], ["bak", "1 年以内に、バックアップから実際に戻す練習をした"],
+  ["bcp", "システムなしで重要な業務を続ける手順がある"], ["bcp", "どの業務から戻すか、優先順位を決めている"],
+];
+function renderChk() {
+  let g = "";
+  $("checks").innerHTML = CHK.map((c, i) => { const h = c[0] !== g ? `<div class="grp">${CN[c[0]].replace("直すまでの日数", "早く直す")}</div>` : ""; g = c[0]; return h + `<label id="cl${i}"><input type="checkbox" id="ck${i}"><span>${c[1]}</span></label>`; }).join("");
+  CHK.forEach((_, i) => $("ck" + i).onchange = scoreChk); scoreChk();
+}
+function chkVals() {
+  const o = {}; for (const k of ["patch", ...CTRL]) { const q = CHK.map((c, i) => [c, i]).filter(a => a[0][0] === k); o[k] = Math.round(q.filter(a => $("ck" + a[1]).checked).length / q.length * 100); } return o;
+}
+function scoreChk() {
+  CHK.forEach((_, i) => $("cl" + i).classList.toggle("on", $("ck" + i).checked));
+  const v = chkVals(), d = { 0: 90, 50: 43, 100: 7 };
+  $("chkOut").innerHTML = `<div class="bars">` + Object.keys(v).map(k => `<div>${k === "patch" ? "弱点を早く直す" : CN[k]}</div><div><div class="bar" style="width:${v[k]}%"></div></div><div class="n">${k === "patch" ? d[v[k]] + " 日" : v[k] + " %"}</div>`).join("") + "</div>";
+}
+function applyChk() { const v = chkVals(); v.patch = { 0: 90, 50: 43, 100: 7 }[v.patch]; writeP({ ...readP(), ...v }); mark(-1); showTab("sim"); scrollTo(0, 0); }
+
+/* ================= ④⑤ ================= */
+function drawDoc() {
+  let s = ""; const room = (ox, split) => { for (let r = 0; r < 6; r++) for (let c = 0; c < 10; c++) { const gx = split && c > 4 ? 14 : 0, gy = split && r > 2 ? 14 : 0, bad = split ? c < 5 && r < 3 : true; s += `<rect x="${ox + c * 32 + gx}" y="${44 + r * 28 + gy}" width="24" height="20" rx="3" fill="${bad ? "var(--series-2)" : "var(--border)"}"/>`; if (r === 1 && c === 2) s += `<circle cx="${ox + c * 32 + 12}" cy="${44 + r * 28 + 10}" r="5" fill="var(--text-primary)"/>`; } };
+  room(50, false); room(480, true);
+  s += `<g stroke="var(--accent)" stroke-width="3"><line x1="643" x2="643" y1="38" y2="226"/><line x1="474" x2="820" y1="133" y2="133"/></g><g text-anchor="middle" font-size="15"><text x="206" y="26" class="svgt" font-weight="700">分けていない：全体に広がる</text><text x="645" y="26" class="svgt" font-weight="700">分けている：1 区画で止まる</text><text x="430" y="246" class="svgs" font-size="13">黒い点 = 最初に入られた 1 台　　橙 = 入られた機器</text></g>`;
+  $("segFig").innerHTML = s;
+  const r = simulate(BASE), b = simulate({ ...BASE, bak: 66, edr: 50, soc: 40, ir: 40 }), sp = simulate({ ...BASE, ...SCN.find(q => q.s.mode === "spy").s }), h = (a, t) => pc(a.filter(v => v < t).length / a.length);
+  const rows = [
+    ["暗号化の前に止められた割合", pc(r.pStop), "41 %", "Sophos 2026（17 か国）"],
+    ["気づくまでの中央値（ランサムウェア中心）", fH(r.medDet), "3 日", "Sophos 2026 の対応事例"],
+    ["気づくまでの中央値（スパイ型）", fH(sp.medDet), "122 日", "Mandiant 2026"],
+    ["復旧 1 週間未満（日本・暗号化された場合）", h(r.hitDown, 7), "21 %（47 社中 10 社）", "警察庁 2025 年上半期"],
+    ["復旧 1 か月未満（日本・暗号化された場合）", h(r.hitDown, 30), "56 %（有効回答 107 件）", "警察庁 2025 年"],
+    ["復旧 1 週間以内（バックアップ 66 % の設定）", h(b.hitDown, 7), "55 %", "Sophos 2026"],
+    ["復旧 1 か月以内（同上）", h(b.hitDown, 30), "約 82 %", "Sophos 2026"],
+  ];
+  $("calib").innerHTML = `<table class="wide"><tr><th>項目</th><th>この計算</th><th>公開統計</th><th>出典</th></tr>` + rows.map(q => `<tr><td>${q[0]}</td><td>計算 <b>${q[1]}</b></td><td>統計 <b>${q[2]}</b></td><td class="small">${q[3]}</td></tr>`).join("") + "</table>";
+}
+
+/* ================= 共通 ================= */
+const STORE = "cyber-warfare-tool-v1";
+function saveState() { try { localStorage.setItem(STORE, JSON.stringify({ p: P, scn: scnIdx })); } catch (e) { } }
+function mark(i) { scnIdx = i; document.querySelectorAll("#scnBtns button").forEach((b, j) => b.classList.toggle("active", j === i)); $("scnDesc").textContent = i >= 0 ? SCN[i].desc : "（数値を変更しました）"; }
+function loadScn(i) { writeP({ ...BASE, ...SCN[i].s }); mark(i); update(); }
+let timer; const later = () => { mark(-1); clearTimeout(timer); timer = setTimeout(update, 90); };
+function showTab(n) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === n));
+  document.querySelectorAll(".tab").forEach(s => s.classList.toggle("active", s.id === "tab-" + n));
+  if (playing && n !== "sim") play();
+  if (n === "sim") update(); if (n === "cmp") updateCmp();
+}
+function init() {
+  $("ctrls").innerHTML = CINFO.map(c => c.length === 1 ? `<div class="grp">${c[0]}</div>` : `<div class="ct"><label for="${c[0]}">${c[1]}${c[3] ? "（" + c[3] + "）" : ""}<span class="hint">${c[2]}</span></label><input type="range" id="${c[0]}_r" min="0" max="${c[3] ? 180 : 100}" step="${c[3] ? 1 : 5}" aria-label="${c[1]}"><input type="number" id="${c[0]}" min="0" max="${c[3] ? 3650 : 100}"></div>`).join("");
+  $("scnBtns").innerHTML = SCN.map(s => `<button>${s.name}</button>`).join("");
+  document.querySelectorAll("#scnBtns button").forEach((b, i) => b.onclick = () => loadScn(i));
+  for (const k of ["patch", ...CTRL]) { $(k + "_r").oninput = () => { $(k).value = $(k + "_r").value; later(); }; $(k).oninput = () => { $(k + "_r").value = $(k).value; later(); }; }
+  document.querySelectorAll("#inputs .row input, #inputs .row select").forEach(e => e.addEventListener("input", later));
+  $("btnNone").onclick = () => { writeP({ ...readP(), ...NONE }); mark(-1); update(); };
+  $("btnReset").onclick = () => loadScn(0);
+  $("clock").oninput = drawNets; $("play").onclick = play;
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  $("chkApply").onclick = applyChk; $("chkClear").onclick = () => { CHK.forEach((_, i) => $("ck" + i).checked = false); scoreChk(); };
+  renderChk(); drawDoc();
+  const redraw = () => { const n = document.querySelector(".tab.active").id.slice(4); if (n === "sim") { drawRace(); drawCum(); } if (n === "cmp") { drawDet(); drawBak(); } };
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(redraw, 150); });
+  matchMedia("(prefers-color-scheme:dark)").addEventListener("change", redraw);
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  let st = null; try { st = JSON.parse(localStorage.getItem(STORE)); } catch (e) { }
+  if (st && st.p) { writeP({ ...BASE, ...st.p }); mark(SCN[st.scn] ? st.scn : -1); update(); } else loadScn(0);
+}
+init();
+</script>
+</body>
+</html>
