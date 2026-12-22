@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地上部隊・基地の見え方ツール</title>
+<meta name="claude:search" content="発射車両、車載レーダー、固定レーダーサイト、発電機、車両の跡が、画像の細かさ・熱・音・電波でどう見えるかを説明する日本語の教育ツール。画素の大きさを動かすと真上からの画像が粗くなり、探知・認識・識別の確率が変わる。発電機の熱と音、レーダーの高さと見通し距離の計算、図解、計算式と参考文献つき。">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f7f9; --surface-1:#ffffff; --surface-2:#f0f2f5; --border:#d9dde3;
+  --text-primary:#191919; --text-secondary:#5c636e; --accent:#257de0; --accent-weak:#e6f0fc;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894; --grid:#e6e8ec;
+  --good:#0a7d22; --warn:#a86a00; --bad:#c62828;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+  }
+}
+:root[data-theme="dark"]{
+    color-scheme: dark;
+    --bg:#121212; --surface-1:#1b1b1b; --surface-2:#242424; --border:#3a3a3a;
+    --text-primary:#efefef; --text-secondary:#a3a3a3; --accent:#338ced; --accent-weak:#16324f;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888; --grid:#2c2c2c;
+    --good:#4cc35e; --warn:#e0a83a; --bad:#ef6a6a;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--text-primary);line-height:1.6;font-size:15px}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px 0}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 10px;color:var(--text-secondary);font-size:13px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{border:1px solid var(--border);border-bottom:none;background:var(--surface-2);color:var(--text-primary);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px;font-family:inherit}
+nav.tabs button.active{background:var(--bg);font-weight:700;border-color:var(--accent);color:var(--accent)}
+main{padding:16px 20px 40px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+.layout{display:grid;grid-template-columns:minmax(330px,420px) 1fr;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.panel h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.panel h2 .num{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 150px;gap:6px;align-items:center;margin:5px 0}
+.row label{font-size:13.5px}
+.row .hint{display:block;font-size:11.5px;color:var(--text-secondary);line-height:1.3}
+.row input,.row select{width:100%;padding:5px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.row .pair{display:flex;gap:4px}.row .pair input{flex:1;min-width:0}.row .pair select{width:72px}
+.full select{width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--surface-1);color:var(--text-primary);font-size:14px;font-family:inherit}
+.derived{font-size:12.5px;color:var(--text-secondary);background:var(--surface-2);border-radius:6px;padding:6px 8px;margin-top:6px;font-family:var(--mono)}
+.typebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.typebtns button{padding:7px 4px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-primary);border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.typebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.typedesc{font-size:12.5px;color:var(--text-secondary);margin-top:6px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:10px 14px}
+.tile .lab{font-size:12.5px;color:var(--text-secondary)}
+.tile .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--text-secondary)}
+.tile.main{border:2px solid var(--accent);background:var(--accent-weak)}
+.msgs{margin:0 0 12px;padding:0;list-style:none}
+.msgs li{padding:6px 10px;border-radius:6px;margin-bottom:4px;font-size:13.5px;border-left:4px solid}
+.msgs li.info{background:var(--surface-2);border-color:var(--accent)}
+.msgs li.warn{background:var(--surface-2);border-color:var(--warn)}
+.msgs li.bad{background:var(--surface-2);border-color:var(--bad)}
+.msgs li .ic{font-weight:700;margin-right:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:1200px){.grid2{grid-template-columns:1fr}}
+.chartbox{position:relative}
+canvas{width:100%;display:block}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;display:none;z-index:5;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 2px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
+.legend span.dash::before{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--border);padding:5px 6px;text-align:left;vertical-align:top}
+th{background:var(--surface-2);font-weight:600}
+td.n,th.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-family:var(--mono)}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--accent-weak)}
+.small{font-size:12px;color:var(--text-secondary)}
+.btn{padding:6px 12px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:none;background:var(--surface-2);color:var(--text-primary);padding:4px 10px;cursor:pointer;font-size:12.5px;font-family:inherit}
+.seg button.active{background:var(--accent);color:#fff}
+.doc{max-width:980px}
+.doc h2{border-bottom:2px solid var(--accent);padding-bottom:4px;margin-top:34px;font-size:19px}
+.doc h3{font-size:16px;margin-top:22px}
+.doc figure{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;margin:14px 0;padding:12px}
+.doc figcaption{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.doc svg{width:100%;height:auto;display:block;color:var(--text-primary)}
+.eq{font-family:"Times New Roman",serif;font-size:20px;text-align:center;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:12px;margin:12px 0;overflow-x:auto}
+.eq .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
+.eq .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 4px}
+.callout{background:var(--accent-weak);border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;margin:12px 0}
+.kbd{font-family:var(--mono);background:var(--surface-2);padding:0 4px;border-radius:4px}
+svg text{font-family:inherit}
+.svgt{fill:var(--text-primary)}.svgs{fill:var(--text-secondary)}
+.hidden{display:none!important}
+details summary{cursor:pointer;font-weight:600}
+footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
+
+.advanced{border:1px dashed var(--border);border-radius:8px;padding:6px 10px;margin-top:8px;background:var(--surface-2)}
+.advanced summary{font-size:13px;color:var(--text-secondary)}
+.advanced[open] summary{margin-bottom:4px}
+.crosslink{display:inline-block;margin-left:10px;font-size:13px;font-weight:400;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:6px;padding:1px 8px;vertical-align:middle}
+.crosslink:hover{background:var(--accent-weak)}
+.row.wide1{grid-template-columns:1fr}
+.rng{margin:12px 0}.rng label{display:block;font-size:13.5px}.rng input{width:100%;height:28px;accent-color:var(--accent)}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pics figure{margin:0}.pics canvas{border-radius:6px;aspect-ratio:1;height:auto}.pics figcaption{font-size:13px;color:var(--text-secondary);margin-top:4px}
+.bar2{display:flex;height:30px;border-radius:6px;overflow:hidden;margin:12px 0;background:var(--surface-2)}.bar2 i{display:block;height:100%}
+.dots{display:grid;grid-template-columns:repeat(14,1fr);gap:6px;max-width:560px}.dots i{aspect-ratio:1;border-radius:50%;background:var(--border)}.dots i.on{background:var(--series-2)}
+.pill{display:inline-block;font-size:11px;font-weight:400;border-radius:9px;padding:0 7px;margin-left:4px;background:var(--surface-2);color:var(--text-secondary);border:1px solid var(--border)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.refs a{color:var(--accent);overflow-wrap:anywhere}.scroll{overflow-x:auto}.doc table{margin:10px 0}
+.layout>*,.grid2>*{min-width:0}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){main{padding:12px 12px 32px}header{padding:12px 12px 0}nav.tabs button{padding:7px 9px;font-size:13px}.hero{grid-template-columns:1fr 1fr}.tile{padding:8px 10px}.tile .val{font-size:22px}.pics{gap:6px}.row input,.row select,.full select{font-size:16px}.doc figure{overflow-x:auto}.doc figure svg{min-width:620px}.eq{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏕 地上部隊・基地の見え方ツール <span class="pill">理解のための教育用</span></h1>
+  <p>発射車両・レーダーサイト・発電機・車両の跡が、<b>画像の細かさ・熱・音・電波</b>でどう見えるかを、公開資料と教科書の式で説明します。車両や施設は一般的な大きさの仮のもので、特定の部隊や場所を表しません。サーバー不要、このファイルだけで動きます。</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="img" class="active">① 画像での見え方</button>
+    <button data-tab="heat">② 発電機の熱と音</button>
+    <button data-tab="radar">③ レーダーサイトの高さ</button>
+    <button data-tab="learn">④ やさしい解説（図解）</button>
+    <button data-tab="ref">⑤ 計算式・仮定・参考文献</button>
+  </nav>
+</header>
+<main>
+<section class="tab active" id="tab-img">
+<div class="layout">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>見るもの</h2>
+    <div class="full"><select id="obj" aria-label="見るもの"></select></div>
+    <div class="typedesc" id="objDesc"></div>
+    <div class="row"><label for="len">長さ（m）</label><input id="len" type="number" min="0.5" max="100" step="0.1"></div>
+    <div class="row"><label for="wid">幅（m）</label><input id="wid" type="number" min="0.5" max="100" step="0.1"></div>
+  </div>
+  <div class="panel">
+    <h2><span class="num">2</span>画像の細かさ</h2>
+    <div class="full"><select id="src" aria-label="画像の例"></select></div>
+    <div class="rng"><label for="gsd">1画素の大きさ <b id="gsdOut"></b></label><input id="gsd" type="range" min="0" max="1000" value="500"></div>
+    <div class="row wide1"><label for="band">画像の種類</label><select id="band"><option value="vis">ふつうの写真（可視光）</option><option value="ir">熱の画像（赤外線）</option></select></div>
+    <div class="row wide1"><label for="clut">まわりの様子</label><select id="clut"><option value="0.75">すっきり（草地・舗装）</option><option value="1.5">ごちゃごちゃ（木・岩・建物）</option></select></div>
+    <p class="small">1画素の大きさは「地上分解能」とも呼ばれます。小さいほど細かく写ります。</p>
+  </div>
+</div>
+<div>
+  <div class="hero" id="hero"></div>
+  <div class="panel">
+    <h2>真上から見た画像（イメージ）</h2>
+    <div class="pics"><figure><canvas id="pReal" width="480" height="480"></canvas><figcaption>細かい画像（1画素 5 cm）</figcaption></figure><figure><canvas id="pSim" width="480" height="480"></canvas><figcaption id="simCap"></figcaption></figure></div>
+    <p class="small" id="picNote"></p>
+  </div>
+  <div class="panel">
+    <h2>画素の大きさと「わかる確率」</h2>
+    <div class="legend" id="legP"></div>
+    <div class="chartbox"><canvas id="cP" height="270"></canvas><div class="tooltip" id="ttP"></div></div>
+    <p class="small">縦の線は、いま選んでいる画素の大きさ。空気のかすみ、影、撮影の角度は考えていません。</p>
+  </div>
+  <div class="panel">
+    <h2>どのくらい細かい画像が必要か（確率 50 %）</h2>
+    <div class="scroll"><table id="need"></table></div>
+    <p class="small">行を押すと、上の画像がその対象に変わります。</p>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="tab" id="tab-heat">
+<div class="grid2">
+<div>
+  <div class="panel">
+    <h2><span class="num">1</span>燃料はどこへ行くか</h2>
+    <div class="row"><label for="fuel">燃料の使用量（L/時）<span class="hint">60 kW級の軍用発電機の公表値：平均 5.1 ガロン/時 ＝ 約 19.3 L/時</span></label><input id="fuel" type="number" min="0.1" step="0.5" value="19.3"></div>
+    <div class="row"><label for="elec">使っている電気（kW）</label><input id="elec" type="number" min="0" step="5" value="60"></div>
+    <div class="bar2" id="hbar"></div>
+    <p id="hTxt"></p>
+    <p class="small">出た熱は、排気・冷却風・機械の表面に分かれて外へ出ます。赤外線カメラに写るのは、そのうち表面と排気口まわりの温度差です。</p>
+  </div>
+</div>
+<div>
+  <div class="panel">
+    <h2><span class="num">2</span>音はどこまで聞こえるか</h2>
+    <div class="row"><label for="l7">7 m での音（dBA）<span class="hint">60 kW級「静音型」の公表値は 70 dBA</span></label><input id="l7" type="number" min="30" max="120" step="1" value="70"></div>
+    <div class="row"><label for="ngen">台数</label><input id="ngen" type="number" min="1" max="50" step="1" value="1"></div>
+    <div class="row wide1"><label for="amb">まわりの音</label><select id="amb"><option value="30">30 dBA：静かな山の夜</option><option value="40" selected>40 dBA：郊外の夜</option><option value="50">50 dBA：静かな町の昼</option><option value="60">60 dBA：道路ぞい</option></select></div>
+    <div class="legend" id="legS"></div>
+    <div class="chartbox"><canvas id="cS" height="250"></canvas><div class="tooltip" id="ttS"></div></div>
+    <p id="sTxt"></p>
+    <p class="small">障害物も風もない開けた場所での目安です。実際には地面・木・風向きで大きく変わります。</p>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="tab" id="tab-radar">
+<div class="panel">
+  <h2>なぜレーダーサイトは高い所にあるのか</h2>
+  <div class="grid2">
+    <div>
+      <div class="rng"><label for="hr">レーダーの高さ（海面から） <b id="hrO"></b></label><input id="hr" type="range" min="5" max="1500" step="5" value="500"></div>
+      <div class="rng"><label for="ht">飛んでくる物の高さ <b id="htO"></b></label><input id="ht" type="range" min="10" max="10000" step="10" value="100"></div>
+    </div>
+    <div class="hero" id="rHero" style="grid-template-columns:1fr 1fr"></div>
+  </div>
+  <div id="rFig"></div>
+  <p>地球は丸いので、低く飛ぶ物は水平線のかげに隠れます。<b>レーダーを高く置くほど、低い物を遠くから見つけられます</b>。その代わり、山の上の大きなドームや鉄塔は遠くからも見え、場所を隠せません。遠くを見る力と目立ちにくさは両立しにくいのです。</p>
+  <p class="small">空気による電波の曲がり（地球半径 4/3 倍）を含めた見通し距離です。山などの地形や、レーダーの出力は考えていません。</p>
+</div>
+</section>
+
+<section class="tab" id="tab-learn"><div class="doc">
+<h2>1. 地上の部隊や基地が出す「目印」</h2>
+<figure><svg viewBox="0 0 860 330" role="img" aria-label="地上の部隊が出す目印">
+<rect width="860" height="235" fill="var(--accent-weak)"/><rect y="235" width="860" height="95" fill="#a08a5b" opacity=".35"/>
+<g stroke="#6b5836" stroke-width="5" opacity=".7"><path d="M0,300 C120,290 180,268 250,262" fill="none"/><path d="M0,318 C130,306 190,282 262,274" fill="none"/></g>
+<g fill="#5f7050"><rect x="255" y="200" width="190" height="38"/><path d="M445,238V178h34l22,30v30z"/><rect x="262" y="160" width="176" height="38" rx="4" fill="#71845f"/></g>
+<g fill="#222"><circle cx="285" cy="244" r="15"/><circle cx="325" cy="244" r="15"/><circle cx="410" cy="244" r="15"/><circle cx="478" cy="244" r="15"/></g>
+<rect x="565" y="200" width="80" height="45" rx="4" fill="#7b8794"/><path d="M632,200v-16" stroke="#555" stroke-width="8"/>
+<path d="M632,176q-9,-14 0,-27q9,-13 0,-26" fill="none" stroke="#d64545" stroke-width="4"/>
+<path d="M553,205q-12,16 0,32M541,198q-19,23 0,46" fill="none" stroke="#00a383" stroke-width="3"/>
+<path d="M760,245V135" stroke="#6f7a86" stroke-width="10"/><rect x="735" y="80" width="50" height="60" rx="4" fill="#6f7a86"/>
+<path d="M722,90q-16,20 0,42M708,80q-26,31 0,62" fill="none" stroke="#8e44ad" stroke-width="3"/>
+<g font-size="15" class="svgt"><text x="20" y="280">車両の跡</text><text x="290" y="145">車両の形・影</text><text x="560" y="105">排気の熱</text><text x="520" y="270">発電機の音</text><text x="655" y="65">レーダーの電波</text></g>
+</svg><figcaption>図1　目印は一つではありません。形、影、熱、音、電波、そして通った跡が、それぞれ別の道具で見えます。</figcaption></figure>
+<div class="scroll"><table>
+<tr><th>対象</th><th>形・影</th><th>熱</th><th>音</th><th>電波</th><th>地面の変化</th></tr>
+<tr><td>発射車両</td><td>大きなトラックと似ている</td><td>エンジン、走った後のタイヤ</td><td>エンジン</td><td>無線を使うとき</td><td>わだち</td></tr>
+<tr><td>車載レーダー</td><td>アンテナが特徴的</td><td>電子機器と発電機</td><td>発電機</td><td>動作中は強い</td><td>わだち</td></tr>
+<tr><td>固定レーダーサイト</td><td>ドーム、鉄塔、道路</td><td>建物、空調</td><td>空調、発電機</td><td>動作中は強い</td><td>造成地、道路</td></tr>
+<tr><td>発電機</td><td>小さい</td><td>排気、放熱器</td><td>続けて出る</td><td>弱い</td><td>ほとんどない</td></tr>
+<tr><td>航空基地</td><td>滑走路、格納庫、機体</td><td>機体、建物、車両</td><td>離着陸</td><td>管制、レーダー</td><td>舗装、造成地</td></tr>
+</table></div>
+<p class="small">この表は一般的な性質を言葉でまとめたもので、計算値ではありません。</p>
+
+<h2>2. 「写る」と「わかる」はちがう</h2>
+<p>写真に点が写っても、それが何かはわかりません。画像の見分けには段階があります。</p>
+<figure><svg viewBox="0 0 860 190" role="img" aria-label="探知・認識・識別の段階"><g id="stageFig"></g></svg><figcaption>図2　同じトラックを、粗い画像から細かい画像へ順に並べたもの。「しま」は、対象の上に入る白黒のしま模様の数です。</figcaption></figure>
+<ul><li><b>探知</b>：何かある、とわかる。</li><li><b>認識</b>：トラックか、乗用車か、航空機か、種類がわかる。</li><li><b>識別</b>：どの型かまでわかる。</li></ul>
+<p>米国の画像評価の目安（NIIRS）では、1画素 2.5〜4.5 m で「移動式ミサイルの基地に支援車両がいるかどうか」、0.75〜1.2 m で「発射車両と支援用バンの区別」ができるとされています。①の計算でも、発射車両の値はこの範囲に入ります。</p>
+
+<h2>3. 細い跡が見えることがある理由</h2>
+<p>わだちの幅は数十センチしかありません。それでも、<b>細くても長く続く線</b>は、画素より細くても見えることがあります。画素の中の色がわずかに変わり、それが何十画素も並ぶからです。①で「車両の跡」を選び、画素を大きくしていくと確かめられます。</p>
+<p>レーダー衛星では、同じ場所を2回撮って比べる「コヒーレント変化検出」という方法があり、タイヤの跡や足跡のような、写真では見えない地面の変化も現れることがあります（サンディア国立研究所の公開資料）。</p>
+
+<h2>4. 熱と音：動いている限り出るもの</h2>
+<p>発電機は、燃料のエネルギーの3割ほどしか電気にできません。残りは熱になって外へ出ます。止めれば熱も音も減りますが、レーダーや通信、空調も止まります。<b>活動することと目印を出すことは、切り離せません。</b></p>
+
+<h2>5. 電波：レーダーは「大声で呼ぶ」装置</h2>
+<p>レーダーは強い電波を出し、はね返ってきた弱い電波を聞きます。行きだけで届く電波は、往復して戻る電波よりずっと強いので、動作中のレーダーは遠くからも気づかれます。</p>
+<div class="callout">民間の研究者は、欧州の地球観測衛星センチネル1の画像に出る「X」形の乱れに気づきました。一部は、近い周波数を使う地対空ミサイル用レーダーの電波が混ざったものと見られています（全米科学者連盟の記事、2018年）。公開データからでも、レーダーのおよその位置が推定される時代です。</div>
+
+<h2>6. 歴史の例：湾岸戦争の移動式発射機</h2>
+<p>1991年の湾岸戦争で、多国籍軍はイラクの移動式ミサイル発射機を探しました。RAND研究所の報告によると、上空の攻撃機が発射機を目で見たのは <b>42回</b>。そのうち、攻撃できるほどはっきりとらえられたのは <b>8回</b> でした。発射機の熱やレーダー反射は、ふつうのトラックとほとんど区別がつかなかったとされています。</p>
+<figure><div class="dots" id="dots" role="img" aria-label="42回のうち8回"></div><figcaption>図3　目で見た 42 回のうち、はっきりとらえられたのは 8 回（色つき）。当時の技術での結果で、現在にそのまま当てはまるものではありません。</figcaption></figure>
+
+<h2>7. 日本の計画との関係</h2>
+<p>2026年12月18日に閣議決定された防衛力の整備計画は、装備だけでなく、攻撃を受けても働き続けられる基地づくりも挙げています。戦闘機用の分散パッド、司令部の地下化、格納庫のえん体（防護構造）化、可搬型・移動式の警戒管制レーダーなどです。③で見たように、固定レーダーは遠くを見られる一方で場所を隠せません。移動できるレーダーは、それを補うものと考えられます（この結びつけは本ツールの解釈です）。</p>
+</div></section>
+
+<section class="tab" id="tab-ref"><div class="doc">
+<h2>画像での見え方</h2>
+<div class="eq">N = √(長さ × 幅) ÷ (2 × 画素の大きさ)</div>
+<p>N は対象の上に入る白黒のしまの数です。確率は、夜間カメラの評価で使われる式（TTPF）で求めます。</p>
+<div class="eq">P = x<sup>E</sup> ÷ (1 + x<sup>E</sup>)、　x = N ÷ N₅₀、　E = 2.7 + 0.7x</div>
+<table><tr><th>段階</th><th>N₅₀</th><th>出どころ</th></tr>
+<tr><td>探知</td><td>0.75（すっきり）／1.5（ごちゃごちゃ）</td><td>米陸軍の ACQUIRE モデル（DTIC ADA456742）</td></tr>
+<tr><td>認識</td><td>3</td><td>教科書で広く使われる値（原典は未確認）</td></tr>
+<tr><td>識別</td><td>6</td><td>同上</td></tr></table>
+<h3>公開の目安（NIIRS、可視光）との比較</h3>
+<div class="scroll"><table id="calib"></table></div>
+<p class="small">NIIRS は人が画像を見て決める段階で、確率 50 % とは定義がちがいます。桁が合うかを見るための比較です。戦闘機の識別は、この計算のほうが少し厳しめ（より細かい画像が必要）に出ます。</p>
+<h2>熱</h2>
+<div class="eq">燃料の熱 [kW] = 使用量 [L/時] × 35.8 [MJ/L] ÷ 3.6</div>
+<p>軽油の発熱量は約 35.8 MJ/L としました。電気として使った分も、最後はほとんどが使った場所で熱になります。</p>
+<h2>音</h2>
+<div class="eq">L(r) = L₇ + 10 log₁₀(台数) − 20 log₁₀(r ÷ 7) − 0.002 r</div>
+<p>距離が2倍で 6 dB 下がり、空気の吸収で 1 km あたり 2 dB 下がるとしました（500 Hz 付近の代表値）。「まわりの音と同じ大きさになる距離」を目安として示します。</p>
+<h2>見通し距離</h2>
+<div class="eq">d [km] = 4.12 × (√レーダーの高さ [m] ＋ √相手の高さ [m])</div>
+<h2>このツールで扱わないこと</h2>
+<ul><li>偽装や隠し方の効果、見つかるまでの時間、対策の順位</li><li>実在の部隊・基地・装備の性能や場所</li><li>天気、影、撮影の角度、木や建物のかげ</li></ul>
+<p>画像は計算で作ったイメージで、実際の衛星写真ではありません。熱の画像の明るさも説明用に決めたものです。</p>
+<h2>参考文献</h2>
+<ul class="refs">
+<li>画像の細かさの目安（NIIRS）：<a href="https://irp.fas.org/imint/niirs.htm">National Image Interpretability Rating Scales（FAS）</a></li>
+<li>探知の N₅₀：<a href="https://apps.dtic.mil/sti/pdfs/ADA456742.pdf">DTIC ADA456742</a></li>
+<li>発電機の騒音・寸法・燃料：<a href="https://www.marcorsyscom.marines.mil/Portals/105/PfM/LCES/ES/Power%20Team/Mobile%20Power/Info%20Sheets/60KW60HZTACTICALQUIETGENERATOR.pdf">米海兵隊 60 kW Tactical Quiet Generator</a></li>
+<li>レーダー衛星による変化検出：<a href="https://www.osti.gov/servlets/purl/1241278">サンディア国立研究所の公開資料（OSTI 1241278）</a></li>
+<li>衛星画像に出るレーダーの電波：<a href="https://fas.org/publication/an-x-reveals-a-diamond-locating-israeli-patriot-batteries-using-radar-interference/">FAS, An X reveals a Diamond（2018）</a></li>
+<li>湾岸戦争の移動式発射機：<a href="https://www.rand.org/pubs/monograph_reports/MR1408.html">RAND MR-1408</a>（<a href="https://apps.dtic.mil/sti/pdfs/ADA400746.pdf">本文 ADA400746</a>）</li>
+<li>商用衛星の分解能：<a href="https://newspaceeconomy.ca/2026/10/20/the-state-of-earth-observation-2026/">The State of Earth Observation 2026</a></li>
+<li>日本の計画：<a href="https://www.mod.go.jp/j/policy/agenda/guideline/plan/pdf/plan.pdf">防衛省 整備計画（2026年12月18日）</a> p.5、6、8、17、18、23</li>
+</ul>
+</div></section>
+</main>
+<footer>教育用の目安です。実際の探知の可否を保証するものではありません。</footer>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), log10 = Math.log10;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (x, d = 0) => x.toLocaleString("ja-JP", { maximumFractionDigits: d });
+const fmtM = m => m < 1 ? fmt(m * 100, 0) + " cm" : m < 10 ? fmt(m, 1) + " m" : fmt(m) + " m";
+
+/* 対象：寸法は一般的な仮の値。発電機だけは公表寸法（87.0 × 35.7 インチ） */
+const OBJ = {
+  launcher: { name: "発射車両（大型トラック型）", L: 10, W: 2.5, scene: 30, desc: "荷台に筒を載せた大型トラック。大きさはふつうの大型トラックと変わりません。" },
+  radar: { name: "車載レーダー", L: 10, W: 2.5, scene: 30, desc: "荷台に平たいアンテナを立てた大型トラック。" },
+  gen: { name: "発電機（60 kW級）", L: 2.21, W: 0.91, scene: 12, desc: "公表寸法は 2.21 × 0.91 m。小さくても、動いていれば熱と音を出し続けます。" },
+  car: { name: "乗用車（比較用）", L: 4.7, W: 1.8, scene: 20, desc: "大きさを比べるための、ふつうの乗用車。" },
+  dome: { name: "固定レーダーのドーム", L: 18, W: 18, scene: 70, desc: "アンテナを風雨から守る丸いドーム。直径 18 m と仮定。" },
+  fighter: { name: "戦闘機", L: 15, W: 10, scene: 45, desc: "駐機中の戦闘機くらいの大きさの機体。" },
+  transport: { name: "大型輸送機", L: 44, W: 44, scene: 110, desc: "全長・全幅とも 44 m ほどの輸送機。" },
+  tracks: { name: "車両の跡（わだち）", L: 0, W: 0.4, scene: 60, line: true, desc: "幅 40 cm のわだちが2本続く跡。細くても長いので、点とは見え方がちがいます。" },
+};
+const SRC = [["10", "無料で公開されている衛星：10 m"], ["3", "毎日撮る小型衛星：約 3 m"], ["1", "1 m（目安）"], ["0.34", "高分解能の商用衛星：34 cm"], ["0.1", "航空写真・ドローン：10 cm"], ["", "自分で決める"]];
+const G0 = 0.05, G1 = 20;
+const st = { key: "launcher", gsd: 0.34 };
+$("obj").innerHTML = Object.entries(OBJ).map(([k, o]) => `<option value="${k}">${o.name}</option>`).join("");
+$("src").innerHTML = SRC.map(([v, n]) => `<option value="${v}">${n}</option>`).join("");
+$("src").value = "0.34";
+
+const ttpf = x => { if (x <= 0) return 0; const y = Math.pow(x, 2.7 + 0.7 * x); return isFinite(y) ? y / (1 + y) : 1; };
+const LV = () => [{ n: "探知（何かある）", n50: +$("clut").value, c: css("--series-1") }, { n: "認識（種類がわかる）", n50: 3, c: css("--series-2") }, { n: "識別（型がわかる）", n50: 6, c: css("--series-3") }];
+const cycles = (L, W, g) => Math.sqrt(L * W) / (2 * g);
+const need = (L, W, n50) => Math.sqrt(L * W) / (2 * n50);
+
+/* ---------- 画像 ---------- */
+const PX = 0.05;
+function paint(key, L, W, ir) {
+  const o = OBJ[key], S = Math.max(o.scene, Math.max(L, W) * 2.2), n = Math.min(1400, Math.round(S / PX)), k = n / S;
+  const cv = document.createElement("canvas"); cv.width = cv.height = n;
+  const g = cv.getContext("2d", { willReadFrequently: true });
+  const col = (v, t) => ir ? `rgb(${t},${t},${t})` : v;
+  g.fillStyle = col("#8b9468", 80); g.fillRect(0, 0, n, n);
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 260; i++) { const a = r(), b = r(), q = (0.01 + 0.03 * r()) * n; g.globalAlpha = .18; g.fillStyle = r() > .5 ? col("#6f7a4e", 70) : col("#a5a77e", 92); g.beginPath(); g.ellipse(a * n, b * n, q, q * .6, r() * 3, 0, 7); g.fill(); }
+  g.globalAlpha = 1; g.save(); g.translate(n / 2, n / 2); g.scale(k, k);
+  const R = (x, y, w, h, v, t) => { g.fillStyle = col(v, t); g.fillRect(x, y, w, h); };
+  if (o.line) {
+    g.strokeStyle = col("#b89f72", 96); g.lineWidth = W;
+    for (const d of [-1, 1]) { g.beginPath(); g.moveTo(-S / 2, S * .22 + d); g.bezierCurveTo(-S * .1, S * .2 + d, 0, -S * .12 + d, S / 2, -S * .2 + d); g.stroke(); }
+  } else {
+    g.rotate(-0.35);
+    const sh = Math.min(L, W) * .35;
+    if (key === "dome") {
+      if (!ir) { g.fillStyle = "rgba(20,25,20,.55)"; g.beginPath(); g.ellipse(sh, sh, L / 2, W / 2, 0, 0, 7); g.fill(); }
+      g.fillStyle = col("#e8ebe8", 120); g.beginPath(); g.ellipse(0, 0, L / 2, W / 2, 0, 0, 7); g.fill();
+      g.strokeStyle = col("#c3c9c5", 110); g.lineWidth = .15; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(i * 1.047) * L / 2, Math.sin(i * 1.047) * W / 2); g.stroke(); }
+    } else if (key === "fighter" || key === "transport") {
+      const big = key === "transport";
+      const pl = c => { g.fillStyle = c; g.beginPath(); const p = big ? [[-.5, .03], [-.42, .06], [-.12, .06], [.02, .5], [.1, .5], [.06, .06], [.36, .05], [.42, .2], [.49, .2], [.5, 0]] : [[-.5, 0], [-.3, .06], [-.12, .08], [.18, .5], [.3, .5], [.28, .1], [.36, .1], [.44, .3], [.5, .3], [.48, 0]]; p.forEach(([x, y], i) => i ? g.lineTo(x * L, y * W) : g.moveTo(x * L, y * W)); [...p].reverse().forEach(([x, y]) => g.lineTo(x * L, -y * W)); g.fill(); };
+      if (!ir) { g.save(); g.translate(L * .03, L * .03); pl("rgba(20,25,20,.5)"); g.restore(); }
+      pl(col("#aeb6bd", 105));
+      if (ir) { if (big) for (const y of [-.24, .24]) R(-L * .04, y * W - 1, 4, 2, "", 230); else R(L * .36, -.7, L * .13, 1.4, "", 245); }
+    } else {
+      if (!ir) R(-L / 2 + sh, -W / 2 + sh, L, W, "rgba(20,25,20,.6)", 0);
+      R(-L / 2, -W / 2, L, W, key === "car" ? "#d9dde0" : key === "gen" ? "#5a6048" : "#56603f", 115);
+      if (key === "launcher" || key === "radar") {
+        R(-L / 2, -W / 2, L * .2, W, "#434b33", 125); R(-L / 2 + L * .02, -W * .42, L * .04, W * .84, "#20262a", 100);
+        if (ir) R(-L / 2 + L * .03, -W * .25, L * .13, W * .5, "", 240);
+        if (key === "launcher") for (let i = 0; i < 3; i++) R(-L * .22, -W * .42 + i * W * .29, L * .7, W * .24, "#78835c", 118);
+        else { R(L * .02, -W * .5, L * .16, W, "#c4c9b8", 165); R(L * .24, -W * .35, L * .2, W * .7, "#3b4230", 205); }
+      } else if (key === "gen") { R(-L * .45, -W * .4, L * .3, W * .8, "#34382b", 210); R(L * .3, -W * .12, W * .26, W * .26, "#1c1c1c", 255); }
+      else { R(-L * .22, -W * .4, L * .12, W * .8, "#2b3338", 100); R(L * .2, -W * .4, L * .1, W * .8, "#2b3338", 100); if (ir) R(-L * .45, -W * .3, L * .2, W * .6, "", 215); }
+    }
+  }
+  g.restore(); return { cv, S, n };
+}
+function pixelate(src, gsd, out, S) {
+  const m = Math.max(1, Math.round(S / gsd)), g = out.getContext("2d");
+  if (m >= src.width) { g.imageSmoothingEnabled = true; g.drawImage(src, 0, 0, out.width, out.height); return; }
+  const n = src.width, d = src.getContext("2d").getImageData(0, 0, n, n).data, sum = new Float64Array(m * m * 3), c = new Uint32Array(m * m);
+  for (let y = 0; y < n; y++) { const Y = Math.min(m - 1, Math.floor(y * m / n)); for (let x = 0; x < n; x++) { const j = Y * m + Math.min(m - 1, Math.floor(x * m / n)), i = (y * n + x) * 4; sum[j * 3] += d[i]; sum[j * 3 + 1] += d[i + 1]; sum[j * 3 + 2] += d[i + 2]; c[j]++; } }
+  const t = document.createElement("canvas"); t.width = t.height = m; const tg = t.getContext("2d"), im = tg.createImageData(m, m);
+  for (let j = 0; j < m * m; j++) { for (let q = 0; q < 3; q++) im.data[j * 4 + q] = sum[j * 3 + q] / c[j]; im.data[j * 4 + 3] = 255; }
+  tg.putImageData(im, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(t, 0, 0, out.width, out.height);
+}
+
+/* ---------- グラフ ---------- */
+function setup(cv) { const dpr = devicePixelRatio || 1, w = cv.clientWidth || 600, h = +(cv.dataset.h || (cv.dataset.h = cv.getAttribute("height"))); cv.style.height = h + "px"; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h }; }
+function chart(cv, tt, o) {
+  const { g, w, h } = setup(cv), p = { l: 52, r: 14, t: 10, b: 40 }, W = w - p.l - p.r, H = h - p.t - p.b;
+  const a = log10(o.x0), b = log10(o.x1), X = v => p.l + W * (log10(v) - a) / (b - a), Y = v => p.t + H * (1 - (v - o.y0) / (o.y1 - o.y0));
+  g.font = "12px system-ui,sans-serif"; g.strokeStyle = css("--grid"); g.fillStyle = css("--text-secondary"); g.textAlign = "center";
+  for (const v of o.xt) { g.beginPath(); g.moveTo(X(v), p.t); g.lineTo(X(v), p.t + H); g.stroke(); g.fillText(o.xf(v), X(v), h - 24); }
+  g.fillText(o.xl, p.l + W / 2, h - 5); g.textAlign = "right";
+  for (const v of o.yt) { g.beginPath(); g.moveTo(p.l, Y(v)); g.lineTo(p.l + W, Y(v)); g.stroke(); g.fillText(o.yf(v), p.l - 6, Y(v) + 4); }
+  g.save(); g.beginPath(); g.rect(p.l, p.t, W, H); g.clip(); g.lineWidth = 2;
+  if (o.vx) { g.strokeStyle = css("--text-primary"); g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(o.vx), p.t); g.lineTo(X(o.vx), p.t + H); g.stroke(); }
+  for (const s of o.series) { g.strokeStyle = s.c; g.setLineDash(s.dash || []); g.beginPath(); for (let i = 0; i <= 200; i++) { const x = Math.pow(10, a + (b - a) * i / 200); i ? g.lineTo(X(x), Y(s.f(x))) : g.moveTo(X(x), Y(s.f(x))); } g.stroke(); }
+  g.restore();
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(), mx = e.clientX - r.left; if (mx < p.l || mx > p.l + W) return tt.style.display = "none"; const x = Math.pow(10, a + (b - a) * (mx - p.l) / W); tt.innerHTML = `<b>${o.xf(x)}</b>` + o.series.map(s => `<br>${s.n}：${o.yf(s.f(x))}`).join(""); tt.style.display = "block"; tt.style.left = Math.max(0, Math.min(mx + 12, r.width - tt.offsetWidth - 4)) + "px"; tt.style.top = e.clientY - r.top + 10 + "px"; };
+  cv.onmouseleave = () => tt.style.display = "none";
+}
+const legend = (el, ss) => el.innerHTML = ss.map(s => `<span class="${s.dash ? "dash" : ""}" style="--c:${s.c}">${s.n}</span>`).join("");
+const num = (id, lo, hi) => { const v = parseFloat($(id).value); return Math.min(hi, Math.max(lo, isFinite(v) ? v : lo)); };
+
+/* ---------- ① ---------- */
+function drawImg() {
+  const o = OBJ[st.key], L = o.line ? 0 : num("len", .5, 100), W = o.line ? o.W : num("wid", .5, 100), g = st.gsd, ir = $("band").value === "ir", lv = LV();
+  $("gsdOut").textContent = fmtM(g); $("objDesc").textContent = o.desc;
+  const p = paint(st.key, L, W, ir); pixelate(p.cv, PX, $("pReal"), p.S); pixelate(p.cv, g, $("pSim"), p.S);
+  $("simCap").textContent = `1画素 ${fmtM(g)} の画像`;
+  $("picNote").textContent = `写っている範囲は ${fmt(p.S)} m 四方。計算で作ったイメージで、実際の写真ではありません。` + (ir ? "熱の画像は、白いほど温かい所です。" : "");
+  if (o.line) {
+    $("hero").innerHTML = `<div class="tile main"><div class="lab">わだち1本の幅</div><div class="val">${fmt(W * 100)} cm</div><div class="sub">画素の ${fmt(W / g * 100)} %</div></div><div class="tile"><div class="lab">確率の計算</div><div class="val">対象外</div><div class="sub">長い線には下の式が使えません。画像で確かめてください</div></div>`;
+  } else {
+    const N = cycles(L, W, g), P = lv.map(l => ttpf(N / l.n50));
+    const best = P[2] >= .5 ? "型までわかりそう" : P[1] >= .5 ? "種類がわかりそう" : P[0] >= .5 ? "何かあるとわかりそう" : "気づきにくい";
+    $("hero").innerHTML = `<div class="tile main"><div class="lab">この画像では</div><div class="val" style="font-size:21px">${best}</div><div class="sub">対象の大きさは約 ${fmt(L / g, 1)} × ${fmt(W / g, 1)} 画素</div></div>` + lv.map((l, i) => `<div class="tile"><div class="lab">${l.n}</div><div class="val">${fmt(P[i] * 100)} %</div><div class="sub">50 % になるのは ${fmtM(need(L, W, l.n50))}</div></div>`).join("");
+  }
+  const cl = o.line ? [OBJ.launcher.L, OBJ.launcher.W] : [L, W];
+  const ss = lv.map(l => ({ n: l.n, c: l.c, f: x => ttpf(cycles(cl[0], cl[1], x) / l.n50) * 100 }));
+  legend($("legP"), ss);
+  chart($("cP"), $("ttP"), { x0: G0, x1: G1, xt: innerWidth < 600 ? [.1, 1, 10] : [.05, .1, .2, .5, 1, 2, 5, 10, 20], xf: fmtM, xl: "1画素の大きさ（右ほど粗い）" + (o.line ? "　※発射車両の値" : ""), y0: 0, y1: 100, yt: [0, 25, 50, 75, 100], yf: v => fmt(v) + " %", vx: g, series: ss });
+  $("need").innerHTML = `<tr><th>対象</th>${lv.map(l => `<th class="n">${l.n.slice(0, 2)}</th>`).join("")}</tr>` + Object.entries(OBJ).filter(([, q]) => !q.line).map(([k, q]) => `<tr class="click" data-k="${k}"><td>${q.name}${k === st.key ? " ◀" : ""}</td>${lv.map(l => `<td class="n">${fmtM(need(q.L, q.W, l.n50))}</td>`).join("")}</tr>`).join("");
+  $("need").querySelectorAll("tr.click").forEach(t => t.onclick = () => { $("obj").value = t.dataset.k; pick(t.dataset.k); });
+}
+function pick(k) { st.key = k; const o = OBJ[k]; $("len").value = o.L || ""; $("wid").value = o.W; $("len").disabled = $("wid").disabled = !!o.line; drawImg(); }
+const toR = g => Math.round(1000 * log10(g / G0) / log10(G1 / G0));
+$("obj").onchange = e => pick(e.target.value);
+$("src").onchange = e => { if (e.target.value) { st.gsd = +e.target.value; $("gsd").value = toR(st.gsd); drawImg(); } };
+$("gsd").oninput = e => { st.gsd = G0 * Math.pow(G1 / G0, e.target.value / 1000); $("src").value = ""; drawImg(); };
+for (const id of ["len", "wid", "band", "clut"]) $(id).addEventListener("input", drawImg);
+
+/* ---------- ② ---------- */
+function drawHeat() {
+  const Q = num("fuel", .1, 1e4) * 35.8 / 3.6, E0 = num("elec", 0, 1e5), over = E0 > .45 * Q, E = Math.min(E0, Q), w = Q - E, e = E / Q * 100;
+  $("hbar").innerHTML = `<i style="width:${e}%;background:var(--series-1)"></i><i style="width:${100 - e}%;background:var(--series-2)"></i>`;
+  $("hTxt").innerHTML = over ? `<b>入力を見直してください。</b>この燃料で出せる電気は、多くても ${fmt(.45 * Q)} kW ほどです（ディーゼル発電の効率は高くても 45 % 前後）。` : `燃料の熱 ${fmt(Q)} kW のうち、電気は <b style="color:var(--series-1)">${fmt(E)} kW（${fmt(e)} %）</b>、熱として外へ出るのは <b style="color:var(--series-2)">${fmt(w)} kW</b>。1 kW の電気ストーブ約 <b>${fmt(w)} 台分</b>です。`;
+  const L0 = num("l7", 30, 120) + 10 * log10(num("ngen", 1, 50)), A = +$("amb").value, f = r => L0 - 20 * log10(r / 7) - .002 * r;
+  let lo = .5, hi = 1e5; for (let i = 0; i < 60; i++) { const m = Math.sqrt(lo * hi); f(m) > A ? lo = m : hi = m; }
+  const ss = [{ n: "発電機の音", c: css("--series-1"), f }, { n: "まわりの音", c: css("--series-2"), dash: [5, 4], f: () => A }];
+  legend($("legS"), ss);
+  chart($("cS"), $("ttS"), { x0: 5, x1: 5000, xt: [10, 100, 1000], xf: v => v >= 1000 ? fmt(v / 1000, 1) + " km" : fmt(v) + " m", xl: "発電機からの距離", y0: 0, y1: 100, yt: [0, 20, 40, 60, 80, 100], yf: v => fmt(v) + " dBA", vx: lo, series: ss });
+  const d = lo >= 1000 ? fmt(lo / 1000, 1) + " km" : fmt(Number(lo.toPrecision(2))) + " m";
+  $("sTxt").innerHTML = lo < 7 ? "まわりの音のほうが大きく、すぐ近くでもまぎれます。" : `まわりの音と同じ大きさになるのは、約 <b>${d}</b> 離れた所です。`;
+}
+for (const id of ["fuel", "elec", "l7", "ngen", "amb"]) $(id).addEventListener("input", drawHeat);
+
+/* ---------- ③ ---------- */
+function drawRadar() {
+  const h = +$("hr").value, t = +$("ht").value, d = 4.12 * (Math.sqrt(h) + Math.sqrt(t)), d5 = 4.12 * (Math.sqrt(5) + Math.sqrt(t));
+  $("hrO").textContent = fmt(h) + " m"; $("htO").textContent = fmt(t) + " m";
+  $("rHero").innerHTML = `<div class="tile main"><div class="lab">見通せる距離</div><div class="val">${fmt(d)} km</div><div class="sub">レーダーの高さ ${fmt(h)} m</div></div><div class="tile"><div class="lab">地面近く（5 m）に置くと</div><div class="val">${fmt(d5)} km</div><div class="sub">同じ高さで飛ぶ物に対して</div></div>`;
+  const y = x => 205 - 60 * (1 - Math.pow((x - 430) / 400, 2)), xh = 90, xt = 90 + 660 * Math.min(1, d / 600), hy = Math.min(105, 12 + h * .062), ty = Math.min(120, 10 + t * .011);
+  let pts = ""; for (let x = 0; x <= 860; x += 20) pts += `${x},${y(x)} `;
+  $("rFig").innerHTML = `<svg viewBox="0 0 860 250" role="img" aria-label="高さと見通し距離の図" style="width:100%"><polygon points="0,250 ${pts}860,250" fill="var(--series-3)" opacity=".25"/><path d="M${xh - 55},${y(xh - 55)} L${xh},${y(xh) - hy} L${xh + 60},${y(xh + 60)}Z" fill="var(--text-secondary)" opacity=".5"/><circle cx="${xh}" cy="${y(xh) - hy - 8}" r="11" fill="var(--surface-1)" stroke="var(--text-primary)" stroke-width="2"/><line x1="${xh + 12}" y1="${y(xh) - hy - 8}" x2="${xt}" y2="${y(xt) - ty}" stroke="var(--series-1)" stroke-width="2.5" stroke-dasharray="7 5"/><path d="M${xt - 14},${y(xt) - ty} l28,-6 v12z" fill="var(--series-2)"/><text x="${(xh + xt) / 2}" y="236" text-anchor="middle" font-size="17" class="svgt" font-weight="700">約 ${fmt(d)} km</text><text x="855" y="18" text-anchor="end" font-size="13" class="svgs">高さと丸みは大きく誇張しています</text></svg>`;
+}
+$("hr").oninput = $("ht").oninput = drawRadar;
+
+/* ---------- ④⑤ ---------- */
+$("dots").innerHTML = Array.from({ length: 42 }, (_, i) => `<i class="${i < 8 ? "on" : ""}"></i>`).join("");
+$("stageFig").innerHTML = [["気づきにくい", 5], ["探知", 2.2], ["認識", .7], ["識別", .3]].map(([n, g], i) => {
+  const c = 13 / g, x = 20 + i * 212, L = 10, W = 2.5; let s = "";
+  for (let a = 0; a * g < 14.99; a++) for (let b = 0; b * g < 7.49; b++) { const X = a * g, Y = b * g, w = Math.min(g, 15 - X), h = Math.min(g, 7.5 - Y); const ov = (p, q, r, t) => Math.max(0, Math.min(p + q, t) - Math.max(p, r)); const f = ov(X, w, 2.5, 2.5 + L) * ov(Y, h, 2.5, 2.5 + W) / (w * h), cab = ov(X, w, 2.5, 4.5) * ov(Y, h, 2.5, 5) / (w * h); s += `<rect x="${(x + X * 12.4).toFixed(1)}" y="${(30 + Y * 12.4).toFixed(1)}" width="${(w * 12.4 + .4).toFixed(1)}" height="${(h * 12.4 + .4).toFixed(1)}" fill="rgb(${Math.round(150 - 75 * f - 35 * cab)},${Math.round(158 - 70 * f - 35 * cab)},${Math.round(120 - 60 * f - 25 * cab)})"/>`; }
+  return s + `<text x="${x + 93}" y="150" text-anchor="middle" font-size="16" font-weight="700" class="svgt">${n}</text><text x="${x + 93}" y="172" text-anchor="middle" font-size="13" class="svgs">1画素 ${fmtM(g)}・しま ${fmt(5 / (2 * g), 1)} 本</text>`;
+}).join("");
+const C = [["支援車両がいるかどうか（発射車両で代用）", "2.5〜4.5 m", "launcher", .75], ["発射車両と支援用バンの区別", "0.75〜1.2 m", "launcher", 3], ["大型の戦闘機の型の識別", "1.2〜2.5 m", "fighter", 6]];
+$("calib").innerHTML = `<tr><th>わかること</th><th class="n">NIIRS の画素</th><th class="n">この計算</th></tr>` + C.map(([a, b, k, n]) => `<tr><td>${a}</td><td class="n">${b}</td><td class="n">${fmtM(need(OBJ[k].L, OBJ[k].W, n))}</td></tr>`).join("");
+
+const DRAW = { img: drawImg, heat: drawHeat, radar: drawRadar };
+const cur = () => document.querySelector("#tabs .active").dataset.tab;
+$("tabs").onclick = e => { const b = e.target.closest("button"); if (!b) return; document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("active", x === b)); document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.id === "tab-" + b.dataset.tab)); DRAW[b.dataset.tab]?.(); };
+const redraw = () => DRAW[cur()]?.();
+let tm; addEventListener("resize", () => { clearTimeout(tm); tm = setTimeout(redraw, 100); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
+new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+$("gsd").value = toR(st.gsd); pick("launcher");
+</script>
+</body>
+</html>
