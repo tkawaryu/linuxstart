@@ -230,10 +230,12 @@ td.na{color:var(--text-secondary)}
     <div class="hero" id="hero"></div>
     <ul class="msgs" id="msgs"></ul>
     <div class="panel">
-      <h2>相手の推定位置の誤差（時間の流れ・1 回のシミュレーション例）<button class="btn ghost" id="btnReroll" style="padding:1px 8px;font-size:12px;margin-left:auto">別の乱数で試す</button></h2>
+      <h2>相手から見た「いそうな範囲」（上から見た図・1 回のシミュレーション例）<button class="btn ghost" id="btnReroll" style="padding:1px 8px;font-size:12px;margin-left:auto">別の乱数で試す</button></h2>
       <div class="legend" id="lgTime"></div>
-      <div class="chartbox"><canvas id="cvTime" height="320"></canvas><div class="tooltip" id="ttTime"></div></div>
-      <div class="small">位置情報が相手に届くたびに誤差が小さくなり、その後は部隊が動くので誤差が広がります（のこぎり形）。誤差が赤い破線（許せる誤差）より下にある時間が「位置を把握されている時間」です。下の印は、各経路から位置情報が届いた時刻。乱数による 1 つの例なので、平均の値は上の「位置把握率」を見てください。</div>
+      <div class="chartbox"><canvas id="cvMap" height="340"></canvas></div>
+      <div style="display:flex;align-items:center;gap:10px;margin:8px 0 2px;font-size:13px"><span>地図に出す時間帯</span><input type="range" id="binSel" min="0" max="23" step="1" value="0" style="flex:1"><b id="binLab" style="min-width:9em;text-align:right"></b></div>
+      <div class="chartbox"><canvas id="cvTime" height="250"></canvas><div class="tooltip" id="ttTime"></div></div>
+      <div class="small">相手は、最後に受け取った位置情報から「この円の中のどこかにいる」と考えます。情報が届いた直後は円が小さく（<b>最小</b>）、時間がたつと部隊が動くので円が広がります（<b>最大</b>）。下のグラフは時間帯ごとの最小（濃い線）〜最大（棒の上端）で、クリックするかスライダーを動かすと、その時間帯の円が上の地図に出ます。棒の下の色帯は、その時間帯に位置を把握されていたか（<span style="color:var(--bad)">ずっと</span>・<span style="color:var(--warn)">一部の時間</span>・<span style="color:var(--good)">把握されず</span>）。<span id="simNote"></span>。乱数による 1 つの例なので、平均の値は上の「位置把握率」を見てください。</div>
     </div>
     <div class="grid2">
       <div class="panel">
@@ -793,7 +795,7 @@ function update() {
 /* ================= 描画ユーティリティ ================= */
 function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 function setupCanvas(cv) {
-  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = +(cv.dataset.h || (cv.dataset.h = cv.getAttribute("height")));
   cv.style.height = h + "px";
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
@@ -870,47 +872,131 @@ function simulate(r, H, sd) {
   const N = 700, pts = [], ptr = per.map(() => -1);
   let known = 0;
   for (let i = 0; i <= N; i++) {
-    const t = H * i / N; let best = Infinity, bch = null;
+    const t = H * i / N; let best = Infinity, bch = null, btf = NaN;
     per.forEach((q, j) => {
       while (ptr[j] + 1 < q.arr.length && q.arr[ptr[j] + 1] + q.s.tau <= t) ptr[j]++;
-      if (ptr[j] >= 0) { const age = t - q.arr[ptr[j]]; const e = Math.sqrt(q.s.sig * q.s.sig + Math.pow(r.v * age, 2)); if (e < best) { best = e; bch = q.s.ch; } }
+      if (ptr[j] >= 0) { const age = t - q.arr[ptr[j]]; const e = Math.sqrt(q.s.sig * q.s.sig + Math.pow(r.v * age, 2)); if (e < best) { best = e; bch = q.s.ch; btf = q.arr[ptr[j]]; } }
     });
-    pts.push([t, best, bch]); if (best <= r.th && i > 0) known++;
+    pts.push([t, best, bch, btf]); if (best <= r.th && i > 0) known++;
   }
   return { pts, ev, known: known / N };
 }
-let lastSim = null;
+let lastSim = null, selBin = null, binKey = "";
+function binsOf(sim, H, th) {
+  const bh = H <= 24 ? 1 : H <= 72 ? 3 : 6, n = Math.round(H / bh), out = [];
+  for (let b = 0; b < n; b++) out.push({ t0: b * bh, t1: (b + 1) * bh, mn: { r: Infinity }, mx: { r: -1 }, kn: 0, cnt: 0 });
+  for (let i = 1; i < sim.pts.length; i++) {
+    const [t, e, ch, tf] = sim.pts[i], b = out[Math.min(n - 1, Math.floor((t - 1e-9) / bh))];
+    if (!b) continue;
+    b.cnt++; if (e <= th) b.kn++;
+    if (e < b.mn.r) b.mn = { r: e, tf, ch, t };
+    if (e > b.mx.r) b.mx = { r: e, tf, ch, t };
+  }
+  for (const b of out) b.state = b.cnt && b.kn === b.cnt ? 2 : b.kn > 0 ? 1 : 0;
+  return { bh, list: out };
+}
+const STATE = [["把握されず", "--good"], ["一部の時間だけ把握", "--warn"], ["ずっと把握", "--bad"]];
 function drawTime(r, p) {
-  const cv = $("cvTime"), { ctx, w, h } = setupCanvas(cv);
   const H = clamp(Math.max(r.T, 24), 24, 168);
   const sim = simulate(r, H, seed); lastSim = sim;
+  const B = binsOf(sim, H, r.th);
+  const key = H + "/" + seed + "/" + r.F + "/" + r.src.length + "/" + r.th;
+  if (selBin === null || binKey !== key || selBin >= B.list.length) { // 既定：最大の範囲がいちばん広い（有限の）時間帯
+    let bi = 0, bv = -1; B.list.forEach((b, i) => { if (isFinite(b.mx.r) && b.mx.r > bv) { bv = b.mx.r; bi = i; } });
+    selBin = bi; binKey = key;
+  }
+  const sl = $("binSel"); sl.max = B.list.length - 1; sl.value = selBin;
+  drawBand(r, sim, B, H); drawMap(r, sim, B, H);
   const chs = [...new Set(sim.ev.map(e => e.ch))];
-  const rowH = 9, evH = chs.length * rowH + 6;
+  legend("lgTime", [["最小の範囲（情報が届いた直後）", "#0b4f9c"], ["最大の範囲（いちばん古い情報のとき）", css("--accent")], ["許せる誤差", css("--bad"), true]].concat(chs.map(c => [CH[c].n, CH[c].c])));
+  $("simNote").textContent = `この例で位置を把握されていた時間 ${pct(sim.known)}（平均の期待値 ${pct(r.F)}）`;
+}
+function drawBand(r, sim, B, H) {
+  const cv = $("cvTime"), { ctx, w, h } = setupCanvas(cv);
+  const chs = [...new Set(sim.ev.map(e => e.ch))];
+  const rowH = 8, evH = chs.length * rowH + 4;
   const box = { l: 62, t: 10, r: w - 12, b: h - 34 - evH };
-  const yr = [0.01, 2000];
-  const { X, Y } = axes(ctx, box, [0, H], yr, niceTicks(0, H, 8), logTicks(0.01, 1000), v => v + " h", v => v >= 1 ? fmtNum(v) + " km" : fmtNum(v * 1000) + " m", "", "推定位置の誤差", false, true);
-  // 把握されている区間を塗る
-  ctx.fillStyle = "rgba(198,40,40,.10)";
-  for (let i = 1; i < sim.pts.length; i++) { const [t0] = sim.pts[i - 1], [t1, e] = sim.pts[i]; if (e <= r.th) ctx.fillRect(X(t0), box.t, X(t1) - X(t0) + 0.5, box.b - box.t); }
-  // 誤差の線
-  const seg = []; let prev = null;
-  for (const [t, e, ch] of sim.pts) { const ee = Math.min(e, yr[1]); seg.push([X(t), Y(ee)]); }
-  line(ctx, seg, css("--text-primary"), 1.8);
+  const fin = B.list.map(b => b.mx.r).filter(isFinite);
+  const m = Math.max(r.th * 1.5, ...fin, 0.01) * 1.05, tk = niceTicks(0, m, 5), stp = tk.length > 1 ? tk[1] - tk[0] : m;
+  const yr = [0, Math.ceil(m / stp - 1e-9) * stp];
+  const { X, Y } = axes(ctx, box, [0, H], yr, niceTicks(0, H, 8), niceTicks(yr[0], yr[1], 5), v => v + " h", v => fmtNum(v) + " km", "", "いそうな範囲の半径", false, false);
+  const acc = css("--accent");
+  B.list.forEach((b, i) => {
+    const x0 = X(b.t0) + 2, x1 = X(b.t1) - 2, sel = i === selBin;
+    if (b.mn.r === Infinity) { ctx.fillStyle = css("--surface-2"); ctx.fillRect(x0, box.t, x1 - x0, box.b - box.t); ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "top"; if (x1 - x0 > 26) ctx.fillText("不明", (x0 + x1) / 2, box.t + 4); }
+    else {
+      const top = Y(Math.min(b.mx.r, yr[1])), bot = Y(b.mn.r);
+      ctx.globalAlpha = sel ? 0.6 : 0.28; ctx.fillStyle = acc; ctx.fillRect(x0, top, x1 - x0, Math.max(2, bot - top)); ctx.globalAlpha = 1;
+      if (b.mx.r === Infinity || b.mx.r > yr[1]) { ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText("▲", (x0 + x1) / 2, box.t); }
+      ctx.strokeStyle = "#0b4f9c"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x0, bot); ctx.lineTo(x1, bot); ctx.stroke();
+      if (sel) { ctx.strokeStyle = acc; ctx.lineWidth = 2; ctx.strokeRect(x0, top, x1 - x0, Math.max(2, bot - top)); }
+    }
+    ctx.fillStyle = css(STATE[b.state][1]); ctx.fillRect(x0, box.b + 2, x1 - x0, 4);
+  });
   ctx.strokeStyle = css("--bad"); ctx.setLineDash([6, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(box.l, Y(r.th)); ctx.lineTo(box.r, Y(r.th)); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = css("--bad"); ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillText("許せる誤差 " + fmtKm(r.th), box.r - 4, Y(r.th) - 2);
-  ctx.fillStyle = css("--text-secondary"); ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText("上端 = まだ一度も位置情報が届いていない", box.l + 4, box.t + 2);
-  // 事象の印
-  ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = css("--text-secondary"); ctx.fillText("経過時間", (box.l + box.r) / 2, h - 14);
+  ctx.textBaseline = "top"; ctx.textAlign = "center"; ctx.fillStyle = css("--text-secondary"); ctx.fillText("経過時間（下の印 = 位置情報が届いた時刻）", (box.l + box.r) / 2, h - 14);
   chs.forEach((ch, i) => {
-    const y = box.b + 22 + i * rowH; ctx.fillStyle = CH[ch].c; let cnt = 0, lastX = -9;
+    const y = box.b + 24 + i * rowH; ctx.fillStyle = CH[ch].c; let cnt = 0, lastX = -9;
     for (const e of sim.ev) if (e.ch === ch) { const x = X(e.t); if (x - lastX < 1.5) continue; lastX = x; ctx.fillRect(x - 0.75, y, 1.5, rowH - 2); if (++cnt > 1500) break; }
   });
-  legend("lgTime", [["推定位置の誤差", css("--text-primary")], ["許せる誤差", css("--bad"), true]].concat(chs.map(c => [CH[c].n, CH[c].c])).concat([[`この例で把握されていた時間 ${pct(sim.known)}（平均の期待値 ${pct(r.F)}）`, "rgba(198,40,40,.35)"]]));
-  attachHover(cv, $("ttTime"), (x, y) => {
-    if (x < box.l || x > box.r) return null;
-    const t = (x - box.l) / (box.r - box.l) * H; const i = clamp(Math.round(t / H * (sim.pts.length - 1)), 0, sim.pts.length - 1); const q = sim.pts[i];
-    return `${fmtNum(q[0], 3)} 時間後<br>誤差 ${q[1] === Infinity ? "不明" : fmtKm(q[1])}${q[2] ? "<br>最新の情報源：" + CH[q[2]].n : ""}`;
+  const pick = x => { if (x < box.l || x > box.r) return -1; return clamp(Math.floor((x - box.l) / (box.r - box.l) * H / B.bh), 0, B.list.length - 1); };
+  cv.style.cursor = "pointer";
+  cv.onclick = e => { const rc = cv.getBoundingClientRect(), i = pick(e.clientX - rc.left); if (i >= 0) { selBin = i; $("binSel").value = i; drawBand(r, sim, B, H); drawMap(r, sim, B, H); } };
+  attachHover(cv, $("ttTime"), x => {
+    const i = pick(x); if (i < 0) return null; const b = B.list[i];
+    return `<b>${fmtNum(b.t0)}〜${fmtNum(b.t1)} 時間後</b><br>最小 ${b.mn.r === Infinity ? "不明" : fmtKm(b.mn.r)}・最大 ${b.mx.r === Infinity ? "不明（まだ情報なし）" : fmtKm(b.mx.r)}<br>${STATE[b.state][0]}<br><span class="small">クリックで地図に表示</span>`;
   });
+}
+function drawMap(r, sim, B, H) {
+  const cv = $("cvMap"), { ctx, w, h } = setupCanvas(cv), v = r.v, b = B.list[selBin];
+  $("binLab").textContent = `${fmtNum(b.t0)}〜${fmtNum(b.t1)} 時間後`;
+  const tEnd = b.t1, shipX = v * tEnd;
+  const circ = [];
+  if (isFinite(b.mx.r)) circ.push([v * b.mx.tf, b.mx.r]);
+  if (isFinite(b.mn.r)) circ.push([v * b.mn.tf, b.mn.r], [v * b.mn.tf, r.th]);
+  // 範囲：航跡全体と選んだ円が入るように（縦横同じ縮尺）
+  let x0 = Math.min(0, ...circ.map(([c, R]) => c - R)), x1 = Math.max(v * H, ...circ.map(([c, R]) => c + R));
+  let yh = Math.max(r.th, ...circ.map(c => c[1])) * 1.12;
+  if (x1 - x0 < 2 * yh) { const m = (x0 + x1) / 2; x0 = m - yh; x1 = m + yh; }
+  const pad = 16, sc = Math.min((w - 2 * pad) / (x1 - x0), (h - 2 * pad - 18) / (2 * yh));
+  const cx = w / 2 - (x0 + x1) / 2 * sc, cy = (h - 18) / 2 + 9;
+  const X = k => cx + k * sc, Y = k => cy - k * sc;
+  ctx.fillStyle = css("--accent-weak"); ctx.fillRect(0, 0, w, h);
+  const span = (w - 2 * pad) / sc, st = niceTicks(0, span, 8); const step = st.length > 1 ? st[1] - st[0] : span / 4;
+  ctx.strokeStyle = css("--grid"); ctx.lineWidth = 1;
+  for (let k = Math.floor((-cx / sc) / step) * step, n = 0; X(k) < w && n < 300; k += step, n++) { ctx.beginPath(); ctx.moveTo(X(k), 0); ctx.lineTo(X(k), h); ctx.stroke(); }
+  for (let k = Math.floor(((cy - h) / sc) / step) * step, n = 0; Y(k) > 0 && n < 300; k += step, n++) { ctx.beginPath(); ctx.moveTo(0, Y(k)); ctx.lineTo(w, Y(k)); ctx.stroke(); }
+  const acc = css("--accent");
+  // ほかの時間帯の最大範囲（淡く）
+  B.list.forEach((o, i) => { if (i === selBin || !isFinite(o.mx.r)) return; ctx.strokeStyle = acc; ctx.globalAlpha = 0.22; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X(v * o.mx.tf), Y(0), o.mx.r * sc, 0, 2 * Math.PI); ctx.stroke(); ctx.globalAlpha = 1; });
+  const ring = (c, R, fill, fa, stroke, lw, dash) => { ctx.beginPath(); ctx.arc(X(c), Y(0), Math.max(R * sc, 1.5), 0, 2 * Math.PI); if (fill) { ctx.globalAlpha = fa; ctx.fillStyle = fill; ctx.fill(); ctx.globalAlpha = 1; } ctx.setLineDash(dash || []); ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); ctx.setLineDash([]); };
+  if (isFinite(b.mx.r)) ring(v * b.mx.tf, b.mx.r, acc, 0.14, acc, 2);
+  if (isFinite(b.mn.r)) { ring(v * b.mn.tf, b.mn.r, acc, 0.45, "#0b4f9c", 2); ring(v * b.mn.tf, r.th, null, 0, css("--bad"), 1.6, [6, 4]); }
+  // 航跡
+  const tp = css("--text-primary"), ts = css("--text-secondary");
+  if (v > 0) {
+    ctx.strokeStyle = tp; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(v * H), Y(0)); ctx.stroke();
+    ctx.strokeStyle = css("--warn"); ctx.lineWidth = 6; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.moveTo(X(v * b.t0), Y(0)); ctx.lineTo(X(v * b.t1), Y(0)); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.fillStyle = tp; ctx.beginPath(); ctx.moveTo(X(v * H) + 2, Y(0)); ctx.lineTo(X(v * H) - 10, Y(0) - 6); ctx.lineTo(X(v * H) - 10, Y(0) + 6); ctx.fill();
+    const tick = niceTicks(0, H, Math.max(2, Math.floor((X(v * H) - X(0)) / 55)));
+    ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "center";
+    tick.forEach((t, j) => { ctx.fillStyle = tp; ctx.beginPath(); ctx.arc(X(v * t), Y(0), 2.5, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = ts; ctx.textBaseline = j % 2 ? "bottom" : "top"; ctx.fillText(fmtNum(t) + "h", X(v * t), Y(0) + (j % 2 ? -5 : 5)); });
+  }
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillStyle = tp; ctx.beginPath(); ctx.arc(X(shipX), Y(0), 5, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = css("--warn"); ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText("実際の位置（" + fmtNum(tEnd) + "h）", X(shipX), Y(0) - 16);
+  // ラベル
+  ctx.textBaseline = "middle";
+  const lab = (txt, x, y, col, bold) => { ctx.font = (bold ? "bold " : "") + "13px system-ui, sans-serif"; const tw = ctx.measureText(txt).width; const xx = clamp(x, 6, w - tw - 6), yy = clamp(y, 12, h - 28); ctx.globalAlpha = 0.85; ctx.fillStyle = css("--surface-1"); ctx.fillRect(xx - 3, yy - 9, tw + 6, 18); ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.textAlign = "left"; ctx.fillText(txt, xx, yy); };
+  if (isFinite(b.mx.r)) lab(`最大 ${fmtKm(b.mx.r)}（この時間帯でいちばん古い情報のとき）`, X(v * b.mx.tf) - 80, Y(0) - Math.max(b.mx.r * sc, 30) - 14, acc, true);
+  else lab("この時間帯の一部は、まだ位置情報が届いていない（範囲は不明）", 10, 20, ts, false);
+  if (isFinite(b.mn.r)) lab(`最小 ${fmtKm(b.mn.r)}（情報が届いた直後）`, X(v * b.mn.tf) - 60, Y(0) + Math.max(b.mn.r, r.th) * sc + 16, "#0b4f9c", true);
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillStyle = ts; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+  ctx.fillText(`上から見た図（東へ ${fmtNum(v)} km/h）・淡い円 = ほかの時間帯の最大の範囲・${STATE[b.state][0]}`, 8, h - 4);
+  const L = step, bx = w - 16 - L * sc; ctx.strokeStyle = tp; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, h - 8); ctx.lineTo(bx + L * sc, h - 8); ctx.stroke();
+  ctx.fillStyle = tp; ctx.textAlign = "center"; ctx.fillText(fmtKm(L), bx + L * sc / 2, h - 11);
 }
 function drawBars(r) {
   const cv = $("cvBars"), { ctx, w, h } = setupCanvas(cv);
@@ -1040,6 +1126,7 @@ function init() {
   document.querySelectorAll("#advBtns button").forEach(b => b.onclick = () => { const p = Object.assign({}, cur, readParams(), advParams(b.dataset.r), { adv: b.dataset.r }); applyP(p); $("preset").value = ""; update(); });
   document.querySelectorAll("#tradeSeg button").forEach(b => b.onclick = () => { tradeKey = b.dataset.k; document.querySelectorAll("#tradeSeg button").forEach(x => x.classList.toggle("active", x === b)); drawTrade(cur); });
   $("btnReroll").onclick = () => { seed = (seed * 16807 + 7) % 2147483647; update(); };
+  $("binSel").addEventListener("input", e => { selBin = +e.target.value; if (lastSim) drawTime(Object.assign(model(cur), {}), cur); });
   $("btnReset").onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} loadPreset(0); };
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
   const POSTK = ["radarDuty", "commBand", "commRate", "ais", "aisFrac", "phoneF", "wifi", "pubRate", "camo"], ADVK = ["shore", "airSorties", "airStand", "elint", "imgOpt", "imgSar", "osint"];
