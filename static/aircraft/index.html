@@ -506,7 +506,7 @@ function fmtKm(km) { if (!isFinite(km)) return "—"; if (km <= 0) return "0"; i
 function fmtTime(s) { if (!isFinite(s) || s <= 0) return "—"; if (s < 90) return fmtNum(s, 2) + " 秒"; if (s < 5400) return fmtNum(s / 60, 2) + " 分"; return fmtNum(s / 3600, 2) + " 時間"; }
 function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 function setupCanvas(cv) {
-  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = +(cv.dataset.h || (cv.dataset.h = cv.getAttribute("height")));
   cv.style.height = h + "px";
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
