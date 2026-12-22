@@ -170,8 +170,8 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--text-secondary)}
     <div class="row"><label>軌道傾斜角 [°]<span class="hint">赤道面と軌道面の角度。90°前後＝極軌道</span></label><input type="number" id="oI" value="97.4" min="0" max="180" step="0.1"></div>
     <div class="row"><label class="chk"><input type="checkbox" id="oSSO" checked>太陽同期軌道にする<span class="hint">高度から傾斜角を自動計算。毎日同じ地方時に上空を通る</span></label></div>
     <div class="row"><label>昇交点地方時 [時]<span class="hint">北向きに赤道を横切るときの現地の時刻（例 10.5 = 10:30）</span></label><input type="number" id="oLTAN" value="22.5" min="0" max="24" step="0.25"></div>
-    <div class="row"><label>衛星の数 [機]</label><input type="number" id="oN" value="1" min="1" max="48" step="1"></div>
-    <div class="row"><label>軌道面の数<span class="hint">1＝全機が同じ軌道に等間隔。2以上＝軌道面を経度方向にずらして配置</span></label><input type="number" id="oP" value="1" min="1" max="24" step="1"></div>
+    <div class="row"><label>合計衛星数 [機]<span class="hint">全軌道面の衛星を合わせた数</span></label><input type="number" id="oN" value="1" min="1" max="48" step="1"></div>
+    <div class="row"><label>軌道面の数<span class="hint">合計衛星数をこの数の軌道面に分けて、経度方向に等間隔で配置。割り切れないときは一部の軌道面に1機ずつ多く配置</span></label><input type="number" id="oP" value="1" min="1" max="24" step="1"></div>
     <div class="derived" id="oDerived"></div>
   </div>
   <div class="panel">
@@ -227,7 +227,7 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--text-secondary)}
     <div class="panel">
       <h2>衛星の数を増やすと？</h2>
       <div class="chartbox"><canvas id="oFleet" height="240"></canvas><div class="tooltip" id="oFleetTT"></div></div>
-      <div class="small">同じ軌道設定で衛星を 1〜16 機にしたときの平均待ち時間（ランダムな時刻に「今撮りたい」と思ってから次の撮影機会まで）。</div>
+      <div class="small">同じ軌道設定・同じ軌道面の数で、合計衛星数を 1〜16 機にしたときの平均待ち時間（軌道面より機数が少ないときは1面1機）（ランダムな時刻に「今撮りたい」と思ってから次の撮影機会まで）。</div>
     </div>
     <div class="panel">
       <h2>高度と見える範囲</h2>
@@ -778,14 +778,24 @@ function etaRange(p) {
   if (p.sensor === "sar") return [incToEta(p.h, Math.min(p.incMin, p.incMax)), incToEta(p.h, Math.max(p.incMin, p.incMax))];
   return [0, p.eta];
 }
+// 合計 N 機を P 面に分ける。割り切れない分は先頭の軌道面から1機ずつ多く配置
+function planeCounts(N, P) {
+  P = Math.max(1, Math.min(P, N));
+  const base = Math.floor(N / P), extra = N % P;
+  return Array.from({ length: P }, (_, j) => base + (j < extra ? 1 : 0));
+}
 function satElems(p, ob, epochSun) {
-  const sats = [], nPer = Math.ceil(p.N / p.P);
+  const sats = [], cnt = planeCounts(p.N, p.P), P = cnt.length;
   const O0 = epochSun.ra + (p.ltan - 12) * 15 * DEG;
-  for (let q = 0; q < p.N; q++) {
-    const j = q % p.P, slot = Math.floor(q / p.P);
-    sats.push({ O: O0 + j * 2 * Math.PI / p.P, u: slot * 2 * Math.PI / nPer + j * 2 * Math.PI / p.N });
-  }
+  cnt.forEach((n, j) => {
+    for (let s = 0; s < n; s++) sats.push({ O: O0 + j * 2 * Math.PI / P, u: s * 2 * Math.PI / n + j * 2 * Math.PI / p.N, plane: j });
+  });
   return sats;
+}
+function planeText(N, P) {
+  const cnt = planeCounts(N, P), groups = [];
+  cnt.forEach((n, j) => { const g = groups[groups.length - 1]; if (g && g.n === n) g.to = j + 1; else groups.push({ from: j + 1, to: j + 1, n }); });
+  return groups.map(g => (g.from === g.to ? `軌道面${g.from}` : `軌道面${g.from}〜${g.to}`) + `：${g.n}機`).join("、");
 }
 // 衛星の地球固定座標 [km]
 function satPos(ob, inc, s, t, gmst0) {
@@ -936,9 +946,9 @@ function drawFleet(p) {
   const box = { l: 56, r: w - 12, t: 10, b: h - 36 };
   const ns = [1, 2, 3, 4, 6, 8, 12, 16], pts = [];
   const pd = Object.assign({}, p, { days: Math.min(p.days, 10) });
-  for (const N of ns) { const s = simulate(Object.assign({}, pd, { P: Math.min(p.P, N) }), { N, dt: p.h > 20000 ? 300 : 20 }); pts.push([N, s.meanWait / 3600]); }
+  for (const N of ns) { const s = simulate(pd, { N, dt: p.h > 20000 ? 300 : 20 }); pts.push([N, s.meanWait / 3600]); }
   const fin = pts.filter(q => isFinite(q[1])), ymax = Math.max(1, ...fin.map(q => q[1])) * 1.1;
-  const { X, Y } = axes(ctx, box, [1, 16], [0, ymax], [1, 2, 4, 6, 8, 12, 16], niceTicks(0, ymax, 5), v => v, v => fmtNum(v, 2), "衛星の数 [機]", "平均待ち時間 [時間]", false, false);
+  const { X, Y } = axes(ctx, box, [1, 16], [0, ymax], [1, 2, 4, 6, 8, 12, 16], niceTicks(0, ymax, 5), v => v, v => fmtNum(v, 2), "合計衛星数 [機]", "平均待ち時間 [時間]", false, false);
   line(ctx, fin.map(([n, v]) => [X(n), Y(v)]), css("--series-1"), 2);
   ctx.fillStyle = css("--series-1"); fin.forEach(([n, v]) => { ctx.beginPath(); ctx.arc(X(n), Y(v), 3, 0, 7); ctx.fill(); });
   attachHover(cv, $("oFleetTT"), x => { let b = null, bd = 20; for (const q of fin) { const d = Math.abs(X(q[0]) - x); if (d < bd) { bd = d; b = q; } } return b ? `${b[0]} 機：平均待ち ${fmtDur(b[1] * 3600)}` : null; });
@@ -965,7 +975,7 @@ function updateOrbit() {
   $("oOptBox").classList.toggle("hidden", p.sensor === "sar"); $("oSarBox").classList.toggle("hidden", p.sensor !== "sar");
   $("oSunRow").classList.toggle("hidden", p.sensor !== "opt");
   const sso = ssoInc(p.h);
-  $("oDerived").innerHTML = `周期 ${fmtNum(ob.Tn / 60, 4)} 分 ／ 速度 ${fmtNum(ob.v, 3)} km/s<br>1日 ${fmtNum(ob.revs, 3)} 周 ／ 1周ごとに西へ ${fmtNum(ob.shift, 3)}°（赤道で ${fmtNum(ob.shift * DEG * RE, 3)} km）<br>軌道面の回転 ${fmtNum(ob.Od / DEG * 86400, 3)} °/日${isFinite(sso) ? `（太陽同期なら傾斜角 ${sso.toFixed(2)}°）` : "（この高度では太陽同期にできません）"}`;
+  $("oDerived").innerHTML = `周期 ${fmtNum(ob.Tn / 60, 4)} 分 ／ 速度 ${fmtNum(ob.v, 3)} km/s<br>1日 ${fmtNum(ob.revs, 3)} 周 ／ 1周ごとに西へ ${fmtNum(ob.shift, 3)}°（赤道で ${fmtNum(ob.shift * DEG * RE, 3)} km）<br>軌道面の回転 ${fmtNum(ob.Od / DEG * 86400, 3)} °/日${isFinite(sso) ? `（太陽同期なら傾斜角 ${sso.toFixed(2)}°）` : "（この高度では太陽同期にできません）"}<br>配置：合計 ${p.N} 機 ／ ${planeText(p.N, p.P)}`;
   const sim = simulate(p);
   if (p.h > 30000 && p.i < 1) { const P0 = satPos(sim.ob, p.i * DEG, sim.sats[0], 0, sim.sun0.gmst); $("oDerived").innerHTML += `<br>1機目の真下の経度 ≈ ${(Math.atan2(P0[1], P0[0]) / DEG).toFixed(1)}°（昇交点地方時で調整）`; }
   const [eMin, eMax] = etaRange(p), gMax = viewGeom(p.h, eMax), gMin = viewGeom(p.h, eMin);
@@ -987,6 +997,8 @@ function updateOrbit() {
   $("oHero").innerHTML = H;
   const M = [];
   if (gMax.over) M.push(["warn", "首振り角が大きすぎて地平線の外を向いています。地平線までとして計算しました。"]);
+  if (p.P > p.N) M.push(["warn", `軌道面の数（${p.P}）が合計衛星数（${p.N}）より多いため、${p.N} 面に1機ずつ配置して計算しました。`]);
+  else if (p.N % p.P) M.push(["info", `${p.N} 機は ${p.P} 面で割り切れないため、${planeText(p.N, p.P)} と一部の軌道面に1機ずつ多く配置しています。`]);
   if (p.sensor === "opt") { const night = sim.passes.filter(q => !q.usable).length; if (night) M.push(["info", `通過 ${sim.passes.length} 回のうち ${night} 回は太陽高度が ${p.sun}° 未満（夜・薄明）のため光学では撮れません。昇交点地方時 ${p.ltan} 時の軌道では、昼の通過は${p.ltan >= 12 ? "南向き（降交）" : "北向き（昇交）"}側…ではなく、地方時 ${((p.ltan + 12) % 24).toFixed(1)} 時または ${p.ltan.toFixed(1)} 時ごろになります。`]); }
   if (p.sso && Math.abs(((p.ltan % 12) + 12) % 12 - 6) < 1 && p.sensor === "opt") M.push(["warn", "夜明け/夕暮れ軌道（6時・18時）は太陽が低く、光学には不向きです（SAR向き）。"]);
   if (Math.abs(p.lat) > p.i + gMax.gam && p.i <= 90 || Math.abs(p.lat) > 180 - p.i + gMax.gam && p.i > 90) M.push(["bad", `傾斜角 ${p.i}° の軌道は緯度 ${Math.abs(p.lat)}° の場所の上空まで届きません。`]);
