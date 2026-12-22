@@ -548,7 +548,7 @@ function fmtLen(m) { if (m < 0.01) return fmtNum(m * 1000) + " mm"; if (m < 1) r
 function fmtAng(rad) { const am = rad / ARCMIN; if (am >= 60) return fmtNum(am / 60) + "°"; if (am >= 1) return fmtNum(am) + " 分"; return fmtNum(am * 60) + " 秒"; }
 function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
 function setupCanvas(cv) {
-  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = parseInt(cv.getAttribute("height"));
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth || 600, h = +(cv.dataset.h || (cv.dataset.h = cv.getAttribute("height")));
   cv.style.height = h + "px";
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
