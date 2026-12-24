@@ -120,6 +120,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
 .limtag{display:inline-block;padding:0 8px;border-radius:10px;font-size:12px;background:var(--accent-weak);color:var(--accent);font-weight:600}
 </style>
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>🔭 目視・光学</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../infrared/index.html" title="IRST・赤外線カメラ・IRシグネチャ">🌡️ 赤外線</a><a class="sig-rel" href="../contrail/index.html" title="飛行機雲・艦の排煙・ミサイルの煙">🌫️ 飛行機雲・排気煙</a><a class="sig-rel" href="../wake/index.html" title="白波・泡・SAR・航跡追尾魚雷">🌊 航跡（ウェイク）</a><a class="sig-rel" href="../satellite/index.html" title="軌道・再訪・光学/赤外/SAR">🛰️ 衛星</a><a class="sig-rel" href="../uav/index.html" title="レーダー・RF・カメラ・音響">🛩️ 無人機（UAV）</a></nav><!--/sig-relbar-->
@@ -150,10 +151,10 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
   <div class="panel">
     <h2><span class="num">1</span>見る人（観測者）</h2>
     <div class="row"><label>見る場所</label><select id="obsPick"></select></div>
-    <div class="row"><label>目の高さ（海面から）<span class="hint">航空機なら飛行高度</span></label><div class="pair"><input id="hObs" type="number" step="any" value="20"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>目の高さ（海面から）<span class="hint">航空機なら飛行高度</span></label><div class="pair"><input id="hObs" type="number" step="any" value="20"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
     <div class="row"><label>使う道具</label><select id="aidPick"></select></div>
-    <div class="row" data-aid="bino"><label>倍率<span class="hint">双眼鏡の「7×50」の 7</span></label><div class="pair"><input id="mag" type="number" step="any" value="7"><select disabled><option>倍</option></select></div></div>
-    <div class="row" data-aid="bino"><label>対物レンズ径<span class="hint">「7×50」の 50</span></label><div class="pair"><input id="dObj" type="number" step="any" value="50"><select disabled><option>mm</option></select></div></div>
+    <div class="row" data-aid="bino"><label>倍率<span class="hint">双眼鏡の「7×50」の 7</span></label><div class="pair"><input id="mag" type="number" step="any" value="7"><span class="unit-fixed">倍</span></div></div>
+    <div class="row" data-aid="bino"><label>対物レンズ径<span class="hint">「7×50」の 50</span></label><div class="pair"><input id="dObj" type="number" step="any" value="50"><span class="unit-fixed">mm</span></div></div>
     <div class="row" data-aid="bino"><label>光の透過率<span class="hint">レンズで失われない割合</span></label><input id="tauB" type="number" step="any" value="0.85"></div>
     <div class="row"><label>見え方の条件<span class="hint">実験室より実際の見張りは見落としやすい</span></label><select id="ff">
       <option value="1">実験室の条件（場所が分かっている・長く注視）</option>
@@ -167,9 +168,9 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
   <div class="panel">
     <h2><span class="num">2</span>見つけたいもの（目標）</h2>
     <div class="row"><label>目標の種類</label><select id="tgtPick"></select></div>
-    <div class="row"><label>横から見た長さ（幅）</label><div class="pair"><input id="tW" type="number" step="any" value="150"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>シルエットの高さ<span class="hint">海面（下端）から最上部まで</span></label><div class="pair"><input id="tH" type="number" step="any" value="35"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>下端の高さ（高度）<span class="hint">船は 0、飛行機は飛行高度</span></label><div class="pair"><input id="tZ" type="number" step="any" value="0"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>横から見た長さ（幅）</label><div class="pair"><input id="tW" type="number" step="any" value="150"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>シルエットの高さ<span class="hint">海面（下端）から最上部まで</span></label><div class="pair"><input id="tH" type="number" step="any" value="35"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>下端の高さ（高度）<span class="hint">船は 0、飛行機は飛行高度</span></label><div class="pair"><input id="tZ" type="number" step="any" value="0"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
     <div class="row"><label>シルエットの詰まり具合<span class="hint">長方形を1とした面積の割合</span></label><input id="fill" type="number" step="any" value="0.45"></div>
     <div class="row"><label>目標の色・明るさ<span class="hint">背景との明暗の差（固有コントラスト）</span></label><select id="c0Pick">
       <option value="-0.9">黒っぽい（−0.9）</option>
@@ -194,27 +195,27 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
   <div class="panel">
     <h2><span class="num">3</span>天気と明るさ</h2>
     <div class="row"><label>視程（見通し）<span class="hint">気象情報の「視程」。黒い大きな物が見える限界</span></label><select id="visPick"></select></div>
-    <div class="row"><label>視程（数値）</label><div class="pair"><input id="vis" type="number" step="any" value="20"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>視程（数値）</label><div class="pair"><input id="vis" type="number" step="any" value="20"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
     <div class="row"><label>明るさ（時間帯）</label><select id="lumPick"></select></div>
-    <div class="row"><label>背景の輝度<span class="hint">見ている方向の空・海の明るさ</span></label><div class="pair"><input id="Lb" type="number" step="any" value="3000"><select disabled><option>cd/m²</option></select></div></div>
+    <div class="row"><label>背景の輝度<span class="hint">見ている方向の空・海の明るさ</span></label><div class="pair"><input id="Lb" type="number" step="any" value="3000"><span class="unit-fixed">cd/m²</span></div></div>
     <details class="advanced"><summary>上級者向け：大気差・かすみの高さ分布</summary>
       <div class="row"><label>大気差係数 k<span class="hint">光が曲がる効果。可視光で約 1.16</span></label><input id="kRef" type="number" step="any" value="1.16"></div>
-      <div class="row"><label>かすみ（エアロゾル）のスケールハイト<span class="hint">かすみが 1/e に薄くなる高さ</span></label><div class="pair"><input id="Ha" type="number" step="any" value="1200"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>かすみ（エアロゾル）のスケールハイト<span class="hint">かすみが 1/e に薄くなる高さ</span></label><div class="pair"><input id="Ha" type="number" step="any" value="1200"><span class="unit-fixed">m</span></div></div>
     </details>
   </div>
 
   <details class="panel advanced" id="lightPanel"><summary>上級者向け：夜の灯火（ライト）の見える距離</summary>
     <div class="row"><label>灯火の光度<span class="hint">航海灯は数〜数十 cd、灯台は数万 cd 以上</span></label><select id="lightPick"></select></div>
-    <div class="row"><label>光度（数値）</label><div class="pair"><input id="Icd" type="number" step="any" value="12"><select disabled><option>cd</option></select></div></div>
-    <div class="row"><label>灯火の高さ</label><div class="pair"><input id="hL" type="number" step="any" value="10"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>見えるのに必要な照度<span class="hint">空欄なら背景輝度から自動（夜 2×10⁻⁷ lx）</span></label><div class="pair"><input id="Et" type="number" step="any" placeholder="自動"><select disabled><option>lx</option></select></div></div>
+    <div class="row"><label>光度（数値）</label><div class="pair"><input id="Icd" type="number" step="any" value="12"><span class="unit-fixed">cd</span></div></div>
+    <div class="row"><label>灯火の高さ</label><div class="pair"><input id="hL" type="number" step="any" value="10"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>見えるのに必要な照度<span class="hint">空欄なら背景輝度から自動（夜 2×10⁻⁷ lx）</span></label><div class="pair"><input id="Et" type="number" step="any" placeholder="自動"><span class="unit-fixed">lx</span></div></div>
   </details>
 
   <details class="panel advanced" id="searchPanel"><summary>上級者向け：見張り・捜索（捜索幅）</summary>
-    <div class="row"><label>観測者の速さ（目標との相対速度）</label><div class="pair"><input id="vS" type="number" step="any" value="15"><select disabled><option>kn</option></select></div></div>
+    <div class="row"><label>観測者の速さ（目標との相対速度）</label><div class="pair"><input id="vS" type="number" step="any" value="15"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
     <div class="row"><label>1秒あたりの視線の止まり回数<span class="hint">目の「注視」。おおむね 2〜4 回</span></label><input id="glR" type="number" step="any" value="3"></div>
-    <div class="row"><label>見張る範囲（方位の幅）</label><div class="pair"><input id="sect" type="number" step="any" value="90"><select disabled><option>°</option></select></div></div>
-    <div class="row"><label>1回の注視で有効な視野<span class="hint">肉眼で約 5°。双眼鏡は実視界（7×50で約7°）</span></label><div class="pair"><input id="fovG" type="number" step="any" value="5"><select disabled><option>°</option></select></div></div>
+    <div class="row"><label>見張る範囲（方位の幅）</label><div class="pair"><input id="sect" type="number" step="any" value="90"><span class="unit-fixed">°</span></div></div>
+    <div class="row"><label>1回の注視で有効な視野<span class="hint">肉眼で約 5°。双眼鏡は実視界（7×50で約7°）</span></label><div class="pair"><input id="fovG" type="number" step="any" value="5"><span class="unit-fixed">°</span></div></div>
   </details>
 
   <div class="panel" style="text-align:right"><button class="btn ghost" id="btnReset">最初の状態に戻す</button></div>
@@ -272,14 +273,14 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
     <h2><span class="num">1</span>カメラ（電子光学センサー）</h2>
     <div class="small" style="margin-bottom:6px">目標・天気・明るさ・観測高度は ① の設定をそのまま使います。</div>
     <div class="row"><label>カメラの種類</label><select id="camPick"></select></div>
-    <div class="row"><label>焦点距離<span class="hint">長いほど望遠（ズームの最大値）</span></label><div class="pair"><input id="fL" type="number" step="any" value="300"><select disabled><option>mm</option></select></div></div>
-    <div class="row"><label>画素ピッチ<span class="hint">撮像素子の1画素の大きさ</span></label><div class="pair"><input id="pix" type="number" step="any" value="3.45"><select disabled><option>µm</option></select></div></div>
-    <div class="row"><label>レンズの口径<span class="hint">焦点距離÷F値</span></label><div class="pair"><input id="dAp" type="number" step="any" value="75"><select disabled><option>mm</option></select></div></div>
+    <div class="row"><label>焦点距離<span class="hint">長いほど望遠（ズームの最大値）</span></label><div class="pair"><input id="fL" type="number" step="any" value="300"><span class="unit-fixed">mm</span></div></div>
+    <div class="row"><label>画素ピッチ<span class="hint">撮像素子の1画素の大きさ</span></label><div class="pair"><input id="pix" type="number" step="any" value="3.45"><span class="unit-fixed">µm</span></div></div>
+    <div class="row"><label>レンズの口径<span class="hint">焦点距離÷F値</span></label><div class="pair"><input id="dAp" type="number" step="any" value="75"><span class="unit-fixed">mm</span></div></div>
     <div class="row"><label>撮像素子の横画素数</label><input id="nPx" type="number" step="1" value="1920"></div>
     <div class="row"><label>必要なコントラスト（明るい時）<span class="hint">画像で模様が見分けられる最小の明暗差</span></label><input id="cCam" type="number" step="any" value="0.02"></div>
     <details class="advanced"><summary>上級者向け：揺れ・大気のゆらぎ・波長</summary>
-      <div class="row"><label>見る光の波長<span class="hint">可視光の中心は約 0.55 µm</span></label><div class="pair"><input id="lam" type="number" step="any" value="0.55"><select disabled><option>µm</option></select></div></div>
-      <div class="row"><label>揺れ（ぶれ）の大きさ<span class="hint">安定化後の残り。1 µrad＝1 km 先で 1 mm</span></label><div class="pair"><input id="jit" type="number" step="any" value="5"><select disabled><option>µrad</option></select></div></div>
+      <div class="row"><label>見る光の波長<span class="hint">可視光の中心は約 0.55 µm</span></label><div class="pair"><input id="lam" type="number" step="any" value="0.55"><span class="unit-fixed">µm</span></div></div>
+      <div class="row"><label>揺れ（ぶれ）の大きさ<span class="hint">安定化後の残り。1 µrad＝1 km 先で 1 mm</span></label><div class="pair"><input id="jit" type="number" step="any" value="5"><span class="unit-fixed">µrad</span></div></div>
       <div class="row"><label>大気のゆらぎ（かげろう）<span class="hint">地表付近の屈折率構造定数 Cn²</span></label><select id="cn2">
         <option value="0">考えない</option>
         <option value="1e-16">弱い（夜・洋上・曇り）1×10⁻¹⁶</option>
@@ -308,7 +309,7 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
       <div class="small">目標の大きさの中に白黒の縞が何組おさまるか（サイクル数）。ジョンソン基準ではこの数で探知・認識・識別を判定します。</div>
     </div>
     <div class="panel"><h2>距離ごとの画像の見え方（模式）</h2>
-      <div class="row"><label>この距離で表示</label><div class="pair"><input id="simR" type="number" step="any" value="10"><select disabled><option>km</option></select></div></div>
+      <div class="row"><label>この距離で表示</label><div class="pair"><input id="simR" type="number" step="any" value="10"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
       <div class="chartbox"><canvas id="cvSim" height="200"></canvas></div>
       <div class="small" id="simTxt"></div>
     </div>
@@ -1268,6 +1269,37 @@ function init() {
   } else { const c = CAMS[0]; EO_IDS.forEach(id => { if (c[id] !== undefined) $(id).value = c[id]; }); loadPreset(0); syncPicks(); }
 }
 document.addEventListener("DOMContentLoaded", init);
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body>
 </html>

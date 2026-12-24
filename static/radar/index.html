@@ -119,6 +119,7 @@ details.adv .badge{margin-left:auto}
 details.advpanel>summary{cursor:pointer;padding:2px 0}
 footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px}
 </style>
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>📡 レーダー</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../esm/index.html" title="傍受距離 vs 逆探知・方向探知・EMCON">📶 ESM（電波傍受）</a><a class="sig-rel" href="../infrared/index.html" title="IRST・赤外線カメラ・IRシグネチャ">🌡️ 赤外線</a><a class="sig-rel" href="../optical/index.html" title="肉眼・双眼鏡・EOカメラ">🔭 目視・光学</a><a class="sig-rel" href="../satellite/index.html" title="軌道・再訪・光学/赤外/SAR">🛰️ 衛星</a><a class="sig-rel" href="../aircraft/index.html" title="レーダー・赤外線・目視・ESM">✈️ 航空機</a><a class="sig-rel" href="../missile/index.html" title="飛行経路・センサー別警報時間">🚀 ミサイル</a></nav><!--/sig-relbar-->
@@ -173,26 +174,26 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 
   <div class="panel">
     <h2><span class="num">2</span>送信機と波形</h2>
-    <div class="row"><label>周波数<span class="hint" id="bandname"></span></label><div class="pair"><input id="f" type="number" step="any" value="9.4"><select disabled><option>GHz</option></select></div></div>
+    <div class="row"><label>周波数<span class="hint" id="bandname"></span></label><div class="pair"><input id="f" type="number" step="any" value="9.4"><select class="unit-sel" aria-label="単位"><option value="1000">GHz</option><option value="1">MHz</option></select></div></div>
     <div class="row"><label><span id="ptlabel">尖頭送信電力</span> P<sub>t</sub><span class="hint" id="pthint">パルス送信中の電力</span></label><div class="pair"><input id="pt" type="number" step="any" value="25"><select id="ptUnit"><option>mW</option><option>W</option><option selected>kW</option><option>MW</option><option>dBm</option></select></div></div>
     <div data-show="pulse pc pd">
-      <div class="row"><label>パルス幅 τ<span class="hint">1発のパルスの長さ</span></label><div class="pair"><input id="tau" type="number" step="any" value="1"><select disabled><option>μs</option></select></div></div>
-      <div class="row"><label>パルス繰り返し周波数 PRF<span class="hint">1秒あたりのパルス数</span></label><div class="pair"><input id="prf" type="number" step="any" value="1000"><select disabled><option>Hz</option></select></div></div>
-      <div class="row" data-show="pc pd"><label>変調帯域幅 B（パルス圧縮）<span class="hint">0 なら圧縮なし（B=1/τ）</span></label><div class="pair"><input id="pcB" type="number" step="any" value="0"><select disabled><option>MHz</option></select></div></div>
+      <div class="row"><label>パルス幅 τ<span class="hint">1発のパルスの長さ</span></label><div class="pair"><input id="tau" type="number" step="any" value="1"><span class="unit-fixed">μs</span></div></div>
+      <div class="row"><label>パルス繰り返し周波数 PRF<span class="hint">1秒あたりのパルス数</span></label><div class="pair"><input id="prf" type="number" step="any" value="1000"><select class="unit-sel" aria-label="単位"><option value="1">Hz</option><option value="1000">kHz</option></select></div></div>
+      <div class="row" data-show="pc pd"><label>変調帯域幅 B（パルス圧縮）<span class="hint">0 なら圧縮なし（B=1/τ）</span></label><div class="pair"><input id="pcB" type="number" step="any" value="0"><span class="unit-fixed">MHz</span></div></div>
       <div class="row"><label>積分するパルス数の決め方</label><select id="nMode"><option value="direct">直接入力</option><option value="scan">アンテナ回転から計算</option><option value="cpi">CPI（観測時間）から計算</option></select></div>
       <div class="row" data-nmode="direct"><label>パルス数 N</label><input id="nDirect" type="number" step="1" value="10"></div>
-      <div class="row" data-nmode="scan"><label>アンテナ回転数<span class="hint">ビームが目標を横切る間のパルス数を計算</span></label><div class="pair"><input id="rpm" type="number" step="any" value="24"><select disabled><option>rpm</option></select></div></div>
-      <div class="row" data-nmode="cpi"><label>CPI（コヒーレント処理時間）</label><div class="pair"><input id="cpi" type="number" step="any" value="10"><select disabled><option>ms</option></select></div></div>
+      <div class="row" data-nmode="scan"><label>アンテナ回転数<span class="hint">ビームが目標を横切る間のパルス数を計算</span></label><div class="pair"><input id="rpm" type="number" step="any" value="24"><span class="unit-fixed">rpm</span></div></div>
+      <div class="row" data-nmode="cpi"><label>CPI（コヒーレント処理時間）</label><div class="pair"><input id="cpi" type="number" step="any" value="10"><span class="unit-fixed">ms</span></div></div>
       <div class="row"><label>積分方式<span class="hint">位相をそろえて足すか、振幅だけ足すか</span></label><select id="integ"><option value="noncoh">非コヒーレント積分</option><option value="coh">コヒーレント積分</option></select></div>
     </div>
     <div data-show="fmcw">
-      <div class="row"><label>掃引帯域幅 B<span class="hint">周波数を変化させる幅</span></label><div class="pair"><input id="fmB" type="number" step="any" value="300"><select disabled><option>MHz</option></select></div></div>
-      <div class="row"><label>チャープ時間 T<sub>c</sub><span class="hint">1回の掃引にかける時間</span></label><div class="pair"><input id="fmTc" type="number" step="any" value="50"><select disabled><option>μs</option></select></div></div>
+      <div class="row"><label>掃引帯域幅 B<span class="hint">周波数を変化させる幅</span></label><div class="pair"><input id="fmB" type="number" step="any" value="300"><span class="unit-fixed">MHz</span></div></div>
+      <div class="row"><label>チャープ時間 T<sub>c</sub><span class="hint">1回の掃引にかける時間</span></label><div class="pair"><input id="fmTc" type="number" step="any" value="50"><span class="unit-fixed">μs</span></div></div>
       <div class="row"><label>チャープ数 N（1フレーム）</label><input id="fmN" type="number" step="1" value="128"></div>
-      <div class="row"><label>最大ビート周波数（IF帯域）<span class="hint">受信機・ADCで扱える上限</span></label><div class="pair"><input id="fmIF" type="number" step="any" value="10"><select disabled><option>MHz</option></select></div></div>
+      <div class="row"><label>最大ビート周波数（IF帯域）<span class="hint">受信機・ADCで扱える上限</span></label><div class="pair"><input id="fmIF" type="number" step="any" value="10"><span class="unit-fixed">MHz</span></div></div>
     </div>
     <div data-show="cw">
-      <div class="row"><label>観測時間（ドウェル）T<span class="hint">ドップラーフィルタ帯域 = 1/T</span></label><div class="pair"><input id="cwT" type="number" step="any" value="10"><select disabled><option>ms</option></select></div></div>
+      <div class="row"><label>観測時間（ドウェル）T<span class="hint">ドップラーフィルタ帯域 = 1/T</span></label><div class="pair"><input id="cwT" type="number" step="any" value="10"><span class="unit-fixed">ms</span></div></div>
     </div>
     <div class="derived" id="wfDerived"></div>
   </div>
@@ -211,12 +212,12 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
         <option value="direct">直接入力（利得・ビーム幅）</option>
       </select></div>
     <div data-ant="parabola">
-      <div class="row"><label>開口直径 D</label><div class="pair"><input id="antD" type="number" step="any" value="1.2"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>開口直径 D</label><div class="pair"><input id="antD" type="number" step="any" value="1.2"><span class="unit-fixed">m</span></div></div>
       <div class="row"><label>開口分布（テーパ）<span class="hint">端を弱くするとサイドローブ↓・ビーム幅↑</span></label><select id="circTaper"><option value="0">一様分布</option><option value="1" selected>放物テーパ (1−r²)</option><option value="2">放物2乗 (1−r²)²</option></select></div>
     </div>
     <div data-ant="rect horn">
-      <div class="row"><label>開口の横幅 a（方位方向）</label><div class="pair"><input id="antA" type="number" step="any" value="2.4"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>開口の高さ b（仰角方向）</label><div class="pair"><input id="antB" type="number" step="any" value="0.12"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>開口の横幅 a（方位方向）</label><div class="pair"><input id="antA" type="number" step="any" value="2.4"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>開口の高さ b（仰角方向）</label><div class="pair"><input id="antB" type="number" step="any" value="0.12"><span class="unit-fixed">m</span></div></div>
     </div>
     <div data-ant="rect">
       <div class="row"><label>開口分布（テーパ）</label><select id="rectTaper"><option value="0">一様分布</option><option value="1" selected>コサイン分布</option></select></div>
@@ -225,20 +226,28 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
       <div class="row"><label>開口効率 η<span class="hint">パラボラ 0.5〜0.7、ホーン約0.5</span></label><input id="antEta" type="number" step="any" value="0.55"></div>
     </div>
     <div data-ant="array">
-      <div class="row"><label>横方向素子数 N<sub>x</sub></label><input id="arrNx" type="number" step="1" value="32"></div>
-      <div class="row"><label>縦方向素子数 N<sub>y</sub></label><input id="arrNy" type="number" step="1" value="32"></div>
-      <div class="row"><label>素子間隔 d<span class="hint">波長の何倍か（通常0.5〜0.7）</span></label><div class="pair"><input id="arrD" type="number" step="any" value="0.5"><select disabled><option>λ</option></select></div></div>
-      <div class="row"><label>ビーム走査角 θ<sub>s</sub><span class="hint">正面からの電子走査角</span></label><div class="pair"><input id="arrScan" type="number" step="any" value="0"><select disabled><option>°</option></select></div></div>
+      <div class="row"><label>素子の並べ方（開口の形）<span class="hint">戦闘機の機首のAESAは円形が多い</span></label><select id="arrShape"><option value="rect">矩形（横Nx × 縦Ny）</option><option value="circ">円形（総素子数で指定）</option></select></div>
+      <div data-arr="rect">
+        <div class="row"><label>横方向素子数 N<sub>x</sub></label><input id="arrNx" type="number" step="1" value="32"></div>
+        <div class="row"><label>縦方向素子数 N<sub>y</sub></label><input id="arrNy" type="number" step="1" value="32"></div>
+      </div>
+      <div data-arr="circ">
+        <div class="row"><label>総素子数 N<span class="hint">円の中に格子状に並べた素子の数</span></label><input id="arrNc" type="number" step="1" value="1000"></div>
+        <div class="row"><label>開口分布（テーパ）<span class="hint">端の素子を弱くするとサイドローブ↓・利得とビーム幅に影響</span></label><select id="arrCTaper"><option value="0">一様分布</option><option value="1">放物テーパ (1−r²)</option><option value="2">放物2乗 (1−r²)²</option></select></div>
+      </div>
+      <div class="row"><label>素子間隔 d<span class="hint">波長の何倍か（通常0.5〜0.7）</span></label><div class="pair"><input id="arrD" type="number" step="any" value="0.5"><span class="unit-fixed">λ</span></div></div>
+      <div class="row"><label>ビーム走査角 θ<sub>s</sub><span class="hint">正面からの電子走査角</span></label><div class="pair"><input id="arrScan" type="number" step="any" value="0"><span class="unit-fixed">°</span></div></div>
       <div class="row"><label>素子効率</label><input id="arrEta" type="number" step="any" value="0.85"></div>
+      <canvas id="cArr" height="130" style="margin-top:6px" aria-label="素子配置の図"></canvas>
     </div>
     <div data-ant="yagi patch">
-      <div class="row"><label>利得 G</label><div class="pair"><input id="lowG" type="number" step="any" value="12"><select disabled><option>dBi</option></select></div></div>
-      <div class="row"><label>3dBビーム幅<span class="hint">空欄なら利得から推定</span></label><div class="pair"><input id="lowBW" type="number" step="any" value=""><select disabled><option>°</option></select></div></div>
+      <div class="row"><label>利得 G</label><div class="pair"><input id="lowG" type="number" step="any" value="12"><span class="unit-fixed">dBi</span></div></div>
+      <div class="row"><label>3dBビーム幅<span class="hint">空欄なら利得から推定</span></label><div class="pair"><input id="lowBW" type="number" step="any" value=""><span class="unit-fixed">°</span></div></div>
     </div>
     <div data-ant="direct">
-      <div class="row"><label>利得 G<span class="hint" id="dirGhint"></span></label><div class="pair"><input id="dirG" type="number" step="any" value="33"><select disabled><option>dBi</option></select></div></div>
-      <div class="row"><label>方位ビーム幅 θ<sub>az</sub></label><div class="pair"><input id="dirAz" type="number" step="any" value="1.5"><select disabled><option>°</option></select></div></div>
-      <div class="row"><label>仰角ビーム幅 θ<sub>el</sub></label><div class="pair"><input id="dirEl" type="number" step="any" value="5"><select disabled><option>°</option></select></div></div>
+      <div class="row"><label>利得 G<span class="hint" id="dirGhint"></span></label><div class="pair"><input id="dirG" type="number" step="any" value="33"><span class="unit-fixed">dBi</span></div></div>
+      <div class="row"><label>方位ビーム幅 θ<sub>az</sub></label><div class="pair"><input id="dirAz" type="number" step="any" value="1.5"><span class="unit-fixed">°</span></div></div>
+      <div class="row"><label>仰角ビーム幅 θ<sub>el</sub></label><div class="pair"><input id="dirEl" type="number" step="any" value="5"><span class="unit-fixed">°</span></div></div>
       <div class="row"><label>パターン形状（作図用）</label><select id="dirShape"><option value="0">一様分布型（第1SL −13 dB）</option><option value="1" selected>コサイン型（第1SL −23 dB）</option><option value="2">ガウス型（SLなし）</option></select></div>
       <div class="row"><label>ビーム幅から利得を推定</label><select id="dirEst"><option value="0">しない（入力値を使う）</option><option value="1">する（G≈26000/(θaz·θel)）</option></select></div>
     </div>
@@ -247,34 +256,34 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 
   <div class="panel">
     <h2><span class="num">4</span>目標（RCS）</h2>
-    <div class="row"><label>レーダー反射断面積 σ<span class="hint" id="sigmadb"></span></label><div class="pair"><input id="sigma" type="number" step="any" value="1"><select disabled><option>m²</option></select></div></div>
+    <div class="row"><label>レーダー反射断面積 σ<span class="hint" id="sigmadb"></span></label><div class="pair"><input id="sigma" type="number" step="any" value="1"><span class="unit-fixed">m²</span></div></div>
     <div class="row"><label>目標の例から選ぶ</label><select id="rcsPick"></select></div>
     <div class="row"><label>RCSのゆらぎ（スワーリングモデル）</label><select id="sw"><option value="0">0/5：ゆらぎなし（球など）</option><option value="1" selected>1：スキャン毎にゆらぐ（航空機など）</option><option value="2">2：パルス毎にゆらぐ</option><option value="3">3：スキャン毎・主反射体あり（ミサイル等）</option><option value="4">4：パルス毎・主反射体あり</option></select></div>
-    <div class="row"><label>目標の速度（接近）<span class="hint">ドップラーの確認用</span></label><div class="pair"><input id="vt" type="number" step="any" value="250"><select disabled><option>m/s</option></select></div></div>
+    <div class="row"><label>目標の速度（接近）<span class="hint">ドップラーの確認用</span></label><div class="pair"><input id="vt" type="number" step="any" value="250"><select class="unit-sel" aria-label="単位"><option value="3.6">m/s</option><option value="1.852">kn</option><option value="1">km/h</option></select></div></div>
   </div>
 
   <div class="panel">
     <h2><span class="num">5</span>受信機・損失・探知条件</h2>
-    <div class="row"><label>雑音指数 NF</label><div class="pair"><input id="nf" type="number" step="any" value="4"><select disabled><option>dB</option></select></div></div>
-    <div class="row"><label>アンテナ雑音温度 T<sub>a</sub><span class="hint">地上向けは約290 K、空向けは低い</span></label><div class="pair"><input id="ta" type="number" step="any" value="290"><select disabled><option>K</option></select></div></div>
-    <div class="row"><label>システム損失 L<span class="hint">給電線・ビーム形状・処理・CFAR等の合計</span></label><div class="pair"><input id="lsys" type="number" step="any" value="8"><select disabled><option>dB</option></select></div></div>
+    <div class="row"><label>雑音指数 NF</label><div class="pair"><input id="nf" type="number" step="any" value="4"><span class="unit-fixed">dB</span></div></div>
+    <div class="row"><label>アンテナ雑音温度 T<sub>a</sub><span class="hint">地上向けは約290 K、空向けは低い</span></label><div class="pair"><input id="ta" type="number" step="any" value="290"><span class="unit-fixed">K</span></div></div>
+    <div class="row"><label>システム損失 L<span class="hint">給電線・ビーム形状・処理・CFAR等の合計</span></label><div class="pair"><input id="lsys" type="number" step="any" value="8"><span class="unit-fixed">dB</span></div></div>
     <div class="row"><label>大気減衰<span class="hint">海面水平伝搬の概算（ITU-R P.676 由来の近似）</span></label><select id="atmMode"><option value="auto">周波数から自動</option><option value="manual">手入力</option><option value="none">考慮しない</option></select></div>
-    <div class="row" id="atmManRow"><label>大気減衰率（片道）</label><div class="pair"><input id="atmVal" type="number" step="any" value="0.01"><select disabled><option>dB/km</option></select></div></div>
-    <div class="row"><label>降雨強度<span class="hint">0=晴天、5=並雨、25=強雨</span></label><div class="pair"><input id="rain" type="number" step="any" value="0"><select disabled><option>mm/h</option></select></div></div>
+    <div class="row" id="atmManRow"><label>大気減衰率（片道）</label><div class="pair"><input id="atmVal" type="number" step="any" value="0.01"><span class="unit-fixed">dB/km</span></div></div>
+    <div class="row"><label>降雨強度<span class="hint">0=晴天、5=並雨、25=強雨</span></label><div class="pair"><input id="rain" type="number" step="any" value="0"><span class="unit-fixed">mm/h</span></div></div>
     <div class="row"><label>探知しきい値の決め方</label><select id="thMode"><option value="pdpfa">探知確率と誤警報確率から</option><option value="manual">必要SNRを直接入力</option></select></div>
     <div data-th="pdpfa">
       <div class="row"><label>探知確率 P<sub>d</sub><span class="hint">0.1〜0.99</span></label><input id="pd" type="number" step="any" value="0.9"></div>
       <div class="row"><label>誤警報確率 P<sub>fa</sub><span class="hint">1e-9〜1e-3</span></label><input id="pfa" type="text" value="1e-6"></div>
     </div>
     <div data-th="manual">
-      <div class="row"><label>必要SNR（積分後）</label><div class="pair"><input id="thManual" type="number" step="any" value="13"><select disabled><option>dB</option></select></div></div>
+      <div class="row"><label>必要SNR（積分後）</label><div class="pair"><input id="thManual" type="number" step="any" value="13"><span class="unit-fixed">dB</span></div></div>
     </div>
   </div>
 
   <div class="panel">
     <h2><span class="num">6</span>電波の見通し距離（電波水平線）</h2>
-    <div class="row"><label>レーダーアンテナ高 h<sub>r</sub><span class="hint">地表・海面からの高さ</span></label><div class="pair"><input id="hr" type="number" step="any" value="20"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>目標高度 h<sub>t</sub><span class="hint">地表・海面からの高さ</span></label><div class="pair"><input id="ht" type="number" step="any" value="1000"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>レーダーアンテナ高 h<sub>r</sub><span class="hint">地表・海面からの高さ</span></label><div class="pair"><input id="hr" type="number" step="any" value="20"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
+    <div class="row"><label>目標高度 h<sub>t</sub><span class="hint">地表・海面からの高さ</span></label><div class="pair"><input id="ht" type="number" step="any" value="1000"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
     <div class="row"><label>大気の状態（屈折）<span class="hint">電波は大気でわずかに曲がり、地球が大きく見える</span></label><select id="kPreset"><option value="1.3333">標準大気（k = 4/3）</option><option value="1">屈折なし・幾何学的（k = 1）</option><option value="0.6667">屈折が弱い（k = 2/3）</option><option value="2">屈折が強い（k = 2）</option><option value="4">ダクトに近い（k = 4）</option><option value="custom">数値を入力</option></select></div>
     <div class="row"><label>等価地球半径係数 k<span class="hint">実効地球半径 = k × 6371 km</span></label><input id="kFactor" type="number" step="any" value="1.3333"></div>
     <div class="row"><label>見通し距離を探知距離の制約にする</label><select id="horUse"><option value="1">する</option><option value="0">しない（参考表示のみ）</option></select></div>
@@ -290,8 +299,8 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
         <div class="small">レーダーには目標だけでなく地面や海面の反射も返ってきます。低く飛ぶ目標ほど、この「クラッタ」に埋もれやすくなります。</div>
         <div class="row"><label>クラッタを考慮</label><select id="clutOn"><option value="0">オフ</option><option value="1">オン</option></select></div>
         <div class="row"><label>地表・海面の種類<span class="hint">低い仰角での代表値</span></label><select id="clutType"><option value="sea1">海面：穏やか（シーステート1）</option><option value="sea3">海面：やや波あり（シーステート3）</option><option value="sea5">海面：荒れている（シーステート5）</option><option value="desert">陸：砂漠・平坦地</option><option value="farm" selected>陸：農地・草地</option><option value="forest">陸：森林・丘陵</option><option value="urban">陸：市街地</option><option value="mount">陸：山岳</option><option value="custom">数値を入力</option></select></div>
-        <div class="row"><label>後方散乱係数 σ⁰<span class="hint">地表1 m² あたりの反射の強さ</span></label><div class="pair"><input id="clutS0" type="number" step="any" value="-25"><select disabled><option>dB</option></select></div></div>
-        <div class="row"><label>クラッタ抑圧量 I<span class="hint">0=処理なし、20〜25=MTI、30〜40=2重MTI、50〜=パルスドップラー</span></label><div class="pair"><input id="clutI" type="number" step="any" value="0"><select disabled><option>dB</option></select></div></div>
+        <div class="row"><label>後方散乱係数 σ⁰<span class="hint">地表1 m² あたりの反射の強さ</span></label><div class="pair"><input id="clutS0" type="number" step="any" value="-25"><span class="unit-fixed">dB</span></div></div>
+        <div class="row"><label>クラッタ抑圧量 I<span class="hint">0=処理なし、20〜25=MTI、30〜40=2重MTI、50〜=パルスドップラー</span></label><div class="pair"><input id="clutI" type="number" step="any" value="0"><span class="unit-fixed">dB</span></div></div>
       </div>
     </details>
     <details class="adv" id="dMp">
@@ -301,7 +310,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
         <div class="row"><label>マルチパスを考慮</label><select id="mpOn"><option value="0">オフ</option><option value="1">オン</option></select></div>
         <div class="row"><label>反射面</label><select id="mpSurf"><option value="sea0">穏やかな海面</option><option value="sea3">やや波のある海面</option><option value="sea5">荒れた海面</option><option value="flat">平坦な地面・草地</option><option value="rough">起伏地・森林</option><option value="custom">数値を入力</option></select></div>
         <div class="row"><label>反射係数 ρ<span class="hint">海面 約1、地面 0.3〜0.7</span></label><input id="mpRho" type="number" step="any" value="0.99"></div>
-        <div class="row"><label>表面の凹凸（標準偏差）<span class="hint">波の高さ・地面の起伏。大きいほど反射が弱まる</span></label><div class="pair"><input id="mpRough" type="number" step="any" value="0.1"><select disabled><option>m</option></select></div></div>
+        <div class="row"><label>表面の凹凸（標準偏差）<span class="hint">波の高さ・地面の起伏。大きいほど反射が弱まる</span></label><div class="pair"><input id="mpRough" type="number" step="any" value="0.1"><span class="unit-fixed">m</span></div></div>
       </div>
     </details>
     <details class="adv" id="dJam">
@@ -309,13 +318,13 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
       <div class="advbody">
         <div class="small">相手が雑音のような電波を出してレーダーの受信機を埋めると、探知距離が縮みます。目標に近づくと、反射波が妨害に打ち勝って見えるようになります（バーンスルー）。</div>
         <div class="row"><label>妨害の種類</label><select id="jamMode"><option value="none">なし</option><option value="ssj">自己防御妨害（目標自身が出す）</option><option value="soj">スタンドオフ妨害（離れた妨害機）</option></select></div>
-        <div class="row"><label>妨害送信電力 P<sub>j</sub></label><div class="pair"><input id="jamP" type="number" step="any" value="100"><select disabled><option>W</option></select></div></div>
-        <div class="row"><label>妨害アンテナ利得 G<sub>j</sub></label><div class="pair"><input id="jamG" type="number" step="any" value="10"><select disabled><option>dBi</option></select></div></div>
-        <div class="row"><label>妨害の帯域幅 B<sub>j</sub><span class="hint">広いほど薄まる（レーダーの帯域以上が前提）</span></label><div class="pair"><input id="jamB" type="number" step="any" value="20"><select disabled><option>MHz</option></select></div></div>
-        <div class="row"><label>妨害側の損失 L<sub>j</sub></label><div class="pair"><input id="jamL" type="number" step="any" value="3"><select disabled><option>dB</option></select></div></div>
+        <div class="row"><label>妨害送信電力 P<sub>j</sub></label><div class="pair"><input id="jamP" type="number" step="any" value="100"><select class="unit-sel" aria-label="単位"><option value="1">W</option><option value="1000">kW</option></select></div></div>
+        <div class="row"><label>妨害アンテナ利得 G<sub>j</sub></label><div class="pair"><input id="jamG" type="number" step="any" value="10"><span class="unit-fixed">dBi</span></div></div>
+        <div class="row"><label>妨害の帯域幅 B<sub>j</sub><span class="hint">広いほど薄まる（レーダーの帯域以上が前提）</span></label><div class="pair"><input id="jamB" type="number" step="any" value="20"><span class="unit-fixed">MHz</span></div></div>
+        <div class="row"><label>妨害側の損失 L<sub>j</sub></label><div class="pair"><input id="jamL" type="number" step="any" value="3"><span class="unit-fixed">dB</span></div></div>
         <div data-jam="soj">
-          <div class="row"><label>妨害機までの距離</label><div class="pair"><input id="jamDist" type="number" step="any" value="100"><select disabled><option>km</option></select></div></div>
-          <div class="row"><label>妨害機方向のアンテナ利得<span class="hint">主ビームに対するサイドローブの強さ</span></label><div class="pair"><input id="jamSL" type="number" step="any" value="-30"><select disabled><option>dB</option></select></div></div>
+          <div class="row"><label>妨害機までの距離</label><div class="pair"><input id="jamDist" type="number" step="any" value="100"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
+          <div class="row"><label>妨害機方向のアンテナ利得<span class="hint">主ビームに対するサイドローブの強さ</span></label><div class="pair"><input id="jamSL" type="number" step="any" value="-30"><span class="unit-fixed">dB</span></div></div>
         </div>
       </div>
     </details>
@@ -325,9 +334,9 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
         <div class="small">クラッタを消すための処理（MTI・ドップラーフィルタ）は、止まって見える速度の目標も消してしまいます。PRFで決まる「ブラインド速度」で目標が見えなくなります。</div>
         <div class="row"><label>MTI・ドップラー処理</label><select id="mtiOn"><option value="0">オフ</option><option value="1">オン</option></select></div>
         <div class="row"><label>処理の種類</label><select id="mtiType"><option value="single">1パルスキャンセラ（簡単なMTI）</option><option value="double">2重キャンセラ（2重MTI）</option><option value="bank">ドップラーフィルタバンク（パルスドップラー）</option></select></div>
-        <div class="row" id="mtiNotchRow"><label>クラッタ除去ノッチの幅<span class="hint">この速度より遅い（ブラインド速度に近い）目標は消える</span></label><div class="pair"><input id="mtiNotch" type="number" step="any" value="5"><select disabled><option>m/s</option></select></div></div>
+        <div class="row" id="mtiNotchRow"><label>クラッタ除去ノッチの幅<span class="hint">この速度より遅い（ブラインド速度に近い）目標は消える</span></label><div class="pair"><input id="mtiNotch" type="number" step="any" value="5"><select class="unit-sel" aria-label="単位"><option value="3.6">m/s</option><option value="1.852">kn</option><option value="1">km/h</option></select></div></div>
         <div class="row"><label>CFAR損失<span class="hint">しきい値を自動調整する処理の損失</span></label><select id="cfarOn"><option value="0">含めない</option><option value="1">含める</option></select></div>
-        <div class="row"><label>CFAR損失の量<span class="hint">一般に 1〜2 dB</span></label><div class="pair"><input id="cfarLoss" type="number" step="any" value="1.5"><select disabled><option>dB</option></select></div></div>
+        <div class="row"><label>CFAR損失の量<span class="hint">一般に 1〜2 dB</span></label><div class="pair"><input id="cfarLoss" type="number" step="any" value="1.5"><span class="unit-fixed">dB</span></div></div>
         <div class="legend"><span style="--c:var(--series-1)">処理の速度応答</span><span class="dash" style="--c:var(--series-2)">目標速度</span></div>
         <div class="chartbox"><canvas id="cVel" height="170"></canvas><div class="tooltip" id="ttVel"></div></div>
         <div class="small" id="velNote"></div>
@@ -341,9 +350,9 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
       <summary>決まった範囲を決まった時間で捜索するとき<span class="badge on">計算のみ</span></summary>
       <div class="advbody">
         <div class="small">広い範囲を一定時間で見回す場合、探知距離は「平均電力 × アンテナの開口面積」で決まり、捜索範囲が広いほど・時間が短いほど短くなります。この計算は参考表示で、上の結果には影響しません。</div>
-        <div class="row"><label>方位の捜索範囲</label><div class="pair"><input id="srchAz" type="number" step="any" value="360"><select disabled><option>°</option></select></div></div>
-        <div class="row"><label>仰角の捜索範囲（0°から）</label><div class="pair"><input id="srchEl" type="number" step="any" value="20"><select disabled><option>°</option></select></div></div>
-        <div class="row"><label>1回の捜索にかける時間 t<sub>s</sub></label><div class="pair"><input id="srchT" type="number" step="any" value="5"><select disabled><option>s</option></select></div></div>
+        <div class="row"><label>方位の捜索範囲</label><div class="pair"><input id="srchAz" type="number" step="any" value="360"><span class="unit-fixed">°</span></div></div>
+        <div class="row"><label>仰角の捜索範囲（0°から）</label><div class="pair"><input id="srchEl" type="number" step="any" value="20"><span class="unit-fixed">°</span></div></div>
+        <div class="row"><label>1回の捜索にかける時間 t<sub>s</sub></label><div class="pair"><input id="srchT" type="number" step="any" value="5"><span class="unit-fixed">s</span></div></div>
         <div class="derived" id="srchOut"></div>
       </div>
     </details>
@@ -394,8 +403,8 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
   </div>
   <details class="panel advpanel" id="dCov">
     <summary><b>距離・高度のカバレッジ図（上級）</b><span class="small">　どの距離・高度の目標を探知できるかの断面図</span></summary>
-    <div class="row" style="max-width:520px"><label>ビームの向き（仰角）<span class="hint">空欄＝ビーム下端を水平線に合わせる</span></label><div class="pair"><input id="covTilt" type="number" step="any" value="" placeholder="自動"><select disabled><option>°</option></select></div></div>
-    <div class="row" style="max-width:520px"><label>表示する最高高度<span class="hint">空欄＝自動</span></label><div class="pair"><input id="covHmax" type="number" step="any" value="" placeholder="自動"><select disabled><option>m</option></select></div></div>
+    <div class="row" style="max-width:520px"><label>ビームの向き（仰角）<span class="hint">空欄＝ビーム下端を水平線に合わせる</span></label><div class="pair"><input id="covTilt" type="number" step="any" value="" placeholder="自動"><span class="unit-fixed">°</span></div></div>
+    <div class="row" style="max-width:520px"><label>表示する最高高度<span class="hint">空欄＝自動</span></label><div class="pair"><input id="covHmax" type="number" step="any" value="" placeholder="自動"><span class="unit-fixed">m</span></div></div>
     <div class="legend"><span style="--c:var(--series-1)">探知できる範囲</span><span style="--c:var(--text-secondary)">見通し外（地球の陰）</span><span class="dash" style="--c:var(--series-3)">目標高度</span></div>
     <div class="chartbox"><canvas id="cCov" height="340"></canvas><div class="tooltip" id="ttCov"></div></div>
     <div class="small" id="covNote">仰角方向のアンテナパターン、見通し距離、オンにした実環境の影響（マルチパスの縞・クラッタ・妨害）を含めて計算します。上の探知距離は「ビームを目標に向けた」場合、この図は「ビームを一定の仰角に固定した」場合です。</div>
@@ -420,7 +429,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
   <div class="panel">
     <h2>代表的なレーダーの方式と探知距離の比較</h2>
     <p class="small" style="margin-top:0">各プリセットの条件で、同じRCSの目標をどこまで探知できるかを並べます。行をクリックすると計算ツールに読み込みます。数値は代表的・推定値で、実機の性能を示すものではありません。</p>
-    <div class="row" style="max-width:420px"><label>比較する目標のRCS σ</label><div class="pair"><input id="cmpSigma" type="number" step="any" value="1"><select disabled><option>m²</option></select></div></div>
+    <div class="row" style="max-width:420px"><label>比較する目標のRCS σ</label><div class="pair"><input id="cmpSigma" type="number" step="any" value="1"><span class="unit-fixed">m²</span></div></div>
     <div class="chartbox"><canvas id="cCmp" height="360"></canvas><div class="tooltip" id="ttCmp"></div></div>
     <div class="small">横軸は対数目盛。濃い棒＝レーダー方程式の探知距離、薄い部分は水平線・曖昧距離などの制約で実効的に削られる部分。</div>
     <div style="overflow-x:auto;margin-top:10px"><table id="cmpTable"></table></div>
@@ -504,6 +513,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <svg viewBox="0 0 900 300" role="img" aria-label="アンテナパターンの説明図" id="svgPattern"></svg>
     <figcaption>図3 アンテナパターン。中央の強い部分が主ビーム（メインローブ）、半分の電力（−3 dB）になる幅がビーム幅。周りの小さな山がサイドローブ。開口の端を弱く給電（テーパ）すると、サイドローブは下がるがビーム幅は広がり利得も少し下がる。</figcaption>
   </figure>
+  <p><b>フェーズドアレイ（AESA）</b>は、小さなアンテナ素子をたくさん並べ、各素子の位相を電子的に変えてビームの向きを変えます。利得はおおよそ「素子数 × 1素子の面積」で決まり、並べ方（矩形か円形か）は主にビームの形とサイドローブに効きます。戦闘機の機首のように円形に並べると、どの方向にも同じ太さのビームになり、サイドローブも矩形より低くなります（一様分布で −13 dB → −17.6 dB）。計算ツールでは「素子の並べ方」で矩形（横×縦の素子数）と円形（総素子数）を選べます。</p>
   <p>計算ツールの「探知範囲（極座標）」表示では、パターンの形がそのまま「どの方向にどこまで見えるか」になります。レーダー方程式ではGが2乗で入るため、探知距離は <span class="kbd">√(G(θ)/G<sub>max</sub>)</span> 倍になります。サイドローブ方向でも近距離なら探知できることがわかります。</p>
 
   <h2>4. パルス繰り返し周波数（PRF）と「曖昧さ」</h2>
@@ -747,7 +757,8 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <tr><td>矩形・一様</td><td rowspan="2">4πη·ab/λ²</td><td>50.8°·λ/a</td><td>−13.3 dB</td><td>sin u / u</td></tr>
     <tr><td>矩形・コサイン</td><td>68.8°·λ/a</td><td>−23 dB</td><td>cos u / (1 − (2u/π)²)</td></tr>
     <tr><td>ホーン</td><td>4π·0.51·ab/λ²（η可変）</td><td>H面 68.8°λ/a、E面 50.8°λ/b</td><td>−23 / −13 dB</td><td>H面コサイン、E面一様</td></tr>
-    <tr><td>フェーズドアレイ</td><td>η·4π N<sub>x</sub>N<sub>y</sub>d²/λ² · cos<sup>1.5</sup>θ<sub>s</sub></td><td>50.8°·λ/(N d cosθ<sub>s</sub>)</td><td>−13.3 dB</td><td>sin(Nψ/2)/(N sin(ψ/2))、ψ = 2πd(sinθ − sinθ<sub>s</sub>)/λ、素子 cos θ</td></tr>
+    <tr><td>フェーズドアレイ（円形配置）</td><td>η·η<sub>t</sub>·4π N d²/λ² · cos<sup>1.5</sup>θ<sub>s</sub>（η<sub>t</sub>：テーパ効率 1 / 0.75 / 0.56）</td><td>k·λ/(D cosθ<sub>s</sub>)、D = √(4N/π)·d、k = 58.9° / 72.8° / 84.2°</td><td>−17.6 / −24.6 / −30.6 dB</td><td>円形開口の式（2J₁(u)/u など）で u = πD(sinθ − sinθ<sub>s</sub>)/λ、素子 cos θ</td></tr>
+    <tr><td>フェーズドアレイ（矩形配置）</td><td>η·4π N<sub>x</sub>N<sub>y</sub>d²/λ² · cos<sup>1.5</sup>θ<sub>s</sub></td><td>50.8°·λ/(N d cosθ<sub>s</sub>)</td><td>−13.3 dB</td><td>sin(Nψ/2)/(N sin(ψ/2))、ψ = 2πd(sinθ − sinθ<sub>s</sub>)/λ、素子 cos θ</td></tr>
     <tr><td>ダイポール</td><td>2.15 dBi</td><td>E面 78°、H面 無指向</td><td>—</td><td>cos(π/2·sinθ)/cosθ</td></tr>
     <tr><td>八木・パッチ・直接入力</td><td>入力値（G ≈ 26000/(θ<sub>az</sub>θ<sub>el</sub>) で推定可）</td><td>入力値</td><td>—</td><td>cos<sup>n</sup>θ（低利得）または等価開口</td></tr>
   </table>
@@ -965,13 +976,30 @@ function computeAntenna(p, lam) {
     r.patAz = rectPat(al, ta); r.patEl = rectPat(bl, tb);
     r.desc = `a/λ = ${fmtNum(al)}、b/λ = ${fmtNum(bl)}`;
     if (t === "horn" && (al > 20 || bl > 20)) r.notes.push(["info", "ホーンとしては非常に大きな開口です。実際には反射鏡やアレイを使う大きさです。"]);
+  } else if (t === "array" && p.arrShape === "circ") {
+    // 円形配置：正方格子（間隔 d）の素子を円の中に N 個 → 開口面積 N·d²、直径 D = √(4N/π)·d
+    const Nc = Math.max(1, Math.round(p.arrNc)), dl = p.arrD, sc = clamp(p.arrScan, -80, 80), tp = CIRC[p.arrCTaper] || CIRC[0];
+    const teff = [1, 0.75, 0.5625][p.arrCTaper] || 1;      // テーパ効率
+    const Nd = Math.sqrt(4 * Nc / Math.PI), Dl = Nd * dl;   // 直径（波長単位）
+    const scanLoss = Math.pow(Math.cos(sc * DEG), 1.5);
+    r.G = p.arrEta * teff * 4 * Math.PI * Nc * dl * dl * scanLoss;
+    r.scanLossDb = -dB(scanLoss);
+    r.bwAz = tp.k / (Dl * Math.cos(sc * DEG)); r.bwEl = tp.k / Dl; r.sll = tp.sll;
+    const ss = Math.sin(sc * DEG);
+    const airy = (u) => { if (Math.abs(u) < 1e-6) return 1; const f = tp.c * besselJ(tp.n, u) / Math.pow(u, tp.n); return f * f; };
+    r.patAz = th => airy(Math.PI * Dl * (Math.sin(th * DEG) - ss)) * Math.max(Math.cos(th * DEG), 0);
+    r.patEl = th => airy(Math.PI * Dl * Math.sin(th * DEG)) * Math.max(Math.cos(th * DEG), 0);
+    r.scan = sc; r.arr = { shape: "circ", Nc, Nd, dl };
+    r.desc = `素子数 ${Nc}（直径方向に約 ${fmtNum(Nd)} 素子）、開口直径 ${fmtNum(Dl * lam)} m` + (p.arrCTaper > 0 ? `、テーパ効率 ${fmtNum(teff * 100)}%` : "");
+    if (Math.abs(sc) > 0) r.desc += `、走査損失 ${fmtNum(r.scanLossDb)} dB（片道）`;
+    if (dl > 1 / (1 + Math.abs(ss))) r.notes.push(["warn", `素子間隔 ${dl}λ では走査角 ${sc}° でグレーティングローブ（不要な強いビーム）が出ます。d ≤ ${fmtNum(1 / (1 + Math.abs(ss)))}λ にしてください。`]);
   } else if (t === "array") {
     const Nx = Math.max(1, Math.round(p.arrNx)), Ny = Math.max(1, Math.round(p.arrNy)), dl = p.arrD, sc = clamp(p.arrScan, -80, 80);
     const scanLoss = Math.pow(Math.cos(sc * DEG), 1.5);
     r.G = p.arrEta * 4 * Math.PI * Nx * Ny * dl * dl * scanLoss;
     r.scanLossDb = -dB(scanLoss);
     r.bwAz = 50.8 / (Nx * dl * Math.cos(sc * DEG)); r.bwEl = 50.8 / (Ny * dl); r.sll = -13.3;
-    r.patAz = arrayPat(Nx, dl, sc); r.patEl = arrayPat(Ny, dl, 0); r.scan = sc;
+    r.patAz = arrayPat(Nx, dl, sc); r.patEl = arrayPat(Ny, dl, 0); r.scan = sc; r.arr = { shape: "rect", Nx, Ny, dl };
     r.desc = `素子数 ${Nx * Ny}、開口 ${fmtNum(Nx * dl * lam)} m × ${fmtNum(Ny * dl * lam)} m`;
     if (Math.abs(sc) > 0) r.desc += `、走査損失 ${fmtNum(r.scanLossDb)} dB（片道）`;
     if (dl > 1 / (1 + Math.abs(Math.sin(sc * DEG)))) r.notes.push(["warn", `素子間隔 ${dl}λ では走査角 ${sc}° でグレーティングローブ（不要な強いビーム）が出ます。d ≤ ${fmtNum(1 / (1 + Math.abs(Math.sin(sc * DEG))))}λ にしてください。`]);
@@ -1003,7 +1031,7 @@ function computeAntenna(p, lam) {
 // 仰角パターンの表（高速化のためキャッシュ）
 let _elCache = { key: null, fn: null };
 function elTable(ant, p, lam) {
-  const key = [p.antType, p.antD, p.circTaper, p.antA, p.antB, p.rectTaper, p.arrNy, p.arrD, p.lowG, p.lowBW, p.dirEl, p.dirShape, lam].join("|");
+  const key = [p.antType, p.antD, p.circTaper, p.antA, p.antB, p.rectTaper, p.arrShape, p.arrNc, p.arrCTaper, p.arrNy, p.arrD, p.lowG, p.lowBW, p.dirEl, p.dirShape, lam].join("|");
   if (_elCache.key === key) return _elCache.fn;
   const step = clamp(ant.bwEl / 40, 0.002, 0.25), n = Math.ceil(180 / step), arr = new Float64Array(n + 1);
   for (let i = 0; i <= n; i++) arr[i] = Math.max(ant.patEl(-90 + i * step), 1e-8);
@@ -1270,7 +1298,7 @@ function computeRadar(p) {
 /* ================= プリセット ================= */
 const BASE = { f: 9.4, pt: 25, ptUnit: "kW", tau: 1, prf: 1000, pcB: 0, nMode: "direct", nDirect: 10, rpm: 24, cpi: 10, integ: "noncoh",
   fmB: 300, fmTc: 50, fmN: 128, fmIF: 10, cwT: 10,
-  antType: "parabola", antD: 1.2, circTaper: 1, antA: 2.4, antB: 0.12, rectTaper: 1, antEta: 0.55, arrNx: 32, arrNy: 32, arrD: 0.5, arrScan: 0, arrEta: 0.85,
+  antType: "parabola", antD: 1.2, circTaper: 1, antA: 2.4, antB: 0.12, rectTaper: 1, antEta: 0.55, arrShape: "rect", arrNx: 32, arrNy: 32, arrNc: 1000, arrCTaper: 0, arrD: 0.5, arrScan: 0, arrEta: 0.85,
   lowG: 12, lowBW: "", dirG: 33, dirAz: 1.5, dirEl: 5, dirShape: 1, dirEst: 0,
   sigma: 1, sw: 1, vt: 250, nf: 4, ta: 290, lsys: 8, atmMode: "auto", atmVal: 0.01, rain: 0, thMode: "pdpfa", pd: 0.9, pfa: "1e-6", thManual: 13, hr: 20, ht: 1000, kFactor: 1.3333, horUse: "1",
   clutOn: "0", clutType: "farm", clutS0: -25, clutI: 0, mpOn: "0", mpSurf: "sea0", mpRho: 0.99, mpRough: 0.1,
@@ -1292,7 +1320,7 @@ const PRESETS = [
   { g: "艦船", name: "艦艇の対水上・低空レーダー（Xバンド、海面すれすれの目標）", p: { type: "pd", f: 9.5, pt: 200, ptUnit: "W", tau: 10, prf: 5000, pcB: 10, nMode: "cpi", cpi: 10, integ: "coh", antType: "array", arrNx: 32, arrNy: 16, arrD: 0.5, arrScan: 0, arrEta: 0.75, sigma: 0.1, sw: 1, vt: 300, nf: 4, ta: 290, lsys: 8, hr: 25, ht: 5, mpOn: "1", mpSurf: "sea3", mpRho: 0.99, mpRough: 0.5 } },
   { g: "艦船", name: "沿岸監視レーダー（Xバンド・ソリッドステート、VTS級）", p: { type: "pc", f: 9.4, pt: 200, ptUnit: "W", tau: 20, prf: 2000, pcB: 5, nMode: "scan", rpm: 20, integ: "noncoh", antType: "rect", antA: 6.4, antB: 0.3, rectTaper: 1, antEta: 0.6, sigma: 10, sw: 1, vt: 10, nf: 3, ta: 290, lsys: 8, hr: 60, ht: 2 } },
   // ---- 航空機搭載 ----
-  { g: "航空機搭載", name: "戦闘機レーダー（Xバンド・パルスドップラー MPRF、AESA）", p: { type: "pd", f: 10, pt: 15, ptUnit: "kW", tau: 3, prf: 12000, pcB: 5, nMode: "cpi", cpi: 20, integ: "coh", antType: "array", arrNx: 48, arrNy: 48, arrD: 0.55, arrScan: 0, arrEta: 0.8, sigma: 5, sw: 1, vt: 300, nf: 4, ta: 290, lsys: 10, hr: 6000, ht: 6000 } },
+  { g: "航空機搭載", name: "戦闘機レーダー（Xバンド・パルスドップラー MPRF、AESA）", p: { type: "pd", f: 10, pt: 15, ptUnit: "kW", tau: 3, prf: 12000, pcB: 5, nMode: "cpi", cpi: 20, integ: "coh", antType: "array", arrShape: "circ", arrNc: 1800, arrCTaper: 0, arrD: 0.55, arrScan: 0, arrEta: 0.8, sigma: 5, sw: 1, vt: 300, nf: 4, ta: 290, lsys: 10, hr: 6000, ht: 6000 } },
   { g: "航空機搭載", name: "早期警戒機の回転レドーム（Sバンド・パルスドップラー）", p: { type: "pd", f: 3.2, pt: 1, ptUnit: "MW", tau: 10, prf: 3000, pcB: 1, nMode: "cpi", cpi: 10, integ: "coh", antType: "direct", dirG: 36, dirAz: 1, dirEl: 5, dirShape: 1, sigma: 1, sw: 1, vt: 250, nf: 3, ta: 290, lsys: 10, hr: 9000, ht: 100 } },
   { g: "航空機搭載", name: "哨戒機の対水上レーダー（Xバンド・パルス圧縮）", p: { type: "pc", f: 9.5, pt: 8, ptUnit: "kW", tau: 20, prf: 1000, pcB: 20, nMode: "scan", rpm: 30, integ: "noncoh", antType: "rect", antA: 1.2, antB: 0.45, rectTaper: 1, antEta: 0.6, sigma: 100, sw: 1, vt: 10, nf: 3, ta: 290, lsys: 9, hr: 1500, ht: 5 } },
   { g: "航空機搭載", name: "ヘリの捜索レーダー（Xバンド・小型）", p: { type: "pulse", f: 9.4, pt: 10, ptUnit: "kW", tau: 0.5, prf: 1000, nMode: "scan", rpm: 30, integ: "noncoh", antType: "rect", antA: 0.9, antB: 0.25, rectTaper: 1, antEta: 0.6, sigma: 100, sw: 1, vt: 10, nf: 5, ta: 290, lsys: 9, hr: 500, ht: 5 } },
@@ -1317,9 +1345,9 @@ const RCS_LIST = [
 ];
 
 /* ================= 入力の読み書き ================= */
-const NUM_IDS = ["f","pt","tau","prf","pcB","nDirect","rpm","cpi","fmB","fmTc","fmN","fmIF","cwT","antD","antA","antB","antEta","arrNx","arrNy","arrD","arrScan","arrEta","lowG","lowBW","dirG","dirAz","dirEl","sigma","vt","nf","ta","lsys","atmVal","rain","pd","thManual","hr","ht","kFactor","clutS0","clutI","mpRho","mpRough","jamP","jamG","jamB","jamL","jamDist","jamSL","mtiNotch","cfarLoss","srchAz","srchEl","srchT","covHmax","covTilt"];
-const SEL_IDS = ["clutOn","clutType","mpOn","mpSurf","jamMode","mtiOn","mtiType","cfarOn","horUse","ptUnit","nMode","integ","antType","circTaper","rectTaper","dirShape","dirEst","sw","atmMode","thMode"];
-const INT_SEL = ["circTaper","rectTaper","dirShape","dirEst","sw"];
+const NUM_IDS = ["f","pt","tau","prf","pcB","nDirect","rpm","cpi","fmB","fmTc","fmN","fmIF","cwT","antD","antA","antB","antEta","arrNx","arrNy","arrNc","arrD","arrScan","arrEta","lowG","lowBW","dirG","dirAz","dirEl","sigma","vt","nf","ta","lsys","atmVal","rain","pd","thManual","hr","ht","kFactor","clutS0","clutI","mpRho","mpRough","jamP","jamG","jamB","jamL","jamDist","jamSL","mtiNotch","cfarLoss","srchAz","srchEl","srchT","covHmax","covTilt"];
+const SEL_IDS = ["clutOn","clutType","mpOn","mpSurf","jamMode","mtiOn","mtiType","cfarOn","horUse","ptUnit","nMode","integ","antType","arrShape","arrCTaper","circTaper","rectTaper","dirShape","dirEst","sw","atmMode","thMode"];
+const INT_SEL = ["arrCTaper","circTaper","rectTaper","dirShape","dirEst","sw"];
 let curType = "pulse";
 
 function readParams() {
@@ -1359,6 +1387,7 @@ function updateVisibility() {
   $("atmManRow").classList.toggle("hidden", $("atmMode").value !== "manual");
   document.querySelectorAll("[data-jam]").forEach(e => e.classList.toggle("hidden", $("jamMode").value !== e.dataset.jam));
   $("mtiNotchRow").classList.toggle("hidden", $("mtiType").value !== "bank");
+  document.querySelectorAll("[data-arr]").forEach(e => e.classList.toggle("hidden", e.dataset.arr !== $("arrShape").value));
   updateBadges();
 }
 
@@ -1401,6 +1430,33 @@ function line(ctx, pts, color, width = 2, dash = []) {
 function attachHover(cv, tt, fn) {
   cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const res = fn(e.clientX - r.left, e.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res.html; tt.style.display = "block"; const tw = tt.offsetWidth; let x = e.clientX - r.left + 14; if (x + tw > r.width) x = e.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, e.clientY - r.top - 30) + "px"; };
   cv.onmouseleave = () => { tt.style.display = "none"; if (cv._redraw) cv._redraw(); };
+}
+
+/* ---- 素子配置の図 ---- */
+function drawArrLayout(ant) {
+  const cv = $("cArr"); if (!cv || !cv.clientWidth || !ant.arr) return;
+  const { ctx, w, h } = setupCanvas(cv);
+  const a = ant.arr, cx = h / 2 + 4, cy = h / 2, S = h - 16;
+  const nAcross = a.shape === "circ" ? Math.ceil(a.Nd) : Math.max(a.Nx, a.Ny);
+  const step = S / nAcross, dot = Math.max(0.8, Math.min(step * 0.32, 4));
+  ctx.fillStyle = css("--series-1");
+  if (a.shape === "circ") {
+    const rad = a.Nd / 2;
+    ctx.strokeStyle = css("--text-secondary"); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, S / 2, 0, 7); ctx.stroke();
+    if (nAcross <= 90) { const n = Math.ceil(a.Nd) + 1; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const x = i + 0.5, y = j + 0.5; if (x * x + y * y <= rad * rad) { ctx.beginPath(); ctx.arc(cx + x * step, cy + y * step, dot, 0, 7); ctx.fill(); } } }
+    else { ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(cx, cy, S / 2, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  } else {
+    const W = a.Nx * step, H = a.Ny * step, x0 = cx - W / 2, y0 = cy - H / 2;
+    ctx.strokeStyle = css("--text-secondary"); ctx.lineWidth = 1; ctx.strokeRect(x0, y0, W, H);
+    if (nAcross <= 90) { for (let i = 0; i < a.Nx; i++) for (let j = 0; j < a.Ny; j++) { ctx.beginPath(); ctx.arc(x0 + (i + 0.5) * step, y0 + (j + 0.5) * step, dot, 0, 7); ctx.fill(); } }
+    else { ctx.globalAlpha = 0.35; ctx.fillRect(x0, y0, W, H); ctx.globalAlpha = 1; }
+  }
+  ctx.fillStyle = css("--text-secondary"); ctx.font = "12px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+  const tx = h + 16; const lines = a.shape === "circ"
+    ? ["円形配置（正面から見た図）", `総素子数 ${a.Nc}`, `直径方向 約 ${fmtNum(a.Nd)} 素子`, `素子間隔 ${a.dl}λ`]
+    : ["矩形配置（正面から見た図）", `${a.Nx} × ${a.Ny} = ${a.Nx * a.Ny} 素子`, `素子間隔 ${a.dl}λ`];
+  lines.forEach((t, i) => ctx.fillText(t, tx, 10 + i * 18));
+  if (nAcross > 90) ctx.fillText("（素子が多いため塗りつぶし表示）", tx, 10 + lines.length * 18);
 }
 
 /* ---- 見通し外の網掛け（共通） ---- */
@@ -1697,7 +1753,7 @@ function validate(p) {
   const a = p.antType;
   if (a === "parabola" && !(p.antD > 0)) bad.push("開口直径");
   if ((a === "rect" || a === "horn") && (!(p.antA > 0) || !(p.antB > 0))) bad.push("開口寸法");
-  if (a === "array" && (!(p.arrNx >= 1) || !(p.arrNy >= 1) || !(p.arrD > 0))) bad.push("アレイ素子");
+  if (a === "array" && (p.arrShape === "circ" ? !(p.arrNc >= 1) : (!(p.arrNx >= 1) || !(p.arrNy >= 1))) || a === "array" && !(p.arrD > 0)) bad.push("アレイ素子");
   if (a === "direct" && (!(p.dirAz > 0) || !(p.dirEl > 0))) bad.push("ビーム幅");
   if (p.thMode === "pdpfa" && (!(p.pd > 0 && p.pd < 1) || !(p.pfa > 0 && p.pfa < 1))) bad.push("探知確率・誤警報確率");
   return bad;
@@ -1713,6 +1769,7 @@ function update() {
   if (bad.length) { $("msgs").innerHTML = `<li class="bad"><span class="ic">✖</span>入力を確認してください：${bad.join("、")}</li>`; return; }
   const res = computeRadar(p); lastRes = res; lastP = p;
   const ant = res.ant;
+  drawArrLayout(ant);
   $("antDerived").innerHTML = `利得 <b>${fmtNum(ant.Gdb)} dBi</b>（${fmtNum(ant.G)} 倍）<br>ビーム幅 方位 ${ant.bwAz >= 360 ? "無指向" : fmtNum(ant.bwAz) + "°"} × 仰角 ${fmtNum(ant.bwEl)}°` + (isFinite(ant.sll) ? `<br>第1サイドローブ ${ant.sll} dB` : "") + (ant.desc ? "<br>" + ant.desc : "");
   $("dirGhint").textContent = "";
   const isPulse = ["pulse", "pc", "pd"].includes(p.type);
@@ -2048,6 +2105,37 @@ function init() {
   if (st) { writeParams(st); update(); } else loadPreset(1);
 }
 document.addEventListener("DOMContentLoaded", init);
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body>
 </html>

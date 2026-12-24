@@ -121,6 +121,7 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
 #mHero .val{font-size:22px}
 .twocol{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 </style>
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>⚡ 水中電界（UEP）</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../magnetic/index.html" title="MAD・船体磁気・磁気機雷">🧲 磁気</a><a class="sig-rel" href="../pressure/index.html" title="海底水圧計・水圧機雷・安全速力">💧 水圧</a><a class="sig-rel" href="../sonar/index.html" title="パッシブ／アクティブ・機雷探知">🔊 ソーナー</a><a class="sig-rel" href="../submarine/index.html" title="ソーナー・MAD・UEP・捜索計画">🛥️ 潜水艦</a></nav><!--/sig-relbar-->
@@ -151,39 +152,39 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
   <div class="panel">
     <h2><span class="num">1</span>船（電流の源）</h2>
     <div class="row"><label>船の種類</label><select id="shipPick"></select></div>
-    <div class="row"><label>全長 L</label><div class="pair"><input id="L" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>幅 B<span class="hint">潜水艦は船体の直径</span></label><div class="pair"><input id="B" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>喫水 T<span class="hint">水面から船底までの深さ</span></label><div class="pair"><input id="T" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>潜航深度<span class="hint">0 なら水上船。潜水艦は船体中心の深さ</span></label><div class="pair"><input id="zSub" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>全長 L</label><div class="pair"><input id="L" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>幅 B<span class="hint">潜水艦は船体の直径</span></label><div class="pair"><input id="B" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>喫水 T<span class="hint">水面から船底までの深さ</span></label><div class="pair"><input id="T" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>潜航深度<span class="hint">0 なら水上船。潜水艦は船体中心の深さ</span></label><div class="pair"><input id="zSub" type="number" step="any"><span class="unit-fixed">m</span></div></div>
     <div class="row"><label>防食（さび止め）の方式</label><select id="cp">
       <option value="none">なし（船体とプロペラの電池だけ）</option>
       <option value="sac">流電陽極（亜鉛・アルミの犠牲陽極）</option>
       <option value="iccp">外部電源方式（ICCP）</option></select></div>
-    <div class="row"><label>塗装の傷み（鋼がむき出しの割合）<span class="hint">新造 1%、数年で 5〜20%</span></label><div class="pair"><input id="fBare" type="number" step="any"><select disabled><option>%</option></select></div></div>
-    <div class="row"><label>速力</label><div class="pair"><input id="v" type="number" step="any"><select disabled><option>kn</option></select></div></div>
+    <div class="row"><label>塗装の傷み（鋼がむき出しの割合）<span class="hint">新造 1%、数年で 5〜20%</span></label><div class="pair"><input id="fBare" type="number" step="any"><span class="unit-fixed">%</span></div></div>
+    <div class="row"><label>速力</label><div class="pair"><input id="v" type="number" step="any"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
     <details class="advanced"><summary>上級者向け：船体の細かい形・電流・プロペラ軸</summary>
       <div class="row"><label>方形係数 C<sub>b</sub><span class="hint">船の太り具合（0.4〜0.8）</span></label><input id="Cb" type="number" step="any"></div>
       <div class="row"><label>プロペラ数</label><input id="nProp" type="number" step="1"></div>
-      <div class="row"><label>プロペラ直径</label><div class="pair"><input id="Dp" type="number" step="any"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>鋼の防食電流密度<span class="hint">海水中の裸鋼で 0.1〜0.2</span></label><div class="pair"><input id="jS" type="number" step="any"><select disabled><option>A/m²</option></select></div></div>
-      <div class="row"><label>プロペラの電流密度<span class="hint">青銅。流れが速いほど大</span></label><div class="pair"><input id="jP" type="number" step="any"><select disabled><option>A/m²</option></select></div></div>
-      <div class="row" data-cp="iccp"><label>ICCP 陽極の位置<span class="hint">船尾から全長の何割前か</span></label><div class="pair"><input id="xA" type="number" step="any"><select disabled><option>×L</option></select></div></div>
-      <div class="row"><label>電流を直接入力（0＝自動）</label><div class="pair"><input id="Iov" type="number" step="any"><select disabled><option>A</option></select></div></div>
+      <div class="row"><label>プロペラ直径</label><div class="pair"><input id="Dp" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>鋼の防食電流密度<span class="hint">海水中の裸鋼で 0.1〜0.2</span></label><div class="pair"><input id="jS" type="number" step="any"><span class="unit-fixed">A/m²</span></div></div>
+      <div class="row"><label>プロペラの電流密度<span class="hint">青銅。流れが速いほど大</span></label><div class="pair"><input id="jP" type="number" step="any"><span class="unit-fixed">A/m²</span></div></div>
+      <div class="row" data-cp="iccp"><label>ICCP 陽極の位置<span class="hint">船尾から全長の何割前か</span></label><div class="pair"><input id="xA" type="number" step="any"><span class="unit-fixed">×L</span></div></div>
+      <div class="row"><label>電流を直接入力（0＝自動）</label><div class="pair"><input id="Iov" type="number" step="any"><span class="unit-fixed">A</span></div></div>
       <div class="row"><label>プロペラ軸の接地</label><select id="sg">
         <option value="30">なし（軸受の接触で電流が大きく揺れる）</option>
         <option value="10">スリップリング（受動的な接地）</option>
         <option value="1">能動的な軸接地（ASG）</option></select></div>
-      <div class="row"><label>軸の回転数</label><div class="pair"><input id="rpm" type="number" step="any"><select disabled><option>rpm</option></select></div></div>
+      <div class="row"><label>軸の回転数</label><div class="pair"><input id="rpm" type="number" step="any"><span class="unit-fixed">rpm</span></div></div>
     </details>
     <div class="derived" id="shipDerived"></div>
   </div>
 
   <div class="panel">
     <h2><span class="num">2</span>海と海底</h2>
-    <div class="row"><label>水深</label><div class="pair"><input id="h" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>水深</label><div class="pair"><input id="h" type="number" step="any"><span class="unit-fixed">m</span></div></div>
     <div class="row"><label>海域（塩分・水温の目安）</label><select id="seaPick"></select></div>
-    <div class="row"><label>塩分<span class="hint">外洋 35、バルト海 7、河口 1〜10</span></label><div class="pair"><input id="S" type="number" step="any"><select disabled><option>‰</option></select></div></div>
-    <div class="row"><label>水温</label><div class="pair"><input id="Tw" type="number" step="any"><select disabled><option>℃</option></select></div></div>
+    <div class="row"><label>塩分<span class="hint">外洋 35、バルト海 7、河口 1〜10</span></label><div class="pair"><input id="S" type="number" step="any"><span class="unit-fixed">‰</span></div></div>
+    <div class="row"><label>水温</label><div class="pair"><input id="Tw" type="number" step="any"><span class="unit-fixed">℃</span></div></div>
     <div class="row"><label>海底の種類</label><select id="bed">
       <option value="mud">泥（すき間 70%）</option>
       <option value="sand">砂（すき間 40%）</option>
@@ -194,8 +195,8 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
       <option value="1">1：さざ波</option><option value="2">2：小さな波</option><option value="3">3：やや波がある</option><option value="4">4：白波が多い</option><option value="5">5：波が高い</option><option value="6">6：しける</option></select></div>
     <details class="advanced"><summary>上級者向け：地磁気（自然の電界雑音の元）</summary>
       <div class="row"><label>場所（地磁気）</label><select id="locPick"></select></div>
-      <div class="row"><label>全磁力 F</label><div class="pair"><input id="F" type="number" step="any"><select disabled><option>nT</option></select></div></div>
-      <div class="row"><label>伏角 I</label><div class="pair"><input id="Inc" type="number" step="any"><select disabled><option>°</option></select></div></div>
+      <div class="row"><label>全磁力 F</label><div class="pair"><input id="F" type="number" step="any"><span class="unit-fixed">nT</span></div></div>
+      <div class="row"><label>伏角 I</label><div class="pair"><input id="Inc" type="number" step="any"><span class="unit-fixed">°</span></div></div>
       <div class="row"><label>地磁気の活動</label><select id="geo">
         <option value="0.3">静穏</option><option value="1">普通</option><option value="3">やや活発</option><option value="10">磁気嵐</option></select></div>
     </details>
@@ -204,16 +205,16 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
 
   <div class="panel">
     <h2><span class="num">3</span>センサー（電極）</h2>
-    <div class="row"><label>センサーの深さ<span class="hint">海底設置なら水深 − 0.5 m</span></label><div class="pair"><input id="zs" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>電極の間隔（基線長）<span class="hint">長いほど小さな電界を測れる</span></label><div class="pair"><input id="Lb" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>センサーの深さ<span class="hint">海底設置なら水深 − 0.5 m</span></label><div class="pair"><input id="zs" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>電極の間隔（基線長）<span class="hint">長いほど小さな電界を測れる</span></label><div class="pair"><input id="Lb" type="number" step="any"><span class="unit-fixed">m</span></div></div>
     <div class="row"><label>電極の種類</label><select id="elPick"></select></div>
-    <div class="row"><label>電極・増幅器の雑音（1 Hz）</label><div class="pair"><input id="en" type="number" step="any"><select disabled><option>nV/√Hz</option></select></div></div>
+    <div class="row"><label>電極・増幅器の雑音（1 Hz）</label><div class="pair"><input id="en" type="number" step="any"><span class="unit-fixed">nV/√Hz</span></div></div>
     <details class="advanced"><summary>上級者向け：信号処理</summary>
-      <div class="row"><label>1/f 雑音の折れ点<span class="hint">これより低い周波数で電極雑音が増える</span></label><div class="pair"><input id="fc" type="number" step="any"><select disabled><option>Hz</option></select></div></div>
-      <div class="row"><label>静的チャンネル 低域カット f<sub>L</sub><span class="hint">電極のゆっくりした漂動を除く</span></label><div class="pair"><input id="fL" type="number" step="any"><select disabled><option>Hz</option></select></div></div>
-      <div class="row"><label>静的チャンネル 高域カット f<sub>H</sub></label><div class="pair"><input id="fH" type="number" step="any"><select disabled><option>Hz</option></select></div></div>
-      <div class="row"><label>ELFE の積分時間<span class="hint">周波数分析の窓。長いほど雑音帯域が狭い</span></label><div class="pair"><input id="Ti" type="number" step="any"><select disabled><option>s</option></select></div></div>
-      <div class="row"><label>その他の雑音（港・他船・陸の設備）</label><div class="pair"><input id="eo" type="number" step="any"><select disabled><option>nV/m/√Hz</option></select></div></div>
+      <div class="row"><label>1/f 雑音の折れ点<span class="hint">これより低い周波数で電極雑音が増える</span></label><div class="pair"><input id="fc" type="number" step="any"><span class="unit-fixed">Hz</span></div></div>
+      <div class="row"><label>静的チャンネル 低域カット f<sub>L</sub><span class="hint">電極のゆっくりした漂動を除く</span></label><div class="pair"><input id="fL" type="number" step="any"><span class="unit-fixed">Hz</span></div></div>
+      <div class="row"><label>静的チャンネル 高域カット f<sub>H</sub></label><div class="pair"><input id="fH" type="number" step="any"><span class="unit-fixed">Hz</span></div></div>
+      <div class="row"><label>ELFE の積分時間<span class="hint">周波数分析の窓。長いほど雑音帯域が狭い</span></label><div class="pair"><input id="Ti" type="number" step="any"><span class="unit-fixed">s</span></div></div>
+      <div class="row"><label>その他の雑音（港・他船・陸の設備）</label><div class="pair"><input id="eo" type="number" step="any"><span class="unit-fixed">nV/m/√Hz</span></div></div>
     </details>
     <div class="derived" id="senDerived"></div>
   </div>
@@ -308,8 +309,8 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
     <h2><span class="num">2</span>低減対策</h2>
     <div class="row"><label>防食の方式</label><select id="mCp">
       <option value="none">なし</option><option value="sac">流電陽極</option><option value="iccp">外部電源方式（ICCP）</option></select></div>
-    <div class="row"><label>塗装の傷み</label><div class="pair"><input id="mBare" type="number" step="any"><select disabled><option>%</option></select></div></div>
-    <div class="row" data-mcp="iccp"><label>ICCP 陽極の位置<span class="hint">船尾から全長の何割前か</span></label><div class="pair"><input id="mXA" type="number" step="any"><select disabled><option>×L</option></select></div></div>
+    <div class="row"><label>塗装の傷み</label><div class="pair"><input id="mBare" type="number" step="any"><span class="unit-fixed">%</span></div></div>
+    <div class="row" data-mcp="iccp"><label>ICCP 陽極の位置<span class="hint">船尾から全長の何割前か</span></label><div class="pair"><input id="mXA" type="number" step="any"><span class="unit-fixed">×L</span></div></div>
     <div class="row"><label>プロペラ軸の接地</label><select id="mSg">
       <option value="30">なし</option><option value="10">スリップリング</option><option value="1">能動的な軸接地（ASG）</option></select></div>
     <div class="row"><label>プロペラの絶縁塗装<span class="hint">プロペラに流れ込む電流を減らす</span></label><select id="mPc">
@@ -317,9 +318,9 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
   </div>
   <div class="panel">
     <h2><span class="num">3</span>機雷（しきい値は仮定）</h2>
-    <div class="row"><label>機雷の深さ<span class="hint">海底に置くなら水深と同じ</span></label><div class="pair"><input id="mDep" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>静的電界のしきい値（仮定）</label><div class="pair"><input id="mThS" type="number" step="any"><select disabled><option>µV/m</option></select></div></div>
-    <div class="row"><label>ELFE のしきい値（仮定）</label><div class="pair"><input id="mThE" type="number" step="any"><select disabled><option>µV/m</option></select></div></div>
+    <div class="row"><label>機雷の深さ<span class="hint">海底に置くなら水深と同じ</span></label><div class="pair"><input id="mDep" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>静的電界のしきい値（仮定）</label><div class="pair"><input id="mThS" type="number" step="any"><span class="unit-fixed">µV/m</span></div></div>
+    <div class="row"><label>ELFE のしきい値（仮定）</label><div class="pair"><input id="mThE" type="number" step="any"><span class="unit-fixed">µV/m</span></div></div>
     <div class="small">機雷の本当の感度は公開されていません。ここの値は計算のしくみを示すための仮の値です。</div>
   </div>
 </div>
@@ -1281,6 +1282,37 @@ function init() {
   if (st && st.p && st.p.L) { writeParams(st.p); syncPicks(); update(); } else loadPreset(0);
 }
 document.addEventListener("DOMContentLoaded", init);
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body>
 </html>

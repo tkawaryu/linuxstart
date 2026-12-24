@@ -121,6 +121,7 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
 #mHero .val{font-size:22px}
 .twocol{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 </style>
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>💧 水圧</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../magnetic/index.html" title="MAD・船体磁気・磁気機雷">🧲 磁気</a><a class="sig-rel" href="../uep/index.html" title="静電界・ELFE・電界機雷">⚡ 水中電界（UEP）</a><a class="sig-rel" href="../wake/index.html" title="白波・泡・SAR・航跡追尾魚雷">🌊 航跡（ウェイク）</a><a class="sig-rel" href="../sonar/index.html" title="パッシブ／アクティブ・機雷探知">🔊 ソーナー</a><a class="sig-rel" href="../surface-ship/index.html" title="全センサー vs 艦種">🚢 水上艦</a></nav><!--/sig-relbar-->
@@ -151,11 +152,11 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
   <div class="panel">
     <h2><span class="num">1</span>船（水を押しのける体積）</h2>
     <div class="row"><label>船の種類</label><select id="shipPick"></select></div>
-    <div class="row"><label>全長 L</label><div class="pair"><input id="L" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>幅 B<span class="hint">潜水艦は船体の直径</span></label><div class="pair"><input id="B" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>喫水 T<span class="hint">水面から船底までの深さ</span></label><div class="pair"><input id="T" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>潜航深度<span class="hint">0 なら水上船。潜水艦は船体中心の深さ</span></label><div class="pair"><input id="zSub" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>速力</label><div class="pair"><input id="v" type="number" step="any"><select disabled><option>kn</option></select></div></div>
+    <div class="row"><label>全長 L</label><div class="pair"><input id="L" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>幅 B<span class="hint">潜水艦は船体の直径</span></label><div class="pair"><input id="B" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>喫水 T<span class="hint">水面から船底までの深さ</span></label><div class="pair"><input id="T" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>潜航深度<span class="hint">0 なら水上船。潜水艦は船体中心の深さ</span></label><div class="pair"><input id="zSub" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>速力</label><div class="pair"><input id="v" type="number" step="any"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
     <details class="advanced"><summary>上級者向け：船体の形</summary>
       <div class="row"><label>方形係数 C<sub>b</sub><span class="hint">船の太り具合（軍艦 0.45〜0.5、貨物船 0.7〜0.85）</span></label><input id="Cb" type="number" step="any"></div>
       <div class="row"><label>中央横断面係数 C<sub>m</sub><span class="hint">船の真ん中の断面の四角さ（0.75〜0.99）</span></label><input id="Cm" type="number" step="any"></div>
@@ -166,28 +167,28 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
 
   <div class="panel">
     <h2><span class="num">2</span>海（水深と波）</h2>
-    <div class="row"><label>水深 h</label><div class="pair"><input id="h" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>水深 h</label><div class="pair"><input id="h" type="number" step="any"><span class="unit-fixed">m</span></div></div>
     <div class="row"><label>海の状態（風浪）</label><select id="ss">
       <option value="0">0：鏡のよう</option><option value="1">1：さざ波</option><option value="2">2：小さな波</option><option value="3">3：やや波がある</option><option value="4">4：白波が多い</option><option value="5">5：波が高い</option><option value="6">6：しける</option></select></div>
-    <div class="row"><label>うねりの高さ<span class="hint">遠くの低気圧から来る長い波</span></label><div class="pair"><input id="Hsw" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>うねりの周期</label><div class="pair"><input id="Tsw" type="number" step="any"><select disabled><option>s</option></select></div></div>
+    <div class="row"><label>うねりの高さ<span class="hint">遠くの低気圧から来る長い波</span></label><div class="pair"><input id="Hsw" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>うねりの周期</label><div class="pair"><input id="Tsw" type="number" step="any"><span class="unit-fixed">s</span></div></div>
     <details class="advanced"><summary>上級者向け：長周期波</summary>
-      <div class="row"><label>長周期波（サーフビート）の高さ<span class="hint">波の高さに対する割合。沖 0.5〜1%、岸近く 5〜20%</span></label><div class="pair"><input id="rIG" type="number" step="any"><select disabled><option>%</option></select></div></div>
+      <div class="row"><label>長周期波（サーフビート）の高さ<span class="hint">波の高さに対する割合。沖 0.5〜1%、岸近く 5〜20%</span></label><div class="pair"><input id="rIG" type="number" step="any"><span class="unit-fixed">%</span></div></div>
     </details>
     <div class="derived" id="seaDerived"></div>
   </div>
 
   <div class="panel">
     <h2><span class="num">3</span>圧力センサー</h2>
-    <div class="row"><label>海底からの高さ<span class="hint">海底に置くなら 0.3 m 程度</span></label><div class="pair"><input id="hs" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>海底からの高さ<span class="hint">海底に置くなら 0.3 m 程度</span></label><div class="pair"><input id="hs" type="number" step="any"><span class="unit-fixed">m</span></div></div>
     <div class="row"><label>センサーの種類</label><select id="senPick"></select></div>
-    <div class="row"><label>センサーの雑音</label><div class="pair"><input id="es" type="number" step="any"><select disabled><option>Pa/√Hz</option></select></div></div>
+    <div class="row"><label>センサーの雑音</label><div class="pair"><input id="es" type="number" step="any"><span class="unit-fixed">Pa/√Hz</span></div></div>
     <details class="advanced"><summary>上級者向け：信号処理</summary>
-      <div class="row"><label>1/f 雑音の折れ点<span class="hint">これより低い周波数で漂動（ドリフト）が増える</span></label><div class="pair"><input id="fcs" type="number" step="any"><select disabled><option>Hz</option></select></div></div>
+      <div class="row"><label>1/f 雑音の折れ点<span class="hint">これより低い周波数で漂動（ドリフト）が増える</span></label><div class="pair"><input id="fcs" type="number" step="any"><span class="unit-fixed">Hz</span></div></div>
       <div class="row"><label>通す周波数帯を自動で選ぶ<span class="hint">船の長さと速さに合わせて最適な帯域を探す</span></label><select id="autoBand"><option value="1">自動</option><option value="0">手動</option></select></div>
-      <div class="row" data-band="0"><label>低域カット f<sub>L</sub><span class="hint">潮汐などゆっくりした変化を除く</span></label><div class="pair"><input id="fL" type="number" step="any"><select disabled><option>Hz</option></select></div></div>
-      <div class="row" data-band="0"><label>高域カット f<sub>H</sub><span class="hint">波を除く（4 次のフィルタ）</span></label><div class="pair"><input id="fH" type="number" step="any"><select disabled><option>Hz</option></select></div></div>
-      <div class="row"><label>その他の雑音（流れの乱れ・遠くの船）</label><div class="pair"><input id="eo" type="number" step="any"><select disabled><option>Pa/√Hz</option></select></div></div>
+      <div class="row" data-band="0"><label>低域カット f<sub>L</sub><span class="hint">潮汐などゆっくりした変化を除く</span></label><div class="pair"><input id="fL" type="number" step="any"><span class="unit-fixed">Hz</span></div></div>
+      <div class="row" data-band="0"><label>高域カット f<sub>H</sub><span class="hint">波を除く（4 次のフィルタ）</span></label><div class="pair"><input id="fH" type="number" step="any"><span class="unit-fixed">Hz</span></div></div>
+      <div class="row"><label>その他の雑音（流れの乱れ・遠くの船）</label><div class="pair"><input id="eo" type="number" step="any"><span class="unit-fixed">Pa/√Hz</span></div></div>
     </details>
     <div class="derived" id="senDerived"></div>
   </div>
@@ -283,15 +284,15 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
   </div>
   <div class="panel">
     <h2><span class="num">2</span>通る条件</h2>
-    <div class="row"><label>速力</label><div class="pair"><input id="mV" type="number" step="any"><select disabled><option>kn</option></select></div></div>
-    <div class="row"><label>水深（機雷は海底）</label><div class="pair"><input id="mH" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>積み荷による喫水の変化<span class="hint">軽くすれば押しのける水が減る</span></label><div class="pair"><input id="mLoad" type="number" step="any"><select disabled><option>%</option></select></div></div>
+    <div class="row"><label>速力</label><div class="pair"><input id="mV" type="number" step="any"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
+    <div class="row"><label>水深（機雷は海底）</label><div class="pair"><input id="mH" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>積み荷による喫水の変化<span class="hint">軽くすれば押しのける水が減る</span></label><div class="pair"><input id="mLoad" type="number" step="any"><span class="unit-fixed">%</span></div></div>
   </div>
   <div class="panel">
     <h2><span class="num">3</span>水圧機雷（条件は仮定）</h2>
-    <div class="row"><label>作動する水圧の低下（しきい値）<span class="hint">水位でいえば 100 Pa ≈ 1 cm</span></label><div class="pair"><input id="mTh" type="number" step="any"><select disabled><option>Pa</option></select></div></div>
-    <div class="row"><label>低下が続く時間の条件<span class="hint">これより短い低下は波とみなして無視</span></label><div class="pair"><input id="mDur" type="number" step="any"><select disabled><option>s</option></select></div></div>
-    <div class="row"><label>波をならすフィルタの時定数</label><div class="pair"><input id="mTau" type="number" step="any"><select disabled><option>s</option></select></div></div>
+    <div class="row"><label>作動する水圧の低下（しきい値）<span class="hint">水位でいえば 100 Pa ≈ 1 cm</span></label><div class="pair"><input id="mTh" type="number" step="any"><span class="unit-fixed">Pa</span></div></div>
+    <div class="row"><label>低下が続く時間の条件<span class="hint">これより短い低下は波とみなして無視</span></label><div class="pair"><input id="mDur" type="number" step="any"><span class="unit-fixed">s</span></div></div>
+    <div class="row"><label>波をならすフィルタの時定数</label><div class="pair"><input id="mTau" type="number" step="any"><span class="unit-fixed">s</span></div></div>
     <div class="small">機雷の本当の感度・作動条件は公開されていません。ここの値は計算のしくみを示すための仮の値です。実際の機雷は磁気・音響と組み合わせる（複合感応）ことが多く、水圧だけでは決まりません。</div>
   </div>
 </div>
@@ -1259,6 +1260,37 @@ function init() {
 }
 document.addEventListener("DOMContentLoaded", init);
 
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body>
 </html>

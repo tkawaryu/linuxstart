@@ -117,6 +117,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 #rHero .val,#dHero .val,#fHero .val{font-size:22px}
 input[type=range]{width:100%}
 </style>
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>💥 ASAT（衛星攻撃兵器）</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../satellite/index.html" title="軌道・再訪・光学/赤外/SAR">🛰️ 衛星</a><a class="sig-rel" href="../space-warfare/index.html" title="被監視ウィンドウ・SSA・妨害・軌道機動">🌌 宇宙戦</a></nav><!--/sig-relbar-->
@@ -153,26 +154,26 @@ input[type=range]{width:100%}
       <option value="35786">静止軌道 35,786 km（通信・早期警戒衛星）</option>
       <option value="custom">任意の高度</option>
     </select></div>
-    <div class="row"><label>衛星の高度<span class="hint">円軌道を仮定</span></label><div class="pair"><input id="rH" type="number" value="800" min="150" max="40000" step="10"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>衛星の高度<span class="hint">円軌道を仮定</span></label><div class="pair"><input id="rH" type="number" value="800" min="150" max="40000" step="10"><span class="unit-fixed">km</span></div></div>
     <div class="derived" id="rOrbitInfo"></div>
   </div>
   <div class="panel">
     <h2><span class="num">2</span>直接上昇型（地上から打ち上げて当てる）</h2>
-    <div class="row"><label>燃え尽き高度<span class="hint">ロケットの燃焼が終わる高さ</span></label><div class="pair"><input id="rHb" type="number" value="100" min="20" max="400" step="10"><select disabled><option>km</option></select></div></div>
-    <div class="row"><label>燃焼時間<span class="hint">打上げから燃え尽きまで</span></label><div class="pair"><input id="rTb" type="number" value="120" min="20" max="600" step="10"><select disabled><option>秒</option></select></div></div>
-    <div class="row"><label>重力・空気抵抗の損失<span class="hint">教科書的な目安 1〜2 km/s</span></label><div class="pair"><input id="rLoss" type="number" value="1.5" min="0" max="4" step="0.1"><select disabled><option>km/s</option></select></div></div>
-    <div class="row"><label>ロケットの比推力 Isp<span class="hint">固体ロケット 250〜290 秒程度</span></label><div class="pair"><input id="rIsp" type="number" value="270" min="150" max="460" step="5"><select disabled><option>秒</option></select></div></div>
+    <div class="row"><label>燃え尽き高度<span class="hint">ロケットの燃焼が終わる高さ</span></label><div class="pair"><input id="rHb" type="number" value="100" min="20" max="400" step="10"><span class="unit-fixed">km</span></div></div>
+    <div class="row"><label>燃焼時間<span class="hint">打上げから燃え尽きまで</span></label><div class="pair"><input id="rTb" type="number" value="120" min="20" max="600" step="10"><span class="unit-fixed">秒</span></div></div>
+    <div class="row"><label>重力・空気抵抗の損失<span class="hint">教科書的な目安 1〜2 km/s</span></label><div class="pair"><input id="rLoss" type="number" value="1.5" min="0" max="4" step="0.1"><span class="unit-fixed">km/s</span></div></div>
+    <div class="row"><label>ロケットの比推力 Isp<span class="hint">固体ロケット 250〜290 秒程度</span></label><div class="pair"><input id="rIsp" type="number" value="270" min="150" max="460" step="5"><span class="unit-fixed">秒</span></div></div>
     <p class="small">簡単のため、真上に打ち上げてちょうど衛星の高さで止まる（頂点になる）軌道で計算します。実際は斜めに打ち上げるため、必要な速度はこれより少し大きくなります。</p>
   </div>
   <div class="panel">
     <h2><span class="num">3</span>共軌道型（いったん軌道に乗ってから近づく）</h2>
-    <div class="row"><label>最初に入る軌道の高度<span class="hint">駐機軌道（パーキング軌道）</span></label><div class="pair"><input id="rH1" type="number" value="300" min="150" max="40000" step="10"><select disabled><option>km</option></select></div></div>
-    <div class="row"><label>軌道面のずれ（傾斜角の差）<span class="hint">0 = 同じ軌道面に打ち上げた場合</span></label><div class="pair"><input id="rDi" type="number" value="0" min="0" max="90" step="0.5"><select disabled><option>度</option></select></div></div>
+    <div class="row"><label>最初に入る軌道の高度<span class="hint">駐機軌道（パーキング軌道）</span></label><div class="pair"><input id="rH1" type="number" value="300" min="150" max="40000" step="10"><span class="unit-fixed">km</span></div></div>
+    <div class="row"><label>軌道面のずれ（傾斜角の差）<span class="hint">0 = 同じ軌道面に打ち上げた場合</span></label><div class="pair"><input id="rDi" type="number" value="0" min="0" max="90" step="0.5"><span class="unit-fixed">度</span></div></div>
     <p class="small">ホーマン遷移（楕円軌道で乗り移る最も燃料の少ない方法）で計算します。目標と軌道上の位置（位相）が合うまで待つ時間も表示します。</p>
   </div>
   <div class="panel">
     <h2><span class="num">4</span>地上から電波・光を当てる場合</h2>
-    <div class="row"><label>最低仰角<span class="hint">これより低いと山や大気でさえぎられる</span></label><div class="pair"><input id="rEl" type="number" value="10" min="0" max="60" step="1"><select disabled><option>度</option></select></div></div>
+    <div class="row"><label>最低仰角<span class="hint">これより低いと山や大気でさえぎられる</span></label><div class="pair"><input id="rEl" type="number" value="10" min="0" max="60" step="1"><span class="unit-fixed">度</span></div></div>
     <p class="small">電波妨害やレーザーは「見えている間」しか届きません。衛星が地上の1地点から見える時間と距離を計算します。</p>
   </div>
 </div>
@@ -213,10 +214,10 @@ input[type=range]{width:100%}
       <option value="geo">仮想：静止軌道 35,786 km・3,000 kg</option>
       <option value="custom">任意の条件</option>
     </select></div>
-    <div class="row"><label>衛星の高度（円軌道）</label><div class="pair"><input id="dH" type="number" value="480" min="200" max="40000" step="5"><select disabled><option>km</option></select></div></div>
-    <div class="row"><label>衛星の質量</label><div class="pair"><input id="dMt" type="number" value="1750" min="1" max="20000" step="10"><select disabled><option>kg</option></select></div></div>
-    <div class="row"><label>ぶつかる物体（迎撃体）の質量</label><div class="pair"><input id="dMp" type="number" value="20" min="0.1" max="5000" step="1"><select disabled><option>kg</option></select></div></div>
-    <div class="row"><label>衝突の相対速度<span class="hint">直接上昇型 ≈ 衛星の軌道速度、共軌道型は数 km/s 以下</span></label><div class="pair"><input id="dV" type="number" value="7.6" min="0.1" max="16" step="0.1"><select disabled><option>km/s</option></select></div></div>
+    <div class="row"><label>衛星の高度（円軌道）</label><div class="pair"><input id="dH" type="number" value="480" min="200" max="40000" step="5"><span class="unit-fixed">km</span></div></div>
+    <div class="row"><label>衛星の質量</label><div class="pair"><input id="dMt" type="number" value="1750" min="1" max="20000" step="10"><span class="unit-fixed">kg</span></div></div>
+    <div class="row"><label>ぶつかる物体（迎撃体）の質量</label><div class="pair"><input id="dMp" type="number" value="20" min="0.1" max="5000" step="1"><span class="unit-fixed">kg</span></div></div>
+    <div class="row"><label>衝突の相対速度<span class="hint">直接上昇型 ≈ 衛星の軌道速度、共軌道型は数 km/s 以下</span></label><div class="pair"><input id="dV" type="number" value="7.6" min="0.1" max="16" step="0.1"><span class="unit-fixed">km/s</span></div></div>
     <div class="derived" id="dEnergy"></div>
   </div>
   <div class="panel">
@@ -261,15 +262,15 @@ input[type=range]{width:100%}
     <div class="row"><label>運用中の衛星の数 N</label><input id="fN" type="number" value="24" min="1" max="2000" step="1"></div>
     <div class="row"><label>サービスに最低限必要な数 k<span class="hint">これを下回るとサービス停止とみなす</span></label><input id="fK" type="number" value="18" min="1" max="2000" step="1"></div>
     <div class="row"><label>軌道上の予備衛星 S</label><input id="fS" type="number" value="3" min="0" max="500" step="1"></div>
-    <div class="row"><label>1機あたりの費用<span class="hint">打上げ費込みの目安</span></label><div class="pair"><input id="fCs" type="number" value="150" min="0.1" max="10000" step="1"><select disabled><option>億円</option></select></div></div>
+    <div class="row"><label>1機あたりの費用<span class="hint">打上げ費込みの目安</span></label><div class="pair"><input id="fCs" type="number" value="150" min="0.1" max="10000" step="1"><span class="unit-fixed">億円</span></div></div>
   </div>
   <div class="panel">
     <h2><span class="num">2</span>脅威と防護の想定</h2>
     <div class="row"><label>相手が同時に行える攻撃の数 A</label><input id="fA" type="number" value="6" min="0" max="2000" step="1"></div>
-    <div class="row"><label>1回の攻撃で無力化される確率<span class="hint">防護（機動回避・遮へい等）なしの場合</span></label><div class="pair"><input id="fPk" type="number" value="0.8" min="0" max="1" step="0.05"><select disabled><option>—</option></select></div></div>
-    <div class="row"><label>防護による低減<span class="hint">機動回避・防護シャッター・妨害対策などで成功率を何割下げられるか</span></label><div class="pair"><input id="fProt" type="number" value="0" min="0" max="95" step="5"><select disabled><option>%</option></select></div></div>
-    <div class="row"><label>故障など攻撃以外で失われる確率<span class="hint">期間中に1機が失われる確率</span></label><div class="pair"><input id="fP0" type="number" value="0.02" min="0" max="0.5" step="0.01"><select disabled><option>—</option></select></div></div>
-    <div class="row"><label>1回の攻撃にかかる相手の費用</label><div class="pair"><input id="fCa" type="number" value="30" min="0.1" max="10000" step="1"><select disabled><option>億円</option></select></div></div>
+    <div class="row"><label>1回の攻撃で無力化される確率<span class="hint">防護（機動回避・遮へい等）なしの場合</span></label><div class="pair"><input id="fPk" type="number" value="0.8" min="0" max="1" step="0.05"><span class="unit-fixed">—</span></div></div>
+    <div class="row"><label>防護による低減<span class="hint">機動回避・防護シャッター・妨害対策などで成功率を何割下げられるか</span></label><div class="pair"><input id="fProt" type="number" value="0" min="0" max="95" step="5"><span class="unit-fixed">%</span></div></div>
+    <div class="row"><label>故障など攻撃以外で失われる確率<span class="hint">期間中に1機が失われる確率</span></label><div class="pair"><input id="fP0" type="number" value="0.02" min="0" max="0.5" step="0.01"><span class="unit-fixed">—</span></div></div>
+    <div class="row"><label>1回の攻撃にかかる相手の費用</label><div class="pair"><input id="fCa" type="number" value="30" min="0.1" max="10000" step="1"><span class="unit-fixed">億円</span></div></div>
     <p class="small">費用や確率は比較のための仮の値です。特定の兵器や衛星の性能を表すものではありません。</p>
   </div>
   <div class="panel">
@@ -283,11 +284,11 @@ input[type=range]{width:100%}
       <option value="satcomp">静止衛星の通信（妨害に強い方式・指向性の高いアンテナ）</option>
       <option value="leocom">低軌道通信衛星（小型端末で受信）</option>
     </select></div>
-    <div class="row"><label>受信される衛星信号の強さ S</label><div class="pair"><input id="jS" type="number" value="-158.5" step="0.5"><select disabled><option>dBW</option></select></div></div>
-    <div class="row"><label>周波数</label><div class="pair"><input id="jF" type="number" value="1.575" min="0.1" max="40" step="0.001"><select disabled><option>GHz</option></select></div></div>
-    <div class="row"><label>受信機が耐えられる J/S<span class="hint">拡散符号などの処理による耐性</span></label><div class="pair"><input id="jTh" type="number" value="24" min="-20" max="80" step="1"><select disabled><option>dB</option></select></div></div>
-    <div class="row"><label>妨害電波の送信電力（EIRP）</label><div class="pair"><input id="jP" type="number" value="1" min="0.0001" max="100000" step="0.1"><select disabled><option>W</option></select></div></div>
-    <div class="row"><label>アンテナによる抑圧<span class="hint">受信アンテナが妨害方向をどれだけ弱めるか（ヌリングアンテナで 20〜40 dB）</span></label><div class="pair"><input id="jNull" type="number" value="0" min="0" max="60" step="1"><select disabled><option>dB</option></select></div></div>
+    <div class="row"><label>受信される衛星信号の強さ S</label><div class="pair"><input id="jS" type="number" value="-158.5" step="0.5"><span class="unit-fixed">dBW</span></div></div>
+    <div class="row"><label>周波数</label><div class="pair"><input id="jF" type="number" value="1.575" min="0.1" max="40" step="0.001"><select class="unit-sel" aria-label="単位"><option value="1000">GHz</option><option value="1">MHz</option></select></div></div>
+    <div class="row"><label>受信機が耐えられる J/S<span class="hint">拡散符号などの処理による耐性</span></label><div class="pair"><input id="jTh" type="number" value="24" min="-20" max="80" step="1"><span class="unit-fixed">dB</span></div></div>
+    <div class="row"><label>妨害電波の送信電力（EIRP）</label><div class="pair"><input id="jP" type="number" value="1" min="0.0001" max="100000" step="0.1"><select class="unit-sel" aria-label="単位"><option value="1">W</option><option value="1000">kW</option></select></div></div>
+    <div class="row"><label>アンテナによる抑圧<span class="hint">受信アンテナが妨害方向をどれだけ弱めるか（ヌリングアンテナで 20〜40 dB）</span></label><div class="pair"><input id="jNull" type="number" value="0" min="0" max="60" step="1"><span class="unit-fixed">dB</span></div></div>
     <div class="row"><label>妨害源と受信機の高さ<span class="hint">見通し距離（電波が届く限界）の計算用</span></label><div class="pair"><input id="jHj" type="number" value="10" min="1" max="10000" step="1"><input id="jHr" type="number" value="2" min="1" max="10000" step="1"></div></div>
   </div>
 </div>
@@ -1205,6 +1206,37 @@ function init() {
   updateReach();
 }
 document.addEventListener("DOMContentLoaded", init);
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body>
 </html>

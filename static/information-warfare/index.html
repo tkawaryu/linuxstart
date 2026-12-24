@@ -128,6 +128,7 @@ td.na{color:var(--text-secondary)}
 .chk{display:inline-block;min-width:18px;text-align:center;font-weight:700}
 .note{font-size:12px;color:var(--text-secondary)}
 </style>
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>📱 情報戦（露出度）</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../esm/index.html" title="傍受距離 vs 逆探知・方向探知・EMCON">📶 ESM（電波傍受）</a><a class="sig-rel" href="../satellite/index.html" title="軌道・再訪・光学/赤外/SAR">🛰️ 衛星</a><a class="sig-rel" href="../cognitive-warfare/index.html" title="偽情報の拡散モデル・対策・見分け方">🧠 認知戦</a><a class="sig-rel" href="../cyber-warfare/index.html" title="侵入から検知・復旧までの時間と対策の効果">💻 サイバー戦</a></nav><!--/sig-relbar-->
@@ -161,15 +162,15 @@ td.na{color:var(--text-secondary)}
         <button data-a="port">港内</button><button data-a="coast">沿岸<br><span class="small">〜20 km</span></button><button data-a="near">近海<br><span class="small">〜100 km</span></button><button data-a="ocean">外洋</button><button data-a="land">陸上</button>
       </div>
       <div class="typedesc" id="areaDesc"></div>
-      <div class="row"><label>速さ<span class="hint">止まっていると、一度見つかった位置がずっと有効（1 kn ≈ 1.85 km/h）</span></label><div class="pair"><input id="v" type="number" step="1" min="0" max="80"><select disabled><option>km/h</option></select></div></div>
-      <div class="row"><label>隻数・車両数（電波を出す数）<span class="hint">多いほど、どれかが電波を出す確率が上がる</span></label><div class="pair"><input id="n" type="number" step="1" min="1" max="50"><select disabled><option>隻/両</option></select></div></div>
-      <div class="row"><label>人数（乗員・隊員）</label><div class="pair"><input id="crew" type="number" step="10" min="0"><select disabled><option>人</option></select></div></div>
-      <div class="row"><label id="dLab">陸岸からの距離<span class="hint">相手の地上の収集局・携帯電話の基地局がありうる場所まで</span></label><div class="pair"><input id="d" type="number" step="5" min="0"><select disabled><option>km</option></select></div></div>
+      <div class="row"><label>速さ<span class="hint">止まっていると、一度見つかった位置がずっと有効（1 kn ≈ 1.85 km/h）</span></label><div class="pair"><input id="v" type="number" step="1" min="0" max="80"><select class="unit-sel" aria-label="単位"><option value="1">km/h</option><option value="1.852">kn</option><option value="3.6">m/s</option></select></div></div>
+      <div class="row"><label>隻数・車両数（電波を出す数）<span class="hint">多いほど、どれかが電波を出す確率が上がる</span></label><div class="pair"><input id="n" type="number" step="1" min="1" max="50"><span class="unit-fixed">隻/両</span></div></div>
+      <div class="row"><label>人数（乗員・隊員）</label><div class="pair"><input id="crew" type="number" step="10" min="0"><span class="unit-fixed">人</span></div></div>
+      <div class="row"><label id="dLab">陸岸からの距離<span class="hint">相手の地上の収集局・携帯電話の基地局がありうる場所まで</span></label><div class="pair"><input id="d" type="number" step="5" min="0"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
       <details class="advanced"><summary>上級者向け：電波の諸元（仮定値）</summary>
-        <div class="row"><label>レーダーの実効放射電力 EIRP<span class="hint">主ビーム方向。艦載捜索レーダーで 80〜95 dBW 程度</span></label><div class="pair"><input id="eirp" type="number" step="1"><select disabled><option>dBW</option></select></div></div>
-        <div class="row"><label>レーダー周波数</label><div class="pair"><input id="fGHz" type="number" step="0.1" min="0.1"><select disabled><option>GHz</option></select></div></div>
+        <div class="row"><label>レーダーの実効放射電力 EIRP<span class="hint">主ビーム方向。艦載捜索レーダーで 80〜95 dBW 程度</span></label><div class="pair"><input id="eirp" type="number" step="1"><span class="unit-fixed">dBW</span></div></div>
+        <div class="row"><label>レーダー周波数</label><div class="pair"><input id="fGHz" type="number" step="0.1" min="0.1"><select class="unit-sel" aria-label="単位"><option value="1000">GHz</option><option value="1">MHz</option></select></div></div>
         <div class="row"><label>受信される方向<span class="hint">サイドローブだけで受けると逆探知距離が縮む</span></label><select id="lobe"><option value="0">主ビーム（回転して必ず向く）</option><option value="-25">サイドローブのみ（−25 dB）</option><option value="-40">低サイドローブ／LPI（−40 dB）</option></select></div>
-        <div class="row"><label>アンテナ高さ<span class="hint">見通し距離を決める</span></label><div class="pair"><input id="hAnt" type="number" step="1" min="1"><select disabled><option>m</option></select></div></div>
+        <div class="row"><label>アンテナ高さ<span class="hint">見通し距離を決める</span></label><div class="pair"><input id="hAnt" type="number" step="1" min="1"><span class="unit-fixed">m</span></div></div>
       </details>
     </div>
 
@@ -179,14 +180,14 @@ td.na{color:var(--text-secondary)}
         <button data-p="peace">平時<br><span class="small">制限なし</span></button><button data-p="alert">警戒<br><span class="small">一部制限</span></button><button data-p="strict">厳格<br><span class="small">電波管制・端末回収</span></button>
       </div>
       <div class="typedesc" id="postDesc"></div>
-      <div class="row"><label>レーダーを出している時間の割合<span class="hint">EMCON（電波管制）で減らす</span></label><div class="pair"><input id="radarDuty" type="number" step="5" min="0" max="100"><select disabled><option>%</option></select></div></div>
+      <div class="row"><label>レーダーを出している時間の割合<span class="hint">EMCON（電波管制）で減らす</span></label><div class="pair"><input id="radarDuty" type="number" step="5" min="0" max="100"><span class="unit-fixed">%</span></div></div>
       <div class="row"><label>無線の種類</label><select id="commBand"><option value="hf">HF（短波・遠くまで届く）</option><option value="vu">VHF/UHF（見通し内）</option><option value="sat">衛星通信（指向性が鋭い）</option></select></div>
-      <div class="row"><label>無線の送信回数<span class="hint">1 隻・1 両あたり。0 = 受信のみ</span></label><div class="pair"><input id="commRate" type="number" step="0.5" min="0"><select disabled><option>回/時</option></select></div></div>
+      <div class="row"><label>無線の送信回数<span class="hint">1 隻・1 両あたり。0 = 受信のみ</span></label><div class="pair"><input id="commRate" type="number" step="0.5" min="0"><span class="unit-fixed">回/時</span></div></div>
       <div class="row" id="rowAis"><label>AIS（船の位置自動通報）</label><select id="ais"><option value="on">出す（常時）</option><option value="part">ときどき出す</option><option value="off">止める</option></select></div>
-      <div class="row" id="rowAisF"><label>AIS を出している時間の割合</label><div class="pair"><input id="aisFrac" type="number" step="5" min="0" max="100"><select disabled><option>%</option></select></div></div>
-      <div class="row"><label>電源が入ったスマホの割合<span class="hint">人数に対する割合。回収・電源 OFF で減らす</span></label><div class="pair"><input id="phoneF" type="number" step="1" min="0" max="100"><select disabled><option>%</option></select></div></div>
+      <div class="row" id="rowAisF"><label>AIS を出している時間の割合</label><div class="pair"><input id="aisFrac" type="number" step="5" min="0" max="100"><span class="unit-fixed">%</span></div></div>
+      <div class="row"><label>電源が入ったスマホの割合<span class="hint">人数に対する割合。回収・電源 OFF で減らす</span></label><div class="pair"><input id="phoneF" type="number" step="1" min="0" max="100"><span class="unit-fixed">%</span></div></div>
       <div class="row" id="rowWifi"><label>艦内のインターネット（Wi-Fi・衛星回線）</label><select id="wifi"><option value="on">使える</option><option value="off">止める</option></select></div>
-      <div class="row"><label>公開情報（訓練告知・寄港予定・報道発表など）<span class="hint">行き先や行動が推測できる情報の件数</span></label><div class="pair"><input id="pubRate" type="number" step="0.05" min="0"><select disabled><option>件/日</option></select></div></div>
+      <div class="row"><label>公開情報（訓練告知・寄港予定・報道発表など）<span class="hint">行き先や行動が推測できる情報の件数</span></label><div class="pair"><input id="pubRate" type="number" step="0.05" min="0"><span class="unit-fixed">件/日</span></div></div>
       <div class="row"><label>偽装・隠蔽<span class="hint">衛星画像・目撃で見つかりにくくする</span></label><select id="camo"><option value="none">なし</option><option value="part">一部（偽装網など）</option><option value="good">十分（分散・遮蔽）</option></select></div>
     </div>
 
@@ -197,32 +198,32 @@ td.na{color:var(--text-secondary)}
       </div>
       <div class="typedesc" id="advDesc"></div>
       <div class="row"><label>地上（陸岸）の電波収集局<span class="hint">ESM・方向探知（DF）局</span></label><select id="shore"><option value="1">ある</option><option value="0">ない</option></select></div>
-      <div class="row"><label>偵察機・哨戒機の出撃<span class="hint">1 回 8 時間の飛行と仮定</span></label><div class="pair"><input id="airSorties" type="number" step="0.5" min="0"><select disabled><option>回/日</option></select></div></div>
-      <div class="row"><label>偵察機と目標の距離<span class="hint">偵察機は離れた場所から聞く</span></label><div class="pair"><input id="airStand" type="number" step="10" min="0"><select disabled><option>km</option></select></div></div>
-      <div class="row"><label>電波収集衛星の上空通過</label><div class="pair"><input id="elint" type="number" step="1" min="0"><select disabled><option>回/日</option></select></div></div>
-      <div class="row"><label>画像衛星（光学）の撮影機会</label><div class="pair"><input id="imgOpt" type="number" step="1" min="0"><select disabled><option>回/日</option></select></div></div>
-      <div class="row"><label>画像衛星（SAR・夜や雲でも撮れる）</label><div class="pair"><input id="imgSar" type="number" step="1" min="0"><select disabled><option>回/日</option></select></div></div>
-      <div class="row"><label>雲量<span class="hint">光学衛星は雲の下が見えない</span></label><div class="pair"><input id="cloud" type="number" step="5" min="0" max="100"><select disabled><option>%</option></select></div></div>
+      <div class="row"><label>偵察機・哨戒機の出撃<span class="hint">1 回 8 時間の飛行と仮定</span></label><div class="pair"><input id="airSorties" type="number" step="0.5" min="0"><span class="unit-fixed">回/日</span></div></div>
+      <div class="row"><label>偵察機と目標の距離<span class="hint">偵察機は離れた場所から聞く</span></label><div class="pair"><input id="airStand" type="number" step="10" min="0"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
+      <div class="row"><label>電波収集衛星の上空通過</label><div class="pair"><input id="elint" type="number" step="1" min="0"><span class="unit-fixed">回/日</span></div></div>
+      <div class="row"><label>画像衛星（光学）の撮影機会</label><div class="pair"><input id="imgOpt" type="number" step="1" min="0"><span class="unit-fixed">回/日</span></div></div>
+      <div class="row"><label>画像衛星（SAR・夜や雲でも撮れる）</label><div class="pair"><input id="imgSar" type="number" step="1" min="0"><span class="unit-fixed">回/日</span></div></div>
+      <div class="row"><label>雲量<span class="hint">光学衛星は雲の下が見えない</span></label><div class="pair"><input id="cloud" type="number" step="5" min="0" max="100"><span class="unit-fixed">%</span></div></div>
       <div class="row"><label>OSINT（公開情報分析）の力<span class="hint">SNS・報道・目撃情報を拾う速さと確率</span></label><select id="osint"><option value="low">低（遅い・見落としが多い）</option><option value="mid">中</option><option value="high">高（AI・専従チーム）</option></select></div>
       <details class="advanced"><summary>上級者向け：収集側の性能（仮定値）</summary>
-        <div class="row"><label>地上局の感度</label><div class="pair"><input id="sGnd" type="number" step="1"><select disabled><option>dBm</option></select></div></div>
-        <div class="row"><label>偵察機の感度</label><div class="pair"><input id="sAir" type="number" step="1"><select disabled><option>dBm</option></select></div></div>
-        <div class="row"><label>衛星の感度</label><div class="pair"><input id="sSat" type="number" step="1"><select disabled><option>dBm</option></select></div></div>
-        <div class="row"><label>地上局のアンテナ高さ</label><div class="pair"><input id="hGnd" type="number" step="10" min="1"><select disabled><option>m</option></select></div></div>
-        <div class="row"><label>偵察機の高度</label><div class="pair"><input id="hAir" type="number" step="500" min="100"><select disabled><option>m</option></select></div></div>
-        <div class="row"><label>方向探知の誤差（地上局）<span class="hint">位置誤差 ≈ 距離 × 角度誤差</span></label><div class="pair"><input id="dfGnd" type="number" step="0.5" min="0.1"><select disabled><option>度</option></select></div></div>
-        <div class="row"><label>方向探知の誤差（偵察機）</label><div class="pair"><input id="dfAir" type="number" step="0.5" min="0.1"><select disabled><option>度</option></select></div></div>
-        <div class="row"><label>衛星による位置推定の誤差</label><div class="pair"><input id="satErr" type="number" step="1" min="0.1"><select disabled><option>km</option></select></div></div>
-        <div class="row"><label>衛星 AIS の受信機会</label><div class="pair"><input id="sAis" type="number" step="1" min="0"><select disabled><option>回/日</option></select></div></div>
-        <div class="row"><label>1 台のスマホから位置が漏れる頻度<span class="hint">位置つき投稿・アプリの位置データなど（OSINT「中」のとき）</span></label><div class="pair"><input id="leak" type="number" step="0.01" min="0"><select disabled><option>回/日</option></select></div></div>
-        <div class="row"><label>携帯電話の電波が届く距離（海上）</label><div class="pair"><input id="cellR" type="number" step="5" min="0"><select disabled><option>km</option></select></div></div>
+        <div class="row"><label>地上局の感度</label><div class="pair"><input id="sGnd" type="number" step="1"><span class="unit-fixed">dBm</span></div></div>
+        <div class="row"><label>偵察機の感度</label><div class="pair"><input id="sAir" type="number" step="1"><span class="unit-fixed">dBm</span></div></div>
+        <div class="row"><label>衛星の感度</label><div class="pair"><input id="sSat" type="number" step="1"><span class="unit-fixed">dBm</span></div></div>
+        <div class="row"><label>地上局のアンテナ高さ</label><div class="pair"><input id="hGnd" type="number" step="10" min="1"><span class="unit-fixed">m</span></div></div>
+        <div class="row"><label>偵察機の高度</label><div class="pair"><input id="hAir" type="number" step="500" min="100"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
+        <div class="row"><label>方向探知の誤差（地上局）<span class="hint">位置誤差 ≈ 距離 × 角度誤差</span></label><div class="pair"><input id="dfGnd" type="number" step="0.5" min="0.1"><span class="unit-fixed">度</span></div></div>
+        <div class="row"><label>方向探知の誤差（偵察機）</label><div class="pair"><input id="dfAir" type="number" step="0.5" min="0.1"><span class="unit-fixed">度</span></div></div>
+        <div class="row"><label>衛星による位置推定の誤差</label><div class="pair"><input id="satErr" type="number" step="1" min="0.1"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
+        <div class="row"><label>衛星 AIS の受信機会</label><div class="pair"><input id="sAis" type="number" step="1" min="0"><span class="unit-fixed">回/日</span></div></div>
+        <div class="row"><label>1 台のスマホから位置が漏れる頻度<span class="hint">位置つき投稿・アプリの位置データなど（OSINT「中」のとき）</span></label><div class="pair"><input id="leak" type="number" step="0.01" min="0"><span class="unit-fixed">回/日</span></div></div>
+        <div class="row"><label>携帯電話の電波が届く距離（海上）</label><div class="pair"><input id="cellR" type="number" step="5" min="0"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
       </details>
     </div>
 
     <div class="panel">
       <h2><span class="num">4</span>「位置を把握された」とみなす基準</h2>
-      <div class="row"><label>許せる位置誤差<span class="hint">相手の推定位置の誤差（1σ）がこれより小さいと「把握された」とする</span></label><div class="pair"><input id="sigTh" type="number" step="1" min="0.1"><select disabled><option>km</option></select></div></div>
-      <div class="row"><label>見積もる期間<span class="hint">「この期間に一度でも漏れる確率」の計算に使う</span></label><div class="pair"><input id="T" type="number" step="6" min="1"><select disabled><option>時間</option></select></div></div>
+      <div class="row"><label>許せる位置誤差<span class="hint">相手の推定位置の誤差（1σ）がこれより小さいと「把握された」とする</span></label><div class="pair"><input id="sigTh" type="number" step="1" min="0.1"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
+      <div class="row"><label>見積もる期間<span class="hint">「この期間に一度でも漏れる確率」の計算に使う</span></label><div class="pair"><input id="T" type="number" step="6" min="1"><span class="unit-fixed">時間</span></div></div>
     </div>
   </div>
 
@@ -1140,6 +1141,37 @@ function init() {
   if (st && st.area && UNITS[st.u]) { applyP(Object.assign(buildP(st.u, "peace", "mid"), st)); update(); } else loadPreset(0);
 }
 document.addEventListener("DOMContentLoaded", init);
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body>
 </html>
