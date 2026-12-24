@@ -129,6 +129,7 @@ td.best{font-weight:700}
 .cell-main{color:var(--s-main);font-weight:600}.cell-side{color:var(--s-side)}.cell-radar{color:var(--s-radar)}
 </style>
 
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>🌫️ 飛行機雲・排気煙</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../optical/index.html" title="肉眼・双眼鏡・EOカメラ">🔭 目視・光学</a><a class="sig-rel" href="../infrared/index.html" title="IRST・赤外線カメラ・IRシグネチャ">🌡️ 赤外線</a><a class="sig-rel" href="../satellite/index.html" title="軌道・再訪・光学/赤外/SAR">🛰️ 衛星</a><a class="sig-rel" href="../aircraft/index.html" title="レーダー・赤外線・目視・ESM">✈️ 航空機</a><a class="sig-rel" href="../missile/index.html" title="飛行経路・センサー別警報時間">🚀 ミサイル</a></nav><!--/sig-relbar-->
@@ -154,40 +155,40 @@ td.best{font-weight:700}
     <h2><span class="num">1</span>航空機</h2>
     <div class="full"><select id="c-ac"></select></div>
     <div class="typedesc" id="c-acdesc"></div>
-    <div class="row"><label>飛行高度<span class="hint">海面からの高さ</span></label><div class="pair"><input id="c-z" type="number" step="0.1"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>飛行高度<span class="hint">海面からの高さ</span></label><div class="pair"><input id="c-z" type="number" step="0.1"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
     <div class="row"><label>燃料</label><select id="c-fuel"></select></div>
     <details class="advanced"><summary>機体の詳しい値（ふつうは変えなくてよい）</summary>
-      <div class="row"><label>速度<span class="hint">対気速度</span></label><div class="pair"><input id="c-v" type="number"><select disabled><option>m/s</option></select></div></div>
-      <div class="row"><label>燃料流量<span class="hint">全エンジン合計</span></label><div class="pair"><input id="c-mf" type="number" step="0.05"><select disabled><option>kg/s</option></select></div></div>
+      <div class="row"><label>速度<span class="hint">対気速度</span></label><div class="pair"><input id="c-v" type="number"><select class="unit-sel" aria-label="単位"><option value="3.6">m/s</option><option value="1.852">kn</option><option value="1">km/h</option></select></div></div>
+      <div class="row"><label>燃料流量<span class="hint">全エンジン合計</span></label><div class="pair"><input id="c-mf" type="number" step="0.05"><span class="unit-fixed">kg/s</span></div></div>
       <div class="row"><label>推進効率 η<span class="hint">新しいエンジンほど大きい（0.25〜0.45）</span></label><input id="c-eta" type="number" step="0.01"></div>
-      <div class="row"><label>翼幅<span class="hint">後流の初めの幅を決める</span></label><div class="pair"><input id="c-b" type="number"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>機体の見える面積<span class="hint">横から見た面積</span></label><div class="pair"><input id="c-A" type="number"><select disabled><option>m²</option></select></div></div>
+      <div class="row"><label>翼幅<span class="hint">後流の初めの幅を決める</span></label><div class="pair"><input id="c-b" type="number"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>機体の見える面積<span class="hint">横から見た面積</span></label><div class="pair"><input id="c-A" type="number"><span class="unit-fixed">m²</span></div></div>
     </details>
   </div>
   <div class="panel">
     <h2><span class="num">2</span>大気（気温と湿度）</h2>
     <div class="row"><label>季節・地域</label><select id="c-atm"></select></div>
-    <div class="row"><label>気温のずれ<span class="hint">標準よりどれだけ暖かいか</span></label><div class="pair"><input id="c-dT" type="number" step="1" value="0"><select disabled><option>℃</option></select></div></div>
-    <div class="row"><label>上空の湿度<span class="hint">氷に対する相対湿度。ふつう40〜80%</span></label><div class="pair"><input id="c-rh" type="number" step="5"><select disabled><option>%</option></select></div></div>
+    <div class="row"><label>気温のずれ<span class="hint">標準よりどれだけ暖かいか</span></label><div class="pair"><input id="c-dT" type="number" step="1" value="0"><span class="unit-fixed">℃</span></div></div>
+    <div class="row"><label>上空の湿度<span class="hint">氷に対する相対湿度。ふつう40〜80%</span></label><div class="pair"><input id="c-rh" type="number" step="5"><span class="unit-fixed">%</span></div></div>
     <div class="row"><label>氷過飽和層（雲が残る層）<span class="hint">湿度100%を超える薄い層</span></label><select id="c-issr"><option value="1">あり</option><option value="0">なし</option></select></div>
     <div id="c-issrbox">
-      <div class="row"><label>その層の湿度</label><div class="pair"><input id="c-issrRH" type="number" step="5" value="120"><select disabled><option>%</option></select></div></div>
-      <div class="row"><label>層の中心高度</label><div class="pair"><input id="c-issrZ" type="number" step="0.1" value="11"><select disabled><option>km</option></select></div></div>
-      <div class="row"><label>層の厚さ<span class="hint">観測では平均0.5 km前後</span></label><div class="pair"><input id="c-issrD" type="number" step="0.1" value="0.6"><select disabled><option>km</option></select></div></div>
+      <div class="row"><label>その層の湿度</label><div class="pair"><input id="c-issrRH" type="number" step="5" value="120"><span class="unit-fixed">%</span></div></div>
+      <div class="row"><label>層の中心高度</label><div class="pair"><input id="c-issrZ" type="number" step="0.1" value="11"><span class="unit-fixed">km</span></div></div>
+      <div class="row"><label>層の厚さ<span class="hint">観測では平均0.5 km前後</span></label><div class="pair"><input id="c-issrD" type="number" step="0.1" value="0.6"><span class="unit-fixed">km</span></div></div>
     </div>
   </div>
   <div class="panel">
     <h2><span class="num">3</span>見る側</h2>
-    <div class="row"><label>観測者の高さ<span class="hint">地上・艦上なら0〜30 m、機上なら飛行高度</span></label><div class="pair"><input id="c-hobs" type="number" value="10"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>地上の視程<span class="hint">かすみ具合。快晴30〜50 km</span></label><div class="pair"><input id="c-V" type="number" value="30"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>観測者の高さ<span class="hint">地上・艦上なら0〜30 m、機上なら飛行高度</span></label><div class="pair"><input id="c-hobs" type="number" value="10"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
+    <div class="row"><label>地上の視程<span class="hint">かすみ具合。快晴30〜50 km</span></label><div class="pair"><input id="c-V" type="number" value="30"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
     <div class="row"><label>太陽との位置関係</label><select id="c-sun"></select></div>
     <div class="row"><label>探し方<span class="hint">方向が分かっていると見つけやすい</span></label><select id="c-F"><option value="1">方向が分かっている</option><option value="2" selected>空を見回して探す</option><option value="3">何となく見ている</option></select></div>
     <div class="row"><label>衛星</label><select id="c-sat"></select></div>
     <div class="row"><label>衛星から見た背景</label><select id="c-bg"></select></div>
     <div class="row"><label>時間帯</label><select id="c-day"><option value="1">昼</option><option value="0">夜（可視は使えない）</option></select></div>
     <details class="advanced"><summary>雲の広がり方（上級）</summary>
-      <div class="row"><label>乱流拡散係数 K<span class="hint">横への広がり。5〜30</span></label><div class="pair"><input id="c-K" type="number" value="15"><select disabled><option>m²/s</option></select></div></div>
-      <div class="row"><label>風のシア<span class="hint">高さによる風速差。0.002〜0.01</span></label><div class="pair"><input id="c-shear" type="number" step="0.001" value="0.003"><select disabled><option>1/s</option></select></div></div>
+      <div class="row"><label>乱流拡散係数 K<span class="hint">横への広がり。5〜30</span></label><div class="pair"><input id="c-K" type="number" value="15"><span class="unit-fixed">m²/s</span></div></div>
+      <div class="row"><label>風のシア<span class="hint">高さによる風速差。0.002〜0.01</span></label><div class="pair"><input id="c-shear" type="number" step="0.001" value="0.003"><span class="unit-fixed">1/s</span></div></div>
     </details>
   </div>
 </div>
@@ -221,32 +222,32 @@ td.best{font-weight:700}
   <div class="panel">
     <h2><span class="num">1</span>船</h2>
     <div class="full"><select id="s-ship"></select></div>
-    <div class="row"><label>機関の出力<span class="hint">いま出している出力</span></label><div class="pair"><input id="s-P" type="number" step="0.5"><select disabled><option>MW</option></select></div></div>
+    <div class="row"><label>機関の出力<span class="hint">いま出している出力</span></label><div class="pair"><input id="s-P" type="number" step="0.5"><span class="unit-fixed">MW</span></div></div>
     <div class="row"><label>運転の状態</label><select id="s-load"></select></div>
-    <div class="row"><label>船の速さ</label><div class="pair"><input id="s-spd" type="number"><select disabled><option>kn</option></select></div></div>
+    <div class="row"><label>船の速さ</label><div class="pair"><input id="s-spd" type="number"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
     <details class="advanced"><summary>煙突と排ガスの詳しい値</summary>
-      <div class="row"><label>すすなどの排出係数<span class="hint">定常運転のときの値</span></label><div class="pair"><input id="s-EF" type="number" step="0.05"><select disabled><option>g/kWh</option></select></div></div>
-      <div class="row"><label>質量消散係数<span class="hint">すす 6〜9, 硫酸塩まじり 3〜4</span></label><div class="pair"><input id="s-MEC" type="number" step="0.5"><select disabled><option>m²/g</option></select></div></div>
-      <div class="row"><label>煙突の高さ（海面から）</label><div class="pair"><input id="s-Hs" type="number"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>煙突の直径</label><div class="pair"><input id="s-Ds" type="number" step="0.1"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>マスト頂部の高さ<span class="hint">船体の見え方の比較用</span></label><div class="pair"><input id="s-Hm" type="number"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>全長</label><div class="pair"><input id="s-Lh" type="number"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>すすなどの排出係数<span class="hint">定常運転のときの値</span></label><div class="pair"><input id="s-EF" type="number" step="0.05"><span class="unit-fixed">g/kWh</span></div></div>
+      <div class="row"><label>質量消散係数<span class="hint">すす 6〜9, 硫酸塩まじり 3〜4</span></label><div class="pair"><input id="s-MEC" type="number" step="0.5"><span class="unit-fixed">m²/g</span></div></div>
+      <div class="row"><label>煙突の高さ（海面から）</label><div class="pair"><input id="s-Hs" type="number"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>煙突の直径</label><div class="pair"><input id="s-Ds" type="number" step="0.1"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>マスト頂部の高さ<span class="hint">船体の見え方の比較用</span></label><div class="pair"><input id="s-Hm" type="number"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>全長</label><div class="pair"><input id="s-Lh" type="number"><span class="unit-fixed">m</span></div></div>
     </details>
   </div>
   <div class="panel">
     <h2><span class="num">2</span>天気</h2>
-    <div class="row"><label>風速</label><div class="pair"><input id="s-wind" type="number" value="10"><select disabled><option>kn</option></select></div></div>
+    <div class="row"><label>風速</label><div class="pair"><input id="s-wind" type="number" value="10"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
     <div class="row"><label>風の向き（船から見て）</label><select id="s-dir"><option value="0">向かい風</option><option value="90" selected>横風</option><option value="180">追い風</option></select></div>
     <div class="row"><label>大気の安定度<span class="hint">海上はふつうD</span></label><select id="s-stab">
       <option value="A">A 非常に不安定（真夏の日中）</option><option value="B">B 不安定</option><option value="C">C やや不安定</option>
       <option value="D" selected>D 中立（海上・曇り・風あり）</option><option value="E">E やや安定（夜）</option><option value="F">F 安定（夜・風弱い）</option></select></div>
-    <div class="row"><label>気温</label><div class="pair"><input id="s-Ta" type="number" value="15"><select disabled><option>℃</option></select></div></div>
-    <div class="row"><label>湿度</label><div class="pair"><input id="s-RH" type="number" value="75"><select disabled><option>%</option></select></div></div>
-    <div class="row"><label>視程</label><div class="pair"><input id="s-V" type="number" value="30"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>気温</label><div class="pair"><input id="s-Ta" type="number" value="15"><span class="unit-fixed">℃</span></div></div>
+    <div class="row"><label>湿度</label><div class="pair"><input id="s-RH" type="number" value="75"><span class="unit-fixed">%</span></div></div>
+    <div class="row"><label>視程</label><div class="pair"><input id="s-V" type="number" value="30"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
   </div>
   <div class="panel">
     <h2><span class="num">3</span>見る側</h2>
-    <div class="row"><label>観測者の高さ<span class="hint">艦橋 15 m、ヘリ 300 m など</span></label><div class="pair"><input id="s-hobs" type="number" value="15"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>観測者の高さ<span class="hint">艦橋 15 m、ヘリ 300 m など</span></label><div class="pair"><input id="s-hobs" type="number" value="15"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
     <div class="row"><label>観測手段</label><select id="s-sens"></select></div>
     <div class="row"><label>太陽との位置関係<span class="hint">白い水蒸気の明るさ</span></label><select id="s-sun"></select></div>
     <div class="row"><label>探し方</label><select id="s-F"><option value="1">方向が分かっている</option><option value="2" selected>水平線を見回して探す</option><option value="3">何となく見ている</option></select></div>
@@ -276,21 +277,21 @@ td.best{font-weight:700}
     <h2><span class="num">1</span>煙を出すもの</h2>
     <div class="full"><select id="r-type"></select></div>
     <div class="typedesc" id="r-desc"></div>
-    <div class="row"><label>高度</label><div class="pair"><input id="r-z" type="number"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>速度</label><div class="pair"><input id="r-v" type="number"><select disabled><option>m/s</option></select></div></div>
+    <div class="row"><label>高度</label><div class="pair"><input id="r-z" type="number"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
+    <div class="row"><label>速度</label><div class="pair"><input id="r-v" type="number"><select class="unit-sel" aria-label="単位"><option value="3.6">m/s</option><option value="1.852">kn</option><option value="1">km/h</option></select></div></div>
     <details class="advanced"><summary>排気の詳しい値</summary>
-      <div class="row"><label>燃料・推進剤の流量</label><div class="pair"><input id="r-mf" type="number" step="0.05"><select disabled><option>kg/s</option></select></div></div>
-      <div class="row"><label>煙の排出指数<span class="hint">燃料1 kgあたりの粒子</span></label><div class="pair"><input id="r-EI" type="number" step="0.01"><select disabled><option>g/kg</option></select></div></div>
-      <div class="row"><label>質量消散係数</label><div class="pair"><input id="r-MEC" type="number" step="0.1"><select disabled><option>m²/g</option></select></div></div>
-      <div class="row"><label>初めの幅</label><div class="pair"><input id="r-W0" type="number" step="0.5"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>乱流拡散係数</label><div class="pair"><input id="r-K" type="number" step="0.1"><select disabled><option>m²/s</option></select></div></div>
-      <div class="row"><label>本体の見える面積</label><div class="pair"><input id="r-A" type="number" step="0.5"><select disabled><option>m²</option></select></div></div>
+      <div class="row"><label>燃料・推進剤の流量</label><div class="pair"><input id="r-mf" type="number" step="0.05"><span class="unit-fixed">kg/s</span></div></div>
+      <div class="row"><label>煙の排出指数<span class="hint">燃料1 kgあたりの粒子</span></label><div class="pair"><input id="r-EI" type="number" step="0.01"><span class="unit-fixed">g/kg</span></div></div>
+      <div class="row"><label>質量消散係数</label><div class="pair"><input id="r-MEC" type="number" step="0.1"><span class="unit-fixed">m²/g</span></div></div>
+      <div class="row"><label>初めの幅</label><div class="pair"><input id="r-W0" type="number" step="0.5"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>乱流拡散係数</label><div class="pair"><input id="r-K" type="number" step="0.1"><span class="unit-fixed">m²/s</span></div></div>
+      <div class="row"><label>本体の見える面積</label><div class="pair"><input id="r-A" type="number" step="0.5"><span class="unit-fixed">m²</span></div></div>
     </details>
   </div>
   <div class="panel">
     <h2><span class="num">2</span>見る側</h2>
-    <div class="row"><label>観測者の高さ</label><div class="pair"><input id="r-hobs" type="number" value="10"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>視程</label><div class="pair"><input id="r-V" type="number" value="30"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>観測者の高さ</label><div class="pair"><input id="r-hobs" type="number" value="10"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
+    <div class="row"><label>視程</label><div class="pair"><input id="r-V" type="number" value="30"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
     <div class="row"><label>観測手段</label><select id="r-sens"></select></div>
     <div class="row"><label>太陽との位置関係</label><select id="r-sun"></select></div>
     <div class="row"><label>探し方</label><select id="r-F"><option value="1">方向が分かっている</option><option value="2" selected>空を見回して探す</option><option value="3">何となく見ている</option></select></div>
@@ -1416,6 +1417,37 @@ document.querySelectorAll('input,select').forEach(el=>{ el.addEventListener('inp
 window.addEventListener('resize', render);
 render();
 
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body>
 </html>

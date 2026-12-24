@@ -114,6 +114,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 .modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .doc table{margin:10px 0}
 </style>
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>🔊 ソーナー</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../magnetic/index.html" title="MAD・船体磁気・磁気機雷">🧲 磁気</a><a class="sig-rel" href="../uep/index.html" title="静電界・ELFE・電界機雷">⚡ 水中電界（UEP）</a><a class="sig-rel" href="../pressure/index.html" title="海底水圧計・水圧機雷・安全速力">💧 水圧</a><a class="sig-rel" href="../wake/index.html" title="白波・泡・SAR・航跡追尾魚雷">🌊 航跡（ウェイク）</a><a class="sig-rel" href="../seismic/index.html" title="地中センサー・海底地震計・DAS">〰️ 地震波・振動</a><a class="sig-rel" href="../submarine/index.html" title="ソーナー・MAD・UEP・捜索計画">🛥️ 潜水艦</a><a class="sig-rel" href="../uuv/index.html" title="高周波ソーナー・港湾防護">🐟 無人潜水機（UUV）</a></nav><!--/sig-relbar-->
@@ -152,27 +153,27 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 
   <div class="panel">
     <h2><span class="num">2</span>周波数と送信（音源）</h2>
-    <div class="row"><label>中心周波数 f<span class="hint" id="fhint"></span></label><div class="pair"><input id="f" type="number" step="any" value="7.5"><select disabled><option>kHz</option></select></div></div>
+    <div class="row"><label>中心周波数 f<span class="hint" id="fhint"></span></label><div class="pair"><input id="f" type="number" step="any" value="7.5"><select class="unit-sel" aria-label="単位"><option value="1000">kHz</option><option value="1">Hz</option></select></div></div>
     <div data-show="active">
       <div class="row"><label>音源レベルの決め方</label><select id="srcMode"><option value="power">送信電力から計算</option><option value="direct">音源レベル SL を直接入力</option></select></div>
       <div data-src="power">
-        <div class="row"><label>電気入力電力 P<sub>e</sub></label><div class="pair"><input id="pe" type="number" step="any" value="20"><select disabled><option>kW</option></select></div></div>
+        <div class="row"><label>電気入力電力 P<sub>e</sub></label><div class="pair"><input id="pe" type="number" step="any" value="20"><select class="unit-sel" aria-label="単位"><option value="1000">kW</option><option value="1">W</option></select></div></div>
         <div class="row"><label>電気音響変換効率 η<span class="hint">圧電セラミック送波器で 0.3〜0.7</span></label><input id="eta" type="number" step="any" value="0.5"></div>
       </div>
         <div class="row"><label>送信ビーム<span class="hint">艦船の大型ソーナーは全周へ同時に送信（ODT）することが多い</span></label><select id="txBeam"><option value="same">受波と同じ鋭いビームで送信</option><option value="odt">全周送信（ODT：垂直方向だけ絞る）</option></select></div>
         <div class="row"><label>キャビテーション限界<span class="hint">送波面の音響強度に上限をかける</span></label><select id="cavLim"><option value="1">限界で送信電力を頭打ちにする</option><option value="0">制限しない（警告のみ）</option></select></div>
       <div data-src="direct">
-        <div class="row"><label>音源レベル SL<span class="hint">dB re 1 μPa @ 1 m（送波指向性込み）</span></label><div class="pair"><input id="slDirect" type="number" step="any" value="225"><select disabled><option>dB</option></select></div></div>
+        <div class="row"><label>音源レベル SL<span class="hint">dB re 1 μPa @ 1 m（送波指向性込み）</span></label><div class="pair"><input id="slDirect" type="number" step="any" value="225"><span class="unit-fixed">dB</span></div></div>
       </div>
       <div class="row"><label>送信波形</label><select id="wave"><option value="cw">CW（一定周波数のパルス）</option><option value="lfm">FM（周波数掃引・パルス圧縮）</option></select></div>
-      <div class="row"><label>パルス長 τ</label><div class="pair"><input id="tau" type="number" step="any" value="100"><select disabled><option>ms</option></select></div></div>
-      <div class="row" data-wave="lfm"><label>掃引帯域幅 B<span class="hint">FMの周波数変化幅</span></label><div class="pair"><input id="bwFm" type="number" step="any" value="400"><select disabled><option>Hz</option></select></div></div>
+      <div class="row"><label>パルス長 τ</label><div class="pair"><input id="tau" type="number" step="any" value="100"><span class="unit-fixed">ms</span></div></div>
+      <div class="row" data-wave="lfm"><label>掃引帯域幅 B<span class="hint">FMの周波数変化幅</span></label><div class="pair"><input id="bwFm" type="number" step="any" value="400"><span class="unit-fixed">Hz</span></div></div>
     </div>
     <div data-show="passive">
       <div class="row"><label>聞き方（処理）</label><select id="pType"><option value="bb">広帯域（ザーッという音全体を聞く）</option><option value="nb">狭帯域（特定の音程＝トーナルを聞く）</option></select></div>
-      <div class="row" data-ptype="bb"><label>受信帯域幅 B</label><div class="pair"><input id="bwBb" type="number" step="any" value="1000"><select disabled><option>Hz</option></select></div></div>
-      <div class="row" data-ptype="nb"><label>周波数分解能 Δf<span class="hint">FFTの1ビンの幅</span></label><div class="pair"><input id="df" type="number" step="any" value="1"><select disabled><option>Hz</option></select></div></div>
-      <div class="row"><label>積分（聞き続ける）時間 T</label><div class="pair"><input id="tInt" type="number" step="any" value="10"><select disabled><option>s</option></select></div></div>
+      <div class="row" data-ptype="bb"><label>受信帯域幅 B</label><div class="pair"><input id="bwBb" type="number" step="any" value="1000"><span class="unit-fixed">Hz</span></div></div>
+      <div class="row" data-ptype="nb"><label>周波数分解能 Δf<span class="hint">FFTの1ビンの幅</span></label><div class="pair"><input id="df" type="number" step="any" value="1"><span class="unit-fixed">Hz</span></div></div>
+      <div class="row"><label>積分（聞き続ける）時間 T</label><div class="pair"><input id="tInt" type="number" step="any" value="10"><span class="unit-fixed">s</span></div></div>
     </div>
     <div class="derived" id="srcDerived"></div>
   </div>
@@ -189,24 +190,24 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
         <option value="direct">直接入力（DI・ビーム幅）</option>
       </select></div>
     <div data-tr="circ">
-      <div class="row"><label>直径 D</label><div class="pair"><input id="trD" type="number" step="any" value="0.3"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>直径 D</label><div class="pair"><input id="trD" type="number" step="any" value="0.3"><span class="unit-fixed">m</span></div></div>
     </div>
     <div data-tr="rect">
-      <div class="row"><label>横幅 a（水平方向）</label><div class="pair"><input id="trA" type="number" step="any" value="1"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>高さ b（垂直方向）</label><div class="pair"><input id="trB" type="number" step="any" value="0.05"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>横幅 a（水平方向）</label><div class="pair"><input id="trA" type="number" step="any" value="1"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>高さ b（垂直方向）</label><div class="pair"><input id="trB" type="number" step="any" value="0.05"><span class="unit-fixed">m</span></div></div>
     </div>
     <div data-tr="cyl">
-      <div class="row"><label>円筒の直径 D<span class="hint">実際に使う開口は約0.8D（扇形区画）とみなす</span></label><div class="pair"><input id="cylD" type="number" step="any" value="1.5"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>円筒の高さ H</label><div class="pair"><input id="cylH" type="number" step="any" value="1"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>円筒の直径 D<span class="hint">実際に使う開口は約0.8D（扇形区画）とみなす</span></label><div class="pair"><input id="cylD" type="number" step="any" value="1.5"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>円筒の高さ H</label><div class="pair"><input id="cylH" type="number" step="any" value="1"><span class="unit-fixed">m</span></div></div>
     </div>
     <div data-tr="line">
       <div class="row"><label>素子（ハイドロフォン）数 N</label><input id="lineN" type="number" step="1" value="64"></div>
-      <div class="row"><label>素子間隔 d<span class="hint">設計周波数で半波長が基本</span></label><div class="pair"><input id="lineD" type="number" step="any" value="1.5"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>素子間隔 d<span class="hint">設計周波数で半波長が基本</span></label><div class="pair"><input id="lineD" type="number" step="any" value="1.5"><span class="unit-fixed">m</span></div></div>
     </div>
     <div data-tr="direct">
-      <div class="row"><label>指向性指数 DI</label><div class="pair"><input id="dirDI" type="number" step="any" value="20"><select disabled><option>dB</option></select></div></div>
-      <div class="row"><label>水平ビーム幅 θ<sub>h</sub></label><div class="pair"><input id="dirH" type="number" step="any" value="10"><select disabled><option>°</option></select></div></div>
-      <div class="row"><label>垂直ビーム幅 θ<sub>v</sub></label><div class="pair"><input id="dirV" type="number" step="any" value="10"><select disabled><option>°</option></select></div></div>
+      <div class="row"><label>指向性指数 DI</label><div class="pair"><input id="dirDI" type="number" step="any" value="20"><span class="unit-fixed">dB</span></div></div>
+      <div class="row"><label>水平ビーム幅 θ<sub>h</sub></label><div class="pair"><input id="dirH" type="number" step="any" value="10"><span class="unit-fixed">°</span></div></div>
+      <div class="row"><label>垂直ビーム幅 θ<sub>v</sub></label><div class="pair"><input id="dirV" type="number" step="any" value="10"><span class="unit-fixed">°</span></div></div>
     </div>
     <div class="derived" id="trDerived"></div>
   </div>
@@ -214,16 +215,16 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
   <div class="panel">
     <h2><span class="num">4</span>目標</h2>
     <div data-show="active">
-      <div class="row"><label>目標強度 TS<span class="hint">反射の強さ（dB re 1 m²）</span></label><div class="pair"><input id="ts" type="number" step="any" value="15"><select disabled><option>dB</option></select></div></div>
+      <div class="row"><label>目標強度 TS<span class="hint">反射の強さ（dB re 1 m²）</span></label><div class="pair"><input id="ts" type="number" step="any" value="15"><span class="unit-fixed">dB</span></div></div>
       <div class="row"><label>目標の例から選ぶ</label><select id="tsPick"></select></div>
     </div>
     <div data-show="passive">
       <div data-ptype="bb">
-        <div class="row"><label>放射雑音スペクトルレベル（1 kHz）<span class="hint">dB re 1 μPa²/Hz @ 1 m</span></label><div class="pair"><input id="sl1k" type="number" step="any" value="140"><select disabled><option>dB</option></select></div></div>
-        <div class="row"><label>スペクトルの傾き<span class="hint">周波数2倍あたり（船は約 −6）</span></label><div class="pair"><input id="slope" type="number" step="any" value="-6"><select disabled><option>dB/oct</option></select></div></div>
+        <div class="row"><label>放射雑音スペクトルレベル（1 kHz）<span class="hint">dB re 1 μPa²/Hz @ 1 m</span></label><div class="pair"><input id="sl1k" type="number" step="any" value="140"><span class="unit-fixed">dB</span></div></div>
+        <div class="row"><label>スペクトルの傾き<span class="hint">周波数2倍あたり（船は約 −6）</span></label><div class="pair"><input id="slope" type="number" step="any" value="-6"><span class="unit-fixed">dB/oct</span></div></div>
       </div>
       <div data-ptype="nb">
-        <div class="row"><label>トーナル（線スペクトル）レベル<span class="hint">dB re 1 μPa @ 1 m</span></label><div class="pair"><input id="slTone" type="number" step="any" value="140"><select disabled><option>dB</option></select></div></div>
+        <div class="row"><label>トーナル（線スペクトル）レベル<span class="hint">dB re 1 μPa @ 1 m</span></label><div class="pair"><input id="slTone" type="number" step="any" value="140"><span class="unit-fixed">dB</span></div></div>
       </div>
       <div class="row"><label>目標の例から選ぶ</label><select id="slPick"></select></div>
     </div>
@@ -233,21 +234,21 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <h2><span class="num">5</span>海の環境（雑音・伝搬）</h2>
     <div class="row"><label>海況（シーステート）<span class="hint">波・風が強いほど雑音が増える</span></label><select id="ss"><option value="0">0：鏡のような海面</option><option value="1">1：さざ波</option><option value="2">2：小さな波</option><option value="3" selected>3：白波が少し</option><option value="4">4：白波が多い</option><option value="5">5：やや高い波</option><option value="6">6：高い波（荒天）</option></select></div>
     <div class="row"><label>船舶交通（遠くの船の音）</label><select id="ship"><option value="0">ほぼなし（外洋の静かな海域）</option><option value="0.3">少ない</option><option value="0.5" selected>中程度</option><option value="0.8">多い（航路付近）</option><option value="1">非常に多い（港湾・海峡）</option></select></div>
-    <div class="row"><label>水深<span class="hint">浅い海では音が海面と海底の間に閉じ込められる</span></label><div class="pair"><input id="depth" type="number" step="any" value="1000"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>水温（表層）</label><div class="pair"><input id="temp" type="number" step="any" value="15"><select disabled><option>℃</option></select></div></div>
+    <div class="row"><label>水深<span class="hint">浅い海では音が海面と海底の間に閉じ込められる</span></label><div class="pair"><input id="depth" type="number" step="any" value="1000"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>水温（表層）</label><div class="pair"><input id="temp" type="number" step="any" value="15"><span class="unit-fixed">℃</span></div></div>
     <div class="row"><label>伝搬（音の広がり方）</label><select id="spread"><option value="auto">自動（水深から球面→円筒）</option><option value="sph">球面拡散のみ（深い海）</option><option value="cyl">球面→円筒（遷移距離を指定）</option><option value="prac">実用的拡散（15 log R）</option></select></div>
-    <div class="row" data-spread="cyl"><label>遷移距離 R<sub>0</sub></label><div class="pair"><input id="r0" type="number" step="any" value="1000"><select disabled><option>m</option></select></div></div>
+    <div class="row" data-spread="cyl"><label>遷移距離 R<sub>0</sub></label><div class="pair"><input id="r0" type="number" step="any" value="1000"><span class="unit-fixed">m</span></div></div>
     <details class="advanced"><summary>上級者向け：雑音・吸収・音速の詳細</summary>
-      <div class="row"><label>塩分 S</label><div class="pair"><input id="sal" type="number" step="any" value="35"><select disabled><option>‰</option></select></div></div>
+      <div class="row"><label>塩分 S</label><div class="pair"><input id="sal" type="number" step="any" value="35"><span class="unit-fixed">‰</span></div></div>
       <div class="row"><label>pH</label><input id="ph" type="number" step="any" value="8.0"></div>
-      <div class="row"><label>送受波器の深さ</label><div class="pair"><input id="zs" type="number" step="any" value="10"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>目標の深さ</label><div class="pair"><input id="zt" type="number" step="any" value="100"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>混合層（等温層）の厚さ<span class="hint">表層の水温が一様な層</span></label><div class="pair"><input id="mld" type="number" step="any" value="50"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>送受波器の深さ</label><div class="pair"><input id="zs" type="number" step="any" value="10"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>目標の深さ</label><div class="pair"><input id="zt" type="number" step="any" value="100"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>混合層（等温層）の厚さ<span class="hint">表層の水温が一様な層</span></label><div class="pair"><input id="mld" type="number" step="any" value="50"><span class="unit-fixed">m</span></div></div>
       <div class="row"><label>吸収の式</label><select id="absModel"><option value="fg">Francois-Garrison (1982)</option><option value="am">Ainslie-McColm (1998)</option><option value="thorp">Thorp (1967)</option><option value="none">考慮しない</option></select></div>
       <div class="row"><label>雑音の決め方</label><select id="noiseMode"><option value="wenz">Wenz曲線モデル（海況・船舶から）</option><option value="direct">雑音スペクトルレベルを直接入力</option></select></div>
-      <div class="row" data-noise="direct"><label>雑音スペクトルレベル NL<span class="hint">dB re 1 μPa²/Hz</span></label><div class="pair"><input id="nlDirect" type="number" step="any" value="60"><select disabled><option>dB</option></select></div></div>
-      <div class="row"><label>自己雑音（自艦・流水雑音）<span class="hint">dB re 1 μPa²/Hz、空欄＝なし</span></label><div class="pair"><input id="selfN" type="number" step="any" value=""><select disabled><option>dB</option></select></div></div>
-      <div class="row"><label>その他の伝搬損失（片道）<span class="hint">海底・海面での損失など</span></label><div class="pair"><input id="tlx" type="number" step="any" value="0"><select disabled><option>dB</option></select></div></div>
+      <div class="row" data-noise="direct"><label>雑音スペクトルレベル NL<span class="hint">dB re 1 μPa²/Hz</span></label><div class="pair"><input id="nlDirect" type="number" step="any" value="60"><span class="unit-fixed">dB</span></div></div>
+      <div class="row"><label>自己雑音（自艦・流水雑音）<span class="hint">dB re 1 μPa²/Hz、空欄＝なし</span></label><div class="pair"><input id="selfN" type="number" step="any" value=""><span class="unit-fixed">dB</span></div></div>
+      <div class="row"><label>その他の伝搬損失（片道）<span class="hint">海底・海面での損失など</span></label><div class="pair"><input id="tlx" type="number" step="any" value="0"><span class="unit-fixed">dB</span></div></div>
     </details>
   </div>
 
@@ -255,12 +256,12 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <h2><span class="num">6</span>探知の条件</h2>
     <div class="row"><label>探知確率 P<sub>d</sub><span class="hint">0.1〜0.99（ソーナーでは0.5が多い）</span></label><input id="pd" type="number" step="any" value="0.5"></div>
     <div class="row"><label>誤警報確率 P<sub>fa</sub><span class="hint">1e-8〜1e-2</span></label><input id="pfa" type="text" value="1e-4"></div>
-    <div class="row"><label>信号処理・システム損失<span class="hint">ビーム間・処理・操作員などの損失</span></label><div class="pair"><input id="lsys" type="number" step="any" value="3"><select disabled><option>dB</option></select></div></div>
+    <div class="row"><label>信号処理・システム損失<span class="hint">ビーム間・処理・操作員などの損失</span></label><div class="pair"><input id="lsys" type="number" step="any" value="3"><span class="unit-fixed">dB</span></div></div>
     <details class="advanced"><summary>上級者向け：検出器・目標変動・残響</summary>
       <div class="row" data-show="active"><label>検出器</label><select id="det"><option value="coh">整合フィルタ（相関受信）</option><option value="inc">エネルギー検出（包絡線）</option></select></div>
       <div class="row" data-show="active"><label>目標のゆらぎ</label><select id="fluct"><option value="steady">一定（ゆらぎなし）</option><option value="rayleigh">レイリー変動（ゆらぐ）</option></select></div>
       <div class="row" data-show="active"><label>残響を考慮する</label><select id="revOn"><option value="1">する</option><option value="0">しない（雑音だけ）</option></select></div>
-      <div class="row" data-show="active"><label>体積散乱強度 S<sub>v</sub><span class="hint">昼 −80 前後、夜の散乱層 −70</span></label><div class="pair"><input id="sv" type="number" step="any" value="-80"><select disabled><option>dB</option></select></div></div>
+      <div class="row" data-show="active"><label>体積散乱強度 S<sub>v</sub><span class="hint">昼 −80 前後、夜の散乱層 −70</span></label><div class="pair"><input id="sv" type="number" step="any" value="-80"><span class="unit-fixed">dB</span></div></div>
       <div class="row" data-show="active"><label>海底の底質（ランバート則 μ）</label><select id="bottom"><option value="-17">岩・礫（−17 dB）</option><option value="-27" selected>砂（−27 dB、Mackenzie）</option><option value="-37">泥（−37 dB）</option></select></div>
     </details>
   </div>
@@ -362,21 +363,21 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <div class="panel">
       <h2><span class="num">A</span>対機雷戦：機雷探知ソーナー</h2>
       <div class="row"><label>ソーナーの種類</label><select id="mType"><option value="sas">合成開口ソーナー（SAS）</option><option value="ras">側方監視ソーナー（実開口、サイドスキャン）</option></select></div>
-      <div class="row"><label>周波数 f</label><div class="pair"><input id="mF" type="number" step="any" value="100"><select disabled><option>kHz</option></select></div></div>
-      <div class="row"><label>送信帯域幅 B<span class="hint">距離方向の分解能を決める</span></label><div class="pair"><input id="mB" type="number" step="any" value="20"><select disabled><option>kHz</option></select></div></div>
-      <div class="row"><label>受波アレイの長さ L（進行方向）</label><div class="pair"><input id="mL" type="number" step="any" value="1.2"><select disabled><option>m</option></select></div></div>
-      <div class="row" data-mtype="sas"><label>素子の長さ D（進行方向）<span class="hint">SASの分解能 ≈ D/2</span></label><div class="pair"><input id="mD" type="number" step="any" value="0.06"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>音源レベル SL</label><div class="pair"><input id="mSL" type="number" step="any" value="210"><select disabled><option>dB</option></select></div></div>
-      <div class="row"><label>曳航・航走速度 v</label><div class="pair"><input id="mV" type="number" step="any" value="4"><select disabled><option>kn</option></select></div></div>
-      <div class="row"><label>水深</label><div class="pair"><input id="mDepth" type="number" step="any" value="40"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>海底からの高さ（高度）</label><div class="pair"><input id="mAlt" type="number" step="any" value="10"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>周波数 f</label><div class="pair"><input id="mF" type="number" step="any" value="100"><select class="unit-sel" aria-label="単位"><option value="1000">kHz</option><option value="1">Hz</option></select></div></div>
+      <div class="row"><label>送信帯域幅 B<span class="hint">距離方向の分解能を決める</span></label><div class="pair"><input id="mB" type="number" step="any" value="20"><span class="unit-fixed">kHz</span></div></div>
+      <div class="row"><label>受波アレイの長さ L（進行方向）</label><div class="pair"><input id="mL" type="number" step="any" value="1.2"><span class="unit-fixed">m</span></div></div>
+      <div class="row" data-mtype="sas"><label>素子の長さ D（進行方向）<span class="hint">SASの分解能 ≈ D/2</span></label><div class="pair"><input id="mD" type="number" step="any" value="0.06"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>音源レベル SL</label><div class="pair"><input id="mSL" type="number" step="any" value="210"><span class="unit-fixed">dB</span></div></div>
+      <div class="row"><label>曳航・航走速度 v</label><div class="pair"><input id="mV" type="number" step="any" value="4"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
+      <div class="row"><label>水深</label><div class="pair"><input id="mDepth" type="number" step="any" value="40"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>海底からの高さ（高度）</label><div class="pair"><input id="mAlt" type="number" step="any" value="10"><span class="unit-fixed">m</span></div></div>
       <div class="row"><label>目標（機雷状物体）</label><select id="mTgt"></select></div>
       <details class="advanced"><summary>上級者向け：目標寸法・捜索面積・垂直開口</summary>
-        <div class="row"><label>目標の長さ</label><div class="pair"><input id="mObjL" type="number" step="any" value="2"><select disabled><option>m</option></select></div></div>
-        <div class="row"><label>目標の高さ</label><div class="pair"><input id="mObjH" type="number" step="any" value="0.6"><select disabled><option>m</option></select></div></div>
-        <div class="row"><label>捜索する面積</label><div class="pair"><input id="mArea" type="number" step="any" value="4"><select disabled><option>km²</option></select></div></div>
-        <div class="row"><label>航路の重なり（オーバーラップ）</label><div class="pair"><input id="mOvl" type="number" step="any" value="20"><select disabled><option>%</option></select></div></div>
-        <div class="row"><label>送受波器の垂直開口 b</label><div class="pair"><input id="mBv" type="number" step="any" value="0.03"><select disabled><option>m</option></select></div></div>
+        <div class="row"><label>目標の長さ</label><div class="pair"><input id="mObjL" type="number" step="any" value="2"><span class="unit-fixed">m</span></div></div>
+        <div class="row"><label>目標の高さ</label><div class="pair"><input id="mObjH" type="number" step="any" value="0.6"><span class="unit-fixed">m</span></div></div>
+        <div class="row"><label>捜索する面積</label><div class="pair"><input id="mArea" type="number" step="any" value="4"><span class="unit-fixed">km²</span></div></div>
+        <div class="row"><label>航路の重なり（オーバーラップ）</label><div class="pair"><input id="mOvl" type="number" step="any" value="20"><span class="unit-fixed">%</span></div></div>
+        <div class="row"><label>送受波器の垂直開口 b</label><div class="pair"><input id="mBv" type="number" step="any" value="0.03"><span class="unit-fixed">m</span></div></div>
         <div class="row"><label>海底の底質</label><select id="mBottom"><option value="-17">岩・礫（−17 dB）</option><option value="-27" selected>砂（−27 dB）</option><option value="-37">泥（−37 dB）</option></select></div>
       </details>
     </div>
@@ -385,18 +386,18 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
       <h2><span class="num">B</span>対魚雷・UUV：探知と対応時間</h2>
       <div class="small" style="margin-bottom:4px">探知には「① 計算ツール」で設定中の送受波器・周波数・環境を使い、目標だけを差し替えて計算します。</div>
       <div class="row"><label>脅威の種類</label><select id="tThreat"></select></div>
-      <div class="row"><label>脅威の速度</label><div class="pair"><input id="tVt" type="number" step="any" value="45"><select disabled><option>kn</option></select></div></div>
-      <div class="row"><label>自艦の速度</label><div class="pair"><input id="tVo" type="number" step="any" value="18"><select disabled><option>kn</option></select></div></div>
+      <div class="row"><label>脅威の速度</label><div class="pair"><input id="tVt" type="number" step="any" value="45"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
+      <div class="row"><label>自艦の速度</label><div class="pair"><input id="tVo" type="number" step="any" value="18"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
       <div class="row"><label>探知の方法</label><select id="tDet"><option value="best">パッシブとアクティブの長い方</option><option value="passive">パッシブ（放射雑音）</option><option value="active">アクティブ（反射）</option><option value="manual">探知距離を直接入力</option></select></div>
-      <div class="row" data-tdet="manual"><label>探知距離</label><div class="pair"><input id="tRman" type="number" step="any" value="3"><select disabled><option>km</option></select></div></div>
-      <div class="row"><label>探知→類別・判断の時間<span class="hint">例示値</span></label><div class="pair"><input id="tDec" type="number" step="any" value="30"><select disabled><option>s</option></select></div></div>
-      <div class="row"><label>対抗手段の準備・展開の時間<span class="hint">例示値</span></label><div class="pair"><input id="tCm" type="number" step="any" value="20"><select disabled><option>s</option></select></div></div>
+      <div class="row" data-tdet="manual"><label>探知距離</label><div class="pair"><input id="tRman" type="number" step="any" value="3"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
+      <div class="row"><label>探知→類別・判断の時間<span class="hint">例示値</span></label><div class="pair"><input id="tDec" type="number" step="any" value="30"><span class="unit-fixed">s</span></div></div>
+      <div class="row"><label>対抗手段の準備・展開の時間<span class="hint">例示値</span></label><div class="pair"><input id="tCm" type="number" step="any" value="20"><span class="unit-fixed">s</span></div></div>
       <details class="advanced"><summary>上級者向け：脅威の信号・航走距離</summary>
-        <div class="row"><label>放射雑音スペクトルレベル（1 kHz）</label><div class="pair"><input id="tSL" type="number" step="any" value="132"><select disabled><option>dB</option></select></div></div>
-        <div class="row"><label>目標強度 TS</label><div class="pair"><input id="tTS" type="number" step="any" value="-20"><select disabled><option>dB</option></select></div></div>
-        <div class="row"><label>脅威の最大航走距離<span class="hint">例示値。逃げ切りの判定に使う</span></label><div class="pair"><input id="tRun" type="number" step="any" value="15"><select disabled><option>km</option></select></div></div>
-        <div class="row"><label>航走中の自己雑音<span class="hint">dB re 1 μPa²/Hz（例示値、速いほど大きい）</span></label><div class="pair"><input id="tSelf" type="number" step="any" value="65"><select disabled><option>dB</option></select></div></div>
-        <div class="row"><label>パッシブの積分時間<span class="hint">速い目標は長く聞けない</span></label><div class="pair"><input id="tTint" type="number" step="any" value="2"><select disabled><option>s</option></select></div></div>
+        <div class="row"><label>放射雑音スペクトルレベル（1 kHz）</label><div class="pair"><input id="tSL" type="number" step="any" value="132"><span class="unit-fixed">dB</span></div></div>
+        <div class="row"><label>目標強度 TS</label><div class="pair"><input id="tTS" type="number" step="any" value="-20"><span class="unit-fixed">dB</span></div></div>
+        <div class="row"><label>脅威の最大航走距離<span class="hint">例示値。逃げ切りの判定に使う</span></label><div class="pair"><input id="tRun" type="number" step="any" value="15"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
+        <div class="row"><label>航走中の自己雑音<span class="hint">dB re 1 μPa²/Hz（例示値、速いほど大きい）</span></label><div class="pair"><input id="tSelf" type="number" step="any" value="65"><span class="unit-fixed">dB</span></div></div>
+        <div class="row"><label>パッシブの積分時間<span class="hint">速い目標は長く聞けない</span></label><div class="pair"><input id="tTint" type="number" step="any" value="2"><span class="unit-fixed">s</span></div></div>
       </details>
     </div>
   </div>
@@ -1744,6 +1745,37 @@ function init() {
   if (st && st.mode) { writeParams(st); update(); } else loadPreset(0);
 }
 document.addEventListener("DOMContentLoaded", init);
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body>
 </html>

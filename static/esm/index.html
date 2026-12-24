@@ -114,6 +114,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 .modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .doc table{margin:10px 0}
 </style>
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>📶 ESM（電波傍受）</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../radar/index.html" title="探知距離・クラッタ・妨害">📡 レーダー</a><a class="sig-rel" href="../information-warfare/index.html" title="電波・AIS・携帯・SNS からの位置の漏れ">📱 情報戦（露出度）</a><a class="sig-rel" href="../surface-ship/index.html" title="全センサー vs 艦種">🚢 水上艦</a><a class="sig-rel" href="../aircraft/index.html" title="レーダー・赤外線・目視・ESM">✈️ 航空機</a></nav><!--/sig-relbar-->
@@ -157,7 +158,7 @@ td.best{font-weight:700}
       <option value="scan">回転・走査中（ときどき当たる）</option>
       <option value="track">こちらを向いている（追尾・全方向）</option>
       <option value="away">こちらを向かない（サイドローブのみ）</option></select></div>
-    <div class="row"><label>電波源の高さ<span class="hint">アンテナの海面・地面からの高さ</span></label><div class="pair"><input id="eH" type="number" min="0.5" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>電波源の高さ<span class="hint">アンテナの海面・地面からの高さ</span></label><div class="pair"><input id="eH" type="number" min="0.5" step="any"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
     <div class="derived" id="emDerived"></div>
     <details class="advanced"><summary>詳細：電波源の性能（教科書的な値・自由に変更可）</summary>
       <div class="row"><label>周波数<span class="hint">GHz</span></label><input id="eF" type="number" min="0.003" step="any"></div>
@@ -179,7 +180,7 @@ td.best{font-weight:700}
     <h2><span class="num">2</span>聞き取る側（ESM受信機）</h2>
     <div class="typebtns t4" id="rxBtns"></div>
     <div class="typedesc" id="rxDesc"></div>
-    <div class="row"><label>受信アンテナの高さ<span class="hint">マスト・飛行高度など</span></label><div class="pair"><input id="rH" type="number" min="0.5" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>受信アンテナの高さ<span class="hint">マスト・飛行高度など</span></label><div class="pair"><input id="rH" type="number" min="0.5" step="any"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
     <div class="row"><label>自分のレーダー反射断面積<span class="hint">m²（相手レーダーに映る大きさ）</span></label><input id="rRcs" type="number" min="0.0001" step="any"></div>
     <div class="row"><label>相手との接近速度<span class="hint">km/h（先に気づいてからの余裕時間に使用）</span></label><input id="rV" type="number" min="0" step="any"></div>
     <div class="derived" id="rxDerived"></div>
@@ -1367,6 +1368,37 @@ function init() {
 }
 document.addEventListener("DOMContentLoaded", init);
 
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body>
 </html>

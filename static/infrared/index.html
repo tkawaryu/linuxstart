@@ -125,6 +125,7 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
 .bar{display:inline-block;height:12px;border-radius:3px;vertical-align:middle;background:var(--series-1)}
 .chip{display:inline-block;border-radius:10px;padding:0 8px;font-size:12px;background:var(--surface-2);border:1px solid var(--border)}
 </style>
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>🌡️ 赤外線</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../optical/index.html" title="肉眼・双眼鏡・EOカメラ">🔭 目視・光学</a><a class="sig-rel" href="../radar/index.html" title="探知距離・クラッタ・妨害">📡 レーダー</a><a class="sig-rel" href="../contrail/index.html" title="飛行機雲・艦の排煙・ミサイルの煙">🌫️ 飛行機雲・排気煙</a><a class="sig-rel" href="../aircraft/index.html" title="レーダー・赤外線・目視・ESM">✈️ 航空機</a><a class="sig-rel" href="../missile/index.html" title="飛行経路・センサー別警報時間">🚀 ミサイル</a></nav><!--/sig-relbar-->
@@ -155,21 +156,21 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
   <div class="panel">
     <h2><span class="num">1</span>見つけたい目標</h2>
     <div class="row"><label>目標の種類</label><select id="tgtPick"></select></div>
-    <div class="row"><label>見る方向（アスペクト）<span class="hint">0°＝正面、90°＝真横、180°＝真後ろ</span></label><div class="pair"><input id="aspect" type="number" step="any" value="180"><select disabled><option>°</option></select></div></div>
-    <div class="row"><label>目標の高度<span class="hint">船・車・人は数 m</span></label><div class="pair"><input id="tAlt" type="number" step="any" value="6000"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>見る方向（アスペクト）<span class="hint">0°＝正面、90°＝真横、180°＝真後ろ</span></label><div class="pair"><input id="aspect" type="number" step="any" value="180"><span class="unit-fixed">°</span></div></div>
+    <div class="row"><label>目標の高度<span class="hint">船・車・人は数 m</span></label><div class="pair"><input id="tAlt" type="number" step="any" value="6000"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
     <div class="row"><label>速さ（マッハ数）<span class="hint">速いほど空気との摩擦で表面が温まる</span></label><input id="mach" type="number" step="any" value="0.9"></div>
     <div class="row"><label>アフターバーナー（再燃焼）<span class="hint">ジェット機の排気が非常に熱くなる</span></label><input id="ab" type="checkbox"></div>
     <details class="advanced" id="advTgt"><summary>上級者向け：目標の面積・温度・排気の詳細</summary>
-      <div class="row"><label>正面から見た面積</label><div class="pair"><input id="aFront" type="number" step="any"><select disabled><option>m²</option></select></div></div>
-      <div class="row"><label>横から見た面積</label><div class="pair"><input id="aSide" type="number" step="any"><select disabled><option>m²</option></select></div></div>
+      <div class="row"><label>正面から見た面積</label><div class="pair"><input id="aFront" type="number" step="any"><span class="unit-fixed">m²</span></div></div>
+      <div class="row"><label>横から見た面積</label><div class="pair"><input id="aSide" type="number" step="any"><span class="unit-fixed">m²</span></div></div>
       <div class="row"><label>表面の放射率 ε<span class="hint">塗装 0.8〜0.95、金属むき出し 0.1〜0.3</span></label><input id="eps" type="number" step="any"></div>
-      <div class="row"><label>表面の温度の上乗せ<span class="hint">日射・機関の熱など（周りの空気との差）</span></label><div class="pair"><input id="skinDT" type="number" step="any"><select disabled><option>K</option></select></div></div>
-      <div class="row"><label>高温部（排気口・煙突）の面積</label><div class="pair"><input id="aHot" type="number" step="any"><select disabled><option>m²</option></select></div></div>
-      <div class="row"><label>高温部の温度</label><div class="pair"><input id="tHot" type="number" step="any"><select disabled><option>K</option></select></div></div>
+      <div class="row"><label>表面の温度の上乗せ<span class="hint">日射・機関の熱など（周りの空気との差）</span></label><div class="pair"><input id="skinDT" type="number" step="any"><span class="unit-fixed">K</span></div></div>
+      <div class="row"><label>高温部（排気口・煙突）の面積</label><div class="pair"><input id="aHot" type="number" step="any"><span class="unit-fixed">m²</span></div></div>
+      <div class="row"><label>高温部の温度</label><div class="pair"><input id="tHot" type="number" step="any"><span class="unit-fixed">K</span></div></div>
       <div class="row"><label>高温部が見える方向</label><select id="hotVis"><option value="rear">後ろからだけ（ジェットの排気口）</option><option value="all">どの方向からも（煙突・排気管）</option></select></div>
-      <div class="row"><label>排気プルームの長さ<span class="hint">0 で排気ガスなし</span></label><div class="pair"><input id="pLen" type="number" step="any"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>排気プルームの太さ</label><div class="pair"><input id="pDia" type="number" step="any"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>排気プルームの温度</label><div class="pair"><input id="pT" type="number" step="any"><select disabled><option>K</option></select></div></div>
+      <div class="row"><label>排気プルームの長さ<span class="hint">0 で排気ガスなし</span></label><div class="pair"><input id="pLen" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>排気プルームの太さ</label><div class="pair"><input id="pDia" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>排気プルームの温度</label><div class="pair"><input id="pT" type="number" step="any"><span class="unit-fixed">K</span></div></div>
       <div class="row"><label>プルームの放射率（CO₂ 帯の最大値）<span class="hint">太く濃い排気ほど 1 に近い</span></label><input id="pEps" type="number" step="any"></div>
       <div class="derived" id="tgtDerived"></div>
     </details>
@@ -180,13 +181,13 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
     <div class="row"><label>目標の後ろに見える背景</label><select id="bgType">
       <option value="skyh">空（水平線ぎりぎり）</option><option value="sky20">空（少し見上げる 20°）</option><option value="sky60">空（高く見上げる 60°）</option>
       <option value="sea">海面</option><option value="ground">地面・草地</option><option value="cloud">雲</option></select></div>
-    <div class="row" id="bgTRow"><label>背景の温度<span class="hint">海面水温・地面・雲の温度</span></label><div class="pair"><input id="bgT" type="number" step="any" value="15"><select disabled><option>°C</option></select></div></div>
+    <div class="row" id="bgTRow"><label>背景の温度<span class="hint">海面水温・地面・雲の温度</span></label><div class="pair"><input id="bgT" type="number" step="any" value="15"><span class="unit-fixed">°C</span></div></div>
     <div class="row"><label>天気（気象プリセット）</label><select id="wxPick"></select></div>
-    <div class="row"><label>地上の気温</label><div class="pair"><input id="Tair" type="number" step="any" value="15"><select disabled><option>°C</option></select></div></div>
-    <div class="row"><label>湿度<span class="hint">水蒸気は赤外線を吸収する一番の原因</span></label><div class="pair"><input id="RH" type="number" step="any" value="60"><select disabled><option>%</option></select></div></div>
-    <div class="row"><label>視程（見通せる距離）<span class="hint">もや 2〜5 km、霧 1 km 未満</span></label><div class="pair"><input id="vis" type="number" step="any" value="23"><select disabled><option>km</option></select></div></div>
-    <div class="row"><label>降雨強度<span class="hint">0＝雨なし、5＝並の雨、25＝強い雨</span></label><div class="pair"><input id="rain" type="number" step="any" value="0"><select disabled><option>mm/h</option></select></div></div>
-    <div class="row"><label>センサーの高度</label><div class="pair"><input id="sAlt" type="number" step="any" value="6000"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>地上の気温</label><div class="pair"><input id="Tair" type="number" step="any" value="15"><span class="unit-fixed">°C</span></div></div>
+    <div class="row"><label>湿度<span class="hint">水蒸気は赤外線を吸収する一番の原因</span></label><div class="pair"><input id="RH" type="number" step="any" value="60"><span class="unit-fixed">%</span></div></div>
+    <div class="row"><label>視程（見通せる距離）<span class="hint">もや 2〜5 km、霧 1 km 未満</span></label><div class="pair"><input id="vis" type="number" step="any" value="23"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
+    <div class="row"><label>降雨強度<span class="hint">0＝雨なし、5＝並の雨、25＝強い雨</span></label><div class="pair"><input id="rain" type="number" step="any" value="0"><span class="unit-fixed">mm/h</span></div></div>
+    <div class="row"><label>センサーの高度</label><div class="pair"><input id="sAlt" type="number" step="any" value="6000"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
     <details class="advanced"><summary>上級者向け：エアロゾル・太陽光</summary>
       <div class="row"><label>エアロゾル（ちり・塩）の種類<span class="hint">海上は粒が大きく赤外線でも減衰しやすい</span></label><select id="aero"><option value="cont">陸上・標準（Kim モデル）</option><option value="mar">海上（大粒子・波長依存を弱める）</option></select></div>
       <div class="row"><label>太陽光の反射を含める<span class="hint">昼間の中波で効く（長波ではほぼ無関係）</span></label><input id="sun" type="checkbox"></div>
@@ -200,28 +201,28 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
     <div class="small">波長帯（クリックで切り替え）</div>
     <div class="bandbtns" id="bandBtns"><button data-b="3,5">中波 3–5 µm</button><button data-b="3.7,4.8">中波 3.7–4.8</button><button data-b="8,12">長波 8–12 µm</button><button data-b="8,14">長波 8–14 µm</button></div>
     <div class="row"><label>波長帯 下限〜上限 [µm]</label><div class="pair"><input id="l1" type="number" step="any" value="3.7"><input id="l2" type="number" step="any" value="4.8"></div></div>
-    <div class="row"><label>レンズの口径（直径）</label><div class="pair"><input id="D" type="number" step="any" value="12"><select disabled><option>cm</option></select></div></div>
-    <div class="row"><label>焦点距離<span class="hint">長いほど望遠（遠くが大きく見える）</span></label><div class="pair"><input id="fl" type="number" step="any" value="360"><select disabled><option>mm</option></select></div></div>
-    <div class="row"><label>画素の大きさ（ピッチ）</label><div class="pair"><input id="pitch" type="number" step="any" value="25"><select disabled><option>µm</option></select></div></div>
+    <div class="row"><label>レンズの口径（直径）</label><div class="pair"><input id="D" type="number" step="any" value="12"><span class="unit-fixed">cm</span></div></div>
+    <div class="row"><label>焦点距離<span class="hint">長いほど望遠（遠くが大きく見える）</span></label><div class="pair"><input id="fl" type="number" step="any" value="360"><span class="unit-fixed">mm</span></div></div>
+    <div class="row"><label>画素の大きさ（ピッチ）</label><div class="pair"><input id="pitch" type="number" step="any" value="25"><span class="unit-fixed">µm</span></div></div>
     <div class="row"><label>感度の指定方法</label><select id="sensMode"><option value="dstar">比検出能 D*（冷却型に多い）</option><option value="netd">NETD（カメラの仕様に多い）</option></select></div>
-    <div class="row" data-sm="dstar"><label>比検出能 D*<span class="hint">大きいほど高感度（×10¹⁰ cm√Hz/W）</span></label><div class="pair"><input id="dstar" type="number" step="any" value="15"><select disabled><option>×10¹⁰</option></select></div></div>
-    <div class="row" data-sm="netd"><label>NETD（雑音等価温度差）<span class="hint">小さいほど高感度。カメラの仕様値</span></label><div class="pair"><input id="netd" type="number" step="any" value="50"><select disabled><option>mK</option></select></div></div>
-    <div class="row"><label>積分時間（1枚の露光・走査の滞在時間）</label><div class="pair"><input id="tint" type="number" step="any" value="0.3"><select disabled><option>ms</option></select></div></div>
-    <div class="row"><label>フレームレート</label><div class="pair"><input id="fr" type="number" step="any" value="50"><select disabled><option>Hz</option></select></div></div>
+    <div class="row" data-sm="dstar"><label>比検出能 D*<span class="hint">大きいほど高感度（×10¹⁰ cm√Hz/W）</span></label><div class="pair"><input id="dstar" type="number" step="any" value="15"><span class="unit-fixed">×10¹⁰</span></div></div>
+    <div class="row" data-sm="netd"><label>NETD（雑音等価温度差）<span class="hint">小さいほど高感度。カメラの仕様値</span></label><div class="pair"><input id="netd" type="number" step="any" value="50"><span class="unit-fixed">mK</span></div></div>
+    <div class="row"><label>積分時間（1枚の露光・走査の滞在時間）</label><div class="pair"><input id="tint" type="number" step="any" value="0.3"><span class="unit-fixed">ms</span></div></div>
+    <div class="row"><label>フレームレート</label><div class="pair"><input id="fr" type="number" step="any" value="50"><span class="unit-fixed">Hz</span></div></div>
     <details class="advanced"><summary>上級者向け：光学系の詳細</summary>
       <div class="row"><label>光学系の透過率 τ<sub>o</sub></label><input id="tauO" type="number" step="any" value="0.7"></div>
       <div class="row"><label>画素の境目にかかる損失<span class="hint">点像が画素の端に落ちたときの平均的な取りこぼし</span></label><input id="lph" type="number" step="any" value="0.75"></div>
-      <div class="row"><label>像のぶれ（振動・大気ゆらぎ）<span class="hint">ガウスぶれの標準偏差</span></label><div class="pair"><input id="jit" type="number" step="any" value="0.02"><select disabled><option>mrad</option></select></div></div>
+      <div class="row"><label>像のぶれ（振動・大気ゆらぎ）<span class="hint">ガウスぶれの標準偏差</span></label><div class="pair"><input id="jit" type="number" step="any" value="0.02"><span class="unit-fixed">mrad</span></div></div>
     </details>
     <div class="derived" id="senDerived"></div>
   </div>
 
   <div class="panel">
     <h2><span class="num">4</span>「見つけた」と判断する条件</h2>
-    <div class="row"><label>探知確率 P<sub>d</sub><span class="hint">目標がいるとき見つけられる確率</span></label><div class="pair"><input id="Pd" type="number" step="any" value="90"><select disabled><option>%</option></select></div></div>
-    <div class="row"><label>誤警報確率（1画素・1枚あたり）<span class="hint">10 の −n 乗。画素数が多いほど厳しくする</span></label><div class="pair"><input id="pfaExp" type="number" step="any" value="8"><select disabled><option>10⁻ⁿ</option></select></div></div>
+    <div class="row"><label>探知確率 P<sub>d</sub><span class="hint">目標がいるとき見つけられる確率</span></label><div class="pair"><input id="Pd" type="number" step="any" value="90"><span class="unit-fixed">%</span></div></div>
+    <div class="row"><label>誤警報確率（1画素・1枚あたり）<span class="hint">10 の −n 乗。画素数が多いほど厳しくする</span></label><div class="pair"><input id="pfaExp" type="number" step="any" value="8"><span class="unit-fixed">10⁻ⁿ</span></div></div>
     <details class="advanced"><summary>上級者向け：背景クラッタ・画像判定</summary>
-      <div class="row"><label>背景のゆらぎ（クラッタ）<span class="hint">信号処理後に残る背景の温度ムラ（標準偏差）</span></label><div class="pair"><input id="clT" type="number" step="any" value="0.05"><select disabled><option>K</option></select></div></div>
+      <div class="row"><label>背景のゆらぎ（クラッタ）<span class="hint">信号処理後に残る背景の温度ムラ（標準偏差）</span></label><div class="pair"><input id="clT" type="number" step="any" value="0.05"><span class="unit-fixed">K</span></div></div>
       <div class="row"><label>クラッタの目安</label><select id="clPick"><option value="">（選択）</option><option value="0">0 K：一様な背景（理想）</option><option value="0.05">0.05 K：晴れた空</option><option value="0.3">0.3 K：雲のある空・海面</option><option value="1">1 K：陸地・日の当たる海面</option></select></div>
       <div class="row"><label>積み重ねるフレーム数<span class="hint">雑音は √N で減るがクラッタは減らない</span></label><input id="nInt" type="number" step="1" value="1"></div>
       <div class="row"><label>画像判定の基準</label><select id="crit"><option value="nvesd">改訂 Johnson 基準（0.75 / 3 / 6 サイクル）</option><option value="johnson">原典 Johnson（1958, 1 / 4 / 6.4）</option></select></div>
@@ -295,20 +296,20 @@ td.ok{color:var(--good);font-weight:600} td.ng{color:var(--bad)}
   <div class="panel">
     <h2><span class="num">1</span>赤外線ステルス（シグネチャ低減）</h2>
     <div class="small">①で設定した目標・センサー・天気に対して、対策を加えたときの探知距離を比べます。</div>
-    <div class="row"><label>排気口の温度を下げる<span class="hint">外気との混合・冷却空気</span></label><div class="pair"><input id="rdNoz" type="number" step="any" value="200"><select disabled><option>K</option></select></div></div>
-    <div class="row"><label>高温部を隠す割合<span class="hint">形状で排気口を遮る（S字ダクト等）</span></label><div class="pair"><input id="rdHide" type="number" step="any" value="70"><select disabled><option>%</option></select></div></div>
-    <div class="row"><label>プルームを抑える割合<span class="hint">排気を早く冷やして短くする</span></label><div class="pair"><input id="rdPl" type="number" step="any" value="50"><select disabled><option>%</option></select></div></div>
+    <div class="row"><label>排気口の温度を下げる<span class="hint">外気との混合・冷却空気</span></label><div class="pair"><input id="rdNoz" type="number" step="any" value="200"><span class="unit-fixed">K</span></div></div>
+    <div class="row"><label>高温部を隠す割合<span class="hint">形状で排気口を遮る（S字ダクト等）</span></label><div class="pair"><input id="rdHide" type="number" step="any" value="70"><span class="unit-fixed">%</span></div></div>
+    <div class="row"><label>プルームを抑える割合<span class="hint">排気を早く冷やして短くする</span></label><div class="pair"><input id="rdPl" type="number" step="any" value="50"><span class="unit-fixed">%</span></div></div>
     <div class="row"><label>低放射率塗装の放射率<span class="hint">表面の放射率をこの値にする</span></label><input id="rdEps" type="number" step="any" value="0.4"></div>
-    <div class="row"><label>表面温度を下げる<span class="hint">散水・断熱・日射よけ</span></label><div class="pair"><input id="rdDT" type="number" step="any" value="5"><select disabled><option>K</option></select></div></div>
+    <div class="row"><label>表面温度を下げる<span class="hint">散水・断熱・日射よけ</span></label><div class="pair"><input id="rdDT" type="number" step="any" value="5"><span class="unit-fixed">K</span></div></div>
   </div>
   <div class="panel">
     <h2><span class="num">2</span>時間帯と熱的クロスオーバー（地上・海上の目標）</h2>
     <div class="small">昼は日射で温まり、夜は冷える。目標と背景で温まり方が違うため、朝夕に温度差がほぼゼロになる時間（クロスオーバー）があり、サーマルカメラで見えにくくなります。</div>
-    <div class="row"><label>目標の温度の日較差（片振幅）<span class="hint">金属の車体は大きい</span></label><div class="pair"><input id="cxAt" type="number" step="any" value="10"><select disabled><option>K</option></select></div></div>
-    <div class="row"><label>背景の温度の日較差（片振幅）<span class="hint">土・草地。海面はとても小さい</span></label><div class="pair"><input id="cxAb" type="number" step="any" value="7"><select disabled><option>K</option></select></div></div>
-    <div class="row"><label>温度が最高になる時刻（目標）</label><div class="pair"><input id="cxPt" type="number" step="any" value="13"><select disabled><option>時</option></select></div></div>
-    <div class="row"><label>温度が最高になる時刻（背景）</label><div class="pair"><input id="cxPb" type="number" step="any" value="14.5"><select disabled><option>時</option></select></div></div>
-    <div class="row"><label>機関の熱など一日中の温度差</label><div class="pair"><input id="cxEng" type="number" step="any" value="1"><select disabled><option>K</option></select></div></div>
+    <div class="row"><label>目標の温度の日較差（片振幅）<span class="hint">金属の車体は大きい</span></label><div class="pair"><input id="cxAt" type="number" step="any" value="10"><span class="unit-fixed">K</span></div></div>
+    <div class="row"><label>背景の温度の日較差（片振幅）<span class="hint">土・草地。海面はとても小さい</span></label><div class="pair"><input id="cxAb" type="number" step="any" value="7"><span class="unit-fixed">K</span></div></div>
+    <div class="row"><label>温度が最高になる時刻（目標）</label><div class="pair"><input id="cxPt" type="number" step="any" value="13"><span class="unit-fixed">時</span></div></div>
+    <div class="row"><label>温度が最高になる時刻（背景）</label><div class="pair"><input id="cxPb" type="number" step="any" value="14.5"><span class="unit-fixed">時</span></div></div>
+    <div class="row"><label>機関の熱など一日中の温度差</label><div class="pair"><input id="cxEng" type="number" step="any" value="1"><span class="unit-fixed">K</span></div></div>
   </div>
 </div>
 <div>
@@ -1319,6 +1320,37 @@ function init() {
   if (st && st.p && st.p.l1) { writeParams(Object.assign(presetParams(0), st.p)); syncPicks(); update(); } else loadPreset(0);
 }
 document.addEventListener("DOMContentLoaded", init);
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body>
 </html>

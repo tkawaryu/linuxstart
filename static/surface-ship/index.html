@@ -114,6 +114,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 .modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .doc table{margin:10px 0}
 </style>
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>🚢 水上艦</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../radar/index.html" title="探知距離・クラッタ・妨害">📡 レーダー</a><a class="sig-rel" href="../esm/index.html" title="傍受距離 vs 逆探知・方向探知・EMCON">📶 ESM（電波傍受）</a><a class="sig-rel" href="../infrared/index.html" title="IRST・赤外線カメラ・IRシグネチャ">🌡️ 赤外線</a><a class="sig-rel" href="../optical/index.html" title="肉眼・双眼鏡・EOカメラ">🔭 目視・光学</a><a class="sig-rel" href="../sonar/index.html" title="パッシブ／アクティブ・機雷探知">🔊 ソーナー</a><a class="sig-rel" href="../magnetic/index.html" title="MAD・船体磁気・磁気機雷">🧲 磁気</a><a class="sig-rel" href="../uep/index.html" title="静電界・ELFE・電界機雷">⚡ 水中電界（UEP）</a><a class="sig-rel" href="../pressure/index.html" title="海底水圧計・水圧機雷・安全速力">💧 水圧</a><a class="sig-rel" href="../wake/index.html" title="白波・泡・SAR・航跡追尾魚雷">🌊 航跡（ウェイク）</a><a class="sig-rel" href="../contrail/index.html" title="飛行機雲・艦の排煙・ミサイルの煙">🌫️ 飛行機雲・排気煙</a></nav><!--/sig-relbar-->
@@ -137,30 +138,30 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <h2><span class="num">1</span>目標（水上艦）</h2>
     <div class="typebtns" id="tgtBtns"></div>
     <div class="typedesc" id="tgtDesc"></div>
-    <div class="row"><label>全長<span class="hint">船の長さ</span></label><div class="pair"><input data-p="tgt.L" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>満載排水量<span class="hint">船の重さ（レーダー反射・磁気の大きさに効く）</span></label><div class="pair"><input data-p="tgt.D" type="number" step="any"><select disabled><option>t</option></select></div></div>
-    <div class="row"><label>上部構造の高さ<span class="hint">船体＋艦橋など、主な横姿の高さ</span></label><div class="pair"><input data-p="tgt.Hs" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>マスト頂部の高さ<span class="hint">水面から一番高い所まで</span></label><div class="pair"><input data-p="tgt.Hm" type="number" step="any"><select disabled><option>m</option></select></div></div>
-    <div class="row"><label>速力<span class="hint">速いほど水中雑音が大きい</span></label><div class="pair"><input data-p="tgt.V" type="number" step="any"><select disabled><option>kt</option></select></div></div>
-    <div class="row"><label>見ている向き<span class="hint">90°＝真横、0°＝正面（船首）</span></label><div class="pair"><input data-p="tgt.aspect" type="number" step="any" min="0" max="180"><select disabled><option>°</option></select></div></div>
+    <div class="row"><label>全長<span class="hint">船の長さ</span></label><div class="pair"><input data-p="tgt.L" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>満載排水量<span class="hint">船の重さ（レーダー反射・磁気の大きさに効く）</span></label><div class="pair"><input data-p="tgt.D" type="number" step="any"><span class="unit-fixed">t</span></div></div>
+    <div class="row"><label>上部構造の高さ<span class="hint">船体＋艦橋など、主な横姿の高さ</span></label><div class="pair"><input data-p="tgt.Hs" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>マスト頂部の高さ<span class="hint">水面から一番高い所まで</span></label><div class="pair"><input data-p="tgt.Hm" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+    <div class="row"><label>速力<span class="hint">速いほど水中雑音が大きい</span></label><div class="pair"><input data-p="tgt.V" type="number" step="any"><select class="unit-sel" aria-label="単位"><option value="1.852">kt</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
+    <div class="row"><label>見ている向き<span class="hint">90°＝真横、0°＝正面（船首）</span></label><div class="pair"><input data-p="tgt.aspect" type="number" step="any" min="0" max="180"><span class="unit-fixed">°</span></div></div>
     <div class="row"><label>自分のレーダーを出している<span class="hint">オフ＝電波封止（EMCON）</span></label><input data-p="tgt.emit" type="checkbox" style="width:auto;justify-self:start"></div>
     <div class="row"><label>航海灯をつけている<span class="hint">夜間のみ効果。軍艦は灯火管制が多い</span></label><input data-p="tgt.lights" type="checkbox" style="width:auto;justify-self:start"></div>
     <details class="advanced"><summary>上級者向け：船の寸法・シグネチャ対策</summary>
-      <div class="row"><label>幅</label><div class="pair"><input data-p="tgt.B" type="number" step="any"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>喫水</label><div class="pair"><input data-p="tgt.T" type="number" step="any"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>幅</label><div class="pair"><input data-p="tgt.B" type="number" step="any"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>喫水</label><div class="pair"><input data-p="tgt.T" type="number" step="any"><span class="unit-fixed">m</span></div></div>
       <div class="row"><label>船体の材質</label><select data-p="tgt.hull"><option value="steel">鋼（鉄）</option><option value="frp">FRP・アルミ・木</option></select></div>
-      <div class="row"><label>レーダー反射の低減（ステルス形状）<span class="hint">0＝通常の船</span></label><div class="pair"><input data-p="tgt.rcsRed" type="number" step="any"><select disabled><option>dB</option></select></div></div>
+      <div class="row"><label>レーダー反射の低減（ステルス形状）<span class="hint">0＝通常の船</span></label><div class="pair"><input data-p="tgt.rcsRed" type="number" step="any"><span class="unit-fixed">dB</span></div></div>
       <div class="row"><label>赤外線対策（排気冷却・散水）</label><input data-p="tgt.irSupp" type="checkbox" style="width:auto;justify-self:start"></div>
-      <div class="row"><label>煙突など高温部の面積比<span class="hint">見える面積に対する割合</span></label><div class="pair"><input data-p="tgt.stackFrac" type="number" step="any"><select disabled><option>−</option></select></div></div>
-      <div class="row"><label>高温部の温度差（対策なし）</label><div class="pair"><input data-p="tgt.dTstack" type="number" step="any"><select disabled><option>K</option></select></div></div>
-      <div class="row"><label>見た目のコントラスト C₀<span class="hint">船と背景の明るさの差（0〜1）</span></label><div class="pair"><input data-p="tgt.C0" type="number" step="any"><select disabled><option>−</option></select></div></div>
-      <div class="row"><label>航海灯の光度<span class="hint">COLREG：50 m以上の船のマスト灯 6海里 ≈ 94 cd</span></label><div class="pair"><input data-p="tgt.lightCd" type="number" step="any"><select disabled><option>cd</option></select></div></div>
-      <div class="row"><label>静粛化（水中雑音の低減）<span class="hint">商船＝0。マイナスは「うるさい」</span></label><div class="pair"><input data-p="tgt.quiet" type="number" step="any"><select disabled><option>dB</option></select></div></div>
-      <div class="row"><label>消磁による磁気の低減</label><div class="pair"><input data-p="tgt.degauss" type="number" step="any"><select disabled><option>dB</option></select></div></div>
-      <div class="row"><label>水中電界の低減（防食の工夫）</label><div class="pair"><input data-p="tgt.uepRed" type="number" step="any"><select disabled><option>dB</option></select></div></div>
-      <div class="row"><label>相手のレーダー周波数</label><div class="pair"><input data-p="tgt.radF" type="number" step="any"><select disabled><option>GHz</option></select></div></div>
-      <div class="row"><label>相手のレーダー送信電力</label><div class="pair"><input data-p="tgt.radP" type="number" step="any"><select disabled><option>kW</option></select></div></div>
-      <div class="row"><label>相手のレーダーのアンテナ利得</label><div class="pair"><input data-p="tgt.radG" type="number" step="any"><select disabled><option>dBi</option></select></div></div>
+      <div class="row"><label>煙突など高温部の面積比<span class="hint">見える面積に対する割合</span></label><div class="pair"><input data-p="tgt.stackFrac" type="number" step="any"><span class="unit-fixed">−</span></div></div>
+      <div class="row"><label>高温部の温度差（対策なし）</label><div class="pair"><input data-p="tgt.dTstack" type="number" step="any"><span class="unit-fixed">K</span></div></div>
+      <div class="row"><label>見た目のコントラスト C₀<span class="hint">船と背景の明るさの差（0〜1）</span></label><div class="pair"><input data-p="tgt.C0" type="number" step="any"><span class="unit-fixed">−</span></div></div>
+      <div class="row"><label>航海灯の光度<span class="hint">COLREG：50 m以上の船のマスト灯 6海里 ≈ 94 cd</span></label><div class="pair"><input data-p="tgt.lightCd" type="number" step="any"><span class="unit-fixed">cd</span></div></div>
+      <div class="row"><label>静粛化（水中雑音の低減）<span class="hint">商船＝0。マイナスは「うるさい」</span></label><div class="pair"><input data-p="tgt.quiet" type="number" step="any"><span class="unit-fixed">dB</span></div></div>
+      <div class="row"><label>消磁による磁気の低減</label><div class="pair"><input data-p="tgt.degauss" type="number" step="any"><span class="unit-fixed">dB</span></div></div>
+      <div class="row"><label>水中電界の低減（防食の工夫）</label><div class="pair"><input data-p="tgt.uepRed" type="number" step="any"><span class="unit-fixed">dB</span></div></div>
+      <div class="row"><label>相手のレーダー周波数</label><div class="pair"><input data-p="tgt.radF" type="number" step="any"><select class="unit-sel" aria-label="単位"><option value="1000">GHz</option><option value="1">MHz</option></select></div></div>
+      <div class="row"><label>相手のレーダー送信電力</label><div class="pair"><input data-p="tgt.radP" type="number" step="any"><select class="unit-sel" aria-label="単位"><option value="1000">kW</option><option value="1">W</option></select></div></div>
+      <div class="row"><label>相手のレーダーのアンテナ利得</label><div class="pair"><input data-p="tgt.radG" type="number" step="any"><span class="unit-fixed">dBi</span></div></div>
       <div class="derived" id="tgtDerived"></div>
     </details>
   </div>
@@ -169,23 +170,23 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <h2><span class="num">2</span>探す側（センサーを積んだもの）</h2>
     <div class="typebtns" id="platBtns"></div>
     <div class="typedesc" id="platDesc"></div>
-    <div class="row" id="hRow"><label>センサーの高さ（海面上）<span class="hint">マスト・飛行高度・潜望鏡の高さ</span></label><div class="pair"><input data-p="plat.h" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row" id="hRow"><label>センサーの高さ（海面上）<span class="hint">マスト・飛行高度・潜望鏡の高さ</span></label><div class="pair"><input data-p="plat.h" type="number" step="any"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
     <div id="sensList" style="margin-top:6px"></div>
   </div>
 
   <div class="panel">
     <h2><span class="num">3</span>環境</h2>
     <div class="row"><label>明るさ</label><select data-p="env.light"><option value="day">昼</option><option value="dusk">薄明（日の出・日没ごろ）</option><option value="moon">月夜</option><option value="dark">闇夜（星明り）</option></select></div>
-    <div class="row"><label>視程<span class="hint">どこまで見通せるか（霧＜1 km、快晴 &gt; 30 km）</span></label><div class="pair"><input data-p="env.Vis" type="number" step="any"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>視程<span class="hint">どこまで見通せるか（霧＜1 km、快晴 &gt; 30 km）</span></label><div class="pair"><input data-p="env.Vis" type="number" step="any"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
     <div class="row"><label>海況（シーステート）<span class="hint">0＝鏡のよう、3＝白波が散在、5＝大波</span></label><select data-p="env.SS"><option value="0">0 静穏</option><option value="1">1</option><option value="2">2</option><option value="3">3 やや波</option><option value="4">4</option><option value="5">5 しけ</option><option value="6">6 大しけ</option></select></div>
-    <div class="row"><label>水深<span class="hint">ソーナーの音の伝わり方</span></label><div class="pair"><input data-p="env.depth" type="number" step="any"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>水深<span class="hint">ソーナーの音の伝わり方</span></label><div class="pair"><input data-p="env.depth" type="number" step="any"><span class="unit-fixed">m</span></div></div>
     <details class="advanced"><summary>上級者向け：雨・湿度・雲・水中</summary>
-      <div class="row"><label>雨量</label><div class="pair"><input data-p="env.rain" type="number" step="any"><select disabled><option>mm/h</option></select></div></div>
-      <div class="row"><label>気温</label><div class="pair"><input data-p="env.temp" type="number" step="any"><select disabled><option>℃</option></select></div></div>
-      <div class="row"><label>湿度</label><div class="pair"><input data-p="env.RH" type="number" step="any"><select disabled><option>%</option></select></div></div>
-      <div class="row"><label>雲量<span class="hint">0〜1（飛行機が雲より上だと目視・赤外線が遮られる）</span></label><div class="pair"><input data-p="env.cloud" type="number" step="any"><select disabled><option>−</option></select></div></div>
-      <div class="row"><label>雲底高度</label><div class="pair"><input data-p="env.cloudBase" type="number" step="any"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>船舶の多さ（遠くの船の雑音）<span class="hint">0＝ほぼ無し、0.5＝普通、1＝航路</span></label><div class="pair"><input data-p="env.ship" type="number" step="any"><select disabled><option>−</option></select></div></div>
+      <div class="row"><label>雨量</label><div class="pair"><input data-p="env.rain" type="number" step="any"><span class="unit-fixed">mm/h</span></div></div>
+      <div class="row"><label>気温</label><div class="pair"><input data-p="env.temp" type="number" step="any"><span class="unit-fixed">℃</span></div></div>
+      <div class="row"><label>湿度</label><div class="pair"><input data-p="env.RH" type="number" step="any"><span class="unit-fixed">%</span></div></div>
+      <div class="row"><label>雲量<span class="hint">0〜1（飛行機が雲より上だと目視・赤外線が遮られる）</span></label><div class="pair"><input data-p="env.cloud" type="number" step="any"><span class="unit-fixed">−</span></div></div>
+      <div class="row"><label>雲底高度</label><div class="pair"><input data-p="env.cloudBase" type="number" step="any"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
+      <div class="row"><label>船舶の多さ（遠くの船の雑音）<span class="hint">0＝ほぼ無し、0.5＝普通、1＝航路</span></label><div class="pair"><input data-p="env.ship" type="number" step="any"><span class="unit-fixed">−</span></div></div>
       <div class="row"><label>音の伝わり方</label><select data-p="env.prop"><option value="auto">自動（水深1000 m以上で深海）</option><option value="deep">深海・直接波（球面拡散）</option><option value="shallow">浅海（海面と海底で反射）</option></select></div>
       <div class="row"><label>海面反射の打ち消し（ロイドミラー）<span class="hint">浅い音源の低い音が遠くで弱まる効果</span></label><input data-p="env.lloyd" type="checkbox" style="width:auto;justify-self:start"></div>
       <div class="row"><label>レーダーの海面反射（マルチパス）</label><input data-p="env.multipath" type="checkbox" style="width:auto;justify-self:start"></div>
@@ -1006,7 +1007,7 @@ function buildSensList() {
     const rows = PARAMS[k].filter(([n]) => P[k][n] !== undefined).map(([n, lab, u, opts]) => {
       const path = `plat.${k}.${n}`;
       if (opts) return `<div class="row"><label>${lab}</label><select data-p="${path}">${opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></div>`;
-      return `<div class="row"><label>${lab}</label><div class="pair"><input data-p="${path}" type="number" step="any"><select disabled><option>${u}</option></select></div></div>`;
+      return `<div class="row"><label>${lab}</label><div class="pair"><input data-p="${path}" type="number" step="any"><span class="unit-fixed">${u}</span></div></div>`;
     }).join("");
     const sub = P[k].kind ? `<div class="small" style="margin:2px 0 4px">${esc(P[k].kind)}</div>` : (k === "mag" ? `<div class="small" style="margin:2px 0 4px">${P[k].mode === "mad" ? "磁気探知機（MAD）：低空で目標の上を通過したときの値" : "海底の磁気センサー（磁気機雷など）"}</div>` : "");
     html += `<div style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" data-p="plat.en.${k}" id="en_${k}"><label for="en_${k}" style="font-size:14px"><span style="color:${SENS[k].color}">■</span> ${SENS[k].icon} ${SENS[k].name}</label></div>
@@ -1240,6 +1241,37 @@ S.tgt.aspect = 90;
 setTarget("frigate"); setPlat("ship");
 window.addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(() => { renderCalc(); if (!cmpDirty) renderCmp(); }, 150); });
 
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body>
 </html>

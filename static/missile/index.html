@@ -115,6 +115,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
 .modebtns button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .doc table{margin:10px 0}
 </style>
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>🚀 ミサイル</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../radar/index.html" title="探知距離・クラッタ・妨害">📡 レーダー</a><a class="sig-rel" href="../infrared/index.html" title="IRST・赤外線カメラ・IRシグネチャ">🌡️ 赤外線</a><a class="sig-rel" href="../optical/index.html" title="肉眼・双眼鏡・EOカメラ">🔭 目視・光学</a><a class="sig-rel" href="../esm/index.html" title="傍受距離 vs 逆探知・方向探知・EMCON">📶 ESM（電波傍受）</a><a class="sig-rel" href="../contrail/index.html" title="飛行機雲・艦の排煙・ミサイルの煙">🌫️ 飛行機雲・排気煙</a><a class="sig-rel" href="../launch/index.html" title="光・煙・音・電波で気づかれるしくみ">🎆 発射の瞬間（解説）</a><a class="sig-rel" href="../ground-base/index.html" title="発射車両・レーダーサイト・車両の跡：画像・熱・音">🏕️ 地上部隊・基地</a></nav><!--/sig-relbar-->
@@ -156,10 +157,10 @@ td.lim{font-size:12px;color:var(--text-secondary)}
     <h2><span class="num">1</span>飛んでくるミサイル</h2>
     <div class="typebtns t4" id="mslBtns"></div>
     <div class="typedesc" id="mslDesc"></div>
-    <div class="row"><label>発射地点までの距離<span class="hint" id="dHint">着弾点（見張る側）から</span></label><div class="pair"><input id="mD" type="number" min="3" max="3500" step="10" value="100"><select disabled><option>km</option></select></div></div>
+    <div class="row"><label>発射地点までの距離<span class="hint" id="dHint">着弾点（見張る側）から</span></label><div class="pair"><input id="mD" type="number" min="3" max="3500" step="10" value="100"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
     <div class="row"><label>飛び方（飛翔経路）</label><select id="mProf"></select></div>
-    <div class="row" id="hcWrap"><label>巡航高度<span class="hint">低空を飛ぶ区間の高さ</span></label><div class="pair"><input id="mHc" type="number" min="3" max="20000" step="1"><select disabled><option>m</option></select></div></div>
-    <div class="row" id="machWrap"><label>速度<span class="hint">マッハ数（音速の何倍か）</span></label><div class="pair"><input id="mMach" type="number" min="0.3" max="6" step="0.05"><select disabled><option>M</option></select></div></div>
+    <div class="row" id="hcWrap"><label>巡航高度<span class="hint">低空を飛ぶ区間の高さ</span></label><div class="pair"><input id="mHc" type="number" min="3" max="20000" step="1"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
+    <div class="row" id="machWrap"><label>速度<span class="hint">マッハ数（音速の何倍か）</span></label><div class="pair"><input id="mMach" type="number" min="0.3" max="6" step="0.05"><span class="unit-fixed">M</span></div></div>
     <div class="derived" id="mslDerived"></div>
     <details class="advanced"><summary>詳細：目標の値を手入力で上書き（空欄＝自動）</summary>
       <div class="row"><label>レーダー反射断面積 RCS<span class="hint">m²（正面・弾頭／本体。他の向きは同じ比率で変わる）</span></label><input id="oRcs" type="number" step="any" placeholder="自動"></div>
@@ -169,7 +170,7 @@ td.lim{font-size:12px;color:var(--text-secondary)}
   <div class="panel">
     <h2><span class="num">2</span>見張る側（センサーの位置）</h2>
     <div class="typebtns t4" id="platBtns"></div>
-    <div class="row"><label>センサーの高さ<span class="hint">アンテナ・目の高さ（地面・海面から）</span></label><div class="pair"><input id="oH" type="number" min="1" max="20000" step="1" value="25"><select disabled><option>m</option></select></div></div>
+    <div class="row"><label>センサーの高さ<span class="hint">アンテナ・目の高さ（地面・海面から）</span></label><div class="pair"><input id="oH" type="number" min="1" max="20000" step="1" value="25"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
     <div class="row"><label>地表の種類<span class="hint">海面の反射・地形の陰に影響</span></label><select id="surfSel"><option value="sea">海</option><option value="land">陸（平地）</option><option value="hill">陸（起伏・山地）</option></select></div>
     <div class="row" id="ssWrap"><label>海況<span class="hint">波の高さ</span></label><select id="ssSel"><option value="0">0 鏡のような海</option><option value="1">1 さざ波</option><option value="2">2 小さな波</option><option value="3" selected>3 やや波がある</option><option value="4">4 波がやや高い</option><option value="5">5 波が高い</option><option value="6">6 しける</option></select></div>
     <details class="advanced"><summary>詳細：センサーを着弾点から離して置く</summary>
@@ -1355,5 +1356,36 @@ function init() {
   applyWx("clear"); selectMissile("ascm"); render();
 }
 init();
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body></html>

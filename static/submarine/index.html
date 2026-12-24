@@ -131,6 +131,7 @@ td.na{color:var(--text-secondary)}
 .panel h2{flex-wrap:wrap}.seg button{white-space:nowrap}
 .pill{display:inline-block;font-size:11px;border-radius:9px;padding:0 7px;margin-left:4px;background:var(--surface-2);color:var(--text-secondary);border:1px solid var(--border)}
 </style>
+<style>.row .pair .unit-fixed{width:72px;box-sizing:border-box;flex:none;align-self:center;padding:0 6px;font-size:14px;color:var(--text-secondary);white-space:nowrap}</style>
 </head>
 <body>
 <!--sig-relbar--><style>.sig-relbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 20px;font:13px/1.4 "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;background:#eef4fc;border-bottom:1px solid #c9d9ef;color:#3a4654}.sig-relbar b{margin-right:4px}.sig-relbar .sep{color:#8a97a8;margin:0 2px}.sig-rel{display:inline-block;color:#1f6fcc;text-decoration:none;border:1px solid #1f6fcc;border-radius:6px;padding:1px 8px;background:#fff}.sig-rel:hover{background:#e6f0fc}.sig-rel.main{background:#1f6fcc;color:#fff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root:not([data-theme="light"]) .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}:root:not([data-theme="light"]) .sig-rel.main{background:#338ced;color:#fff}}:root[data-theme="dark"] .sig-relbar{background:#16263a;border-color:#2a4466;color:#c8d3e0}:root[data-theme="dark"] .sig-rel{background:#1b1b1b;color:#6fb0f5;border-color:#6fb0f5}</style><nav class="sig-relbar" aria-label="ツール集"><b>🛥️ 潜水艦</b><a class="sig-rel main" href="../signature/index.html">🧭 統合ツール（優先度分析・全27本）</a><a class="sig-rel" href="../glossary/index.html">📖 用語集</a><span class="sep">｜</span>関連ツール：<a class="sig-rel" href="../sonar/index.html" title="パッシブ／アクティブ・機雷探知">🔊 ソーナー</a><a class="sig-rel" href="../magnetic/index.html" title="MAD・船体磁気・磁気機雷">🧲 磁気</a><a class="sig-rel" href="../uep/index.html" title="静電界・ELFE・電界機雷">⚡ 水中電界（UEP）</a><a class="sig-rel" href="../pressure/index.html" title="海底水圧計・水圧機雷・安全速力">💧 水圧</a><a class="sig-rel" href="../wake/index.html" title="白波・泡・SAR・航跡追尾魚雷">🌊 航跡（ウェイク）</a><a class="sig-rel" href="../lidar/index.html" title="水中ライダー・測距レーザー vs 警報装置">🔦 レーザー・ライダー</a><a class="sig-rel" href="../seismic/index.html" title="地中センサー・海底地震計・DAS">〰️ 地震波・振動</a><a class="sig-rel" href="../radar/index.html" title="探知距離・クラッタ・妨害">📡 レーダー</a><a class="sig-rel" href="../infrared/index.html" title="IRST・赤外線カメラ・IRシグネチャ">🌡️ 赤外線</a><a class="sig-rel" href="../esm/index.html" title="傍受距離 vs 逆探知・方向探知・EMCON">📶 ESM（電波傍受）</a></nav><!--/sig-relbar-->
@@ -165,29 +166,29 @@ td.na{color:var(--text-secondary)}
         <button data-m="deep">深く潜航</button><button data-m="pd">潜望鏡深度</button><button data-m="snort">シュノーケル</button><button data-m="surface">浮上</button>
       </div>
       <div class="typedesc" id="modeDesc"></div>
-      <div class="row"><label>速力<span class="hint">速いほどうるさい（音で見つかる）</span></label><div class="pair"><input id="v" type="number" step="1" min="0" max="35"><select disabled><option>kn</option></select></div></div>
-      <div class="row" id="rowZ"><label>深度<span class="hint">「深く潜航」のときだけ有効</span></label><div class="pair"><input id="z" type="number" step="10" min="20"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>速力<span class="hint">速いほどうるさい（音で見つかる）</span></label><div class="pair"><input id="v" type="number" step="1" min="0" max="35"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
+      <div class="row" id="rowZ"><label>深度<span class="hint">「深く潜航」のときだけ有効</span></label><div class="pair"><input id="z" type="number" step="10" min="20"><span class="unit-fixed">m</span></div></div>
       <div class="row"><label>探す側から見た向き<span class="hint">アクティブソーナーの反射の強さ</span></label><select id="asp"><option value="0">艦首（正面）</option><option value="45">斜め 45°</option><option value="90">真横</option></select></div>
       <div class="row"><label>電波を出すか<span class="hint">露頂中のみ（ESM で探知される）</span></label><select id="emit"><option value="none">出さない</option><option value="radar">レーダーを使う</option><option value="comm">通信する</option></select></div>
       <details class="advanced"><summary>上級者向け：潜水艦の諸元（仮定値）</summary>
-        <div class="row"><label>全長 L</label><div class="pair"><input id="L" type="number" step="1"><select disabled><option>m</option></select></div></div>
-        <div class="row"><label>直径 D</label><div class="pair"><input id="D" type="number" step="0.1"><select disabled><option>m</option></select></div></div>
-        <div class="row"><label>排水量</label><div class="pair"><input id="disp" type="number" step="100"><select disabled><option>t</option></select></div></div>
+        <div class="row"><label>全長 L</label><div class="pair"><input id="L" type="number" step="1"><span class="unit-fixed">m</span></div></div>
+        <div class="row"><label>直径 D</label><div class="pair"><input id="D" type="number" step="0.1"><span class="unit-fixed">m</span></div></div>
+        <div class="row"><label>排水量</label><div class="pair"><input id="disp" type="number" step="100"><span class="unit-fixed">t</span></div></div>
         <div class="row"><label>雑音の基準レベル<span class="hint">100 Hz・5 kn のスペクトルレベル dB re 1µPa²/Hz @1m</span></label><input id="Lb" type="number" step="1"></div>
         <div class="row"><label>機械雑音の速力係数<span class="hint">電池艦 20、原子力 10 程度（×log 速力）</span></label><input id="km" type="number" step="1"></div>
-        <div class="row"><label>キャビテーション開始速力（水面）<span class="hint">深いほど √(1+z/10) 倍で遅れて起きる</span></label><div class="pair"><input id="vc0" type="number" step="0.5"><select disabled><option>kn</option></select></div></div>
-        <div class="row"><label>線スペクトル（トーナル）の強さ<span class="hint">1 kHz 以下で連続雑音より何 dB 上か</span></label><div class="pair"><input id="tonal" type="number" step="1"><select disabled><option>dB</option></select></div></div>
+        <div class="row"><label>キャビテーション開始速力（水面）<span class="hint">深いほど √(1+z/10) 倍で遅れて起きる</span></label><div class="pair"><input id="vc0" type="number" step="0.5"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
+        <div class="row"><label>線スペクトル（トーナル）の強さ<span class="hint">1 kHz 以下で連続雑音より何 dB 上か</span></label><div class="pair"><input id="tonal" type="number" step="1"><span class="unit-fixed">dB</span></div></div>
         <div class="row"><label>ディーゼル機関<span class="hint">シュノーケル・浮上時に動かす</span></label><select id="diesel"><option value="1">あり</option><option value="0">なし（原子力など）</option></select></div>
-        <div class="row"><label>ディーゼル運転時の雑音増加</label><div class="pair"><input id="dz" type="number" step="1"><select disabled><option>dB</option></select></div></div>
-        <div class="row"><label>反射の強さ TS（真横）</label><div class="pair"><input id="TSbeam" type="number" step="1"><select disabled><option>dB</option></select></div></div>
-        <div class="row"><label>反射の強さ TS（艦首）</label><div class="pair"><input id="TSbow" type="number" step="1"><select disabled><option>dB</option></select></div></div>
-        <div class="row"><label>耐圧殻の鋼板厚</label><div class="pair"><input id="tsh" type="number" step="0.005"><select disabled><option>m</option></select></div></div>
+        <div class="row"><label>ディーゼル運転時の雑音増加</label><div class="pair"><input id="dz" type="number" step="1"><span class="unit-fixed">dB</span></div></div>
+        <div class="row"><label>反射の強さ TS（真横）</label><div class="pair"><input id="TSbeam" type="number" step="1"><span class="unit-fixed">dB</span></div></div>
+        <div class="row"><label>反射の強さ TS（艦首）</label><div class="pair"><input id="TSbow" type="number" step="1"><span class="unit-fixed">dB</span></div></div>
+        <div class="row"><label>耐圧殻の鋼板厚</label><div class="pair"><input id="tsh" type="number" step="0.005"><span class="unit-fixed">m</span></div></div>
         <div class="row"><label>永久磁気（誘導磁気に対する比）</label><input id="perm" type="number" step="0.1"></div>
         <div class="row"><label>磁気処理後の残留率<span class="hint">消磁（デパーミング）等。1 = 処理なし</span></label><input id="resid" type="number" step="0.05" min="0.01" max="1"></div>
-        <div class="row"><label>腐食・防食電流<span class="hint">UEP（水中電界）の元</span></label><div class="pair"><input id="Icor" type="number" step="1"><select disabled><option>A</option></select></div></div>
-        <div class="row"><label>マスト（潜望鏡等）の RCS</label><div class="pair"><input id="mast" type="number" step="0.1"><select disabled><option>m²</option></select></div></div>
-        <div class="row"><label>シュノーケル筒の RCS</label><div class="pair"><input id="snork" type="number" step="0.5"><select disabled><option>m²</option></select></div></div>
-        <div class="row"><label>セイル（艦橋）の高さ</label><div class="pair"><input id="sail" type="number" step="0.5"><select disabled><option>m</option></select></div></div>
+        <div class="row"><label>腐食・防食電流<span class="hint">UEP（水中電界）の元</span></label><div class="pair"><input id="Icor" type="number" step="1"><span class="unit-fixed">A</span></div></div>
+        <div class="row"><label>マスト（潜望鏡等）の RCS</label><div class="pair"><input id="mast" type="number" step="0.1"><span class="unit-fixed">m²</span></div></div>
+        <div class="row"><label>シュノーケル筒の RCS</label><div class="pair"><input id="snork" type="number" step="0.5"><span class="unit-fixed">m²</span></div></div>
+        <div class="row"><label>セイル（艦橋）の高さ</label><div class="pair"><input id="sail" type="number" step="0.5"><span class="unit-fixed">m</span></div></div>
       </details>
     </div>
 
@@ -195,19 +196,19 @@ td.na{color:var(--text-secondary)}
       <h2><span class="num">2</span>海と天気</h2>
       <div class="full"><select id="seaPick"></select></div>
       <div class="row"><label>海況（シーステート）<span class="hint">波・風の強さ</span></label><select id="SS"><option value="0">0 鏡のような海</option><option value="1">1 さざ波</option><option value="2">2 小さな波</option><option value="3">3 白波が出始める</option><option value="4">4 白波が多い</option><option value="5">5 やや荒れ</option><option value="6">6 荒れ</option></select></div>
-      <div class="row"><label>水深<span class="hint">400 m 未満は「浅海」扱い</span></label><div class="pair"><input id="H" type="number" step="10" min="20"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>層深度（混合層の厚さ）<span class="hint">0 = 層なし。層の上下で音が通りにくい</span></label><div class="pair"><input id="mld" type="number" step="10" min="0"><select disabled><option>m</option></select></div></div>
+      <div class="row"><label>水深<span class="hint">400 m 未満は「浅海」扱い</span></label><div class="pair"><input id="H" type="number" step="10" min="20"><span class="unit-fixed">m</span></div></div>
+      <div class="row"><label>層深度（混合層の厚さ）<span class="hint">0 = 層なし。層の上下で音が通りにくい</span></label><div class="pair"><input id="mld" type="number" step="10" min="0"><span class="unit-fixed">m</span></div></div>
       <div class="row"><label>海底の種類</label><select id="bot"><option value="rock">岩</option><option value="sand">砂</option><option value="mud">泥</option></select></div>
       <div class="row"><label>船の往来（船舶雑音）</label><select id="ship"><option value="0.2">少ない</option><option value="0.5">普通</option><option value="0.9">多い</option></select></div>
-      <div class="row"><label>視程（見通し距離）</label><div class="pair"><input id="vis" type="number" step="1" min="0.5"><select disabled><option>km</option></select></div></div>
+      <div class="row"><label>視程（見通し距離）</label><div class="pair"><input id="vis" type="number" step="1" min="0.5"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
       <div class="row"><label>明るさ</label><select id="light"><option value="1">昼</option><option value="4">薄暮・曇天</option><option value="40">夜（月明かり）</option></select></div>
       <details class="advanced"><summary>上級者向け：地磁気・海水・音の伝わり方</summary>
-        <div class="row"><label>地磁気の強さ</label><div class="pair"><input id="F" type="number" step="1000"><select disabled><option>nT</option></select></div></div>
-        <div class="row"><label>伏角</label><div class="pair"><input id="Inc" type="number" step="5"><select disabled><option>°</option></select></div></div>
-        <div class="row"><label>潜水艦の針路（磁北から）</label><div class="pair"><input id="hdg" type="number" step="15"><select disabled><option>°</option></select></div></div>
-        <div class="row"><label>海水の導電率</label><div class="pair"><input id="cond" type="number" step="0.1"><select disabled><option>S/m</option></select></div></div>
+        <div class="row"><label>地磁気の強さ</label><div class="pair"><input id="F" type="number" step="1000"><span class="unit-fixed">nT</span></div></div>
+        <div class="row"><label>伏角</label><div class="pair"><input id="Inc" type="number" step="5"><span class="unit-fixed">°</span></div></div>
+        <div class="row"><label>潜水艦の針路（磁北から）</label><div class="pair"><input id="hdg" type="number" step="15"><span class="unit-fixed">°</span></div></div>
+        <div class="row"><label>海水の導電率</label><div class="pair"><input id="cond" type="number" step="0.1"><span class="unit-fixed">S/m</span></div></div>
         <div class="row"><label>収束帯（CZ）<span class="hint">水深 3000 m 以上で有効</span></label><select id="cz"><option value="1">考慮する</option><option value="0">考慮しない</option></select></div>
-        <div class="row"><label>層をまたぐときの追加損失</label><div class="pair"><input id="Lx" type="number" step="1"><select disabled><option>dB</option></select></div></div>
+        <div class="row"><label>層をまたぐときの追加損失</label><div class="pair"><input id="Lx" type="number" step="1"><span class="unit-fixed">dB</span></div></div>
       </details>
     </div>
 
@@ -217,8 +218,8 @@ td.na{color:var(--text-secondary)}
         <button data-p="mpa">✈️<br>哨戒機</button><button data-p="helo">🚁<br>哨戒ヘリ</button><button data-p="ship">🚢<br>水上艦</button><button data-p="sub">🐋<br>潜水艦</button><button data-p="seabed">⚓<br>海底センサー</button>
       </div>
       <div class="typedesc" id="platDesc"></div>
-      <div class="row"><label id="hLab">高度<span class="hint">MAD は低いほど、レーダーは高いほど有利</span></label><div class="pair"><input id="h" type="number" step="10" min="0"><select disabled><option>m</option></select></div></div>
-      <div class="row"><label>速力<span class="hint">艦船は自分の雑音が増える</span></label><div class="pair"><input id="V" type="number" step="1" min="0"><select disabled><option>kn</option></select></div></div>
+      <div class="row"><label id="hLab">高度<span class="hint">MAD は低いほど、レーダーは高いほど有利</span></label><div class="pair"><input id="h" type="number" step="10" min="0"><select class="unit-sel" aria-label="単位"><option value="1">m</option><option value="0.3048">ft</option></select></div></div>
+      <div class="row"><label>速力<span class="hint">艦船は自分の雑音が増える</span></label><div class="pair"><input id="V" type="number" step="1" min="0"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
       <div style="font-size:13px;margin-top:6px">使うセンサー</div>
       <div class="senslist" id="sensList"></div>
       <details class="advanced"><summary>上級者向け：各センサーの性能（仮定値）</summary>
@@ -229,7 +230,7 @@ td.na{color:var(--text-secondary)}
 
     <div class="panel">
       <h2><span class="num">4</span>表示</h2>
-      <div class="row"><label>評価距離<span class="hint">表・地図で潜水艦を置く水平距離</span></label><div class="pair"><input id="reval" type="number" step="0.5" min="0.05"><select disabled><option>km</option></select></div></div>
+      <div class="row"><label>評価距離<span class="hint">表・地図で潜水艦を置く水平距離</span></label><div class="pair"><input id="reval" type="number" step="0.5" min="0.05"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
     </div>
   </div>
 
@@ -303,17 +304,17 @@ td.na{color:var(--text-secondary)}
     <div class="panel">
       <h2><span class="num">1</span>見失った潜水艦（データム）</h2>
       <p class="small" style="margin-top:0">「最後に潜水艦がいた場所（データム）」から時間がたつほど、潜水艦がいるかもしれない範囲（最遠到達円）は広がります。</p>
-      <div class="row"><label>探知から捜索開始までの遅れ</label><div class="pair"><input id="sT0" type="number" step="0.5" min="0"><select disabled><option>時間</option></select></div></div>
-      <div class="row"><label>最初の位置の誤差</label><div class="pair"><input id="sR0" type="number" step="0.5" min="0"><select disabled><option>km</option></select></div></div>
-      <div class="row"><label>潜水艦の逃げる速さ<span class="hint">平均の移動速度（進出速力）</span></label><div class="pair"><input id="sU" type="number" step="1" min="0"><select disabled><option>kn</option></select></div></div>
-      <div class="row"><label>露頂している時間の割合<span class="hint">シュノーケル等で水面に出る割合（露出率）</span></label><div class="pair"><input id="sIR" type="number" step="1" min="0" max="100"><select disabled><option>%</option></select></div></div>
+      <div class="row"><label>探知から捜索開始までの遅れ</label><div class="pair"><input id="sT0" type="number" step="0.5" min="0"><span class="unit-fixed">時間</span></div></div>
+      <div class="row"><label>最初の位置の誤差</label><div class="pair"><input id="sR0" type="number" step="0.5" min="0"><select class="unit-sel" aria-label="単位"><option value="1000">km</option><option value="1852">海里</option><option value="1">m</option></select></div></div>
+      <div class="row"><label>潜水艦の逃げる速さ<span class="hint">平均の移動速度（進出速力）</span></label><div class="pair"><input id="sU" type="number" step="1" min="0"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
+      <div class="row"><label>露頂している時間の割合<span class="hint">シュノーケル等で水面に出る割合（露出率）</span></label><div class="pair"><input id="sIR" type="number" step="1" min="0" max="100"><span class="unit-fixed">%</span></div></div>
     </div>
     <div class="panel">
       <h2><span class="num">2</span>探す側（①タブで選んだもの）</h2>
       <div class="typedesc" id="sPlat"></div>
-      <div class="row"><label>捜索の速さ<span class="hint">移動しながら探すセンサーに使う</span></label><div class="pair"><input id="sV" type="number" step="10" min="0"><select disabled><option>kn</option></select></div></div>
-      <div class="row"><label>ソノブイ・海底センサーの数</label><div class="pair"><input id="sN" type="number" step="1" min="1"><select disabled><option>個</option></select></div></div>
-      <div class="row"><label>捜索時間</label><div class="pair"><input id="sT" type="number" step="1" min="0.5"><select disabled><option>時間</option></select></div></div>
+      <div class="row"><label>捜索の速さ<span class="hint">移動しながら探すセンサーに使う</span></label><div class="pair"><input id="sV" type="number" step="10" min="0"><select class="unit-sel" aria-label="単位"><option value="1.852">kn</option><option value="1">km/h</option><option value="3.6">m/s</option></select></div></div>
+      <div class="row"><label>ソノブイ・海底センサーの数</label><div class="pair"><input id="sN" type="number" step="1" min="1"><span class="unit-fixed">個</span></div></div>
+      <div class="row"><label>捜索時間</label><div class="pair"><input id="sT" type="number" step="1" min="0.5"><span class="unit-fixed">時間</span></div></div>
     </div>
   </div>
   <div>
@@ -1245,7 +1246,7 @@ function renderSens(pl, ov) {
   const S = PLATS[pl].sensors;
   $("sensList").innerHTML = S.map(d => { const on = !(ov && ov[d.id] && ov[d.id].on === false); return `<label><input type="checkbox" id="on_${d.id}" ${on ? "checked" : ""}><span class="sw" style="background:${KINDS[d.k].c}"></span>${d.n}</label>`; }).join("");
   $("sensAdv").innerHTML = S.map(d => `<div class="sgrp"><b>${d.n}</b>` + FIELDS[d.k].map(([k, lab, u]) => { const v = ov && ov[d.id] && ov[d.id][k] !== undefined ? ov[d.id][k] : d[k];
-    return `<div class="row"><label>${lab}</label><div class="pair"><input id="sp_${d.id}_${k}" type="number" step="any" value="${v}"><select disabled><option>${u}</option></select></div></div>`; }).join("") + `</div>`).join("");
+    return `<div class="row"><label>${lab}</label><div class="pair"><input id="sp_${d.id}_${k}" type="number" step="any" value="${v}"><span class="unit-fixed">${u}</span></div></div>`; }).join("") + `</div>`).join("");
   document.querySelectorAll("#sensList input, #sensAdv input").forEach(e => { e.addEventListener("input", schedule); e.addEventListener("change", schedule); });
 }
 function readSens() {
@@ -1388,6 +1389,37 @@ function init() {
   searchDefaults(false);
 }
 document.addEventListener("DOMContentLoaded", init);
+</script>
+<script>
+/* 単位の選択：画面の数値だけを換算し、計算側には常に元の単位の値を渡す */
+(function () {
+  const proto = HTMLInputElement.prototype, nat = {};
+  ["value", "min", "max", "step"].forEach(k => nat[k] = Object.getOwnPropertyDescriptor(proto, k));
+  const show = x => String(+x.toPrecision(6)), exact = x => String(+x.toPrecision(12));
+  document.querySelectorAll("select.unit-sel").forEach(sel => {
+    const inp = sel.parentElement.querySelector("input"), base = +sel.options[0].value;
+    let k = 1;                       // 表示単位1つ分が元の単位でいくつか
+    const held = {}, shown = {};     // 元の単位での値と、そのときの表示
+    const num = s => s !== "" && isFinite(s);
+    const put = (p, v) => { held[p] = v; nat[p].set.call(inp, k !== 1 && num(v) ? show(v / k) : v); shown[p] = nat[p].get.call(inp); };
+    const take = p => {
+      const s = nat[p].get.call(inp);
+      if (s === shown[p]) return held[p];
+      return k !== 1 && num(s) ? exact(s * k) : s;
+    };
+    ["value", "min", "max", "step"].forEach(p => {
+      held[p] = shown[p] = nat[p].get.call(inp);
+      Object.defineProperty(inp, p, { configurable: true, get: () => take(p), set: v => { v = v == null ? "" : String(v); if (v !== take(p)) put(p, v); } });
+    });
+    sel.selectedIndex = 0;
+    sel.addEventListener("change", () => {
+      const now = {}; ["value", "min", "max", "step"].forEach(p => now[p] = take(p));
+      k = +sel.value / base;
+      ["min", "max", "value"].forEach(p => put(p, now[p]));
+      held.step = now.step; nat.step.set.call(inp, k === 1 ? now.step : "any"); shown.step = nat.step.get.call(inp);
+    });
+  });
+})();
 </script>
 </body>
 </html>
