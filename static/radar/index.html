@@ -225,11 +225,19 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
       <div class="row"><label>開口効率 η<span class="hint">パラボラ 0.5〜0.7、ホーン約0.5</span></label><input id="antEta" type="number" step="any" value="0.55"></div>
     </div>
     <div data-ant="array">
-      <div class="row"><label>横方向素子数 N<sub>x</sub></label><input id="arrNx" type="number" step="1" value="32"></div>
-      <div class="row"><label>縦方向素子数 N<sub>y</sub></label><input id="arrNy" type="number" step="1" value="32"></div>
+      <div class="row"><label>素子の並べ方（開口の形）<span class="hint">戦闘機の機首のAESAは円形が多い</span></label><select id="arrShape"><option value="rect">矩形（横Nx × 縦Ny）</option><option value="circ">円形（総素子数で指定）</option></select></div>
+      <div data-arr="rect">
+        <div class="row"><label>横方向素子数 N<sub>x</sub></label><input id="arrNx" type="number" step="1" value="32"></div>
+        <div class="row"><label>縦方向素子数 N<sub>y</sub></label><input id="arrNy" type="number" step="1" value="32"></div>
+      </div>
+      <div data-arr="circ">
+        <div class="row"><label>総素子数 N<span class="hint">円の中に格子状に並べた素子の数</span></label><input id="arrNc" type="number" step="1" value="1000"></div>
+        <div class="row"><label>開口分布（テーパ）<span class="hint">端の素子を弱くするとサイドローブ↓・利得とビーム幅に影響</span></label><select id="arrCTaper"><option value="0">一様分布</option><option value="1">放物テーパ (1−r²)</option><option value="2">放物2乗 (1−r²)²</option></select></div>
+      </div>
       <div class="row"><label>素子間隔 d<span class="hint">波長の何倍か（通常0.5〜0.7）</span></label><div class="pair"><input id="arrD" type="number" step="any" value="0.5"><select disabled><option>λ</option></select></div></div>
       <div class="row"><label>ビーム走査角 θ<sub>s</sub><span class="hint">正面からの電子走査角</span></label><div class="pair"><input id="arrScan" type="number" step="any" value="0"><select disabled><option>°</option></select></div></div>
       <div class="row"><label>素子効率</label><input id="arrEta" type="number" step="any" value="0.85"></div>
+      <canvas id="cArr" height="130" style="margin-top:6px" aria-label="素子配置の図"></canvas>
     </div>
     <div data-ant="yagi patch">
       <div class="row"><label>利得 G</label><div class="pair"><input id="lowG" type="number" step="any" value="12"><select disabled><option>dBi</option></select></div></div>
@@ -504,6 +512,7 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <svg viewBox="0 0 900 300" role="img" aria-label="アンテナパターンの説明図" id="svgPattern"></svg>
     <figcaption>図3 アンテナパターン。中央の強い部分が主ビーム（メインローブ）、半分の電力（−3 dB）になる幅がビーム幅。周りの小さな山がサイドローブ。開口の端を弱く給電（テーパ）すると、サイドローブは下がるがビーム幅は広がり利得も少し下がる。</figcaption>
   </figure>
+  <p><b>フェーズドアレイ（AESA）</b>は、小さなアンテナ素子をたくさん並べ、各素子の位相を電子的に変えてビームの向きを変えます。利得はおおよそ「素子数 × 1素子の面積」で決まり、並べ方（矩形か円形か）は主にビームの形とサイドローブに効きます。戦闘機の機首のように円形に並べると、どの方向にも同じ太さのビームになり、サイドローブも矩形より低くなります（一様分布で −13 dB → −17.6 dB）。計算ツールでは「素子の並べ方」で矩形（横×縦の素子数）と円形（総素子数）を選べます。</p>
   <p>計算ツールの「探知範囲（極座標）」表示では、パターンの形がそのまま「どの方向にどこまで見えるか」になります。レーダー方程式ではGが2乗で入るため、探知距離は <span class="kbd">√(G(θ)/G<sub>max</sub>)</span> 倍になります。サイドローブ方向でも近距離なら探知できることがわかります。</p>
 
   <h2>4. パルス繰り返し周波数（PRF）と「曖昧さ」</h2>
@@ -747,7 +756,8 @@ footer{color:var(--text-secondary);font-size:12px;text-align:center;padding:20px
     <tr><td>矩形・一様</td><td rowspan="2">4πη·ab/λ²</td><td>50.8°·λ/a</td><td>−13.3 dB</td><td>sin u / u</td></tr>
     <tr><td>矩形・コサイン</td><td>68.8°·λ/a</td><td>−23 dB</td><td>cos u / (1 − (2u/π)²)</td></tr>
     <tr><td>ホーン</td><td>4π·0.51·ab/λ²（η可変）</td><td>H面 68.8°λ/a、E面 50.8°λ/b</td><td>−23 / −13 dB</td><td>H面コサイン、E面一様</td></tr>
-    <tr><td>フェーズドアレイ</td><td>η·4π N<sub>x</sub>N<sub>y</sub>d²/λ² · cos<sup>1.5</sup>θ<sub>s</sub></td><td>50.8°·λ/(N d cosθ<sub>s</sub>)</td><td>−13.3 dB</td><td>sin(Nψ/2)/(N sin(ψ/2))、ψ = 2πd(sinθ − sinθ<sub>s</sub>)/λ、素子 cos θ</td></tr>
+    <tr><td>フェーズドアレイ（円形配置）</td><td>η·η<sub>t</sub>·4π N d²/λ² · cos<sup>1.5</sup>θ<sub>s</sub>（η<sub>t</sub>：テーパ効率 1 / 0.75 / 0.56）</td><td>k·λ/(D cosθ<sub>s</sub>)、D = √(4N/π)·d、k = 58.9° / 72.8° / 84.2°</td><td>−17.6 / −24.6 / −30.6 dB</td><td>円形開口の式（2J₁(u)/u など）で u = πD(sinθ − sinθ<sub>s</sub>)/λ、素子 cos θ</td></tr>
+    <tr><td>フェーズドアレイ（矩形配置）</td><td>η·4π N<sub>x</sub>N<sub>y</sub>d²/λ² · cos<sup>1.5</sup>θ<sub>s</sub></td><td>50.8°·λ/(N d cosθ<sub>s</sub>)</td><td>−13.3 dB</td><td>sin(Nψ/2)/(N sin(ψ/2))、ψ = 2πd(sinθ − sinθ<sub>s</sub>)/λ、素子 cos θ</td></tr>
     <tr><td>ダイポール</td><td>2.15 dBi</td><td>E面 78°、H面 無指向</td><td>—</td><td>cos(π/2·sinθ)/cosθ</td></tr>
     <tr><td>八木・パッチ・直接入力</td><td>入力値（G ≈ 26000/(θ<sub>az</sub>θ<sub>el</sub>) で推定可）</td><td>入力値</td><td>—</td><td>cos<sup>n</sup>θ（低利得）または等価開口</td></tr>
   </table>
@@ -965,13 +975,30 @@ function computeAntenna(p, lam) {
     r.patAz = rectPat(al, ta); r.patEl = rectPat(bl, tb);
     r.desc = `a/λ = ${fmtNum(al)}、b/λ = ${fmtNum(bl)}`;
     if (t === "horn" && (al > 20 || bl > 20)) r.notes.push(["info", "ホーンとしては非常に大きな開口です。実際には反射鏡やアレイを使う大きさです。"]);
+  } else if (t === "array" && p.arrShape === "circ") {
+    // 円形配置：正方格子（間隔 d）の素子を円の中に N 個 → 開口面積 N·d²、直径 D = √(4N/π)·d
+    const Nc = Math.max(1, Math.round(p.arrNc)), dl = p.arrD, sc = clamp(p.arrScan, -80, 80), tp = CIRC[p.arrCTaper] || CIRC[0];
+    const teff = [1, 0.75, 0.5625][p.arrCTaper] || 1;      // テーパ効率
+    const Nd = Math.sqrt(4 * Nc / Math.PI), Dl = Nd * dl;   // 直径（波長単位）
+    const scanLoss = Math.pow(Math.cos(sc * DEG), 1.5);
+    r.G = p.arrEta * teff * 4 * Math.PI * Nc * dl * dl * scanLoss;
+    r.scanLossDb = -dB(scanLoss);
+    r.bwAz = tp.k / (Dl * Math.cos(sc * DEG)); r.bwEl = tp.k / Dl; r.sll = tp.sll;
+    const ss = Math.sin(sc * DEG);
+    const airy = (u) => { if (Math.abs(u) < 1e-6) return 1; const f = tp.c * besselJ(tp.n, u) / Math.pow(u, tp.n); return f * f; };
+    r.patAz = th => airy(Math.PI * Dl * (Math.sin(th * DEG) - ss)) * Math.max(Math.cos(th * DEG), 0);
+    r.patEl = th => airy(Math.PI * Dl * Math.sin(th * DEG)) * Math.max(Math.cos(th * DEG), 0);
+    r.scan = sc; r.arr = { shape: "circ", Nc, Nd, dl };
+    r.desc = `素子数 ${Nc}（直径方向に約 ${fmtNum(Nd)} 素子）、開口直径 ${fmtNum(Dl * lam)} m` + (p.arrCTaper > 0 ? `、テーパ効率 ${fmtNum(teff * 100)}%` : "");
+    if (Math.abs(sc) > 0) r.desc += `、走査損失 ${fmtNum(r.scanLossDb)} dB（片道）`;
+    if (dl > 1 / (1 + Math.abs(ss))) r.notes.push(["warn", `素子間隔 ${dl}λ では走査角 ${sc}° でグレーティングローブ（不要な強いビーム）が出ます。d ≤ ${fmtNum(1 / (1 + Math.abs(ss)))}λ にしてください。`]);
   } else if (t === "array") {
     const Nx = Math.max(1, Math.round(p.arrNx)), Ny = Math.max(1, Math.round(p.arrNy)), dl = p.arrD, sc = clamp(p.arrScan, -80, 80);
     const scanLoss = Math.pow(Math.cos(sc * DEG), 1.5);
     r.G = p.arrEta * 4 * Math.PI * Nx * Ny * dl * dl * scanLoss;
     r.scanLossDb = -dB(scanLoss);
     r.bwAz = 50.8 / (Nx * dl * Math.cos(sc * DEG)); r.bwEl = 50.8 / (Ny * dl); r.sll = -13.3;
-    r.patAz = arrayPat(Nx, dl, sc); r.patEl = arrayPat(Ny, dl, 0); r.scan = sc;
+    r.patAz = arrayPat(Nx, dl, sc); r.patEl = arrayPat(Ny, dl, 0); r.scan = sc; r.arr = { shape: "rect", Nx, Ny, dl };
     r.desc = `素子数 ${Nx * Ny}、開口 ${fmtNum(Nx * dl * lam)} m × ${fmtNum(Ny * dl * lam)} m`;
     if (Math.abs(sc) > 0) r.desc += `、走査損失 ${fmtNum(r.scanLossDb)} dB（片道）`;
     if (dl > 1 / (1 + Math.abs(Math.sin(sc * DEG)))) r.notes.push(["warn", `素子間隔 ${dl}λ では走査角 ${sc}° でグレーティングローブ（不要な強いビーム）が出ます。d ≤ ${fmtNum(1 / (1 + Math.abs(Math.sin(sc * DEG))))}λ にしてください。`]);
@@ -1003,7 +1030,7 @@ function computeAntenna(p, lam) {
 // 仰角パターンの表（高速化のためキャッシュ）
 let _elCache = { key: null, fn: null };
 function elTable(ant, p, lam) {
-  const key = [p.antType, p.antD, p.circTaper, p.antA, p.antB, p.rectTaper, p.arrNy, p.arrD, p.lowG, p.lowBW, p.dirEl, p.dirShape, lam].join("|");
+  const key = [p.antType, p.antD, p.circTaper, p.antA, p.antB, p.rectTaper, p.arrShape, p.arrNc, p.arrCTaper, p.arrNy, p.arrD, p.lowG, p.lowBW, p.dirEl, p.dirShape, lam].join("|");
   if (_elCache.key === key) return _elCache.fn;
   const step = clamp(ant.bwEl / 40, 0.002, 0.25), n = Math.ceil(180 / step), arr = new Float64Array(n + 1);
   for (let i = 0; i <= n; i++) arr[i] = Math.max(ant.patEl(-90 + i * step), 1e-8);
@@ -1270,7 +1297,7 @@ function computeRadar(p) {
 /* ================= プリセット ================= */
 const BASE = { f: 9.4, pt: 25, ptUnit: "kW", tau: 1, prf: 1000, pcB: 0, nMode: "direct", nDirect: 10, rpm: 24, cpi: 10, integ: "noncoh",
   fmB: 300, fmTc: 50, fmN: 128, fmIF: 10, cwT: 10,
-  antType: "parabola", antD: 1.2, circTaper: 1, antA: 2.4, antB: 0.12, rectTaper: 1, antEta: 0.55, arrNx: 32, arrNy: 32, arrD: 0.5, arrScan: 0, arrEta: 0.85,
+  antType: "parabola", antD: 1.2, circTaper: 1, antA: 2.4, antB: 0.12, rectTaper: 1, antEta: 0.55, arrShape: "rect", arrNx: 32, arrNy: 32, arrNc: 1000, arrCTaper: 0, arrD: 0.5, arrScan: 0, arrEta: 0.85,
   lowG: 12, lowBW: "", dirG: 33, dirAz: 1.5, dirEl: 5, dirShape: 1, dirEst: 0,
   sigma: 1, sw: 1, vt: 250, nf: 4, ta: 290, lsys: 8, atmMode: "auto", atmVal: 0.01, rain: 0, thMode: "pdpfa", pd: 0.9, pfa: "1e-6", thManual: 13, hr: 20, ht: 1000, kFactor: 1.3333, horUse: "1",
   clutOn: "0", clutType: "farm", clutS0: -25, clutI: 0, mpOn: "0", mpSurf: "sea0", mpRho: 0.99, mpRough: 0.1,
@@ -1292,7 +1319,7 @@ const PRESETS = [
   { g: "艦船", name: "艦艇の対水上・低空レーダー（Xバンド、海面すれすれの目標）", p: { type: "pd", f: 9.5, pt: 200, ptUnit: "W", tau: 10, prf: 5000, pcB: 10, nMode: "cpi", cpi: 10, integ: "coh", antType: "array", arrNx: 32, arrNy: 16, arrD: 0.5, arrScan: 0, arrEta: 0.75, sigma: 0.1, sw: 1, vt: 300, nf: 4, ta: 290, lsys: 8, hr: 25, ht: 5, mpOn: "1", mpSurf: "sea3", mpRho: 0.99, mpRough: 0.5 } },
   { g: "艦船", name: "沿岸監視レーダー（Xバンド・ソリッドステート、VTS級）", p: { type: "pc", f: 9.4, pt: 200, ptUnit: "W", tau: 20, prf: 2000, pcB: 5, nMode: "scan", rpm: 20, integ: "noncoh", antType: "rect", antA: 6.4, antB: 0.3, rectTaper: 1, antEta: 0.6, sigma: 10, sw: 1, vt: 10, nf: 3, ta: 290, lsys: 8, hr: 60, ht: 2 } },
   // ---- 航空機搭載 ----
-  { g: "航空機搭載", name: "戦闘機レーダー（Xバンド・パルスドップラー MPRF、AESA）", p: { type: "pd", f: 10, pt: 15, ptUnit: "kW", tau: 3, prf: 12000, pcB: 5, nMode: "cpi", cpi: 20, integ: "coh", antType: "array", arrNx: 48, arrNy: 48, arrD: 0.55, arrScan: 0, arrEta: 0.8, sigma: 5, sw: 1, vt: 300, nf: 4, ta: 290, lsys: 10, hr: 6000, ht: 6000 } },
+  { g: "航空機搭載", name: "戦闘機レーダー（Xバンド・パルスドップラー MPRF、AESA）", p: { type: "pd", f: 10, pt: 15, ptUnit: "kW", tau: 3, prf: 12000, pcB: 5, nMode: "cpi", cpi: 20, integ: "coh", antType: "array", arrShape: "circ", arrNc: 1800, arrCTaper: 0, arrD: 0.55, arrScan: 0, arrEta: 0.8, sigma: 5, sw: 1, vt: 300, nf: 4, ta: 290, lsys: 10, hr: 6000, ht: 6000 } },
   { g: "航空機搭載", name: "早期警戒機の回転レドーム（Sバンド・パルスドップラー）", p: { type: "pd", f: 3.2, pt: 1, ptUnit: "MW", tau: 10, prf: 3000, pcB: 1, nMode: "cpi", cpi: 10, integ: "coh", antType: "direct", dirG: 36, dirAz: 1, dirEl: 5, dirShape: 1, sigma: 1, sw: 1, vt: 250, nf: 3, ta: 290, lsys: 10, hr: 9000, ht: 100 } },
   { g: "航空機搭載", name: "哨戒機の対水上レーダー（Xバンド・パルス圧縮）", p: { type: "pc", f: 9.5, pt: 8, ptUnit: "kW", tau: 20, prf: 1000, pcB: 20, nMode: "scan", rpm: 30, integ: "noncoh", antType: "rect", antA: 1.2, antB: 0.45, rectTaper: 1, antEta: 0.6, sigma: 100, sw: 1, vt: 10, nf: 3, ta: 290, lsys: 9, hr: 1500, ht: 5 } },
   { g: "航空機搭載", name: "ヘリの捜索レーダー（Xバンド・小型）", p: { type: "pulse", f: 9.4, pt: 10, ptUnit: "kW", tau: 0.5, prf: 1000, nMode: "scan", rpm: 30, integ: "noncoh", antType: "rect", antA: 0.9, antB: 0.25, rectTaper: 1, antEta: 0.6, sigma: 100, sw: 1, vt: 10, nf: 5, ta: 290, lsys: 9, hr: 500, ht: 5 } },
@@ -1317,9 +1344,9 @@ const RCS_LIST = [
 ];
 
 /* ================= 入力の読み書き ================= */
-const NUM_IDS = ["f","pt","tau","prf","pcB","nDirect","rpm","cpi","fmB","fmTc","fmN","fmIF","cwT","antD","antA","antB","antEta","arrNx","arrNy","arrD","arrScan","arrEta","lowG","lowBW","dirG","dirAz","dirEl","sigma","vt","nf","ta","lsys","atmVal","rain","pd","thManual","hr","ht","kFactor","clutS0","clutI","mpRho","mpRough","jamP","jamG","jamB","jamL","jamDist","jamSL","mtiNotch","cfarLoss","srchAz","srchEl","srchT","covHmax","covTilt"];
-const SEL_IDS = ["clutOn","clutType","mpOn","mpSurf","jamMode","mtiOn","mtiType","cfarOn","horUse","ptUnit","nMode","integ","antType","circTaper","rectTaper","dirShape","dirEst","sw","atmMode","thMode"];
-const INT_SEL = ["circTaper","rectTaper","dirShape","dirEst","sw"];
+const NUM_IDS = ["f","pt","tau","prf","pcB","nDirect","rpm","cpi","fmB","fmTc","fmN","fmIF","cwT","antD","antA","antB","antEta","arrNx","arrNy","arrNc","arrD","arrScan","arrEta","lowG","lowBW","dirG","dirAz","dirEl","sigma","vt","nf","ta","lsys","atmVal","rain","pd","thManual","hr","ht","kFactor","clutS0","clutI","mpRho","mpRough","jamP","jamG","jamB","jamL","jamDist","jamSL","mtiNotch","cfarLoss","srchAz","srchEl","srchT","covHmax","covTilt"];
+const SEL_IDS = ["clutOn","clutType","mpOn","mpSurf","jamMode","mtiOn","mtiType","cfarOn","horUse","ptUnit","nMode","integ","antType","arrShape","arrCTaper","circTaper","rectTaper","dirShape","dirEst","sw","atmMode","thMode"];
+const INT_SEL = ["arrCTaper","circTaper","rectTaper","dirShape","dirEst","sw"];
 let curType = "pulse";
 
 function readParams() {
@@ -1359,6 +1386,7 @@ function updateVisibility() {
   $("atmManRow").classList.toggle("hidden", $("atmMode").value !== "manual");
   document.querySelectorAll("[data-jam]").forEach(e => e.classList.toggle("hidden", $("jamMode").value !== e.dataset.jam));
   $("mtiNotchRow").classList.toggle("hidden", $("mtiType").value !== "bank");
+  document.querySelectorAll("[data-arr]").forEach(e => e.classList.toggle("hidden", e.dataset.arr !== $("arrShape").value));
   updateBadges();
 }
 
@@ -1401,6 +1429,33 @@ function line(ctx, pts, color, width = 2, dash = []) {
 function attachHover(cv, tt, fn) {
   cv.onmousemove = e => { const r = cv.getBoundingClientRect(); const res = fn(e.clientX - r.left, e.clientY - r.top); if (!res) { tt.style.display = "none"; return; } tt.innerHTML = res.html; tt.style.display = "block"; const tw = tt.offsetWidth; let x = e.clientX - r.left + 14; if (x + tw > r.width) x = e.clientX - r.left - tw - 14; tt.style.left = x + "px"; tt.style.top = Math.max(0, e.clientY - r.top - 30) + "px"; };
   cv.onmouseleave = () => { tt.style.display = "none"; if (cv._redraw) cv._redraw(); };
+}
+
+/* ---- 素子配置の図 ---- */
+function drawArrLayout(ant) {
+  const cv = $("cArr"); if (!cv || !cv.clientWidth || !ant.arr) return;
+  const { ctx, w, h } = setupCanvas(cv);
+  const a = ant.arr, cx = h / 2 + 4, cy = h / 2, S = h - 16;
+  const nAcross = a.shape === "circ" ? Math.ceil(a.Nd) : Math.max(a.Nx, a.Ny);
+  const step = S / nAcross, dot = Math.max(0.8, Math.min(step * 0.32, 4));
+  ctx.fillStyle = css("--series-1");
+  if (a.shape === "circ") {
+    const rad = a.Nd / 2;
+    ctx.strokeStyle = css("--text-secondary"); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, S / 2, 0, 7); ctx.stroke();
+    if (nAcross <= 90) { const n = Math.ceil(a.Nd) + 1; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const x = i + 0.5, y = j + 0.5; if (x * x + y * y <= rad * rad) { ctx.beginPath(); ctx.arc(cx + x * step, cy + y * step, dot, 0, 7); ctx.fill(); } } }
+    else { ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(cx, cy, S / 2, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  } else {
+    const W = a.Nx * step, H = a.Ny * step, x0 = cx - W / 2, y0 = cy - H / 2;
+    ctx.strokeStyle = css("--text-secondary"); ctx.lineWidth = 1; ctx.strokeRect(x0, y0, W, H);
+    if (nAcross <= 90) { for (let i = 0; i < a.Nx; i++) for (let j = 0; j < a.Ny; j++) { ctx.beginPath(); ctx.arc(x0 + (i + 0.5) * step, y0 + (j + 0.5) * step, dot, 0, 7); ctx.fill(); } }
+    else { ctx.globalAlpha = 0.35; ctx.fillRect(x0, y0, W, H); ctx.globalAlpha = 1; }
+  }
+  ctx.fillStyle = css("--text-secondary"); ctx.font = "12px system-ui"; ctx.textAlign = "left"; ctx.textBaseline = "top";
+  const tx = h + 16; const lines = a.shape === "circ"
+    ? ["円形配置（正面から見た図）", `総素子数 ${a.Nc}`, `直径方向 約 ${fmtNum(a.Nd)} 素子`, `素子間隔 ${a.dl}λ`]
+    : ["矩形配置（正面から見た図）", `${a.Nx} × ${a.Ny} = ${a.Nx * a.Ny} 素子`, `素子間隔 ${a.dl}λ`];
+  lines.forEach((t, i) => ctx.fillText(t, tx, 10 + i * 18));
+  if (nAcross > 90) ctx.fillText("（素子が多いため塗りつぶし表示）", tx, 10 + lines.length * 18);
 }
 
 /* ---- 見通し外の網掛け（共通） ---- */
@@ -1697,7 +1752,7 @@ function validate(p) {
   const a = p.antType;
   if (a === "parabola" && !(p.antD > 0)) bad.push("開口直径");
   if ((a === "rect" || a === "horn") && (!(p.antA > 0) || !(p.antB > 0))) bad.push("開口寸法");
-  if (a === "array" && (!(p.arrNx >= 1) || !(p.arrNy >= 1) || !(p.arrD > 0))) bad.push("アレイ素子");
+  if (a === "array" && (p.arrShape === "circ" ? !(p.arrNc >= 1) : (!(p.arrNx >= 1) || !(p.arrNy >= 1))) || a === "array" && !(p.arrD > 0)) bad.push("アレイ素子");
   if (a === "direct" && (!(p.dirAz > 0) || !(p.dirEl > 0))) bad.push("ビーム幅");
   if (p.thMode === "pdpfa" && (!(p.pd > 0 && p.pd < 1) || !(p.pfa > 0 && p.pfa < 1))) bad.push("探知確率・誤警報確率");
   return bad;
@@ -1713,6 +1768,7 @@ function update() {
   if (bad.length) { $("msgs").innerHTML = `<li class="bad"><span class="ic">✖</span>入力を確認してください：${bad.join("、")}</li>`; return; }
   const res = computeRadar(p); lastRes = res; lastP = p;
   const ant = res.ant;
+  drawArrLayout(ant);
   $("antDerived").innerHTML = `利得 <b>${fmtNum(ant.Gdb)} dBi</b>（${fmtNum(ant.G)} 倍）<br>ビーム幅 方位 ${ant.bwAz >= 360 ? "無指向" : fmtNum(ant.bwAz) + "°"} × 仰角 ${fmtNum(ant.bwEl)}°` + (isFinite(ant.sll) ? `<br>第1サイドローブ ${ant.sll} dB` : "") + (ant.desc ? "<br>" + ant.desc : "");
   $("dirGhint").textContent = "";
   const isPulse = ["pulse", "pc", "pd"].includes(p.type);
